@@ -47,17 +47,32 @@ window.installIronSightAssetLibrary92 = function(api) {
   function register(data){
     if(!data || !Array.isArray(data.guns) || !Array.isArray(data.variants)) throw new Error("guns/index.json must contain guns[] and variants[].");
     const ws=api.WS;
+    const definitions=Array.isArray(api.catalogDefinitions)?api.catalogDefinitions:[];
+    const definitionsById=new Map(definitions.filter(x=>x&&x.id).map(x=>[x.id,x]));
     data.guns.forEach(x=>{
       if(!x || !x.id || !x.name) return;
-      const g=ws.guns.find(y=>y.id===x.id) || ws.guns.find(y=>y.name===x.name && !y.variantOf);
-      if(g){if(!g.id)g.id=x.id;if(!g.cat || g.cat==="Other")g.cat=x.cat||"Other";}
-      else ws.guns.push({id:x.id,name:x.name,sourceName:x.name,cat:x.cat||"Other",lazy:true});
+      const definition=definitionsById.get(x.id);
+      const g=ws.guns.find(y=>y.id===x.id) ||
+        ws.guns.find(y=>y.name===x.name && !y.variantOf) ||
+        (definition?ws.guns.find(y=>y.name===definition.name && !y.variantOf):null);
+      if(g){
+        if(!g.id)g.id=x.id;
+        if(!g.cat || g.cat==="Other")g.cat=x.cat||definition?.cat||"Other";
+      }else ws.guns.push({id:x.id,name:x.name,sourceName:x.name,cat:x.cat||definition?.cat||"Other",lazy:true});
     });
     data.variants.forEach(x=>{
       if(!x || !x.id || !x.name || ws.guns.some(y=>y.id===x.id)) return;
-      const base=ws.guns.find(y=>y.id===x.base_id && !y.variantOf);
-      ws.guns.push({id:x.id,name:x.name,sourceName:x.name,cat:x.cat||base?.cat||"Other",lazy:true,
-        variantOf:base?.name||null,variantName:x.variant||x.name,menuName:x.name,workshopSkin:true,maskless:x.maskless===true});
+      const definition=definitionsById.get(x.base_id);
+      let base=ws.guns.find(y=>y.id===x.base_id && !y.variantOf);
+      if(!base && definition){
+        base=ws.guns.find(y=>y.name===definition.name && !y.variantOf);
+        // Built-in models such as M4 ACC-M are shipped inline without an id.
+        // Attach the authoritative GUN_INDEX id so their skins stay linked.
+        if(base && !base.id)base.id=x.base_id;
+      }
+      const baseName=base?.name||definition?.name||x.base||null;
+      ws.guns.push({id:x.id,name:x.name,sourceName:x.name,cat:x.cat||base?.cat||definition?.cat||"Other",
+        lazy:true,variantOf:baseName,variantName:x.variant||x.name,menuName:x.name,workshopSkin:true,maskless:x.maskless===true});
     });
     api.fillGunMenu(document.querySelector("#gunMenu"));
     api.syncGunMenu(api.getCurrentGunIndex());
