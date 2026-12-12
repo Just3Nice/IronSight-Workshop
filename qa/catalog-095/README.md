@@ -1,54 +1,72 @@
 # Workshop 0.95 — browser QA
 
-This is an isolated Playwright harness for the Workshop 0.95 catalog. It does not patch the editor and does not include game assets.
+An isolated Playwright test suite for the real Workshop 0.95 build. This branch contains only QA automation and documentation; the editor build and game assets are fetched from the source branch during CI and are not copied into this branch.
+
+## Source and asset branches
+
+The full test inputs are available in `assets/guns-369`:
+
+- `Workshop_095.html` and its supporting `opt90.js`
+- Three `gallery.part00–02` chunks, restored and SHA-256-verified by `prepare.py`
+- Thirteen `guns.zip.part00–12` chunks, reassembled and verified by `unpack_guns.py`
+- `unpack_guns.py` validates the archive SHA-256, ZIP integrity, exactly 369 entries, and safe `.js` file paths before extraction to `guns/`
+
+The separate `release/workshop-095` branch contains the editor build and gallery chunks, but not the full guns archive. Use `assets/guns-369` for a complete local browser run.
 
 ## Requirements
 
+- Python 3.12 (Python 3.8+ is sufficient for the two restore scripts)
 - Node.js 20+
-- The matching `Workshop_095.html` build and its adjacent JavaScript files
 - Chromium installed by Playwright
-- Optional: the matching local `guns` directory extracted from `workShopTExtureSkin.rar`
-
-The `release/workshop-095` branch contains `Workshop_095.html`, `opt90.js`, and the three `gallery.part00–02` source parts. Run `python prepare.py` in that checkout to restore and SHA-256-verify `gallery90.js`. The original `workShopTExtureSkin.rar` archive and the `guns` directory are not stored in the repository.
+- Git access to `assets/guns-369`
 
 ## Setup (Windows PowerShell)
 
-From the repository root:
+Run from the existing repository root:
 
 ```powershell
-git fetch origin release/workshop-095
-git worktree add --detach ..\workshop095 FETCH_HEAD
-cd ..\workshop095
+git fetch origin qa/catalog-095 assets/guns-369
+git worktree add --detach ..\workshop-assets origin/assets/guns-369
+
+Push-Location ..\workshop-assets
 python prepare.py
-cd ..\IronSight-Workshop\qa\catalog-095
+python unpack_guns.py
+Pop-Location
+
+Push-Location qa\catalog-095
 npm install
 npx playwright install chromium
-$env:WORKSHOP_HTML = "..\..\..\workshop095\Workshop_095.html"
-# Optional, only if the matching archive has been extracted:
-$env:WORKSHOP_GUNS = "D:\IronSight\guns"
+$env:WORKSHOP_HTML = "..\..\..\workshop-assets\Workshop_095.html"
+$env:WORKSHOP_GUNS = "..\..\..\workshop-assets\guns"
 npm test
+Pop-Location
 ```
 
-For a visible browser, run `npm run test:headed`. On macOS/Linux, set the same environment variables before `npm test`.
+For a visible browser, run `npm run test:headed`. On macOS/Linux, set the same two environment variables to the corresponding paths before `npm test`.
 
-The local HTTP server maps `/` to the supplied HTML, maps `/guns/*` to the optional supplied guns directory, and serves other relative editor dependencies from the HTML file's directory. It does not copy or upload those files.
+The local HTTP server maps `/` to `WORKSHOP_HTML`, maps `/guns/*` to the extracted `WORKSHOP_GUNS` directory, and serves relative editor dependencies from the HTML file's directory. It does not copy or upload the source files.
 
 ## GitHub Actions
 
-The workflow in `.github/workflows/catalog-095-qa.yml` checks out the QA branch and `release/workshop-095` separately, runs `python prepare.py`, installs Playwright Chromium, and executes the browser checks without the optional `guns` archive. The folder-import test is skipped with an explicit resource-blocked reason when `WORKSHOP_GUNS` is not supplied.
+The workflow in `.github/workflows/catalog-095-qa.yml` checks out `qa/catalog-095` and `assets/guns-369` separately, runs both restore/validation scripts, installs Playwright Chromium and executes the browser checks with the complete asset directory. Reports and failure diagnostics are uploaded as a workflow artifact.
 
 ## Coverage
 
-- Catalog opening through `#catalog94` / `#lib94`
-- Folder import and repeat-import duplication check when the optional guns directory is available
-- Search, category selection, reset, and inventory count diagnostics (79 base models + 290 variants = 369)
-- Thumbnail presence and non-empty image/canvas dimensions across three category choices and scrolling
-- Regression scenario: scroll to queue previews, close without selecting, change editor camera, then check that delayed work does not overwrite the user's camera action
-- RU, EN, FR, DE, KO locale options and narrow-screen horizontal overflow
-- Browser console and uncaught page errors
+Eight Playwright tests cover:
+
+1. Catalog opening and expected inventory (369 total: 79 base models + 290 variants).
+2. Directory import and repeated import without duplicate catalog entries.
+3. Search, model type, category filtering and reset.
+4. Embedded/model thumbnail generation across available categories and scrolling.
+5. 3D preview rotation, zoom and double-click reset, verified by canvas changes.
+6. Opening a selected skin variant in the editor and checking the selected base gun and skin menus.
+7. Closing the catalog during queued thumbnail work, then changing the editor camera and confirming delayed work does not overwrite the user's action.
+8. RU, EN, FR, DE and KO labels plus narrow-screen horizontal overflow.
+
+The current full-asset run passed **8/8 tests** on Chrome for Testing **160.0.8195.19** (Playwright Chromium build 1259); the Playwright test time was 44.0 seconds. Workflow run: [#12](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49004461719).
 
 ## Interpreting results
 
-A test is not considered passed if its required control or evidence cannot be found. Such cases fail or are explicitly skipped with a reason; inspect the attached diagnostics and adapt selectors to the exact 0.95 DOM. A passing automation run is not a substitute for checking actual visual quality of the 3D previews.
+A test is not considered passed if its required control or evidence cannot be found. Review the attached Playwright report for run details. Browser automation verifies interactions and rendered-canvas changes in the CI environment; it does not replace a final visual review on a local machine with the target game/editor setup.
 
-The harness should report the browser/resource blockers separately. No editor source, game assets, local project files, archives, credentials, or generated binaries belong in this QA branch.
+No editor source, game assets, segmented archives, local projects, credentials or generated binaries belong in this QA branch.
