@@ -20,8 +20,11 @@ from typing import Any
 
 GROUP_RULES = {
     "TF2 previews": ("tf2", "preview", "effects-previews"),
+    "TF2 preview images": ("tf2", "preview", "effects-previews"),
     "TF2 particle systems": ("tf2", "particle-source", "effects-source"),
+    "TF2 particle systems (.pcf)": ("tf2", "particle-source", "effects-source"),
     "TF2 material definitions": ("tf2", "material-source", "effects-source"),
+    "TF2 materials (.vmt)": ("tf2", "material-source", "effects-source"),
     "TF2 texture files": ("tf2", "texture-source", "effects-source"),
     "IronSight weapon/model data": ("ironsight", "weapon-model-source", "weapons"),
     "IronSight weapon catalog": ("ironsight", "weapon-catalog", "weapons"),
@@ -32,6 +35,7 @@ GROUP_RULES = {
     "Editor data/dependencies": ("custom", "editor-dependency", "editor"),
     "Editor application": ("custom", "editor-source", "editor"),
     "Separate client package": ("ironsight", "client-package", "client"),
+    "Separate IronSight client package": ("ironsight", "client-package", "client"),
     "Other project file": ("custom", "other-file", "misc"),
 }
 
