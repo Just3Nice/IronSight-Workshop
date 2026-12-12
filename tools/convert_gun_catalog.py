@@ -22,7 +22,8 @@ def main():
     args = ap.parse_args()
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
-    index = []
+    guns = []
+    variants = []
     count = 0
     for source in sorted(args.guns_dir.glob('*.js')):
         payload = extract(source)
@@ -32,11 +33,14 @@ def main():
         target = out / f'{asset_id}.json'
         if target.exists(): raise SystemExit(f'Duplicate output path: {target}')
         target.write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-        index.append({'id': asset_id, 'name': payload.get('name') or source.stem,
-                      'category': payload.get('cat'), 'base_id': payload.get('base_id'),
-                      'variant': payload.get('variant'), 'source_file': source.name})
+        entry = {'id': asset_id, 'name': payload.get('name') or source.stem,
+                 'cat': payload.get('cat') or 'Other', 'base_id': payload.get('base_id'),
+                 'variant': payload.get('variant'), 'maskless': payload.get('maskless') is True,
+                 'source_file': source.name}
+        (variants if payload.get('base_id') or payload.get('base') or payload.get('variant') else guns).append(entry)
         count += 1
-    (out / 'index.json').write_text(json.dumps({'v': 1, 'guns': index}, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-    print(f'Converted {count} catalog files into {out}; wrote index.json')
+    index = {'v': 1, 'guns': guns, 'variants': variants}
+    (out / 'index.json').write_text(json.dumps(index, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+    print(f'Converted {count} catalog files into {out}; wrote {len(guns)} guns and {len(variants)} variants to index.json')
 
 if __name__ == '__main__': main()
