@@ -9,4 +9,4 @@ if sha256(data).hexdigest()!='dd23063e8e4c9e2fc189f5df23d56b021368bba47da59a0f83
 if out.exists() and out.read_bytes()!=data:
     raise SystemExit('Existing gallery90.js differs. Keep your changes and use a clean checkout.')
 if not out.exists(): out.write_bytes(data)
-print('Gallery verified. Open Workshop_097.html.')
+print('Gallery verified. Open Workshop_098.html.')
