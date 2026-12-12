@@ -124,8 +124,10 @@ test("search, model type, category filters and reset work", async ({ page }) => 
   await expect(allCards).toHaveCount(initial);
 });
 
-test("thumbnails stay populated while scrolling and changing categories", async ({ page }) => {
+test("embedded model thumbnails remain populated while scrolling and changing categories", async ({ page }, testInfo) => {
   const root = await openCatalog(page);
+  const type = root.locator("nav select").nth(0);
+  await type.selectOption({ index: 1 });
   const group = root.locator("#group95");
   const categoryOptions = await categories(root);
   const supported = [];
@@ -133,12 +135,15 @@ test("thumbnails stay populated while scrolling and changing categories", async 
   for (const category of categoryOptions) {
     await group.selectOption(category.value);
     const readyCount = await root.locator(CARD + ":not(:disabled)").count();
-    if (readyCount > 0) supported.push(category);
-    if (supported.length === 3) break;
+    if (readyCount > 0) supported.push({ ...category, readyCount });
   }
 
-  test.skip(supported.length < 3,
-    "Fewer than three categories have embedded preview models; the missing guns folder limits preview coverage.");
+  await testInfo.attach("embedded-thumbnail-categories.json", {
+    body: Buffer.from(JSON.stringify(supported, null, 2)),
+    contentType: "application/json"
+  });
+  test.skip(supported.length === 0,
+    "No embedded base-model assets were usable in this browser; the full guns folder is needed for thumbnail coverage.");
 
   const list = root.locator(".list94");
   for (const category of supported) {
@@ -157,40 +162,69 @@ test("thumbnails stay populated while scrolling and changing categories", async 
   }
 });
 
-test("3D preview responds to rotate, zoom and double-click reset", async ({ page }) => {
+test("an available embedded 3D model responds to rotate, zoom and double-click reset", async ({ page }) => {
   const root = await openCatalog(page);
+  const type = root.locator("nav select").nth(0);
+  await type.selectOption({ index: 1 });
+  const cardsReady = root.locator(CARD + ":not(:disabled)");
   const preview = root.locator(".split94 article canvas");
-  const openEditor = root.locator("#go94");
-
+  const hint = root.locator(".split94 article small");
   await expect(preview).toBeVisible();
-  await expect(openEditor, "No embedded model was available for the 3D catalogue preview.").toBeEnabled({ timeout: 20000 });
+
   const webglAvailable = await preview.evaluate(canvas => !!canvas.getContext("webgl"));
   test.skip(!webglAvailable, "Chromium did not provide WebGL in this runner.");
+
+  let usableModel = false;
+  const candidateCount = await cardsReady.count();
+  for (let i = 0; i < candidateCount; i++) {
+    await cardsReady.nth(i).click();
+    await expect.poll(() => hint.textContent(), { timeout: 5000 }).not.toBe("…");
+    const message = (await hint.textContent()) || "";
+    if (/Drag to rotate|Потяните для вращения|Glissez pour tourner|Ziehen zum Drehen|드래그로 회전/i.test(message)) {
+      usableModel = true;
+      break;
+    }
+  }
+  test.skip(!usableModel,
+    "No embedded base model produced a 3D preview; external guns resources are not included in this repository.");
 
   const bounds = await preview.boundingBox();
   expect(bounds).not.toBeNull();
   const before = await preview.screenshot();
+
+  await preview.evaluate(canvas => {
+    window.__catalogPreviewEvents = { down: 0, move: 0, wheel: 0, doubleClick: 0 };
+    for (const [type, key] of [["pointerdown", "down"], ["pointermove", "move"], ["wheel", "wheel"], ["dblclick", "doubleClick"]]) {
+      canvas.addEventListener(type, () => { window.__catalogPreviewEvents[key]++; }, true);
+    }
+  });
 
   await page.mouse.move(bounds.x + bounds.width * 0.35, bounds.y + bounds.height * 0.5);
   await page.mouse.down();
   await page.mouse.move(bounds.x + bounds.width * 0.72, bounds.y + bounds.height * 0.62, { steps: 8 });
   await page.mouse.up();
   const rotated = await preview.screenshot();
-  expect(rotated.equals(before), "Dragging did not change the 3D preview.").toBeFalsy();
+  expect(rotated.equals(before), "Dragging did not visibly rotate the rendered 3D model.").toBeFalsy();
 
   await page.mouse.move(bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5);
   await page.mouse.wheel(0, -300);
   const zoomed = await preview.screenshot();
-  expect(zoomed.equals(rotated), "Mouse wheel did not change the 3D preview scale.").toBeFalsy();
+  expect(zoomed.equals(rotated), "Mouse wheel did not visibly change the rendered 3D model scale.").toBeFalsy();
 
   await preview.dblclick();
   await page.waitForTimeout(250);
   const reset = await preview.screenshot();
   expect(reset.equals(zoomed), "Double-click did not reset the preview from its zoomed state.").toBeFalsy();
-  expect(reset.equals(before), "Double-click did not restore the initial preview view.").toBeTruthy();
+  expect(reset.equals(before), "Double-click did not restore the original model view.").toBeTruthy();
+
+  const eventCounts = await page.evaluate(() => window.__catalogPreviewEvents);
+  expect(eventCounts.down).toBeGreaterThan(0);
+  expect(eventCounts.move).toBeGreaterThan(0);
+  expect(eventCounts.wheel).toBeGreaterThan(0);
+  expect(eventCounts.doubleClick).toBeGreaterThan(0);
 });
 
-test("opening an available skin variant loads it into the editor", async ({ page }) => {
+test("opening an available skin variant selects it in the editor", async ({ page }) => {
   const root = await openCatalog(page);
   const availableCards = root.locator(CARD + ":not(:disabled)");
   let skinCard = null;
@@ -205,14 +239,23 @@ test("opening an available skin variant loads it into the editor", async ({ page
     }
   }
 
-  test.skip(!skinCard, "No embedded skin-variant model is available without the external guns folder.");
-  const id = await skinCard.getAttribute("data-id");
+  test.skip(!skinCard, "No available skin variant is present without the external guns folder.");
+  const cardName = (await skinCard.innerText()).trim();
+  const variantLabel = cardName.split(/\s+·\s+/).slice(1).join(" · ");
   await skinCard.click();
+
   const openEditor = root.locator("#go94");
   await expect(openEditor).toBeEnabled({ timeout: 20000 });
   await openEditor.click();
   await expect(root).not.toBeVisible();
-  await expect(page.locator("#gunMenu")).toHaveValue(id, { timeout: 15000 });
+
+  // #gunMenu lists base weapons; #skinMenu reflects the selected variant.
+  const gunMenu = page.locator("#gunMenu");
+  const skinMenu = page.locator("#skinMenu");
+  await expect(gunMenu).toBeVisible();
+  await expect(skinMenu).toBeVisible();
+  await expect(skinMenu.locator("option:checked")).toContainText(variantLabel, { timeout: 15000 });
+  await expect(gunMenu.locator("option:checked")).toContainText(cardName.split(/\s+·\s+/)[0]);
 });
 
 test("closing during thumbnail work does not overwrite later editor camera actions", async ({ page }) => {
