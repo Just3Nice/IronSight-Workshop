@@ -51,6 +51,14 @@
 9. Проверить SHEET rect normalization/padding и frame index selection.
 10. Добавить UI предупреждение о missing/unsupported texture вместо тихой замены на чёрный прямоугольник.
 
+### Дополнительная проверяемая гипотеза после сверки форматов и WebGL
+
+- Source VMT references distinguish $translucent and $alphatest from $additive. The current parser ignores these properties; they can affect whether texture alpha is interpreted as smooth translucency or binary cutout. References: https://steamcommunity.com/sharedfiles/filedetails/?id=2162570606 and https://steamcommunity.com/sharedfiles/filedetails/?id=152260849.
+- VTF documentation notes that DXT1 is usually used without alpha, with only one-bit alpha available, while DXT3/DXT5 are used with alpha. A material requesting cutout/transparency while its texture is opaque/no-alpha can therefore produce a full rectangular sprite unless the material's intended blend/cutout logic is reproduced. Reference: https://noskill.gitbook.io/titanfall2/documentation/textures/valve-texture-format-vtf.
+- The current VTF decoder does not implement format 6 IA88 or high precision formats 24/25. These should be reported as unsupported. They are not proven to cause black squares, but an actual TF2 archive should be scanned for their frequency.
+- WebGL specification warns that Canvas 2D pixels are internally premultiplied and that uploading them with UNPACK_PREMULTIPLY_ALPHA_WEBGL=false can require lossy un-premultiplication. The current path decodes VTF into Canvas, draws/crops it, encodes WebP, and later uploads an Image with UNPACK_PREMULTIPLY_ALPHA_WEBGL=false. This is a credible source of damaged semitransparent edges/halos, though not yet a confirmed cause of large opaque squares. Reference: https://registry.khronos.org/webgl/specs/latest/1.0/.
+- Compare PNG lossless transport with the current WebP path; do not change the pixel-store flag blindly because the current shader expects straight RGB and multiplies by alpha.
+
 ### Критерий готовности
 
 - Набор тестовых VTF alpha fixtures проходит.
