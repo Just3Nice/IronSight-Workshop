@@ -3,15 +3,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const htmlPath = path.resolve(process.env.WORKSHOP_HTML || "");
-const gunsPath = path.resolve(process.env.WORKSHOP_GUNS || "");
+const gunsPath = process.env.WORKSHOP_GUNS ? path.resolve(process.env.WORKSHOP_GUNS) : null;
+
 if (!fs.existsSync(htmlPath) || !fs.statSync(htmlPath).isFile()) {
   throw new Error("WORKSHOP_HTML does not point to an existing HTML file.");
 }
-if (!fs.existsSync(gunsPath) || !fs.statSync(gunsPath).isDirectory()) {
+if (gunsPath && (!fs.existsSync(gunsPath) || !fs.statSync(gunsPath).isDirectory())) {
   throw new Error("WORKSHOP_GUNS does not point to an existing directory.");
 }
+
 const htmlDir = path.dirname(htmlPath);
 const mime = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -29,13 +30,15 @@ const server = http.createServer((req, res) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname); }
   catch { res.writeHead(400).end("Bad URL"); return; }
+
   let file;
   if (pathname === "/" || pathname === "/index.html") file = htmlPath;
   else if (pathname === "/guns" || pathname.startsWith("/guns/")) {
-    file = safeJoin(gunsPath, pathname.replace(/^\/guns\/?/, ""));
+    file = gunsPath ? safeJoin(gunsPath, pathname.replace(/^\\/guns\\/?/, "")) : null;
   } else {
-    file = safeJoin(htmlDir, pathname.replace(/^\//, ""));
+    file = safeJoin(htmlDir, pathname.replace(/^\\//, ""));
   }
+
   if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found: " + pathname);
     return;
@@ -50,5 +53,5 @@ const server = http.createServer((req, res) => {
 server.listen(4179, "127.0.0.1", () => {
   console.log("Workshop 0.95 QA server: http://127.0.0.1:4179");
   console.log("HTML:", htmlPath);
-  console.log("guns:", gunsPath);
+  console.log("guns:", gunsPath || "not provided — /guns requests return 404");
 });
