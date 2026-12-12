@@ -61,6 +61,24 @@ jobs:
           WORKSHOP_GUNS: ${{ github.workspace }}/workshop-assets/guns
         run: npm test
 
+      - name: Package Workshop 0.95 source and guns folder
+        if: always() && hashFiles('workshop-assets/Workshop_095.html', 'workshop-assets/guns/*.js') != ''
+        run: |
+          mkdir -p source-package/guns
+          cp workshop-assets/Workshop_095.html workshop-assets/Workshop_096.html source-package/
+          cp workshop-assets/gallery90.js workshop-assets/opt90.js source-package/
+          cp workshop-assets/guns/*.js source-package/guns/
+          zip -qr9 workshop-095-source-package.zip source-package/
+
+      - name: Upload Workshop 0.95 source package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-095-source-package
+          path: workshop-095-source-package.zip
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload Playwright diagnostics
         if: always()
         uses: actions/upload-artifact@v4
