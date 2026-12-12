@@ -38,9 +38,15 @@ async function resetFilters(root) {
 test("0.95 catalogue contains 79 base models and 290 variants", async ({ page }, testInfo) => {
   const pageErrors = [];
   const consoleErrors = [];
+  const httpErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => {
     if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("response", response => {
+    if (response.status() >= 400) {
+      httpErrors.push({ status: response.status(), url: response.url() });
+    }
   });
 
   const root = await openCatalog(page);
@@ -67,7 +73,8 @@ test("0.95 catalogue contains 79 base models and 290 variants", async ({ page },
       enabledWithoutExternalGunsFolder: enabled,
       categories: categoryOptions,
       pageErrors,
-      consoleErrors
+      consoleErrors,
+      httpErrors
     }, null, 2)),
     contentType: "application/json"
   });
@@ -124,8 +131,14 @@ test("search, model type, category filters and reset work", async ({ page }) => 
   await expect(allCards).toHaveCount(initial);
 });
 
-test("embedded model thumbnails remain populated while scrolling and changing categories", async ({ page }, testInfo) => {
+test("embedded model thumbnails remain populated in at least three categories while scrolling", async ({ page }, testInfo) => {
+  test.skip(!gunsDir, "The matching 369-file guns directory is required for multi-category thumbnail coverage.");
   const root = await openCatalog(page);
+  const directoryInput = root.locator('input[type="file"][webkitdirectory]');
+  await expect(directoryInput).toHaveCount(1);
+  await directoryInput.setInputFiles(gunsDir);
+  await expect.poll(() => cards(root).count()).toBe(369);
+
   const type = root.locator("nav select").nth(0);
   await type.selectOption({ index: 1 });
   const group = root.locator("#group95");
@@ -142,8 +155,10 @@ test("embedded model thumbnails remain populated while scrolling and changing ca
     body: Buffer.from(JSON.stringify(supported, null, 2)),
     contentType: "application/json"
   });
-  test.skip(supported.length === 0,
-    "No embedded base-model assets were usable in this browser; the full guns folder is needed for thumbnail coverage.");
+  expect(
+    supported.length,
+    "Fewer than three categories supplied usable base-model cards after importing the matching guns folder."
+  ).toBeGreaterThanOrEqual(3);
 
   const list = root.locator(".list94");
   for (const category of supported) {
