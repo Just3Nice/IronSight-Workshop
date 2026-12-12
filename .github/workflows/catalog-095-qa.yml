@@ -1,6 +1,9 @@
 name: Workshop 0.95 browser QA
 
 on:
+  push:
+    branches:
+      - qa/catalog-095
   pull_request:
     paths:
       - "qa/catalog-095/**"
