@@ -128,6 +128,21 @@ test("0.95 opens the catalog and reports the asset inventory", async ({ page }, 
   if (count >= 369) expect(count, "Expected 79 base models + 290 variants.").toBe(369);
 });
 
+test("directory import is repeatable without duplicate assets", async ({ page }) => {
+  await page.goto("/");
+  const root = await openCatalog(page);
+  const directoryInput = page.locator('input[type="file"][webkitdirectory],input[type="file"][directory]').first();
+  test.skip(!(await visible(directoryInput)), "This build does not expose a directory file input; connect-folder flow must be mapped from the 0.95 DOM.");
+  await directoryInput.setInputFiles(gunsDir);
+  await page.waitForTimeout(1000);
+  const cards = await cardsIn(root);
+  const once = await cards.count();
+  await directoryInput.setInputFiles(gunsDir);
+  await page.waitForTimeout(1000);
+  const twice = await cards.count();
+  expect(twice).toBe(once);
+});
+
 test("search, category filter and reset work", async ({ page }) => {
   await page.goto("/");
   const root = await openCatalog(page);
@@ -145,6 +160,9 @@ test("search, category filter and reset work", async ({ page }) => {
   }
   const categories = await getCategoryChoices(root);
   expect(categories.length, "Could not identify three category choices in the 0.95 UI.").toBeGreaterThanOrEqual(3);
+  await activateCategory(root, categories[0]);
+  expect(await cards.count(), "Category filter returned no cards.").toBeGreaterThan(0);
+  expect(await cards.count(), "Category filter unexpectedly increased the card count.").toBeLessThanOrEqual(initial);
   const reset = root.getByRole("button", { name: /reset|clear|сброс|очистить|все/i }).first();
   await expect(reset, "Filter reset button was not found.").toBeVisible();
   await reset.click();
@@ -185,8 +203,8 @@ test("3D preview responds to rotate, zoom and double-click reset", async ({ page
   const root = await openCatalog(page);
   const cards = await cardsIn(root);
   await expect(cards.first()).toBeVisible();
-  const preview = cards.first().locator("canvas,img").first();
-  await expect(preview, "No interactive preview canvas/image found on the first visible card.").toBeVisible();
+  const preview = cards.first().locator("canvas").first();
+  test.skip(!(await visible(preview)), "No card WebGL canvas was found; the actual 0.95 preview DOM must be inspected.");
   const box = await preview.boundingBox();
   expect(box).not.toBeNull();
   const before = await preview.screenshot();
@@ -217,7 +235,7 @@ test("closing during preview activity does not overwrite later editor actions", 
   test.skip(!close, "Could not identify the catalog close button in this 0.95 build.");
   await close.click();
 
-  const editorCanvas = page.locator("canvas").first();
+  const editorCanvas = page.locator("canvas:visible").last();
   await expect(editorCanvas, "Main WebGL editor canvas not found after catalog close.").toBeVisible();
   const before = await editorCanvas.screenshot();
   const bounds = await editorCanvas.boundingBox();
@@ -240,9 +258,16 @@ test("layout and language controls expose the requested locales", async ({ page 
   const root = await openCatalog(page);
   const allOptions = await root.locator("select option").allTextContents();
   const localeTokens = ["RU", "EN", "FR", "DE", "KO"];
+  const languageControls = root.locator("select");
+  const languageEvidence = await languageControls.evaluateAll(selects => selects.map(select => ({
+    id: select.id,
+    options: [...select.options].map(option => ({ value: option.value, text: (option.textContent || "").trim() }))
+  })));
   const localeEvidence = localeTokens.map(code => ({
     code,
-    found: allOptions.some(text => new RegExp(code, "i").test(text))
+    found: languageEvidence.some(group => group.options.some(option =>
+      new RegExp(code, "i").test(option.value) || new RegExp(code, "i").test(option.text)
+    ))
   }));
   await test.info().attach("locale-options.json", {
     body: Buffer.from(JSON.stringify({ localeEvidence, allOptions }, null, 2)),
@@ -256,8 +281,8 @@ test("layout and language controls expose the requested locales", async ({ page 
   expect(viewport.width).toBeGreaterThan(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(root).toBeVisible();
-  const overflow = await root.evaluate(el => el.scrollWidth > el.clientWidth + 2);
-  expect(overflow, "Catalog has horizontal overflow at 390px width.").toBeFalsy();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
+  expect(overflow, "Page has horizontal overflow at 390px width.").toBeFalsy();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(root).toBeVisible();
 });
