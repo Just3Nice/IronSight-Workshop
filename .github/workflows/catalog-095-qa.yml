@@ -16,26 +16,30 @@ permissions:
 jobs:
   browser-qa:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out QA branch
         uses: actions/checkout@v4
 
-      - name: Check out Workshop 0.95 build
+      - name: Check out Workshop 0.95 and full guns assets
         uses: actions/checkout@v4
         with:
           repository: Just3Nice/IronSight-Workshop
-          ref: release/workshop-095
-          path: workshop095
+          ref: assets/guns-369
+          path: workshop-assets
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Verify and restore gallery90.js
-        working-directory: workshop095
+      - name: Restore and verify gallery90.js
+        working-directory: workshop-assets
         run: python prepare.py
+
+      - name: Rebuild, verify and extract guns archive
+        working-directory: workshop-assets
+        run: python unpack_guns.py
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -50,17 +54,18 @@ jobs:
         working-directory: qa/catalog-095
         run: npx playwright install --with-deps chromium
 
-      - name: Run Workshop 0.95 browser checks (without optional guns archive)
+      - name: Run Workshop 0.95 browser checks with full assets
         working-directory: qa/catalog-095
         env:
-          WORKSHOP_HTML: ${{ github.workspace }}/workshop095/Workshop_095.html
+          WORKSHOP_HTML: ${{ github.workspace }}/workshop-assets/Workshop_095.html
+          WORKSHOP_GUNS: ${{ github.workspace }}/workshop-assets/guns
         run: npm test
 
       - name: Upload Playwright diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: workshop-095-playwright-results
+          name: workshop-095-playwright-results-full-assets
           path: |
             qa/catalog-095/playwright-report/
             qa/catalog-095/test-results/
