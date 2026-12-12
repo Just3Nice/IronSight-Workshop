@@ -11,7 +11,7 @@ Input: user-provided guns.zip (121,832,177 bytes)
 - One file, guns/custom-qbz95-ice-final.js, uses window.WORKSHOP_CUSTOM_MODELS registration and then registers metadata in window.WS_DATA.guns.
 - Payloads are JSON data wrapped in JavaScript, not executable model-building code. Parse wrapper contents as JSON; do not evaluate these files merely to index metadata.
 - Parsed records: 85 base models and 284 variants.
-- One variant refers to base_id m4a1, which is not represented by a base-model record in this ZIP. Keep it unresolved; do not silently remap it.
+- One variant refers to base_id m4a1, which is not represented by a base-model record in this ZIP. However, Workshop 0.92's built-in GUN_INDEX includes m4a1 (M4 ACC-M), so this is only absent from the uploaded archive, not necessarily unresolved at runtime. Confirm that the built-in WS.guns entry retains id m4a1 before relying on the link.
 - Common fields include name, parts, pieces, d, m, edge. Variants commonly add id, cat, base, base_id, variant, nebula, geo, and sometimes maskless.
 - Geometry is stored in compact strings in parts (pos, uv, nrm, idx, pid) with vertex count n. Textures are embedded as data URLs (d, m, edge, sometimes nm).
 - The manifest should contain metadata and relative paths only, not duplicate large base64 payloads.
