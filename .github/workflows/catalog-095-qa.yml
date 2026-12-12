@@ -1,0 +1,65 @@
+name: Workshop 0.95 browser QA
+
+on:
+  pull_request:
+    paths:
+      - "qa/catalog-095/**"
+      - ".github/workflows/catalog-095-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out QA branch
+        uses: actions/checkout@v4
+
+      - name: Check out Workshop 0.95 build
+        uses: actions/checkout@v4
+        with:
+          repository: Just3Nice/IronSight-Workshop
+          ref: release/workshop-095
+          path: workshop095
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify and restore gallery90.js
+        working-directory: workshop095
+        run: python prepare.py
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright test dependencies
+        working-directory: qa/catalog-095
+        run: npm install
+
+      - name: Install Chromium
+        working-directory: qa/catalog-095
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Workshop 0.95 browser checks (without optional guns archive)
+        working-directory: qa/catalog-095
+        env:
+          WORKSHOP_HTML: ${{ github.workspace }}/workshop095/Workshop_095.html
+        run: npm test
+
+      - name: Upload Playwright diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-095-playwright-results
+          path: |
+            qa/catalog-095/playwright-report/
+            qa/catalog-095/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
