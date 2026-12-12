@@ -106,7 +106,7 @@ jobs:
               target = out / f"workshop-095-guns-{idx:02d}.zip"
               with ZipFile(target, "w", ZIP_DEFLATED, compresslevel=6) as archive:
                   for file in group:
-                      archive.write(file, f"guns/{file.name}")
+                      archive.write(file, file.name)
               print(f"{target}: {len(group)} files, {target.stat().st_size} bytes")
           
           print(f"Editor package: {(out / 'workshop-095-editor-files.zip').stat().st_size} bytes")
