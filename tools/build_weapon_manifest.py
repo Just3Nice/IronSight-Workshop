@@ -56,7 +56,7 @@ def main():
         'source': 'guns/*.js', 'asset_count': len(records),
         'summary': {'base_models': sum(r['record_type']=='base_model' for r in records),
                     'variants': sum(r['record_type']=='variant' for r in records),
-                    'unresolved_base_ids': unresolved}, 'assets': records}
+                    'base_ids_not_in_archive': unresolved}, 'assets': records}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     print(f'Wrote {len(records)} records to {args.output}')
