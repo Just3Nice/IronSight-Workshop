@@ -1,0 +1,57 @@
+Game-icons.net · Lorc, Delapouite, Skoll · CC BY 3.0
+https://creativecommons.org/licenses/by/3.0/
+Adapted colors, borders, compositing and effects.
+lorc — https://github.com/game-icons/icons/blob/master/lorc/crowned-skull.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/daemon-skull.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/fanged-skull.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/grim-reaper.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/broken-skull.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/dread-skull.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/tentacles-skull.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/thunder-skull.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/skull-slices.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/skull-mask.svg
+skoll — https://github.com/game-icons/icons/blob/master/skoll/burning-skull.svg
+skoll — https://github.com/game-icons/icons/blob/master/skoll/skeleton.svg
+skoll — https://github.com/game-icons/icons/blob/master/skoll/raise-skeleton.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/flame-claws.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/fire-dash.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/fire-wave.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/flame-spin.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/fire-tail.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/fire-breath.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/fire-punch.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/fire-silhouette.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/lightning-slashes.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/lightning-mask.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/lightning-shout.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/lightning-arc.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/dragon-head.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/wolf-head.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/raven.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/fox-head.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/dragon-spiral.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/double-dragon.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/rose.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/sea-dragon.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/octopus.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/scorpion.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/shark-jaws.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/angel-wings.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/tiger-head.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/eagle-head.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/cobra.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/swallow.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/samurai-helmet.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/devil-mask.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/cyber-eye.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/fire-iris.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/spiked-dragon-head.svg
+delapouite — https://github.com/game-icons/icons/blob/master/delapouite/spider-mask.svg
+skoll — https://github.com/game-icons/icons/blob/master/skoll/race-car.svg
+skoll — https://github.com/game-icons/icons/blob/master/skoll/fist.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/ghost.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/screaming.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/ink-swirl.svg
+lorc — https://github.com/game-icons/icons/blob/master/lorc/spray.svg
+Ironsight meshes and textures from user-supplied game archives. Private use.
