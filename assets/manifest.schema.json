@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ironsight-workshop/asset-manifest.schema.json",
+  "title": "IronSight Workshop Asset Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "generationMode", "assetCount", "assets"],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "generatedFrom": {
+      "type": "string"
+    },
+    "generationMode": {
+      "type": "string",
+      "enum": ["inventory-only", "validated-library"]
+    },
+    "assetCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "type",
+        "category",
+        "sourceGame",
+        "source",
+        "file",
+        "preview",
+        "tags",
+        "dependencies",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^asset\\.[a-z0-9-]+\\.[a-z0-9-]+\\.[a-z0-9-]+\\.[a-f0-9]{10}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceGame": {
+          "type": "string",
+          "enum": ["ironsight", "tf2", "custom"]
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["archivePath", "group", "author", "license", "permission"],
+          "properties": {
+            "archivePath": {
+              "type": "string",
+              "minLength": 1
+            },
+            "group": {
+              "type": "string"
+            },
+            "author": {
+              "type": ["string", "null"]
+            },
+            "license": {
+              "type": "string"
+            },
+            "permission": {
+              "type": "string",
+              "enum": ["review-required", "private-use", "redistribution-approved", "unknown"]
+            }
+          }
+        },
+        "file": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["extension", "sizeBytes", "storagePath"],
+          "properties": {
+            "extension": {
+              "type": "string"
+            },
+            "sizeBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "storagePath": {
+              "type": ["string", "null"]
+            }
+          }
+        },
+        "preview": {
+          "type": ["string", "null"]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "status": {
+          "type": "string",
+          "enum": ["inventory-only", "reference", "needs-validation", "converted", "native", "approved"]
+        }
+      }
+    }
+  }
+}
