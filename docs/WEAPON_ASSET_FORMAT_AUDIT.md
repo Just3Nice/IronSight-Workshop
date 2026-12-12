@@ -38,3 +38,16 @@ The QBZ 95 Ice study shares pos, uv, idx, and scale with the base QBZ 95 first p
 ## Validation boundary
 
 This audit validates archive contents, wrapper syntax, JSON parsing, metadata counts, and sample-field comparisons. It does not claim that all 369 assets render correctly in a browser. Visual correctness requires testing in the actual editor.
+
+## Workshop 0.92 loader contract
+
+The HTML source already contains a lazy-loading path:
+
+- `loadGun(i)` first checks `importedModels`, then asks the local bridge for a gun payload, otherwise fetches `guns/{id}.json`.
+- It validates that the payload has `parts`, `pieces`, and a `name` matching `g.sourceName || g.name`.
+- `refreshGunIndex(menu)` reads `guns/index.json`; it expects base entries in `index.guns` and skin entries in `index.variants`.
+- Variant entries need `id`, `name`, `cat`, and `base_id`; the editor links them to a base model when it finds that base ID.
+
+The converter therefore writes individual JSON payloads named by their asset IDs, plus an index with separate `guns` and `variants` arrays. The converter output is designed to match this contract. This is a stronger first integration path than injecting 369 JavaScript files into the page or adding collection80.js.
+
+The generated `index.json` is a deployment artifact: place it at `guns/index.json` alongside the converted JSON payload files. Keep the original JS files in the source archive for provenance and future regeneration.
