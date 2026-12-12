@@ -255,7 +255,8 @@ test("opening an available skin variant selects it in the editor", async ({ page
   await expect(gunMenu).toBeVisible();
   await expect(skinMenu).toBeVisible();
   await expect(skinMenu.locator("option:checked")).toContainText(variantLabel, { timeout: 15000 });
-  await expect(gunMenu.locator("option:checked")).toContainText(cardName.split(/\s+·\s+/)[0]);
+  const baseName = cardName.split(/\s+·\s+/)[0].replace(/^[—+\-]+\s*/, "").trim();
+  await expect(gunMenu.locator("option:checked")).toContainText(baseName);
 });
 
 test("closing during thumbnail work does not overwrite later editor camera actions", async ({ page }) => {
