@@ -224,6 +224,23 @@ test("3D preview responds to rotate, zoom and double-click reset", async ({ page
   expect(reset.equals(zoomed), "Double-click reset did not change the preview from the zoomed state.").toBeFalsy();
 });
 
+
+test("opening a selected skin loads it into the editor", async ({ page }) => {
+  await page.goto("/");
+  const root = await openCatalog(page);
+  const cards = await cardsIn(root);
+  const skinCard = cards.filter({ hasText: /skin|variant|скин|вариант/i }).first();
+  test.skip(!(await visible(skinCard)), "Could not identify a skin/variant card from the actual 0.95 DOM.");
+  const loadButton = skinCard.getByRole("button", {
+    name: /open in editor|load|открыть в редакторе|загрузить/i
+  }).first();
+  test.skip(!(await visible(loadButton)), "The skin card's editor-load button was not identified.");
+  await loadButton.click();
+  await expect(root, "Catalog stayed open after selecting a skin.").not.toBeVisible();
+  await expect(page.locator("canvas:visible").last(),
+    "No visible editor canvas after selecting a skin.").toBeVisible();
+});
+
 test("closing during preview activity does not overwrite later editor actions", async ({ page }) => {
   await page.goto("/");
   const root = await openCatalog(page);
@@ -276,6 +293,24 @@ test("layout and language controls expose the requested locales", async ({ page 
   expect(localeEvidence.every(x => x.found),
     "One or more requested language options (RU/EN/FR/DE/KO) were not found; inspect locale-options.json.")
     .toBeTruthy();
+  for (const code of localeTokens) {
+    let switched = false;
+    for (let i = 0; i < await languageControls.count(); i++) {
+      const select = languageControls.nth(i);
+      const option = await select.locator("option").evaluateAll((options, target) => {
+        const match = options.find(o => new RegExp(target, "i").test(o.value) || new RegExp(target, "i").test(o.textContent || ""));
+        return match ? match.value : null;
+      }, code);
+      if (option) {
+        await select.selectOption(option);
+        await page.waitForTimeout(200);
+        expect((await root.innerText()).trim().length, `Catalog became empty after switching to ${code}.`).toBeGreaterThan(0);
+        switched = true;
+        break;
+      }
+    }
+    expect(switched, `Could not activate locale ${code}.`).toBeTruthy();
+  }
 
   const viewport = page.viewportSize();
   expect(viewport.width).toBeGreaterThan(0);
