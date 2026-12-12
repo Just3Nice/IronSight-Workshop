@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
-const gunsDir = path.resolve(process.env.WORKSHOP_GUNS || "");
+const gunsDir = process.env.WORKSHOP_GUNS ? path.resolve(process.env.WORKSHOP_GUNS) : null;
 const CARD_SELECTORS = [
   "[data-asset-id]", "[data-gun-id]", "[data-skin-id]",
   ".catalog-card", ".asset-card", ".weapon-card", ".lib-card"
@@ -95,7 +95,7 @@ test("0.95 opens the catalog and reports the asset inventory", async ({ page }, 
     const isDirectoryInput = await fileInput.first().evaluate(el =>
       el.hasAttribute("webkitdirectory") || el.hasAttribute("directory")
     );
-    if (isDirectoryInput) {
+    if (isDirectoryInput && gunsDir) {
       await fileInput.first().setInputFiles(gunsDir);
       await page.waitForTimeout(1200);
       const afterFirstImport = await (await cardsIn(root)).count();
@@ -129,6 +129,7 @@ test("0.95 opens the catalog and reports the asset inventory", async ({ page }, 
 });
 
 test("directory import is repeatable without duplicate assets", async ({ page }) => {
+  test.skip(!gunsDir, "The workShopTExtureSkin.rar / guns folder was not supplied; import checks are resource-blocked.");
   await page.goto("/");
   const root = await openCatalog(page);
   const directoryInput = page.locator('input[type="file"][webkitdirectory],input[type="file"][directory]').first();
