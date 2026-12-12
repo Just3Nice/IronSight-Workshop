@@ -120,7 +120,7 @@ test("0.95 opens the catalog and reports the asset inventory", async ({ page }, 
         id: e.id, options: [...e.options].map(o => o.text)
       }))),
       consoleErrors
-    }), null, 2)),
+    }, null, 2)),
     contentType: "application/json"
   });
   expect(count, "No catalog cards found; update CARD_SELECTORS using the actual 0.95 DOM.").toBeGreaterThan(0);
