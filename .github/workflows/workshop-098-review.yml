@@ -1,0 +1,56 @@
+name: Workshop 0.98 source review
+
+on:
+  push:
+    branches:
+      - research/workshop-098-review
+  pull_request:
+    paths:
+      - "docs/WORKSHOP_098_REVIEW_AND_PLAN_RU.md"
+      - "tools/workshop-static-audit.mjs"
+      - "tests/pcf98-vtf-alpha.test.cjs"
+      - ".github/workflows/workshop-098-review.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+
+      - name: Check out Workshop 0.98 source
+        uses: actions/checkout@v4
+        with:
+          repository: Just3Nice/IronSight-Workshop
+          ref: feature/particles-098
+          path: workshop-source
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run static HTML audit
+        run: node tools/workshop-static-audit.mjs workshop-source/Workshop_098.html > workshop-098-static-audit.json
+
+      - name: Run synthetic VTF alpha tests
+        run: node tests/pcf98-vtf-alpha.test.cjs workshop-source/pcf98/material.js
+
+      - name: Check PCF98 JavaScript syntax
+        shell: bash
+        run: |
+          for file in workshop-source/pcf98/*.js; do
+            node --check "$file"
+          done
+
+      - name: Upload static audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-098-static-audit
+          path: workshop-098-static-audit.json
+          retention-days: 14
