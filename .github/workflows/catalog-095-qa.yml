@@ -61,21 +61,90 @@ jobs:
           WORKSHOP_GUNS: ${{ github.workspace }}/workshop-assets/guns
         run: npm test
 
-      - name: Package Workshop 0.95 source and guns folder
+      - name: Package editor files and split guns assets into download-sized archives
         if: always() && hashFiles('workshop-assets/Workshop_095.html', 'workshop-assets/guns/*.js') != ''
         run: |
-          mkdir -p source-package/guns
-          cp workshop-assets/Workshop_095.html workshop-assets/Workshop_096.html source-package/
-          cp workshop-assets/gallery90.js workshop-assets/opt90.js source-package/
-          cp workshop-assets/guns/*.js source-package/guns/
-          zip -qr9 workshop-095-source-package.zip source-package/
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          
+          root = Path("workshop-assets")
+          out = Path("download-packages")
+          out.mkdir(exist_ok=True)
+          
+          editor_files = [
+              "Workshop_095.html",
+              "Workshop_096.html",
+              "gallery90.js",
+              "opt90.js",
+          ]
+          with ZipFile(out / "workshop-095-editor-files.zip", "w", ZIP_DEFLATED, compresslevel=6) as archive:
+              for name in editor_files:
+                  archive.write(root / name, name)
+              archive.writestr(
+                  "DOWNLOAD_README.txt",
+                  "Workshop 0.95 / 0.96 editor files\n"
+                  "1. Extract these files into one folder.\n"
+                  "2. Create a subfolder named guns beside Workshop_095.html.\n"
+                  "3. Extract all three workshop-095-guns-*.zip archives into that same guns folder.\n"
+                  "4. In the editor choose the local guns folder when prompted.\n"
+                  "The three guns archives contain disjoint subsets of the verified 369 JS assets.\n"
+              )
+          
+          files = sorted((root / "guns").glob("*.js"))
+          bins = [[], [], []]
+          bin_sizes = [0, 0, 0]
+          for file in sorted(files, key=lambda p: p.stat().st_size, reverse=True):
+              idx = min(range(3), key=lambda i: bin_sizes[i])
+              bins[idx].append(file)
+              bin_sizes[idx] += file.stat().st_size
+          
+          if len(files) != 369:
+              raise SystemExit(f"Expected 369 guns JS files, found {len(files)}")
+          
+          for idx, group in enumerate(bins, start=1):
+              target = out / f"workshop-095-guns-{idx:02d}.zip"
+              with ZipFile(target, "w", ZIP_DEFLATED, compresslevel=6) as archive:
+                  for file in group:
+                      archive.write(file, f"guns/{file.name}")
+              print(f"{target}: {len(group)} files, {target.stat().st_size} bytes")
+          
+          print(f"Editor package: {(out / 'workshop-095-editor-files.zip').stat().st_size} bytes")
+          PY
 
-      - name: Upload Workshop 0.95 source package
+      - name: Upload editor files
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: workshop-095-source-package
-          path: workshop-095-source-package.zip
+          name: workshop-095-editor-files
+          path: download-packages/workshop-095-editor-files.zip
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload guns part 1
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-095-guns-01
+          path: download-packages/workshop-095-guns-01.zip
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload guns part 2
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-095-guns-02
+          path: download-packages/workshop-095-guns-02.zip
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload guns part 3
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-095-guns-03
+          path: download-packages/workshop-095-guns-03.zip
           if-no-files-found: ignore
           retention-days: 14
 
