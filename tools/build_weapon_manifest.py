@@ -5,7 +5,7 @@ import argparse, json, re
 from pathlib import Path
 
 CATALOG_RE = re.compile(r"^\s*window\.workshopCatalogModel\((.*)\);\s*$", re.S)
-CUSTOM_RE = re.compile(r'window\\.WORKSHOP_CUSTOM_MODELS\\["[^"]+"\\]\\s*=\\s*(\\{.*?\\})\\s*;', re.S)
+CUSTOM_RE = re.compile(r'window\.WORKSHOP_CUSTOM_MODELS\["[^"]+"\]\s*=\s*(\{.*?\})\s*;', re.S)
 
 def extract_payload(path: Path) -> dict:
     text = path.read_text(encoding='utf-8')
