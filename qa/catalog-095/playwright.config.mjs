@@ -3,12 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const htmlPath = process.env.WORKSHOP_HTML;
-const gunsPath = process.env.WORKSHOP_GUNS;
 
-if (!htmlPath || !gunsPath) {
-  throw new Error(
-    "Set WORKSHOP_HTML to the full path of Workshop_095.html and WORKSHOP_GUNS to the full path of its guns directory."
-  );
+if (!htmlPath) {
+  throw new Error("Set WORKSHOP_HTML to the full path of Workshop_095.html.");
 }
 
 export default defineConfig({
