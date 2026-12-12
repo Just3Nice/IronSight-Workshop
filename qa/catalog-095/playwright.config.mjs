@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const htmlPath = process.env.WORKSHOP_HTML;
 const gunsPath = process.env.WORKSHOP_GUNS;
@@ -27,7 +28,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: "node server.mjs",
-    cwd: path.dirname(new URL(import.meta.url).pathname),
+    cwd: path.dirname(fileURLToPath(import.meta.url)),
     url: "http://127.0.0.1:4179",
     reuseExistingServer: !process.env.CI,
     timeout: 15_000

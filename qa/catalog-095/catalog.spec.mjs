@@ -28,7 +28,9 @@ async function openCatalog(page) {
       }
     }
   }
-  if (!(await CATALOG_SELECTORS.some(async s => await visible(page.locator(s))))) {
+  let foundRoot = false;
+  for (const selector of CATALOG_SELECTORS) foundRoot ||= await visible(page.locator(selector));
+  if (!foundRoot) {
     const opener = page.getByRole("button", { name: /catalog|library|каталог|библиотек/i }).first();
     if (await visible(opener)) await opener.click();
   }
@@ -41,7 +43,7 @@ async function openCatalog(page) {
 async function cardsIn(root) {
   return root.locator(CARD_SELECTORS);
 }
-async function chooseThreeCategories(root) {
+async function getCategoryChoices(root) {
   const chosen = [];
   const selects = root.locator("select");
   for (let i = 0; i < await selects.count(); i++) {
@@ -51,8 +53,7 @@ async function chooseThreeCategories(root) {
         .filter(o => o.value && !/all|все|все категории/i.test(o.text))
     );
     for (const option of options.slice(0, 3)) {
-      await select.selectOption(option.value);
-      chosen.push(option.text || option.value);
+      chosen.push({ type: "select", value: option.value, label: option.text || option.value, index: i });
       if (chosen.length === 3) return chosen;
     }
   }
@@ -61,11 +62,15 @@ async function chooseThreeCategories(root) {
     const b = buttons.nth(i);
     const label = (await b.innerText().catch(() => "")).trim();
     if (label && !/search|reset|сброс|поиск|load|загрузить|close|закрыть/i.test(label)) {
-      await b.click();
-      chosen.push(label);
+      chosen.push({ type: "button", index: i, label });
     }
   }
   return chosen;
+}
+async function activateCategory(root, choice) {
+  if (choice.type === "select") await root.locator("select").nth(choice.index).selectOption(choice.value);
+  else await root.getByRole("button", { name: choice.label, exact: true }).click();
+  await root.page().waitForTimeout(250);
 }
 async function findClose(root) {
   const candidates = [
@@ -93,8 +98,11 @@ test("0.95 opens the catalog and reports the asset inventory", async ({ page }, 
     if (isDirectoryInput) {
       await fileInput.first().setInputFiles(gunsDir);
       await page.waitForTimeout(1200);
+      const afterFirstImport = await (await cardsIn(root)).count();
       await fileInput.first().setInputFiles(gunsDir);
       await page.waitForTimeout(1200);
+      const afterSecondImport = await (await cardsIn(root)).count();
+      expect(afterSecondImport, "Repeated folder import created duplicate cards.").toBe(afterFirstImport);
     }
   }
 
@@ -135,7 +143,7 @@ test("search, category filter and reset work", async ({ page }) => {
     expect(await cards.count()).toBeLessThanOrEqual(initial);
     await search.fill("");
   }
-  const categories = await chooseThreeCategories(root);
+  const categories = await getCategoryChoices(root);
   expect(categories.length, "Could not identify three category choices in the 0.95 UI.").toBeGreaterThanOrEqual(3);
   const reset = root.getByRole("button", { name: /reset|clear|сброс|очистить|все/i }).first();
   await expect(reset, "Filter reset button was not found.").toBeVisible();
@@ -146,10 +154,11 @@ test("search, category filter and reset work", async ({ page }) => {
 test("thumbnails stay populated while scrolling and changing categories", async ({ page }) => {
   await page.goto("/");
   const root = await openCatalog(page);
-  const categories = await chooseThreeCategories(root);
+  const categories = await getCategoryChoices(root);
   expect(categories.length).toBeGreaterThanOrEqual(3);
   const cards = await cardsIn(root);
   for (let i = 0; i < categories.length; i++) {
+    await activateCategory(root, categories[i]);
     await root.evaluate(el => { el.scrollTop = 0; });
     await page.waitForTimeout(500);
     const card = cards.first();
@@ -168,6 +177,33 @@ test("thumbnails stay populated while scrolling and changing categories", async 
     await root.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await page.waitForTimeout(350);
   }
+});
+
+
+test("3D preview responds to rotate, zoom and double-click reset", async ({ page }) => {
+  await page.goto("/");
+  const root = await openCatalog(page);
+  const cards = await cardsIn(root);
+  await expect(cards.first()).toBeVisible();
+  const preview = cards.first().locator("canvas,img").first();
+  await expect(preview, "No interactive preview canvas/image found on the first visible card.").toBeVisible();
+  const box = await preview.boundingBox();
+  expect(box).not.toBeNull();
+  const before = await preview.screenshot();
+  await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.5, { steps: 8 });
+  await page.mouse.up();
+  const rotated = await preview.screenshot();
+  expect(rotated.equals(before), "Preview did not visibly change after drag rotation.").toBeFalsy();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.wheel(0, -300);
+  const zoomed = await preview.screenshot();
+  expect(zoomed.equals(rotated), "Preview did not visibly change after zoom.").toBeFalsy();
+  await preview.dblclick();
+  await page.waitForTimeout(300);
+  const reset = await preview.screenshot();
+  expect(reset.equals(zoomed), "Double-click reset did not change the preview from the zoomed state.").toBeFalsy();
 });
 
 test("closing during preview activity does not overwrite later editor actions", async ({ page }) => {
@@ -202,7 +238,6 @@ test("closing during preview activity does not overwrite later editor actions", 
 test("layout and language controls expose the requested locales", async ({ page }) => {
   await page.goto("/");
   const root = await openCatalog(page);
-  const languageControl = root.locator("select").filter({ has: page.locator("option") }).first();
   const allOptions = await root.locator("select option").allTextContents();
   const localeTokens = ["RU", "EN", "FR", "DE", "KO"];
   const localeEvidence = localeTokens.map(code => ({
