@@ -1,7 +1,6 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 const htmlPath = path.resolve(process.env.WORKSHOP_HTML || "");
 const gunsPath = process.env.WORKSHOP_GUNS ? path.resolve(process.env.WORKSHOP_GUNS) : null;
@@ -34,9 +33,11 @@ const server = http.createServer((req, res) => {
   let file;
   if (pathname === "/" || pathname === "/index.html") file = htmlPath;
   else if (pathname === "/guns" || pathname.startsWith("/guns/")) {
-    file = gunsPath ? safeJoin(gunsPath, pathname.replace(/^\\/guns\\/?/, "")) : null;
+    const relative = pathname === "/guns" ? "" : pathname.slice("/guns/".length);
+    file = gunsPath ? safeJoin(gunsPath, relative) : null;
   } else {
-    file = safeJoin(htmlDir, pathname.replace(/^\\//, ""));
+    const relative = pathname.startsWith("/") ? pathname.slice(1) : pathname;
+    file = safeJoin(htmlDir, relative);
   }
 
   if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
