@@ -56,7 +56,7 @@ change('  function build(i) {',"""  api.discard104=i=>{
   function build(i) {""")
 change('      if (WS.guns[i].lazy && importedModels.has(g.id)) await loadGun(i);','      // Keep lazy slots unchanged until the transaction commits.')
 change('    try { loaded104 = await selectGun(known.get(data.active)); } finally { restoringProject = false; }',
-       '    const priorCommitHook104=projectCommitHook104;\n    state.projectCommitHook104=()=>{committed104=true};\n    try { loaded104 = await selectGun(known.get(data.active)); } finally { restoringProject = false; state.projectCommitHook104=priorCommitHook104; }')
+       '    const priorCommitHook104=state.projectCommitHook104;\n    state.projectCommitHook104=()=>{committed104=true};\n    try { loaded104 = await selectGun(known.get(data.active)); } finally { restoringProject = false; state.projectCommitHook104=priorCommitHook104; }')
 change('  if(spread90)toggle90(false);if(partUI.open){partUI.ids.clear();workshopTools.filter.value=""}',
        '  if(restoringProject)state.projectCommitHook104?.();\n  if(spread90)toggle90(false);if(partUI.open){partUI.ids.clear();workshopTools.filter.value=""}')
 change('  const previousGunLength104 = WS.guns.length;',"""  const prior104={gun:state.gun,view:viewer.camera?.(),find:$('#gunFind').value,skin:$('#skinFind').value,loading:$('#glLoading').hidden,text:$('#glLoading').textContent};
