@@ -55,6 +55,8 @@ change('  function build(i) {',"""  api.discard104=i=>{
   };
   function build(i) {""")
 change('      if (WS.guns[i].lazy && importedModels.has(g.id)) await loadGun(i);','      // Keep lazy slots unchanged until the transaction commits.')
+change('    try { loaded104 = await selectGun(known.get(data.active)); } finally { restoringProject = false; }',
+       '    committed104=true;\\n    try { loaded104 = await selectGun(known.get(data.active)); } finally { restoringProject = false; }')
 change('  const previousGunLength104 = WS.guns.length;',"""  const prior104={gun:state.gun,view:viewer.camera?.(),find:$('#gunFind').value,skin:$('#skinFind').value,loading:$('#glLoading').hidden,text:$('#glLoading').textContent};
   const previousGunLength104 = WS.guns.length;""")
 i=s.index('  } catch (error) {\n    restoringProject = false;')
@@ -68,7 +70,7 @@ change('  designChanged();\n  return true;\n}\n\nlet restoringProject', '  desig
 change('new Uint16Array(b64buf(part.idx)).length / 3 - 1','base64Bytes104(part.idx) / 6 - 1')
 change('  const previousGunLength104 = WS.guns.length;', '  let committed104=false;\n  const previousGunLength104 = WS.guns.length;')
 change('  installBank101(library101);replaceStacks101(library101.prepared);','  committed104=true;installBank101(library101);replaceStacks101(library101.prepared);')
-change('    restoringProject = false;\n    for (const [index, previous]', '    if(committed104)error.committed104=true;\n    restoringProject = false;\n    for (const [index, previous]')
+change('    restoringProject = false;\n    for (const [index, previous]', '    if(committed104){\\n      let marked=error;\\n      if(!marked||(typeof marked!=="object"&&typeof marked!=="function")){marked=new Error(String(error));marked.cause=error;}\\n      try{marked.committed104=true}catch{}\\n      try{if(marked.committed104!==true){const wrapped=new Error(String(error));wrapped.cause=error;wrapped.committed104=true;marked=wrapped;}}catch{const wrapped=new Error(String(error));wrapped.cause=error;wrapped.committed104=true;marked=wrapped;}\\n      error=marked;\\n    }\n    restoringProject = false;\n    for (const [index, previous]')
 change("   storage.attach([], '');pick()\n  }finally", "   storage.attach([], '');pick()\n  }catch(e){report.textContent=e.message}finally")
 # Only accept files the editor can also reopen.
 change("    saveWorkshopFile(WS.guns[state.gun].id + '.workshop', JSON.stringify(project),'application/octet-stream');", """    const payload=JSON.stringify(project);
