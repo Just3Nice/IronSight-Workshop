@@ -37,7 +37,7 @@ Object.defineProperty(w.HTMLImageElement.prototype,'src',{set(x){this.setAttribu
 const errors=[];w.addEventListener('error',e=>errors.push(e.error));
 async function main(){
  w.eval(scripts[0]);w.pack80=[[],[],[],[]];w.opt=[[],[],[]];
- w.eval(scripts[1].replace('  surfaces = full;', '  if(window.testing?.failAfterSelect){window.testing.failAfterSelect=false;throw Error("after-select")} surfaces = full;').replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={runtime(){return [hist.slice(),future.slice(),projectDirty,flowT,[...PICS.keys()],state.gun,state.zone,state.step]},replaceLazy(fn){const old=loadGun;loadGun=fn;return old},draftStore,replaceStore(f){let old=draftStore;draftStore=f;return old},get desk(){return desk104},invalidate(){gunWant++},MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,downloadProject,replaceSave(f){const old=saveWorkshopFile;saveWorkshopFile=f;return old},get ready(){return projectEnabled}};'));
+ w.eval(scripts[1].replace('   if(d.ink){if(d.live)', '   if(window.testing.failAfterOpen){window.testing.failAfterOpen=false;throw Error("post-open")} if(d.ink){if(d.live)').replace('  surfaces = full;', '  if(window.testing?.failAfterSelect){window.testing.failAfterSelect=false;throw Error("after-select")} surfaces = full;').replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={runtime(){return [hist.slice(),future.slice(),projectDirty,flowT,[...PICS.keys()],state.gun,state.zone,state.step]},replaceLazy(fn){const old=loadGun;loadGun=fn;return old},draftStore,replaceStore(f){let old=draftStore;draftStore=f;return old},get desk(){return desk104},invalidate(){gunWant++},MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,downloadProject,replaceSave(f){const old=saveWorkshopFile;saveWorkshopFile=f;return old},get ready(){return projectEnabled}};'));
  await new Promise(r=>setTimeout(r,120));
  const ctx=w.testing,{WS,state}=ctx;
  if(!process.env.TRACE_GL)ctx.viewer.setGun=async()=>true;
@@ -373,6 +373,13 @@ async function main(){
  assert.equal(n104(),docs104);assert.equal(digest104()===beforeFault,true,'rollback contents');
  assert.deepEqual(ctx.viewer.camera?.(),oldCamera104);
  assert.deepEqual(ctx.runtime(),priorRuntime104,'history, redo, dirty, time, pictures and selection');
+ ctx.failAfterOpen=true;
+ await assert.rejects(ctx.desk.importData(json(extraneous),'later failure'),/post-open/);
+ assert.equal(WS.guns.length,lenBefore,'leaked model on failed tab activation');
+ assert(!WS.guns.some(g=>g.id===added.id));assert.equal(n104(),docs104);
+ assert.deepEqual(ctx.runtime(),priorRuntime104);
+ assert.equal(digest104()===beforeFault,true,'post-open rollback contents');
+ console.log('PASS imported catalog rolled back after openProject returned');
  const clean104=ctx.viewer.setGun;
  ctx.viewer.setGun=async()=>{ctx.invalidate();return true};
  await assert.rejects(ctx.desk.importData(json(data),'stale'),/Renderer/);

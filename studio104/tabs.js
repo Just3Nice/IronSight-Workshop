@@ -155,11 +155,11 @@ function install104(){
   return {data:clone(captureProject()),view:viewer.camera?.(),photo:preview(),undo:hist.slice(),redo:future.slice(),
    pics:new Map(PICS),ink:surfaces,dirty:projectDirty,asset:gunName(),assetId:WS.guns[state.gun].id,time:flowT}
  }
- async function load(d){
+ async function load(d,activation=null){
   let committed104=false;
   try{
    requireProject(d.assetId&&d.data.models.some(g=>g.id===d.assetId&&g.name===d.data.active));
-   if(!await openProject(clone(d.data),true))throw Error(t('error'));
+   if(!await openProject(clone(d.data),true,activation))throw Error(t('error'));
    committed104=true;
    if(d.ink){if(d.live)surfaces=d.ink;else resumeInk(d.ink);showSurface()}
    if(d.pics)for(const [id,pic] of d.pics)PICS.set(id,pic);
@@ -186,10 +186,11 @@ function install104(){
  async function activate(next,add=false,copy=false){
   if(next===current)return;
   const old=current,backup=snap(),oldState={...old},nextState={...next};
+  const activation={},find=$('#gunFind').value,skin=$('#skinFind').value;
   let loaded104=false,suspended104=null;
   try{
    if(copy)Object.assign(next,{data:backup.data,assetId:backup.assetId,asset:backup.asset,view:backup.view,time:backup.time,dirty:true});
-   await load(next);
+   await load(next,activation);
    loaded104=true;
    suspended104=suspendInk(backup.ink);
    backup.ink=suspended104;
@@ -203,11 +204,13 @@ function install104(){
    let rollbackError=null;
    if(loaded104||error?.committed104){
     try{
+     activation.revertCatalog?.();
      await load(suspended104
       ? {...backup,ink:suspended104,live:false}
       : {...backup,live:true});
     }catch(e){rollbackError=e}
    }
+   $('#gunFind').value=find;$('#skinFind').value=skin;
    Object.assign(old,oldState);
    Object.assign(next,nextState);
    current=old;

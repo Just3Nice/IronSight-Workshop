@@ -92,3 +92,18 @@ change('  await draftStore({records,active:docs.indexOf(current)},key);',"""  fo
 change('async setGun(i) {\n      want = i;', 'async setGun(i,valid104) {\n      want = i;')
 change('if (signal.aborted || !g || want !== i) return false;', 'if (signal.aborted || !g || want !== i || (valid104&&!valid104())) return false;')
 change('rendererReady104 = await viewer.setGun(i) === true;', 'rendererReady104 = await viewer.setGun(i,()=>my===gunWant) === true;')
+# Retain only the staged catalog delta until the outer tab activation succeeds.
+change('async function openProject(data,tab=false) {','async function openProject(data,tab=false,activation104=null) {')
+change('  designChanged();\n  return true;\n  } catch (error) {\n    if(committed104)',"""  designChanged();
+  if(activation104)activation104.revertCatalog=()=>{
+   for(const [index,previous] of previousSlots104){
+    viewer.discard104?.(index);delete geoCache[index];
+    if(previous===undefined)delete WS.guns[index];else WS.guns[index]=previous;
+   }
+   WS.guns.length=previousGunLength104;
+   state.gun=prior104.gun;
+   fillGunMenu($('#gunMenu'));syncGunMenu(prior104.gun);
+  };
+  return true;
+  } catch (error) {
+    if(committed104)""")
