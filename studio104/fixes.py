@@ -70,7 +70,7 @@ rollback=rollback.replace("      if (previous === undefined)", "      viewer.dis
     state.gun=prior104.gun;syncGunMenu(state.gun);
     $('#glLoading').hidden=prior104.loading;$('#glLoading').textContent=prior104.text;
     if(prior104.view)viewer.restoreCamera?.(prior104.view);""")
-change('  designChanged();\n  return true;\n}\n\nlet restoringProject', '  designChanged();\n  return true;\n'+rollback+'}\n\nlet restoringProject')
+change('  designChanged();\n  return true;\n}\n\nlet projectCommitHook104=null, restoringProject', '  designChanged();\n  return true;\n'+rollback+'}\n\nlet restoringProject')
 change('new Uint16Array(b64buf(part.idx)).length / 3 - 1','base64Bytes104(part.idx) / 6 - 1')
 change('  const previousGunLength104 = WS.guns.length;', '  let committed104=false;\n  const previousGunLength104 = WS.guns.length;')
 change('  installBank101(library101);replaceStacks101(library101.prepared);','  committed104=true;installBank101(library101);replaceStacks101(library101.prepared);')
