@@ -77,7 +77,7 @@ async function layerState(){
  assert(raw.includes(marker),'expected Workshop 0.104 initialization marker not found');
  const instrumented=raw.replace(marker,marker+
   'window.storageQA={startPaint,stopPaint,strokeStart,strokeEnd,paint,currentSurface,'+
-  'captureProject,markProject,get dirty(){return projectDirty},get status(){return projectStatus.textContent},errorLabel(){return t("error")},'+
+  'captureProject,markProject,get dirty(){return projectDirty},get status(){return projectStatus.textContent},'+
   'get design(){return design}};window.__storageStatusTrail=[];'+
   'new MutationObserver(()=>window.__storageStatusTrail.push(projectStatus.textContent)).observe(projectStatus,{childList:true,characterData:true,subtree:true});');
  assert(instrumented!==raw,'could not add read-only QA hooks');
@@ -152,8 +152,7 @@ async function layerState(){
    null,{timeout:20000});
   await idle();
   const statusTrail=await page.evaluate(()=>window.__storageStatusTrail.slice());
-  const errorLabel=await page.evaluate(()=>storageQA.errorLabel());
-  assert(statusTrail.some(value=>value.startsWith(errorLabel+' · ')&&!/TypeError|undefined|null/i.test(value)),
+  assert(statusTrail.some(value=>value.includes('IndexedDB transaction aborted.')&&!/TypeError|undefined|null/i.test(value)),
    'IndexedDB abort did not produce a normalized user-facing error message: '+JSON.stringify(statusTrail));
   assert.equal(pageErrors.length,baselinePageErrors,
    'IndexedDB abort produced an uncaught browser pageerror: '+pageErrors.slice(baselinePageErrors).join('\n'));
