@@ -827,7 +827,7 @@ body.focus101 :is(#spaces100,.top,#projects,.panel,.advanced-tools,.stage>:not(#
   <button class="btn small" id="pUndo" disabled>Отменить</button><button class="btn small" id="pRedo" disabled>Вернуть</button>
       <button class="btn small" id="pDone">Готово</button>
       </div>
-  <p class="note" id="pNote"></p>
+  <p class="note" id="gestureHint104" translate="no"></p><p class="note" id="pNote"></p>
     </div>
     <div class="uvpanel" id="uvPanel" hidden>
       <div class="uvhead">
@@ -6286,6 +6286,7 @@ function trimInk(){
  }
 }
 function recordInk(){
+ cancelInk104();
  paint.undo.push(inkSnapshot()); paint.redo.length=0;trimInk();
 }
 function restoreInk(item,to){
@@ -6474,6 +6475,13 @@ $('#matExport').onclick=async e=>{
 };
 
   function renderInk() {
+  $('#gestureHint104').textContent=[
+   'Esc cancels a stroke or opacity change in progress.',
+   'Esc отменяет незавершённый мазок или изменение непрозрачности.',
+   'Échap annule le trait ou le réglage d’opacité en cours.',
+   'Esc bricht den aktuellen Pinselstrich oder die Änderung der Deckkraft ab.',
+   'Esc 키로 진행 중인 붓질이나 불투명도 조절을 취소할 수 있습니다.'
+  ][lang60];
   const surface = currentSurface(), layer = activeInk();
   syncMaskControls(layer);syncMat(layer);
  for(const input of $$('#tune60 input')){
@@ -6491,7 +6499,7 @@ $('#matExport').onclick=async e=>{
     button.append(thumb);
     if (item.mask) button.append(maskThumbnail(item));
     button.append(document.createTextNode(item.name + (item.visible ? ' · ' + item.opacity + '%' : ' · скрыт')));
-    button.onclick = () => { surface.selected = i; renderInk(); };
+    button.onclick = () => { cancelInk104();surface.selected = i;renderInk(); };
     list.prepend(button);
   });
   $('#inkName').value = layer.name;
@@ -6656,18 +6664,70 @@ $('#inkName').onchange = e => {
   renderInk();
   markProject();
 };
-let opacityFrame,opacityEditing=false;
-$('#inkAlpha').oninput = e => {
-  if(!opacityEditing){recordInk();opacityEditing=true}
-  activeInk().opacity = +e.target.value;
-  $('#inkValue').textContent = e.target.value + '%';
-  markProject();
-  cancelAnimationFrame(opacityFrame);
-  opacityFrame = requestAnimationFrame(() => {
-    if (paint.on) { showSurface(); paintNote(); }
-  });
+// A preview never owns history. Only a completed edit consumes redo.
+let alpha104=null, opacityFrame=0, drag104=null;
+function commitInk104(snapshot){
+ paint.undo.push(snapshot);paint.redo.length=0;trimInk();
+}
+function finishAlpha104(commit){
+ const change=alpha104;
+ if(!change)return;
+ alpha104=null;
+ cancelAnimationFrame(opacityFrame);
+ const changed=change.layer.opacity!==change.value;
+ if(commit&&changed){commitInk104(change.before);markProject()}
+ else change.layer.opacity=change.value;
+ renderInk();showSurface();drawUV();
+}
+$('#inkAlpha').oninput=e=>{
+ if(!paint.on||drag104)return;
+ const layer=activeInk();
+ if(!alpha104)alpha104={layer,value:layer.opacity,before:inkSnapshot()};
+ layer.opacity=+e.target.value;
+ $('#inkValue').textContent=layer.opacity+'%';
+ cancelAnimationFrame(opacityFrame);
+ opacityFrame=requestAnimationFrame(()=>{if(alpha104&&paint.on){showSurface();paintNote()}});
 };
-$('#inkAlpha').onchange = () => { opacityEditing=false;renderInk(); drawUV(); };
+$('#inkAlpha').onchange=()=>finishAlpha104(true);
+$('#inkAlpha').addEventListener('pointercancel',()=>finishAlpha104(false));
+function cancelInk104(){
+ if(!paint?.on)return false;
+ if(alpha104){finishAlpha104(false);return true}
+ if(!drag104)return false;
+ const {layer,first,target}=drag104;
+ drag104=null;
+ const box=paint.box;
+ paint.box=paint.last=paint.pend=null;
+ cancelAnimationFrame(paint.raf);paint.raf=0;
+ if(first)delete layer.mask;
+ else if(box){
+  const [x,y,r,b]=box;
+  const ctx=target.getContext('2d');
+  ctx.clearRect(x,y,r-x,b-y);
+  ctx.drawImage(paint.back,x,y,r-x,b-y,x,y,r-x,b-y);
+  projectImages.delete(target);
+ }
+ renderInk();showSurface();drawUV();
+ return true;
+}
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&cancelInk104()){
+  e.preventDefault();e.stopImmediatePropagation();
+ }
+},true);
+function startStroke104(){
+ cancelInk104();
+ const layer=activeInk();
+ if(masking()&&layer.bypass)return;
+ const first=masking()&&!layer.mask?inkSnapshot():null;
+ if(first)layer.mask=mk(GT);
+ const target=masking()?layer.mask:layer.canvas;
+ drag104={layer,first,target};
+ paint.c=target;
+ const bx=paint.back.getContext('2d');
+ bx.clearRect(0,0,GT,GT);bx.drawImage(target,0,0);
+ paint.box=paint.last=null;
+}
 function captureSurfaces() {
   return Array.from(surfaces,([gun,surface]) => ({
     gun, alpha90:surface.alpha90??100, base:surface.custom ? projectPNG(surface.base) : null, selected:surface.selected,
@@ -7440,7 +7500,7 @@ api.drag91=(point,x,y)=>{
       down = { moved: 0 };
       painting = (!stage101.compare&&!stage101.focus&&e.shiftKey && api.mode === "zones" && e.button === 0) || (api.mode === "paint" && !!api.paintDrag && api.paintDrag(e));
       if (painting) { api.onPaintStart && api.onPaintStart(); const h = pick(e.clientX, e.clientY); if (api.onPaint && (h || api.mode === "paint")) api.onPaint(h, e); }
-    } else { down = null; painting = false; const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; }
+    } else { if(painting&&api.mode==="paint")cancelInk104(); down = null; painting = false; const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; }
   });
   listen("pointermove", e => {
     const p = ptrs.get(e.pointerId);
@@ -7459,7 +7519,13 @@ api.drag91=(point,x,y)=>{
     ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0;
     if (!ptrs.size) { if (painting && api.onPaintEnd) api.onPaintEnd(); down = null; painting = false; }
   };
-  listen("pointerup", up_); listen("pointercancel", up_);
+  listen("pointerup",up_);
+  const interrupted104=e=>{
+    if(!ptrs.has(e.pointerId))return;
+    if(painting&&api.mode==="paint")cancelInk104();
+    up_(e);
+  };
+  listen("pointercancel",interrupted104);listen("lostpointercapture",interrupted104);
   listen("pointerleave", e => { if (!ptrs.size && api.onHover) api.onHover(null); });
   listen("wheel", e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0012), 0.35, 2.2); dirty = true; pickDirty = true; }, { passive: false });
   listen("dblclick", () => { if (api.mode === "view") api.reset(); });
@@ -8710,6 +8776,8 @@ function showDraft(data) {
   if (data) draftButton.textContent = 'Восстановить · ' + data.active + ' · ' + new Date(data.saved).toLocaleString('ru-RU');
 }
 async function saveDraft(revision) {
+  if(revision!==projectRevision||!projectEnabled)return;
+  if(drag104||alpha104){projectTimer=setTimeout(()=>saveDraft(revision),500);return}
   try {
     const data = captureProject();
     await draftStore(data);
@@ -8729,6 +8797,7 @@ function markProject() {
   projectTimer = setTimeout(() => saveDraft(revision), 2500);
 }
 function downloadProject() {
+  cancelInk104();
   try {
     const project = captureProject();
     const payload=JSON.stringify(project);
@@ -9070,7 +9139,7 @@ function install104(){
  }
  desk104={refresh,retained,pending:()=>docs.some(d=>d!==current&&d.dirty),
   importData:(data,title)=>run(()=>activate(make(data,title),true),true)};
- $('#language60').addEventListener('change',refresh);refresh();
+ $('#language60').addEventListener('change',()=>{refresh();if(paint.on)renderInk()});refresh();
  draftStore(null,key,true).then(v=>{if(v){checkpoint=true;refresh()}}).catch(()=>{})
 }
 
@@ -9740,7 +9809,7 @@ $('#stampApply').onclick = () => {
 function stopPaint() {
   closeStencil();
   if (!paint.on) return;
-  if (paint.box) strokeEnd();
+  cancelInk104();
   cancelAnimationFrame(paint.raf);
   paint.raf = 0;
   paint.pend = null;
@@ -9751,17 +9820,7 @@ function stopPaint() {
   paint.undo = []; paint.redo = []; paint.c = null;
   setHint(); drawUV();
 }
-function strokeStart() {
-  if (masking()) {
-    const layer = activeInk();
-    if (layer.bypass) return;
-    if (!layer.mask) layer.mask = mk(GT);
-    paint.c = layer.mask;
-  } else paint.c = activeInk().canvas;
-  const bx = paint.back.getContext("2d");
-  bx.clearRect(0, 0, GT, GT); bx.drawImage(paint.c, 0, 0);
-  paint.box = null; paint.last = null;
-}
+function strokeStart() { startStroke104() }
 function grow(b, x0, y0, x1, y1) {
   x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(GT, Math.ceil(x1)); y1 = Math.min(GT, Math.ceil(y1));
   if (x1 <= x0 || y1 <= y0) return b;
@@ -9814,6 +9873,7 @@ function dabAt(clientX, clientY) {
   }
 }
 function strokeTo(h, e) {
+  if(!drag104)return;
   if ($('#paintBar').inert || !e || (masking() && activeInk().bypass) || !activeInk().visible || !activeInk().opacity) return;
   const pts = [];
   if (paint.last) {                                // fill the gap since the last spot, on screen
@@ -9830,6 +9890,9 @@ function strokeTo(h, e) {
   });
 }
 function strokeEnd() {
+  if(!drag104)return;
+  if(!paint.box){cancelInk104();return}
+  const {first}=drag104;drag104=null;
   const b = paint.box; paint.box = null; paint.last = null;
   if (!b) return;
   const w = b[2] - b[0], h = b[3] - b[1];
@@ -9842,13 +9905,13 @@ function strokeEnd() {
     updateInk([b[0],b[1],w,h]);
     paint.pend = null;
   }
-  paint.undo.push({ painted,layer:activeInk(), target, x: b[0], y: b[1], img: paint.back.getContext("2d").getImageData(b[0], b[1], w, h) });
+  if(first)paint.undo.push(first);else paint.undo.push({ painted,layer:activeInk(), target, x: b[0], y: b[1], img: paint.back.getContext("2d").getImageData(b[0], b[1], w, h) });
   trimInk();refreshMat();
   renderInk();
   drawUV();
 }
 function swapStroke(from,to) {
-  if (!paint.on || !from.length || paint.box) return;
+  if (!paint.on || cancelInk104() || !from.length) return;
   const step=from.pop();
   if(step.stack)return restoreInk(step,to);
   const {layer,target,x,y,img} = step;
@@ -9875,7 +9938,7 @@ $("#pPlain").onclick = () => {
 $("#pUndo").onclick = () => swapStroke(paint.undo,paint.redo);
 $("#pRedo").onclick = () => swapStroke(paint.redo,paint.undo);
 $$("#pTool button").forEach(b => b.onclick = () => {
-  paint.tool = b.dataset.pt;
+  cancelInk104();paint.tool = b.dataset.pt;
   renderInk();
   $$("#pTool button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   setHint();

@@ -296,6 +296,6 @@ function install104(){
  }
  desk104={refresh,retained,pending:()=>docs.some(d=>d!==current&&d.dirty),
   importData:(data,title)=>run(()=>activate(make(data,title),true),true)};
- $('#language60').addEventListener('change',refresh);refresh();
+ $('#language60').addEventListener('change',()=>{refresh();if(paint.on)renderInk()});refresh();
  draftStore(null,key,true).then(v=>{if(v){checkpoint=true;refresh()}}).catch(()=>{})
 }

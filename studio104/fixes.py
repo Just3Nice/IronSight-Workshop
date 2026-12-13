@@ -107,3 +107,39 @@ change('  designChanged();\n  return true;\n  } catch (error) {\n    if(committe
   return true;
   } catch (error) {
     if(committed104)""")
+
+# Keep pointer previews and transient opacity changes out of stored documents.
+change(s[s.index('let opacityFrame,opacityEditing='):s.index('function captureSurfaces()')],(here/'gestures.js').read_text())
+change(s[s.index('function strokeStart() {'):s.index('function grow(b, x0')],'function strokeStart() { startStroke104() }\n')
+change('function strokeTo(h, e) {','function strokeTo(h, e) {\n  if(!drag104)return;')
+change('function strokeEnd() {','''function strokeEnd() {
+  if(!drag104)return;
+  if(!paint.box){cancelInk104();return}
+  const {first}=drag104;drag104=null;''')
+change('  paint.undo.push({ painted,layer:activeInk()', '  if(first)paint.undo.push(first);else paint.undo.push({ painted,layer:activeInk()')
+change('  if (paint.box) strokeEnd();','  cancelInk104();')
+change('function recordInk(){','function recordInk(){\n cancelInk104();')
+change('button.onclick = () => { surface.selected = i; renderInk(); };', 'button.onclick = () => { cancelInk104();surface.selected = i;renderInk(); };')
+change('  paint.tool = b.dataset.pt;', '  cancelInk104();paint.tool = b.dataset.pt;')
+change('  if (!paint.on || !from.length || paint.box) return;', '  if (!paint.on || cancelInk104() || !from.length) return;')
+change('  listen("pointerup", up_); listen("pointercancel", up_);','''  listen("pointerup",up_);
+  const interrupted104=e=>{
+    if(!ptrs.has(e.pointerId))return;
+    if(painting&&api.mode==="paint")cancelInk104();
+    up_(e);
+  };
+  listen("pointercancel",interrupted104);listen("lostpointercapture",interrupted104);''')
+change('    } else { down = null; painting = false; const [a, b] = [...ptrs.values()]','    } else { if(painting&&api.mode==="paint")cancelInk104(); down = null; painting = false; const [a, b] = [...ptrs.values()]')
+change('function downloadProject() {','function downloadProject() {\n  cancelInk104();')
+change('async function saveDraft(revision) {','''async function saveDraft(revision) {
+  if(revision!==projectRevision||!projectEnabled)return;
+  if(drag104||alpha104){projectTimer=setTimeout(()=>saveDraft(revision),500);return}''')
+change('function renderInk() {',"""function renderInk() {
+  $('#gestureHint104').textContent=[
+   'Esc cancels a stroke or opacity change in progress.',
+   'Esc отменяет незавершённый мазок или изменение непрозрачности.',
+   'Échap annule le trait ou le réglage d’opacité en cours.',
+   'Esc bricht den aktuellen Pinselstrich oder die Änderung der Deckkraft ab.',
+   'Esc 키로 진행 중인 붓질이나 불투명도 조절을 취소할 수 있습니다.'
+  ][lang60];""")
+change('<p class="note" id="pNote">','<p class="note" id="gestureHint104" translate="no"></p><p class="note" id="pNote">')
