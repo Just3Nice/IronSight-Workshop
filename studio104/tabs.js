@@ -232,7 +232,7 @@ function install104(){
   projectEnabled=false;panel.inert=proj.inert=bar.inert=true;
   clearTimeout(projectTimer);projectRevision++;
   try{await fn();return true}
-  catch(e){projectStatus.textContent=t('error')+' · '+e.message;if(external)throw e;return false}
+  catch(e){const message=e&&typeof e.message==='string'&&e.message?e.message:String(e??'Unknown error');projectStatus.textContent=t('error')+' · '+message;if(external)throw e&&(typeof e==='object'||typeof e==='function')?e:new Error(message);return false}
   finally{
    [panel.inert,proj.inert,projectEnabled]=prev;bar.inert=busy=false;refresh();
    nodes.get(current.id)?.scrollIntoView({block:'nearest',inline:'nearest'});
