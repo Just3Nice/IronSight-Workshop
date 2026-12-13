@@ -2,8 +2,11 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright-core');
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'ws104-')),filename=path.resolve('../.workspace-check.html');
-const source=fs.readFileSync('../Workshop_104.html','utf8').replace('installWorkspace100();install101();initCaps();',
- 'installWorkspace100();install101();initCaps();window.qa={startPaint,stopPaint,strokeStart,strokeEnd,paint,activeInk,trimInk,captureProject,get desk(){return desk104}};');
+const source=fs.readFileSync('../Workshop_104.html','utf8')
+ .replace('installWorkspace100();install101();initCaps();',
+ 'installWorkspace100();install101();initCaps();window.qa={startPaint,stopPaint,strokeStart,strokeEnd,paint,activeInk,trimInk,captureProject,viewer,state,WS,gunName,selectGun,get desk(){return desk104}};')
+ .replace('desk104={refresh,retained,pending:',
+ 'desk104={docs,get current(){return current},refresh,retained,pending:');
 const errors=[];
 async function start(){
  const ctx=await chromium.launchPersistentContext(profile,{channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -55,6 +58,27 @@ async function start(){
   await context.close();[context,page]=await start();
   await action('restore');await tab(3);await paint();assert.deepEqual(await state(),[0,0,148]);
   console.log('PASS persistent IndexedDB reload, restart and restored pixels');
+  // Inject a failure after openProject() has committed, during tab-local Surface resume.
+  await action('new');
+  const previousTab=await page.evaluate(()=>qa.desk.current.id);
+  const failingTab=await page.evaluate(()=>qa.desk.docs.find(d=>d!==qa.desk.current).id);
+  const expectedAsset=await page.evaluate(async()=>{
+    const i=WS.guns.findIndex((g,index)=>index!==state.gun&&!g.lazy&&!g.variantOf);
+    if(i<0)throw Error('No second built-in model for rollback test');
+    if(!await selectGun(i))throw Error('Could not select rollback-test model');
+    return gunName();
+  });
+  await page.waitForTimeout(350);
+  await page.evaluate(id=>{
+    const doc=qa.desk.docs.find(d=>d.id===id);
+    doc.ink=new Map([['__qa_missing_surface__',{refs:[],bindings:[],undo:[],redo:[]} ]]);
+  },failingTab);
+  await tab(failingTab);
+  const afterFailure=await page.evaluate(()=>({currentId:qa.desk.current.id,asset:gunName(),selected:WS.guns[state.gun].name}));
+  assert.equal(afterFailure.currentId,previousTab);
+  assert.equal(afterFailure.asset,expectedAsset);
+  assert.equal(afterFailure.selected,expectedAsset);
+  console.log('PASS post-commit Surface resume failure restores previous active document');
   await page.evaluate(()=>qa.stopPaint());
   await page.locator('#desk104 [role=tab][aria-selected=true]').focus();
   await page.keyboard.press('Home');assert.equal(await page.evaluate(()=>document.activeElement.dataset.doc),'1');
