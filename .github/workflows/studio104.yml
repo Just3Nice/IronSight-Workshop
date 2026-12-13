@@ -45,3 +45,11 @@ jobs:
           python3 private-catalog/unpack_guns.py --verify-only
           cd studio104
           node cards.cjs ../private-catalog/guns.zip
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Workshop-0.104-experimental-${{ github.sha }}
+          path: Workshop_104.html
+          if-no-files-found: warn
+          retention-days: 7
