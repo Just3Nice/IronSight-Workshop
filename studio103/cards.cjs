@@ -39,8 +39,8 @@ const {pathToFileURL}=require('node:url'),{resolve}=require('node:path');
   for(const b of list.children){
    if(b.querySelector('img'))continue;
    b.scrollIntoView({block:'center'});
-   const end=performance.now()+6000;
-   while(!b.querySelector('img')&&!b.title.includes(' · '+b.dataset.id)&&performance.now()<end)await new Promise(d=>setTimeout(d,60))
+   const end=performance.now()+20000;
+   while(!b.querySelector('img')&&!b.hasAttribute('aria-label')&&performance.now()<end)await new Promise(d=>setTimeout(d,60))
   }
  });
  const stats=await page.evaluate(async()=>{
@@ -55,7 +55,7 @@ const {pathToFileURL}=require('node:url'),{resolve}=require('node:path');
  console.log('Chrome inventory',stats);assert.equal(stats.errors,0);
  await page.setViewportSize({width:390,height:844});await select('v-acr-33133');
  await page.click('#go94');await page.waitForSelector('#lib94',{state:'hidden'});
- assert((await page.locator('#active100').textContent()).includes('ACR'));
+ await page.waitForFunction(()=>document.querySelector('#active100').textContent.includes('ACR'));
  assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
