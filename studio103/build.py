@@ -69,7 +69,7 @@ sub("}finally{q('#folder94').disabled=false}","}finally{zip.disabled=q('#folder9
 sub("if(await selectGun(WS.guns.indexOf(model(r))))box.close();","if(await selectGun(WS.guns.indexOf(model(r)))){remember103(r.id);box.close()}")
 sub("btn.onclick=()=>{const cat=group.value;","btn.onclick=()=>{start103();const cat=group.value;")
 cut('// Restore the caller\'s state even if an upload or a draw throws.','function installStage101()',file('state.js')+'\n')
-cut('const viewer = (() => {','  const opts = { antialias:',file('recovery.js'))
+cut('const viewer = (() => {','  const opts = { antialias:',file('recovery.js').removesuffix('}\n'))
 sub('})();\n\n/* ---------- zones, finish, stickers:', '}\n\n/* ---------- zones, finish, stickers:')
 sub('  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); $("#noGL").hidden = false; });',"""  api.online103=true;
   signal.addEventListener('abort',()=>{

@@ -37,3 +37,4 @@ function create103(api,signal){
   const cv=$('#gl');
   api.online103=false;
   const listen=(type,callback,options)=>cv.addEventListener(type,callback,{...options,signal});
+}
