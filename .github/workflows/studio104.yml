@@ -39,12 +39,21 @@ jobs:
           node recovery.cjs
           node verify.cjs
           node memory.cjs
+          node memory-budget.cjs
           if command -v microsoft-edge >/dev/null; then
             microsoft-edge --version
             WORKSHOP_BROWSER=msedge node verify.cjs
           else
             echo "Edge NOT RUN"
           fi
+      - name: Upload memory budget JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-memory-budget-${{ github.sha }}
+          path: studio104/memory-budget-results.json
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/checkout@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/studio-104'
         with:
