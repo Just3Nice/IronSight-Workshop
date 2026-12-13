@@ -50,7 +50,7 @@ async function runSize(size){
     assert(raw.includes(retained),'Document retained() marker not found');
     let instrumented=raw.replace(
       init,
-      init+'window.memoryQA104={activeInk,markProject,get desk(){return desk104}};'
+      init+'window.memoryQA104={startPaint,stopPaint,activeInk,markProject,get desk(){return desk104}};'
     );
     instrumented=instrumented.replace(
       retained,
@@ -83,6 +83,7 @@ async function runSize(size){
         assert.equal(await page.locator('#desk104 [role="tab"]').count(),n);
       }
       const canvasWidth=await page.evaluate(({n,size})=>{
+        memoryQA104.startPaint();
         const canvas=memoryQA104.activeInk().canvas;
         if(canvas.width!==size||canvas.height!==size)
           throw Error('Unexpected active texture size '+canvas.width+'x'+canvas.height);
@@ -107,6 +108,7 @@ async function runSize(size){
         context.fillStyle=context.createPattern(tile,'repeat');
         context.fillRect(0,0,size,size);
         context.globalCompositeOperation='source-over';
+        memoryQA104.stopPaint();
         memoryQA104.markProject();
         return canvas.width;
       },{n,size});
