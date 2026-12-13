@@ -45,6 +45,21 @@ jobs:
           else
             echo "Edge NOT RUN"
           fi
+      - name: Independent layer retention QA in Chrome
+        continue-on-error: true
+        run: |
+          cd studio104
+          node layer-retention.cjs
+      - name: Independent layer retention QA in Edge
+        if: always() && hashFiles('Workshop_104.html') != ''
+        continue-on-error: true
+        run: |
+          cd studio104
+          if command -v microsoft-edge >/dev/null; then
+            WORKSHOP_BROWSER=msedge node layer-retention.cjs
+          else
+            echo "Edge NOT RUN"
+          fi
       - uses: actions/checkout@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/studio-104'
         with:
