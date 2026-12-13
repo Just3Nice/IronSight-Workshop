@@ -37,7 +37,7 @@ Object.defineProperty(w.HTMLImageElement.prototype,'src',{set(x){this.setAttribu
 const errors=[];w.addEventListener('error',e=>errors.push(e.error));
 async function main(){
  w.eval(scripts[0]);w.pack80=[[],[],[],[]];w.opt=[[],[],[]];
- w.eval(scripts[1].replace('  surfaces = full;', '  if(window.testing?.failAfterSelect){window.testing.failAfterSelect=false;throw Error("after-select")} surfaces = full;').replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={draftStore,replaceStore(f){let old=draftStore;draftStore=f;return old},get desk(){return desk104},invalidate(){gunWant++},MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,downloadProject,saveWorkshopFile,get ready(){return projectEnabled}};'));
+ w.eval(scripts[1].replace('  surfaces = full;', '  if(window.testing?.failAfterSelect){window.testing.failAfterSelect=false;throw Error("after-select")} surfaces = full;').replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={draftStore,replaceStore(f){let old=draftStore;draftStore=f;return old},get desk(){return desk104},invalidate(){gunWant++},MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,downloadProject,replaceSave(f){const old=saveWorkshopFile;saveWorkshopFile=f;return old},get ready(){return projectEnabled}};'));
  await new Promise(r=>setTimeout(r,120));
  const ctx=w.testing,{WS,state}=ctx;
  if(!process.env.TRACE_GL)ctx.viewer.setGun=async()=>true;
@@ -377,9 +377,9 @@ async function main(){
  const pack104=bytes=>Buffer.alloc(bytes).toString('base64');
  assert.throws(()=>ctx.decodeGeometry({parts:[{pos:pack104(12),nrm:pack104(3),uv:pack104(2),idx:pack104(6),scale:1}],pieces:[]}),/Несогласованные массивы геометрии/);
  console.log('PASS import file-size, image-dimension and geometry-shape guards');
- const nativeBlob104=w.Blob,nativeSave104=w.saveWorkshopFile;
+ const nativeBlob104=w.Blob;
  let downloads104=0;
- w.saveWorkshopFile=(...args)=>{downloads104++;return args};
+ const nativeSave104=ctx.replaceSave((...args)=>{downloads104++;return args});
  try{
   w.Blob=class{constructor(){this.size=ctx.PROJECT_LIMITS104.maxFileBytes+1}};
   ctx.downloadProject();
@@ -395,9 +395,10 @@ async function main(){
 
   ctx.downloadProject();
   assert.equal(downloads104,1,'the inclusive size limit should remain exportable');
+  assert.equal(q('#projectStatus').textContent,'Файл проекта подготовлен');
  }finally{
   w.Blob=nativeBlob104;
-  w.saveWorkshopFile=nativeSave104;
+  ctx.replaceSave(nativeSave104);
  }
  console.log('PASS export guards reject oversized/invalid projects before download and accept the exact size boundary');
 
