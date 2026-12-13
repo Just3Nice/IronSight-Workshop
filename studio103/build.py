@@ -25,7 +25,7 @@ cut('function preview94(canvas){','const zipCRC98=',shared+file('preview.js').re
 sub('function install94(){',file('zip.js')+'\nfunction install94(){')
 sub(' </style><header><strong id="title94">',file('style.css')+' </style><header><strong id="title94">')
 sub(" const group=q('#group95');",file('library.js')+" const group=q('#group95');")
-sub("const turn=++rank;chosen=r;", """const turn=++rank;chosen=r;lastId=r.id;refresh103();q('#facts103').textContent='';""")
+sub("const turn=++rank;chosen=r;", """const turn=++rank;renderer?.reset();chosen=r;lastId=r.id;refresh103();q('#facts103').textContent='';""")
 sub("await renderer.show(g);if(turn===rank)hint.textContent=t(7)", """const info=await renderer.show(g,raw);
    if(turn===rank&&info){
     renderer.mode(raw);hint.textContent=t(7);
@@ -36,6 +36,36 @@ sub("if(turn===rank)hint.textContent=reason102(err)+' · '+r.id","if(turn===rank
 sub("thumbnails.set(r.id,surface.toDataURL('image/webp',.9))","""if(thumbnails.size>=96)thumbnails.delete(thumbnails.keys().next().value);
       thumbnails.set(r.id,surface.toDataURL('image/webp',.9));passed.add(r.id)""")
 sub("const why=reason102(err);b.querySelector","fail.set(r.id,err.message);if(chosen===r)refresh103();const why=reason102(err);b.querySelector")
+cut(" for(const cv of [surface,q('canvas')])"," const observer=new IntersectionObserver(entries=>", """ const lost103=new Set();
+ for(const cv of [surface,q('canvas')]){
+  cv.addEventListener('webglcontextlost',event=>{
+   event.preventDefault();lost103.add(cv);
+   delete cv.dataset.ready;
+   if(cv===surface){
+    cancelCards();miniature=null;thumbnails.clear()
+   }else{
+    ++rank;renderer?.reset();renderer=null;
+    go.disabled=true;hint.textContent=reason102(Error('lost'))
+   }
+   cv.onpointerdown=cv.onpointermove=cv.onwheel=cv.ondblclick=null
+  });
+  cv.addEventListener('webglcontextrestored',()=>{
+   lost103.delete(cv);
+   if(!box.open)return;
+   if(cv===surface){
+    for(const b of list.querySelectorAll('button:enabled'))observer.observe(b)
+   }else{
+    const b=list.querySelector('button.active');
+    if(b&&chosen)pick(chosen,b)
+   }
+  })
+ }
+""")
+sub("if(pumping)return;", "if(pumping||lost103.has(surface))return;")
+sub("if(turn!==rank)return;\n   go.disabled=false;", """if(turn!==rank)return;
+   if(lost103.has(stage)){hint.textContent=reason102(Error('lost'));return}
+   go.disabled=false;""")
+sub("if(!b.isConnected||b.querySelector('img'))return;", "if(!b.isConnected)return;")
 sub('if(!e.isIntersecting||!b.isConnected)','if(!box.open||!e.isIntersecting||!b.isConnected||!list.contains(b))')
 cut('  const term=search.value.trim().toLowerCase(),items=rows94.filter',' q(\'#folder94\').onclick',"""  const term=search.value.trim().toLowerCase(),items=rows94.filter(r=>matches103(r,term));
   if(pressed(rec))items.sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id));
@@ -48,7 +78,7 @@ cut('  const term=search.value.trim().toLowerCase(),items=rows94.filter',' q(\'#
    frame.textContent=b.disabled?(bad.has(r.id)?reason102(Error(bad.get(r.id))):tx('absent')):'…';
    id.textContent=r.id;b.title=category(r)+' · '+r.file;
    b.append(frame,r.name,id);b.onclick=()=>pick(r,b);list.append(b);
-   if(!b.disabled){observer.observe(b);if(r.id===lastId)selected=b}
+   if(!b.disabled){if(!lost103.has(surface))observer.observe(b);if(r.id===lastId)selected=b}
   }
   list.scrollTop=0;const first=selected||list.querySelector('button:enabled');
   if(first){first.click();list.scrollTop=Math.max(0,first.getBoundingClientRect().top-list.getBoundingClientRect().top-5)}

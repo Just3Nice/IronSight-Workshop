@@ -1409,10 +1409,11 @@ function install94(){
  const refresh=()=>{btn.textContent='▦ '+t(0)+' · '+rows94.length};refresh();$('#language60').addEventListener('change',refresh);
  function report(){status.textContent=files94.size?t(10)+' '+rows94.filter(ready).length+' / '+rows94.length:t(8);if(skipped)status.textContent+=' · '+t(11)+' '+skipped}
  async function pick(r,b){
-  const turn=++rank;chosen=r;lastId=r.id;refresh103();q('#facts103').textContent='';go.disabled=true;list.querySelector('.active')?.classList.remove('active');b.classList.add('active');title.textContent=r.name;hint.textContent='…';renderer?.reset();
+  const turn=++rank;renderer?.reset();chosen=r;lastId=r.id;refresh103();q('#facts103').textContent='';go.disabled=true;list.querySelector('.active')?.classList.remove('active');b.classList.add('active');title.textContent=r.name;hint.textContent='…';renderer?.reset();
   try{
    const g=await previewData102(r,model);
    if(turn!==rank)return;
+   if(lost103.has(stage)){hint.textContent=reason102(Error('lost'));return}
    go.disabled=false;renderer??=preview94(q('canvas'));if(!renderer)throw Error('gpu');const info=await renderer.show(g,raw);
    if(turn===rank&&info){
     renderer.mode(raw);hint.textContent=t(7);
@@ -1517,11 +1518,11 @@ function install94(){
  let miniature=null,pumping=false,epoch=0;
  function cancelCards(){epoch++;observer.disconnect();pending.clear();miniature?.reset()}
  function showCard(b,url){
-  if(!b.isConnected||b.querySelector('img'))return;
+  if(!b.isConnected)return;
   let im=new Image();im.alt='';im.src=url;b.querySelector('span').replaceChildren(im)
  }
  async function pump(){
-  if(pumping)return;
+  if(pumping||lost103.has(surface))return;
   pumping=true;
   try{
    while(box.open&&pending.size){
@@ -1548,9 +1549,29 @@ function install94(){
    }
   }finally{pumping=false}
  }
+ const lost103=new Set();
  for(const cv of [surface,q('canvas')]){
-  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();++rank;cancelCards();hint.textContent=reason102(Error('lost'))});
-  cv.addEventListener('webglcontextrestored',()=>{if(cv===surface)miniature=null;else renderer=null;if(box.open)draw()})
+  cv.addEventListener('webglcontextlost',event=>{
+   event.preventDefault();lost103.add(cv);
+   delete cv.dataset.ready;
+   if(cv===surface){
+    cancelCards();miniature=null;thumbnails.clear()
+   }else{
+    ++rank;renderer?.reset();renderer=null;
+    go.disabled=true;hint.textContent=reason102(Error('lost'))
+   }
+   cv.onpointerdown=cv.onpointermove=cv.onwheel=cv.ondblclick=null
+  });
+  cv.addEventListener('webglcontextrestored',()=>{
+   lost103.delete(cv);
+   if(!box.open)return;
+   if(cv===surface){
+    for(const b of list.querySelectorAll('button:enabled'))observer.observe(b)
+   }else{
+    const b=list.querySelector('button.active');
+    if(b&&chosen)pick(chosen,b)
+   }
+  })
  }
  const observer=new IntersectionObserver(entries=>{
   for(const e of entries){
@@ -1574,7 +1595,7 @@ function install94(){
    frame.textContent=b.disabled?(bad.has(r.id)?reason102(Error(bad.get(r.id))):tx('absent')):'…';
    id.textContent=r.id;b.title=category(r)+' · '+r.file;
    b.append(frame,r.name,id);b.onclick=()=>pick(r,b);list.append(b);
-   if(!b.disabled){observer.observe(b);if(r.id===lastId)selected=b}
+   if(!b.disabled){if(!lost103.has(surface))observer.observe(b);if(r.id===lastId)selected=b}
   }
   list.scrollTop=0;const first=selected||list.querySelector('button:enabled');
   if(first){first.click();list.scrollTop=Math.max(0,first.getBoundingClientRect().top-list.getBoundingClientRect().top-5)}
@@ -1929,6 +1950,8 @@ function preview94(canvas){
    });
    cur={G,parts,bump:nm?1:.45};raw=mode;canvas.ondblclick();
    if(gl.getError()!==gl.NO_ERROR)throw Error('render');
+   if(token!==seq||gl.isContextLost())return;
+   canvas.dataset.generation=String(Number(canvas.dataset.generation||0)+1);
    canvas.dataset.ready=g.id;
    return {width:image.naturalWidth,height:image.naturalHeight,normal:!!nm,triangles:G.nTri}
   }catch(err){if(token===seq)reset();throw err}

@@ -143,6 +143,24 @@ async function main(){
  await ctx.selectGun(a);assert.equal(ctx.LA().label101,'Indigo');assert.equal(ctx.LA().op,44);assert.equal(ctx.design.blend.o,18);assert(!ctx.LA().mask.inv);
  ctx.dupLayer();assert.equal(ctx.LA().label101,'Indigo');
  const saved=json(ctx.captureProject());
+ // Two distinct v6 projects sharing one asset. No history may cross a file boundary.
+ const docA=json(saved);
+ assert(await ctx.openProject(json(docA)));ctx.setStep('pa');
+ rename('Session B');ctx.LA().op=23;
+ const docB=json(ctx.captureProject());
+ for(const [doc,label,op] of [[docA,'Indigo',44],[docB,'Session B',23],[docA,'Indigo',44]]){
+  assert(await ctx.openProject(json(doc)));ctx.setStep('pa');
+  const checkDoc=()=>{assert.equal(state.gun,a);assert.equal(ctx.LA().label101,label);assert.equal(ctx.LA().op,op)};
+  checkDoc();await ctx.navigateHistory(false);checkDoc();await ctx.navigateHistory(true);checkDoc();
+  rename('local');await ctx.navigateHistory(false);checkDoc();
+  for(const key of ['name','id']){
+   const conflict=json(doc);conflict.models[1][key]=conflict.models[0][key];
+   await assert.rejects(ctx.openProject(conflict));checkDoc()
+  }
+  await ctx.navigateHistory(true);assert.equal(ctx.LA().label101,'local');
+  await ctx.navigateHistory(false);checkDoc()
+ }
+ console.log('PASS same asset A/B/A, isolated file history, rejected duplicate names and IDs preserve redo');
  assert.equal(saved.version,6);assert.equal(saved.patternBank101.entries.length,1);assert.equal(saved.patternBank101.pool.length,1);
  const bad=json(saved);bad.patternBank101.entries[0][1].patterns[0].layers[0].pixels=99999;
  await assert.rejects(ctx.openProject(bad));assert.equal(state.gun,a);assert.equal(ctx.LA().label101,'Indigo');

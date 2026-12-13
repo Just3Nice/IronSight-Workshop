@@ -66,6 +66,8 @@ function preview94(canvas){
    });
    cur={G,parts,bump:nm?1:.45};raw=mode;canvas.ondblclick();
    if(gl.getError()!==gl.NO_ERROR)throw Error('render');
+   if(token!==seq||gl.isContextLost())return;
+   canvas.dataset.generation=String(Number(canvas.dataset.generation||0)+1);
    canvas.dataset.ready=g.id;
    return {width:image.naturalWidth,height:image.naturalHeight,normal:!!nm,triangles:G.nTri}
   }catch(err){if(token===seq)reset();throw err}
