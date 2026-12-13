@@ -12,11 +12,12 @@ function probe(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const first=gl.getError(),old=maps97.size;
- draw96({mvp:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},{spec96:{layers}},1,z,[1,0,0],[0,1,0],[0,0,1],cur.G.L*.1,[1,1,1]);
- const a=new Uint8Array(16*16*4);
- gl.readPixels(Math.floor(cv.width/2)-8,Math.floor(cv.height/2)-8,16,16,gl.RGBA,gl.UNSIGNED_BYTE,a);
+ const R=cur.G.L*.1; // cancel the normal offset for the identity test camera
+ draw96({mvp:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},{spec96:{layers}},1,[0,-R*.1,0],[1,0,0],[0,1,0],[0,0,1],R,[1,1,1]);
+ const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,a=new Uint8Array(w*h*4);
+ gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
  dirty=true;
- return [first,old,maps97.size,gl.getError(),Math.max(...a)]
+ return [first,old,maps97.size,gl.getError(),a.reduce((m,v,i)=>i%4===3?m:Math.max(m,v),0)]
 }
 (async()=>{
  const filename='../.check103.html',src=fs.readFileSync('../Workshop_103.html','utf8');
