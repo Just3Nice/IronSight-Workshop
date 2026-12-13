@@ -1,0 +1,13 @@
+{
+  "name": "workshop-studio-103-checks",
+  "private": true,
+  "scripts": {
+    "test": "python3 build.py --check && node smoke.cjs ../Workshop_103.html && node ../pcf99/alpha.test.cjs && node particle.cjs",
+    "assets": "ASSETS=1 TRACE_GL=1 node smoke.cjs ../Workshop_103.html",
+    "stress": "STRESS=1 TRACE_GL=1 node smoke.cjs ../Workshop_103.html"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.9",
+    "jsdom": "31.2.0"
+  }
+}
