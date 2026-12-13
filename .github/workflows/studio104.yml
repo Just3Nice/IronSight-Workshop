@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: python3 studio104/build.py
       - run: python3 prepare.py
       - run: |
           cd studio104
@@ -56,6 +57,14 @@ jobs:
           python3 private-catalog/unpack_guns.py --verify-only
           cd studio104
           node cards.cjs ../private-catalog/guns.zip
+      - name: Upload generated Workshop 0.104
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Workshop_104-generated-${{ github.sha }}
+          path: Workshop_104.html
+          if-no-files-found: error
+          retention-days: 7
   layers:
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -68,8 +77,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: python3 studio104/build.py
       - run: python3 prepare.py
       - run: |
           cd studio104
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
           WORKSHOP_BROWSER=${{ matrix.browser }} node layers.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node storage-failure.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Workshop-storage-abort-${{ matrix.browser }}-${{ github.sha }}
+          path: studio104/storage-failure-results-${{ matrix.browser }}.json
+          if-no-files-found: warn
+          retention-days: 7
