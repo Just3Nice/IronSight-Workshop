@@ -16,13 +16,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: python3 prepare.py
+      - run: |
+          rm -f Workshop_104.html
+          python3 prepare.py
       - run: |
           cd studio104
           python3 -m py_compile build.py
           for f in *.js *.cjs; do node --check "$f"; done
           npm install --ignore-scripts --no-audit --no-fund
           npm test
+          node parameters.cjs ../Workshop_104.html
           npm run stress
       - run: |
           sudo apt-get update -qq
@@ -42,6 +45,13 @@ jobs:
           else
             echo "Edge NOT RUN"
           fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Workshop-0.104-acceptance-${{ github.sha }}
+          path: Workshop_104.html
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/checkout@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/studio-104'
         with:
