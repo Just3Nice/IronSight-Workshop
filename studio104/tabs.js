@@ -104,13 +104,25 @@ function install104(){
    pics:new Map(PICS),ink:surfaces,dirty:projectDirty,asset:gunName(),assetId:WS.guns[state.gun].id,time:flowT}
  }
  async function load(d){
-  requireProject(d.assetId&&d.data.models.some(g=>g.id===d.assetId&&g.name===d.data.active));
-  if(!await openProject(clone(d.data),true))throw Error(t('error'));
-  if(d.ink){if(d.live)surfaces=d.ink;else resumeInk(d.ink);showSurface()}
-  if(d.pics)for(const [id,pic] of d.pics)PICS.set(id,pic);
-  hist.push(...d.undo);future.push(...d.redo);syncUndo();
-  flowT=d.time||0;if(d.view)viewer.restoreCamera?.(d.view);else if(!WS.guns[state.gun].zone90&&!WS.guns[state.gun].id?.startsWith("game80-"))viewer.reset();
-  projectDirty=d.dirty;requestBake(true);viewer.dirty()
+  let committed104=false;
+  try{
+   requireProject(d.assetId&&d.data.models.some(g=>g.id===d.assetId&&g.name===d.data.active));
+   if(!await openProject(clone(d.data),true))throw Error(t('error'));
+   // openProject has committed the new model/design/surfaces. Any later failure
+   // must make activate() restore its pre-load snapshot as well.
+   committed104=true;
+   if(d.ink){if(d.live)surfaces=d.ink;else resumeInk(d.ink);showSurface()}
+   if(d.pics)for(const [id,pic] of d.pics)PICS.set(id,pic);
+   hist.push(...d.undo);future.push(...d.redo);syncUndo();
+   flowT=d.time||0;if(d.view)viewer.restoreCamera?.(d.view);else if(!WS.guns[state.gun].zone90&&!WS.guns[state.gun].id?.startsWith("game80-"))viewer.reset();
+   projectDirty=d.dirty;requestBake(true);viewer.dirty()
+  }catch(error){
+   if(committed104){
+    if(error&&(typeof error==="object"||typeof error==="function"))error.committed104=true;
+    else{const wrapped=new Error(String(error));wrapped.cause=error;wrapped.committed104=true;throw wrapped}
+   }
+   throw error
+  }
  }
  async function activate(next,add=false,copy=false){
   if(next===current)return;
