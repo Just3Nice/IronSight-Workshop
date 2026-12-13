@@ -60,20 +60,72 @@ function install104(){
  }
  // Keep undo identities, detach rasters that already exist in the saved project.
  function suspendInk(map){
-  const histories=new Map();
+  const histories=new Map(),plans=[];
   for(const [name,s] of map){
-   if(!s.undo?.length&&!s.redo?.length)continue;
-   const refs=s.layers.slice(),bindings=[];
+   const undo=Array.isArray(s.undo)?s.undo:[];
+   const redo=Array.isArray(s.redo)?s.redo:[];
+   if(!undo.length&&!redo.length)continue;
+   requireProject(Array.isArray(s.layers),"Некорректные слои поверхности при сохранении истории.");
+   const refs=s.layers.slice(),bindings=[],seen=new Map();
    for(const [i,l] of refs.entries()){
-    for(const k of ['canvas','mask']){
+    requireProject(l&&typeof l==="object","Некорректный слой поверхности.");
+    for(const k of ["canvas","mask"]){
      if(!l[k])continue;
-     for(const step of [...s.undo||[],...s.redo||[]])for(const slot of step.stack||[]){
-      if(slot.data[k]===l[k]){bindings.push([slot.data,k,i]);slot.data[k]=null}
+     for(const step of [...undo,...redo]){
+      requireProject(step&&typeof step==="object","Некорректная запись истории кисти.");
+      const stack=step.stack??[];
+      requireProject(Array.isArray(stack),"Некорректный стек истории кисти.");
+      for(const slot of stack){
+       requireProject(slot&&typeof slot==="object"&&slot.data&&typeof slot.data==="object",
+        "Повреждённый снимок истории кисти.");
+       if(slot.data[k]===l[k]){
+        let keys=seen.get(slot.data);
+        if(!keys)seen.set(slot.data,keys=new Set());
+        if(!keys.has(k)){keys.add(k);bindings.push([slot.data,k,i])}
+       }
+      }
      }
     }
-    for(const k of Object.keys(l))delete l[k]
+    for(const key of Object.keys(l)){
+     const descriptor=Object.getOwnPropertyDescriptor(l,key);
+     requireProject(descriptor?.configurable!==false,"Нельзя безопасно освободить слой поверхности.");
+    }
    }
-   histories.set(name,{refs,bindings,undo:s.undo,redo:s.redo})
+   for(const [obj,k] of bindings){
+    const descriptor=Object.getOwnPropertyDescriptor(obj,k);
+    requireProject(descriptor
+      ? descriptor.writable||typeof descriptor.set==="function"
+      : Object.isExtensible(obj),"Нельзя безопасно отсоединить снимок истории кисти.");
+   }
+   plans.push({name,refs,bindings,undo:s.undo,redo:s.redo});
+  }
+  const journal=[];
+  try{
+   for(const plan of plans){
+    for(const [obj,k] of plan.bindings){
+     journal.push([obj,k,Object.getOwnPropertyDescriptor(obj,k)]);
+     obj[k]=null;
+    }
+    for(const layer of plan.refs)for(const key of Object.keys(layer)){
+     journal.push([layer,key,Object.getOwnPropertyDescriptor(layer,key)]);
+     if(!delete layer[key])throw Error("Не удалось освободить снимок слоя.");
+    }
+    histories.set(plan.name,{refs:plan.refs,bindings:plan.bindings,undo:plan.undo,redo:plan.redo});
+   }
+  }catch(error){
+   let rollbackError=null;
+   for(let i=journal.length-1;i>=0;i--){
+    const [obj,key,descriptor]=journal[i];
+    try{
+     if(descriptor)Object.defineProperty(obj,key,descriptor);
+     else delete obj[key];
+    }catch(e){rollbackError??=e}
+   }
+   if(rollbackError){
+    const wrapped=new Error("Не удалось откатить освобождение памяти истории кисти.");
+    wrapped.cause=error;wrapped.rollbackError=rollbackError;throw wrapped;
+   }
+   throw error;
   }
   return histories
  }
@@ -104,30 +156,71 @@ function install104(){
    pics:new Map(PICS),ink:surfaces,dirty:projectDirty,asset:gunName(),assetId:WS.guns[state.gun].id,time:flowT}
  }
  async function load(d){
-  requireProject(d.assetId&&d.data.models.some(g=>g.id===d.assetId&&g.name===d.data.active));
-  if(!await openProject(clone(d.data),true))throw Error(t('error'));
-  if(d.ink){if(d.live)surfaces=d.ink;else resumeInk(d.ink);showSurface()}
-  if(d.pics)for(const [id,pic] of d.pics)PICS.set(id,pic);
-  hist.push(...d.undo);future.push(...d.redo);syncUndo();
-  flowT=d.time||0;if(d.view)viewer.restoreCamera?.(d.view);else if(!WS.guns[state.gun].zone90&&!WS.guns[state.gun].id?.startsWith("game80-"))viewer.reset();
-  projectDirty=d.dirty;requestBake(true);viewer.dirty()
+  let committed104=false;
+  try{
+   requireProject(d.assetId&&d.data.models.some(g=>g.id===d.assetId&&g.name===d.data.active));
+   if(!await openProject(clone(d.data),true))throw Error(t('error'));
+   committed104=true;
+   if(d.ink){if(d.live)surfaces=d.ink;else resumeInk(d.ink);showSurface()}
+   if(d.pics)for(const [id,pic] of d.pics)PICS.set(id,pic);
+   hist.push(...d.undo);future.push(...d.redo);syncUndo();
+   flowT=d.time||0;if(d.view)viewer.restoreCamera?.(d.view);else if(!WS.guns[state.gun].zone90&&!WS.guns[state.gun].id?.startsWith("game80-"))viewer.reset();
+   projectDirty=d.dirty;requestBake(true);viewer.dirty()
+  }catch(error){
+   if(committed104||error?.committed104){
+    let marked=error;
+    if(!marked||(typeof marked!=="object"&&typeof marked!=="function")){
+     marked=new Error(String(error));marked.cause=error
+    }
+    try{marked.committed104=true}catch{}
+    try{if(marked.committed104!==true){
+     const wrapped=new Error(String(error));wrapped.cause=error;wrapped.committed104=true;marked=wrapped
+    }}catch{
+     const wrapped=new Error(String(error));wrapped.cause=error;wrapped.committed104=true;marked=wrapped
+    }
+    throw marked
+   }
+   throw error
+  }
  }
  async function activate(next,add=false,copy=false){
   if(next===current)return;
-  const old=current,backup=snap();
-  if(copy)Object.assign(next,{data:backup.data,assetId:backup.assetId,asset:backup.asset,view:backup.view,time:backup.time,dirty:true});
-  try{await load(next)}
-  catch(e){
-   if(e.committed104)await load({...backup,live:true});
-   throw e
+  const old=current,backup=snap(),oldState={...old},nextState={...next};
+  let loaded104=false,suspended104=null;
+  try{
+   if(copy)Object.assign(next,{data:backup.data,assetId:backup.assetId,asset:backup.asset,view:backup.view,time:backup.time,dirty:true});
+   await load(next);
+   loaded104=true;
+   suspended104=suspendInk(backup.ink);
+   backup.ink=suspended104;
+   for(const id of Object.keys(backup.data.pictures))backup.pics.delete(id);
+   Object.assign(old,backup);
+   if(add)docs.push(next);
+   current=next;
+   Object.assign(next,{data:null,ink:null,pics:null,photo:'',undo:[],redo:[]});
+   projectStatus.textContent=name(next)
+  }catch(error){
+   let rollbackError=null;
+   if(loaded104||error?.committed104){
+    try{
+     await load(suspended104
+      ? {...backup,ink:suspended104,live:false}
+      : {...backup,live:true});
+    }catch(e){rollbackError=e}
+   }
+   Object.assign(old,oldState);
+   Object.assign(next,nextState);
+   current=old;
+   if(add){
+    const index=docs.indexOf(next);
+    if(index>=0)docs.splice(index,1)
+   }
+   if(rollbackError){
+    const fatal=new Error("Не удалось восстановить предыдущую вкладку после ошибки переключения.");
+    fatal.cause=error;fatal.rollbackError=rollbackError;throw fatal
+   }
+   throw error
   }
-  backup.ink=suspendInk(backup.ink);
-  for(const id of Object.keys(backup.data.pictures))backup.pics.delete(id);
-  Object.assign(old,backup);
-  if(add)docs.push(next);
-  current=next;
-  Object.assign(next,{data:null,ink:null,pics:null,photo:'',undo:[],redo:[]});
-  projectStatus.textContent=name(next)
  }
  async function run(fn,external=false){
   if(busy||undoBusy||stencilImage||(!external&&(!projectEnabled||$('main').inert))){projectStatus.textContent=t('wait');return false}
