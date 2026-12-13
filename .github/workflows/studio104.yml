@@ -45,19 +45,6 @@ jobs:
           else
             echo "Edge NOT RUN"
           fi
-      - name: Independent layer retention QA in Chrome
-        run: |
-          cd studio104
-          node layer-retention.cjs
-      - name: Independent layer retention QA in Edge
-        if: always() && hashFiles('Workshop_104.html') != ''
-        run: |
-          cd studio104
-          if command -v microsoft-edge >/dev/null; then
-            WORKSHOP_BROWSER=msedge node layer-retention.cjs
-          else
-            echo "Edge NOT RUN"
-          fi
       - uses: actions/checkout@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/studio-104'
         with:
@@ -69,3 +56,22 @@ jobs:
           python3 private-catalog/unpack_guns.py --verify-only
           cd studio104
           node cards.cjs ../private-catalog/guns.zip
+
+  independent-layer-retention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node --check layer-retention.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node layer-retention.cjs
