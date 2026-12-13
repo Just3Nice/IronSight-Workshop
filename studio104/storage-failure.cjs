@@ -111,16 +111,16 @@ async function layerState(){
  assert(originalCheckpoint&&originalCheckpoint!=='null','initial workspace checkpoint was not created');
 
  // Create one completed ink edit on a genuine 4096x4096 canvas.
+ await page.evaluate(()=>storageQA.startPaint());
  await page.evaluate(()=>{
-  storageQA.startPaint();
   storageQA.strokeStart();
   const ctx=storageQA.paint.c.getContext('2d');
   ctx.fillStyle='rgb(123,45,67)';
   ctx.fillRect(8,9,5,5);
   storageQA.paint.box=[8,9,13,14];
   storageQA.strokeEnd();
-  storageQA.stopPaint();
  });
+ await page.evaluate(()=>storageQA.stopPaint());
  await page.waitForFunction(()=>storageQA.dirty===true,null,{timeout:15000});
  const dirtySnapshot=await layerState();
  assert.equal(dirtySnapshot.layers.length>=1,true);
