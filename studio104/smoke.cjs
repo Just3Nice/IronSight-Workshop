@@ -341,8 +341,10 @@ async function main(){
  assert.strictEqual(ctx.paint.redo,brushSurface104.redo);
  ctx.paint.undo.push(undoMarker104);ctx.paint.redo.push(redoMarker104);
  ctx.stopPaint();
- assert.deepEqual(brushSurface104.undo,[undoMarker104]);
- assert.deepEqual(brushSurface104.redo,[redoMarker104]);
+ assert.equal(brushSurface104.undo.length,1);
+ assert.strictEqual(brushSurface104.undo[0],undoMarker104);
+ assert.equal(brushSurface104.redo.length,1);
+ assert.strictEqual(brushSurface104.redo[0],redoMarker104);
  assert.notStrictEqual(ctx.paint.undo,brushSurface104.undo);
  const secondSurface104=ctx.newSurface(d.createElement('canvas'),false);
  assert.notStrictEqual(secondSurface104.undo,brushSurface104.undo);
