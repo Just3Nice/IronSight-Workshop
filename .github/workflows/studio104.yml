@@ -73,3 +73,4 @@ jobs:
           cd studio104
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
           WORKSHOP_BROWSER=${{ matrix.browser }} node layers.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node layer-retention.cjs
