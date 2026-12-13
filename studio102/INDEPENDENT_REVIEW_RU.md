@@ -26,6 +26,12 @@ Do not overstate the result: Chrome was launched with SwiftShader flags; this is
 
 ## Findings / attention points
 
+### P1 — wrong WebGL enum when capturing ARRAY_BUFFER binding
+
+The reviewed code uses `gl.getParameter(gl.ARRAY_BUFFER)`. `getParameter()` requires `gl.ARRAY_BUFFER_BINDING`; `ARRAY_BUFFER` is a target enum for `bindBuffer()`, not a valid `getParameter()` pname. A real WebGL context reports `INVALID_ENUM` for this query and the guard does not capture the caller's current array buffer. The cleanup can then call `bindBuffer(gl.ARRAY_BUFFER, null)`, unbinding the application's previous buffer.
+
+I added `fallback-state.test.cjs` as a standalone reproducer. Run `npm run review-fallback`. It deliberately throws on unknown `getParameter()` enums and exercises the no-VAO path with eight attribute slots. It is not included in default `npm test` yet because it is expected to expose the current defect; after the source and generated HTML are fixed together, promote it to the standard test command.
+
 ### P1 — WebGL context restoration does not rebuild the PCF renderer resources
 
 The 0.102 builder injects an `OES_vertex_array_object` extension object and creates `obj102/vao102` once. The PCF renderer also retains `soft96`, `dust91` and textures in the `maps97` Map. The added `webglcontextrestored` listener resets the catalogue `miniature` / `renderer` objects and redraws the catalogue, but it does not invalidate/recreate the PCF program, VBO, VAO or cached WebGLTexture handles.
@@ -40,7 +46,7 @@ Relevant source:
 
 In `studio102/particle.cjs`, the mock returns `getExtension() => null` but also returns `MAX_VERTEX_ATTRIBS => 0`. As a result, the fallback attribute snapshot loop in `guard102(gl, null)` is never entered. The test therefore did not prove restoration of enabled flags, VBO bindings, pointer sizes/types/strides/offsets for a realistic WebGL1 context without OES VAO.
 
-This review branch adds `fallback-state.test.cjs` and includes it in `npm test`. It models eight attribute slots, two texture units and a thrown draw callback, then verifies state restoration. The test covers the bound-buffer case used by the PCF pass; it does not replace browser testing across actual WebGL1 implementations.
+This review branch adds `fallback-state.test.cjs` as an isolated reproduction command (`npm run review-fallback`). It models eight attribute slots, two texture units and a thrown draw callback. It is intentionally not wired into `npm test` until the senior fixes the invalid enum and synchronizes the generated HTML. It covers the bound-buffer case used by the PCF pass; it does not replace browser testing across actual WebGL1 implementations.
 
 ### P1 — real PCF/catalog fixture tests were skipped in the standard CI run
 
