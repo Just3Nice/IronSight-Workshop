@@ -68,7 +68,7 @@ async function layerState(){
     inverted:!!l.inverted,bypass:!!l.bypass
    }))
   };
- }
+ });
 }
 
 (async()=>{
