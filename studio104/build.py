@@ -69,8 +69,8 @@ change('  syncGunMenu(i);\n  geo(i);','  syncGunMenu(i);desk104?.refresh();\n  g
 
 change("const exportId = value => typeof value === \"string\" && /^[a-z0-9_-]{1,64}$/.test(value);\nconst exportImage = value => typeof value === \"string\" && /^data:image\\/(?:png|jpeg|webp);base64,/i.test(value);",
        (here/'import-limits.js').read_text().strip())
-change('return {base, custom, selected:0, layers:[newInk(\\'Слой 1\\')], output:null};',
-       'return {base, custom, selected:0, layers:[newInk(\\'Слой 1\\')], output:null, undo:[], redo:[]};')
+change("return {base, custom, selected:0, layers:[newInk('Слой 1')], output:null};",
+       "return {base, custom, selected:0, layers:[newInk('Слой 1')], output:null, undo:[], redo:[]};")
 change('  Object.assign(paint,{on:true,prev:viewer.mode,gi,undo:currentSurface().undo??=[],redo:currentSurface().redo??=[],box:null,pend:null,last:null});',
        '  const surface = currentSurface();\n  if (!Array.isArray(surface.undo)) surface.undo = [];\n  if (!Array.isArray(surface.redo)) surface.redo = [];\n  Object.assign(paint,{on:true,prev:viewer.mode,gi,undo:surface.undo,redo:surface.redo,box:null,pend:null,last:null});')
 change('const b64buf = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };',
@@ -102,7 +102,7 @@ change('  try {\n    const data = file ? JSON.parse(await file.text()) : await d
     const raw = file ? await file.text() : null;
     if (raw !== null) limitProject104(raw.length <= PROJECT_LIMITS104.maxFileChars, "размер распакованного JSON");
     const data = file ? JSON.parse(raw) : await draftStore();''')
-change('  for (const {index,g} of additions) WS.guns[index] = g;\n  fillGunMenu($(\\'#gunMenu\\'));\n  $(\\'#gunFind\\').value = \\'\\';\n  $(\\'#skinFind\\').value = \\'\\';\n  restoringProject = true;\n  try { await selectGun(known.get(data.active)); } finally { restoringProject = false; }',
+change("  for (const {index,g} of additions) WS.guns[index] = g;\n  fillGunMenu($('#gunMenu'));\n  $('#gunFind').value = '';\n  $('#skinFind').value = '';\n  restoringProject = true;\n  try { await selectGun(known.get(data.active)); } finally { restoringProject = false; }",
 '''  const previousGunLength104 = WS.guns.length;
   const previousSlots104 = additions.map(({index}) => [index, WS.guns[index]]);
   try {
