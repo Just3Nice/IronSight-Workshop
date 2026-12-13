@@ -55,6 +55,10 @@ change('  function build(i) {',"""  api.discard104=i=>{
   };
   function build(i) {""")
 change('      if (WS.guns[i].lazy && importedModels.has(g.id)) await loadGun(i);','      // Keep lazy slots unchanged until the transaction commits.')
+change('    try { loaded104 = await selectGun(known.get(data.active)); } finally { restoringProject = false; }',
+       '    const priorCommitHook104=state.projectCommitHook104;\n    state.projectCommitHook104=()=>{committed104=true};\n    try { loaded104 = await selectGun(known.get(data.active)); } finally { restoringProject = false; state.projectCommitHook104=priorCommitHook104; }')
+change('  if(spread90)toggle90(false);if(partUI.open){partUI.ids.clear();workshopTools.filter.value=""}',
+       '  if(restoringProject)state.projectCommitHook104?.();\n  if(spread90)toggle90(false);if(partUI.open){partUI.ids.clear();workshopTools.filter.value=""}')
 change('  const previousGunLength104 = WS.guns.length;',"""  const prior104={gun:state.gun,view:viewer.camera?.(),find:$('#gunFind').value,skin:$('#skinFind').value,loading:$('#glLoading').hidden,text:$('#glLoading').textContent};
   const previousGunLength104 = WS.guns.length;""")
 i=s.index('  } catch (error) {\n    restoringProject = false;')
@@ -68,12 +72,23 @@ change('  designChanged();\n  return true;\n}\n\nlet restoringProject', '  desig
 change('new Uint16Array(b64buf(part.idx)).length / 3 - 1','base64Bytes104(part.idx) / 6 - 1')
 change('  const previousGunLength104 = WS.guns.length;', '  let committed104=false;\n  const previousGunLength104 = WS.guns.length;')
 change('  installBank101(library101);replaceStacks101(library101.prepared);','  committed104=true;installBank101(library101);replaceStacks101(library101.prepared);')
-change('    restoringProject = false;\n    for (const [index, previous]', '    if(committed104)error.committed104=true;\n    restoringProject = false;\n    for (const [index, previous]')
+change('    restoringProject = false;\n    for (const [index, previous]', '    if(committed104){\n      let marked=error;\n      if(!marked||(typeof marked!=="object"&&typeof marked!=="function")){marked=new Error(String(error));marked.cause=error;}\n      try{marked.committed104=true}catch{}\n      try{if(marked.committed104!==true){const wrapped=new Error(String(error));wrapped.cause=error;wrapped.committed104=true;marked=wrapped;}}catch{const wrapped=new Error(String(error));wrapped.cause=error;wrapped.committed104=true;marked=wrapped;}\n      error=marked;\n    }\n    restoringProject = false;\n    for (const [index, previous]')
 change("   storage.attach([], '');pick()\n  }finally", "   storage.attach([], '');pick()\n  }catch(e){report.textContent=e.message}finally")
 # Only accept files the editor can also reopen.
 change("    saveWorkshopFile(WS.guns[state.gun].id + '.workshop', JSON.stringify(project),'application/octet-stream');", """    const payload=JSON.stringify(project);
-    saveWorkshopFile(WS.guns[state.gun].id+'.workshop',payload,'application/octet-stream');
-    limitProject104(new Blob([payload]).size<=PROJECT_LIMITS104.maxFileBytes,'64 MiB');
-    validateProjectLimits104(project);""")
+    if(new Blob([payload]).size>PROJECT_LIMITS104.maxFileBytes)throw Error([
+      'Export cancelled. The file exceeds the 64 MiB limit for reopening. Reduce the project size and try again.',
+      'Экспорт отменён. Файл превышает лимит повторного открытия 64 МиБ. Уменьшите размер проекта и повторите попытку.',
+      'Exportation annulée. Le fichier dépasse la limite de 64 Mio pour la réouverture. Réduisez la taille du projet et réessayez.',
+      'Export abgebrochen. Die Datei überschreitet die Grenze von 64 MiB zum erneuten Öffnen. Verkleinere das Projekt und versuche es erneut.',
+      '내보내기를 취소했습니다. 다시 열 수 있는 파일 크기는 최대 64 MiB입니다. 프로젝트 크기를 줄인 후 다시 시도하세요.'
+    ][lang60]);
+    validateProjectLimits104(project);
+    saveWorkshopFile(WS.guns[state.gun].id+'.workshop',payload,'application/octet-stream');""")
 change('  await draftStore({records,active:docs.indexOf(current)},key);',"""  for(const row of records)validateProjectLimits104(row.data);
   await draftStore({records,active:docs.indexOf(current)},key);""")
+
+# Don't change the displayed GPU model when a superseded load finishes.
+change('async setGun(i) {\n      want = i;', 'async setGun(i,valid104) {\n      want = i;')
+change('if (signal.aborted || !g || want !== i) return false;', 'if (signal.aborted || !g || want !== i || (valid104&&!valid104())) return false;')
+change('rendererReady104 = await viewer.setGun(i) === true;', 'rendererReady104 = await viewer.setGun(i,()=>my===gunWant) === true;')

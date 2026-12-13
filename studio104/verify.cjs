@@ -2,8 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright-core');
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'ws104-')),filename=path.resolve('../.workspace-check.html');
-const source=fs.readFileSync('../Workshop_104.html','utf8').replace('installWorkspace100();install101();initCaps();',
- 'installWorkspace100();install101();initCaps();window.qa={startPaint,stopPaint,strokeStart,strokeEnd,paint,activeInk,trimInk,captureProject,get desk(){return desk104}};');
+const source=fs.readFileSync('../Workshop_104.html','utf8').replace('desk104={refresh,retained,','desk104={get current(){return current},get docs(){return docs},refresh,retained,').replace('installWorkspace100();install101();initCaps();',
+ 'installWorkspace100();install101();initCaps();window.qa={startPaint,stopPaint,strokeStart,strokeEnd,paint,activeInk,trimInk,captureProject,viewer,state,WS,gunName,selectGun,get surfaces(){return surfaces},get desk(){return desk104}};');
 const errors=[];
 async function start(){
  const ctx=await chromium.launchPersistentContext(profile,{channel:process.env.WORKSHOP_BROWSER||'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -55,6 +55,58 @@ async function start(){
   await context.close();[context,page]=await start();
   await action('restore');await tab(3);await paint();assert.deepEqual(await state(),[0,0,148]);
   console.log('PASS persistent IndexedDB reload, restart and restored pixels');
+  // Failure after openProject commits: restoring an intentionally missing Surface must roll back.
+  await action('new');
+  const previousTab=await page.evaluate(()=>qa.desk.current.id);
+  const failingTab=await page.evaluate(()=>qa.desk.docs.find(d=>d!==qa.desk.current).id);
+  const expectedAsset=await page.evaluate(async()=>{
+    const {WS,state,selectGun,gunName}=qa;
+    const i=WS.guns.findIndex((g,index)=>index!==state.gun&&!g.lazy&&!g.variantOf);
+    if(i<0)throw Error('No second built-in model for rollback test');
+    if(!await selectGun(i))throw Error('Could not select rollback-test model');
+    return gunName();
+  });
+  await page.waitForSelector('#glLoading',{state:'hidden'});
+  await page.evaluate(id=>{
+    const doc=qa.desk.docs.find(d=>d.id===id);
+    qa.priorInk=doc.ink;doc.ink=new Map([['__qa_missing_surface__',{refs:[],bindings:[],undo:[],redo:[]} ]]);
+  },failingTab);
+  await tab(failingTab);
+  const afterLoadFailure=await page.evaluate(()=>({id:qa.desk.current.id,asset:qa.gunName(),selected:qa.WS.guns[qa.state.gun].name}));
+  assert.equal(afterLoadFailure.id,previousTab);
+  assert.equal(afterLoadFailure.asset,expectedAsset);
+  assert.equal(afterLoadFailure.selected,expectedAsset);
+  console.log('PASS post-commit Surface resume failure restores previous tab');
+
+  // Fail after load() succeeds, during suspendInk() in activate() finalization.
+  await page.evaluate(id=>{qa.desk.docs.find(d=>d.id===id).ink=qa.priorInk},failingTab);
+  await paint();await stroke(61);
+  const beforeFinalize=await page.evaluate(()=>{
+    const surface=[...qa.surfaces.values()].find(s=>s.undo?.length);
+    if(!surface||!surface.layers.length)throw Error('No Surface with brush history for finalization test');
+    const l=surface.layers[0],key=Object.keys(l).at(-1);
+    qa.deleted=0;
+    surface.layers[0]=new Proxy(l,{deleteProperty(obj,k){
+     if(k===key&&qa.deleted>0){qa.tripped=true;throw Error('journal interrupted')}
+     qa.deleted++;return Reflect.deleteProperty(obj,k)
+    }});
+    qa.orig=l;
+    return {id:qa.desk.current.id,asset:qa.gunName()};
+  });
+  const priorDoc=await page.evaluate(()=>qa.desk.docs.find(d=>d!==qa.desk.current).id);
+  await tab(priorDoc);
+  const afterFinalize=await page.evaluate(()=>({id:qa.desk.current.id,asset:qa.gunName(),selected:qa.WS.guns[qa.state.gun].name}));
+  assert.equal(afterFinalize.id,beforeFinalize.id);
+  assert.equal(afterFinalize.asset,beforeFinalize.asset);
+  assert.equal(afterFinalize.selected,beforeFinalize.asset);
+  assert(await page.evaluate(()=>{
+   const s=[...qa.surfaces.values()].find(s=>s.undo?.length);
+   if(!qa.tripped||!s||!qa.orig.canvas)return false;
+   s.layers[0]=qa.orig;return true
+  }));
+  await paint();assert.deepEqual(await state(),[1,0,61]);
+  await click('#pUndo');await click('#pRedo');assert.deepEqual(await state(),[1,0,61]);
+  console.log('PASS interrupted journal, previous tab, pixels and redo restored');
   // Long history uses small dirty rectangles on the real 4096px surface.
   const stats=await page.evaluate(()=>{
     for(let i=0;i<38;i++){

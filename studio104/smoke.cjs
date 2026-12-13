@@ -37,7 +37,7 @@ Object.defineProperty(w.HTMLImageElement.prototype,'src',{set(x){this.setAttribu
 const errors=[];w.addEventListener('error',e=>errors.push(e.error));
 async function main(){
  w.eval(scripts[0]);w.pack80=[[],[],[],[]];w.opt=[[],[],[]];
- w.eval(scripts[1].replace('  surfaces = full;', '  if(window.testing?.failAfterSelect){window.testing.failAfterSelect=false;throw Error("after-select")} surfaces = full;').replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={draftStore,replaceStore(f){let old=draftStore;draftStore=f;return old},get desk(){return desk104},invalidate(){gunWant++},MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,get ready(){return projectEnabled}};'));
+ w.eval(scripts[1].replace('  surfaces = full;', '  if(window.testing?.failAfterSelect){window.testing.failAfterSelect=false;throw Error("after-select")} surfaces = full;').replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={runtime(){return [hist.slice(),future.slice(),projectDirty,flowT,[...PICS.keys()],state.gun,state.zone,state.step]},replaceLazy(fn){const old=loadGun;loadGun=fn;return old},draftStore,replaceStore(f){let old=draftStore;draftStore=f;return old},get desk(){return desk104},invalidate(){gunWant++},MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,downloadProject,replaceSave(f){const old=saveWorkshopFile;saveWorkshopFile=f;return old},get ready(){return projectEnabled}};'));
  await new Promise(r=>setTimeout(r,120));
  const ctx=w.testing,{WS,state}=ctx;
  if(!process.env.TRACE_GL)ctx.viewer.setGun=async()=>true;
@@ -351,10 +351,12 @@ async function main(){
 
  const digest104=()=>{const x=json(ctx.captureProject());delete x.saved;return JSON.stringify(x)};
  const beforeFault=digest104(),docs104=n104(),oldCamera104=ctx.viewer.camera?.();
+ const priorRuntime104=ctx.runtime();
  ctx.failAfterSelect=true;
  await assert.rejects(ctx.desk.importData(json(data),'fail'),/after-select/);
  assert.equal(n104(),docs104);assert.equal(digest104()===beforeFault,true,'rollback contents');
  assert.deepEqual(ctx.viewer.camera?.(),oldCamera104);
+ assert.deepEqual(ctx.runtime(),priorRuntime104,'history, redo, dirty, time, pictures and selection');
  const clean104=ctx.viewer.setGun;
  ctx.viewer.setGun=async()=>{ctx.invalidate();return true};
  await assert.rejects(ctx.desk.importData(json(data),'stale'),/Renderer/);
@@ -362,6 +364,34 @@ async function main(){
  assert.equal(digest104()===beforeFault,true,'stale request');
  const charge=json(data);charge.design.zones[0].s=Infinity;assert.throws(()=>ctx.validateProjectLimits104(charge));
  console.log('PASS stale selection and rollback after commit injection');
+ // A packed project carries its own geometry. Simulate lazy resolution at the selector boundary.
+ const target104=WS.guns.findIndex(g=>g.name===data.active),slot104=WS.guns[target104];
+ assert(target104>=0);
+ let attempted104=0;
+ const originalLazy104=ctx.replaceLazy(async()=>{attempted104++;throw Error('lazy rejection')});
+ try{
+  const originalSelector104=ctx.selectGun;
+  WS.guns[target104]={...slot104,lazy:true};
+  assert.equal(await originalSelector104(target104),false);
+  assert.equal(attempted104,1);
+ }finally{WS.guns[target104]=slot104;ctx.replaceLazy(originalLazy104);q('#glLoading').hidden=true}
+ assert.equal(digest104(),beforeFault);assert.deepEqual(ctx.runtime(),priorRuntime104);
+ // Delay a real tab switch. Reject overlapping actions while the first one is in flight.
+ const active104=()=>+q('#desk104 [aria-selected=true]').dataset.doc;
+ const start104=active104(),other104=start104===1?2:1;
+ for(const id of [other104,start104,other104,start104]){
+  const prev=active104();
+  let release,announce;
+  const entered=new Promise(done=>announce=done),gate=new Promise(done=>release=done);
+  ctx.viewer.setGun=async(...args)=>{announce();await gate;return clean104.apply(ctx.viewer,args)};
+  const pending=tab104(id);
+  await Promise.race([entered,pending.then(()=>{throw Error('no delayed render')})]);
+  assert.equal(await q('[data-doc="'+prev+'"]').onclick(),false);
+  assert.equal(active104(),prev);release();await pending;ctx.viewer.setGun=clean104;
+  assert.equal(active104(),id);
+ }
+ assert.equal(digest104()===beforeFault,true,'delayed tab state');assert.deepEqual(ctx.runtime(),priorRuntime104);
+ console.log('PASS lazy rejection and delayed A/B/A and B/A/B with busy guard');
  const limits104=ctx.PROJECT_LIMITS104;
  const pngHeader104=Buffer.alloc(24);
  pngHeader104.set([137,80,78,71,13,10,26,10],0);
@@ -377,6 +407,33 @@ async function main(){
  const pack104=bytes=>Buffer.alloc(bytes).toString('base64');
  assert.throws(()=>ctx.decodeGeometry({parts:[{pos:pack104(12),nrm:pack104(3),uv:pack104(2),idx:pack104(6),scale:1}],pieces:[]}),/Несогласованные массивы геометрии/);
  console.log('PASS import file-size, image-dimension and geometry-shape guards');
+ const nativeBlob104=w.Blob;
+ let downloads104=0;
+ const nativeSave104=ctx.replaceSave((...args)=>{downloads104++;return args});
+ try{
+  w.Blob=class{constructor(){this.size=ctx.PROJECT_LIMITS104.maxFileBytes+1}};
+  for(const i of [0,2,3,4,1]){
+   q('#language60').selectedIndex=i;q('#language60').dispatchEvent(new w.Event('change'));
+   ctx.downloadProject();
+   assert.equal(downloads104,0,'oversized export must not start a download');
+   assert.match(q('#projectStatus').textContent,[/Export cancelled/,/повторного открытия/,/Exportation annulée/,/Export abgebrochen/,/내보내기/][i]);
+  }
+
+  w.Blob=class{constructor(){this.size=ctx.PROJECT_LIMITS104.maxFileBytes}};
+  ctx.design.__qaNonFinite=Infinity;
+  ctx.downloadProject();
+  assert.equal(downloads104,0,'invalid export must not start a download');
+  assert.match(q('#projectStatus').textContent,/некорректное число/i);
+  delete ctx.design.__qaNonFinite;
+
+  ctx.downloadProject();
+  assert.equal(downloads104,1,'the inclusive size limit should remain exportable');
+  assert.equal(q('#projectStatus').textContent,'Файл проекта подготовлен');
+ }finally{
+  w.Blob=nativeBlob104;
+  ctx.replaceSave(nativeSave104);
+ }
+ console.log('PASS export guards reject oversized/invalid projects before download and accept the exact size boundary');
 
  const brushKey104=ctx.gunName(),oldSurface104=ctx.surfaces.get(brushKey104);
  const brushSurface104=ctx.newSurface(d.createElement('canvas'),false);
