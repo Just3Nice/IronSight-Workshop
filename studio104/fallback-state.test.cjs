@@ -166,3 +166,19 @@ assert.deepEqual(state.attributes, original.attributes);
 
 console.log('PASS WebGL1 fallback restores 8 attribute bindings/enables, texture units, blend/depth/pixel-store, program and ARRAY_BUFFER after a thrown draw');
 
+state.attributes[1].enabled=false;
+state.attributes[1].buffer=null;
+const restoreNull=api.guard102(api,null);
+api.bindBuffer(E.ARRAY_BUFFER,buffers[4]);
+api.vertexAttribPointer(1,4,E.FLOAT,false,52,0);
+api.enableVertexAttribArray(1);
+restoreNull();
+assert.equal(state.attributes[1].enabled,false);
+assert.equal(state.arrayBuffer,initialArrayBuffer);
+// WebGL1 cannot assign a null pointer. Rebind before enabling for the next draw.
+api.bindBuffer(E.ARRAY_BUFFER,buffers[2]);
+api.vertexAttribPointer(1,3,E.FLOAT,false,12,0);
+api.enableVertexAttribArray(1);
+assert.equal(state.attributes[1].buffer,buffers[2]);
+assert.equal(state.currentProgram,initialProgram);
+console.log('PASS null attribute disabled, next pass rebinds a valid buffer');

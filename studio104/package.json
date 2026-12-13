@@ -4,10 +4,12 @@
   "scripts": {
     "test": "python3 build.py --check && node smoke.cjs ../Workshop_104.html && node ../pcf99/alpha.test.cjs && node particle.cjs && node fallback-state.test.cjs",
     "assets": "ASSETS=1 TRACE_GL=1 node smoke.cjs ../Workshop_104.html",
-    "stress": "STRESS=1 TRACE_GL=1 node smoke.cjs ../Workshop_104.html"
+    "stress": "STRESS=1 TRACE_GL=1 node smoke.cjs ../Workshop_104.html",
+    "build": "python3 build.py"
   },
   "devDependencies": {
     "fake-indexeddb": "6.2.9",
     "jsdom": "31.2.0"
   }
 }
+

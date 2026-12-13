@@ -58,6 +58,45 @@ function install104(){
   buttons.close.disabled=buttons.compare.disabled=docs.length===1;
   buttons.restore.hidden=!checkpoint
  }
+ // Keep undo identities, detach rasters that already exist in the saved project.
+ function suspendInk(map){
+  const histories=new Map();
+  for(const [name,s] of map){
+   if(!s.undo?.length&&!s.redo?.length)continue;
+   const refs=s.layers.slice(),bindings=[];
+   for(const [i,l] of refs.entries()){
+    for(const k of ['canvas','mask']){
+     if(!l[k])continue;
+     for(const step of [...s.undo||[],...s.redo||[]])for(const slot of step.stack||[]){
+      if(slot.data[k]===l[k]){bindings.push([slot.data,k,i]);slot.data[k]=null}
+     }
+    }
+    for(const k of Object.keys(l))delete l[k]
+   }
+   histories.set(name,{refs,bindings,undo:s.undo,redo:s.redo})
+  }
+  return histories
+ }
+ function resumeInk(histories){
+  for(const [name,h] of histories){
+   const s=surfaces.get(name);requireProject(s&&s.layers.length===h.refs.length);
+   for(const [obj,k,i] of h.bindings)obj[k]=s.layers[i][k];
+   s.layers=s.layers.map((l,i)=>Object.assign(h.refs[i],l));
+   s.undo=h.undo;s.redo=h.redo
+  }
+ }
+ function retained(){
+  const seen=new Set(),work=docs.filter(d=>d!==current).flatMap(d=>[d.undo,d.redo,d.ink,d.pics]);
+  let bytes=0,rasters=0;
+  while(work.length){
+   const v=work.pop();if(!v||typeof v!=='object'||seen.has(v))continue;seen.add(v);
+   if(v instanceof HTMLCanvasElement||v instanceof HTMLImageElement||typeof ImageData!=='undefined'&&v instanceof ImageData){
+    bytes+=v.width*v.height*4;rasters++
+   }else if(v instanceof Map)work.push(...v.values());
+   else if(!ArrayBuffer.isView(v))for(const x of Object.values(v))work.push(x)
+  }
+  return {bytes,rasters}
+ }
  function snap(){
   if(paint.on)stopPaint();
   if(bakeTimer){clearTimeout(bakeTimer);doBake()}
@@ -67,7 +106,7 @@ function install104(){
  async function load(d){
   requireProject(d.assetId&&d.data.models.some(g=>g.id===d.assetId&&g.name===d.data.active));
   if(!await openProject(clone(d.data),true))throw Error(t('error'));
-  if(d.ink){surfaces=d.ink;showSurface()}
+  if(d.ink){if(d.live)surfaces=d.ink;else resumeInk(d.ink);showSurface()}
   if(d.pics)for(const [id,pic] of d.pics)PICS.set(id,pic);
   hist.push(...d.undo);future.push(...d.redo);syncUndo();
   flowT=d.time||0;if(d.view)viewer.restoreCamera?.(d.view);else if(!WS.guns[state.gun].zone90&&!WS.guns[state.gun].id?.startsWith("game80-"))viewer.reset();
@@ -78,7 +117,12 @@ function install104(){
   const old=current,backup=snap();
   if(copy)Object.assign(next,{data:backup.data,assetId:backup.assetId,asset:backup.asset,view:backup.view,time:backup.time,dirty:true});
   try{await load(next)}
-  catch(e){await load(backup);throw e}
+  catch(e){
+   if(e.committed104)await load({...backup,live:true});
+   throw e
+  }
+  backup.ink=suspendInk(backup.ink);
+  for(const id of Object.keys(backup.data.pictures))backup.pics.delete(id);
   Object.assign(old,backup);
   if(add)docs.push(next);
   current=next;
@@ -126,11 +170,14 @@ function install104(){
  }
  async function restore(){
   const pack=await draftStore(null,key);
-  requireProject(pack?.records?.length&&pack.records[pack.active]);
+  requireProject(Array.isArray(pack?.records)&&Number.isInteger(pack.active)&&pack.records[pack.active]);
   const incoming=[];
   for(const item of pack.records){
    requireProject(item.data.models.some(g=>g.id===item.assetId&&g.name===item.data.active));
-   await prepareProject(item.data);
+   requireProject(item.data.format==='Workshop'&&[1,2,3,4,5,6].includes(item.data.version)&&item.data.design&&item.data.patterns?.length===2);
+   requireProject(typeof item.title==='string'&&typeof item.photo==='string'&&(!item.photo||/^data:image\/(png|webp|jpeg);base64,/.test(item.photo)));
+   requireProject(!item.view||['yaw','pitch','zoom'].every(k=>Number.isFinite(item.view[k])));
+   validateProjectLimits104(item.data);
    incoming.push({...make(item.data,item.title),photo:item.photo,view:item.view,time:item.time})
   }
   const chosen=incoming[pack.active];
@@ -151,7 +198,7 @@ function install104(){
  for(const [k,fn] of Object.entries(handlers)){
   const b=document.createElement('button');b.dataset.act=k;b.onclick=()=>run(fn);actions.append(b);buttons[k]=b
  }
- desk104={refresh,pending:()=>docs.some(d=>d!==current&&d.dirty),
+ desk104={refresh,retained,pending:()=>docs.some(d=>d!==current&&d.dirty),
   importData:(data,title)=>run(()=>activate(make(data,title),true),true)};
  $('#language60').addEventListener('change',refresh);refresh();
  draftStore(null,key,true).then(v=>{if(v){checkpoint=true;refresh()}}).catch(()=>{})

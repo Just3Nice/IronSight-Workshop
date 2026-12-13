@@ -1,0 +1,64 @@
+// Hooks live only in an ephemeral copy in the CI checkout.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url'),{chromium}=require('playwright-core');
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'ws104-')),filename=path.resolve('../.workspace-check.html');
+const source=fs.readFileSync('../Workshop_104.html','utf8').replace('installWorkspace100();install101();initCaps();',
+ 'installWorkspace100();install101();initCaps();window.qa={startPaint,stopPaint,strokeStart,strokeEnd,paint,activeInk,trimInk,captureProject,get desk(){return desk104}};');
+const errors=[];
+async function start(){
+ const ctx=await chromium.launchPersistentContext(profile,{channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const p=await ctx.newPage();
+ p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,140))});
+ p.on('requestfailed',r=>errors.push(r.url().split('/').pop().slice(0,70)));
+ await p.goto(pathToFileURL(filename).href);
+ await p.waitForSelector('#projects:not([inert])');
+ return [ctx,p]
+}
+(async()=>{
+ fs.writeFileSync(filename,source);
+ let context,page;
+ try{
+  [context,page]=await start();
+  const action=async k=>{await page.locator('#desk104 [data-act='+k+']').click();await page.waitForSelector('#desk104:not([inert])')};
+  const tab=async i=>{await page.locator('[data-doc="'+i+'"]').click();await page.waitForSelector('#desk104:not([inert])')};
+  const paint=async()=>page.evaluate(()=>qa.startPaint());
+  const stroke=async red=>page.evaluate(red=>{
+    qa.strokeStart();const x=qa.paint.c.getContext('2d');x.fillStyle='rgb('+red+',15,76)';x.fillRect(1,1,4,4);
+    qa.paint.box=[1,1,5,5];qa.strokeEnd()
+  },red);
+  const state=async()=>page.evaluate(()=>[qa.paint.undo.length,qa.paint.redo.length,qa.activeInk().canvas.getContext('2d').getImageData(2,2,1,1).data[0]]);
+  const click=async sel=>page.locator(sel).evaluate(b=>b.click());
+  const count=await page.evaluate(()=>{
+    let n=0;
+    for(const input of document.querySelectorAll('input[type=range]')){
+     const c=input.cloneNode(),lo=Number(c.min||0),hi=Number(c.max||100);
+     if(hi<lo)throw Error(input.id);
+     for(const v of [lo-1,lo,(lo+hi)/2,hi,hi+1]){
+      c.value=v;const x=c.valueAsNumber;
+      if(!Number.isFinite(x)||x<lo||x>hi||JSON.parse(JSON.stringify(x))!==x)throw Error('range '+input.id)
+     }
+     n++
+    }return n
+  });console.log('range constraints and numeric roundtrip',count);assert(count>=52);
+  await action('copy');await tab(1);await paint();
+  for(const value of [33,77,99])await stroke(value);
+  await click('#pUndo');assert.deepEqual(await state(),[2,1,77]);
+  await tab(2);await paint();await stroke(148);
+  await tab(1);await paint();assert.deepEqual(await state(),[2,1,77]);
+  await click('#pRedo');assert.deepEqual(await state(),[3,0,99]);
+  await action('save');await paint();assert.deepEqual(await state(),[3,0,99]);
+  await tab(2);await paint();assert.deepEqual(await state(),[1,0,148]);
+  console.log('PASS real brush pixels and isolated undo/redo');
+  await page.reload();await page.waitForSelector('#projects:not([inert])');
+  await action('restore');await paint();assert.deepEqual(await state(),[0,0,99]);
+  await context.close();[context,page]=await start();
+  await action('restore');await tab(3);await paint();assert.deepEqual(await state(),[0,0,148]);
+  console.log('PASS persistent IndexedDB reload, restart and restored pixels');
+  await page.evaluate(()=>qa.stopPaint());
+  await page.locator('#desk104 [role=tab][aria-selected=true]').focus();
+  await page.keyboard.press('Home');assert.equal(await page.evaluate(()=>document.activeElement.dataset.doc),'1');
+  await action('compare');await page.keyboard.press('Escape');await page.waitForSelector('#compare104',{state:'hidden'});
+  assert.deepEqual(errors,[])
+ }finally{await context?.close();fs.unlinkSync(filename);fs.rmSync(profile,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exitCode=1});

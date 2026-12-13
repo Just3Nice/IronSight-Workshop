@@ -1,0 +1,72 @@
+# Build from the actual guard used by the failure-injection tests.
+s=s[:s.index('// Restore the caller\'s state even if an upload or a draw throws.')]+(here/'state.js').read_text()+'\n'+s[s.index('function installStage101()'):]
+change('async function guns103(file){','async function guns103(file){\n if(file.size>1024**3)throw Error("ZIP");')
+change(' const files=[];\n for(const {name,offset,method,length,bytes} of items){',''' if(items.reduce((sum,r)=>sum+r.bytes,0)>1024**3)throw Error('ZIP');
+ const files=[];
+ for(const {name,offset,method,length,bytes} of items){''')
+change("  const name=utf.decode(new Uint8Array(cd.buffer,p+46,n)).split", "  const crc=cd.getUint32(p+16,true),fullName=utf.decode(new Uint8Array(cd.buffer,p+46,n));\n  const name=fullName.split")
+change('items.push({name,offset,method,length,bytes})','items.push({name,offset,method,length,bytes,flag,crc,fullName})')
+change('for(const {name,offset,method,length,bytes} of items){','for(const {name,offset,method,length,bytes,flag,crc,fullName} of items){')
+change('  let data=file.slice(pos,pos+length);',"""  if(h.getUint16(6,true)!==flag||utf.decode((await read(offset+30,h.getUint16(26,true))))!==fullName||
+    (!(flag&8)&&(h.getUint32(14,true)!==crc||h.getUint32(18,true)!==length||h.getUint32(22,true)!==bytes)))throw Error('ZIP');
+  let data=file.slice(pos,pos+length);""")
+change('async function readZip98(file){',"""function budget104(files){
+ let sum=0,pcf=0,n=0;
+ for(const f of files){
+  if(!/\\.(pcf|vtf|vmt)$/i.test(f.name))continue;
+  if(!Number.isSafeInteger(f.size)||f.size<0||++n>12000||(sum+=f.size)>1024**3||
+   (/\\.pcf$/i.test(f.name)&&(pcf+=f.size)>96*1024**2))throw Error('PCF / ZIP · 1024 MiB · PCF 96 MiB');
+ }
+}
+async function readZip98(file){
+ if(file.size>1024**3)throw Error('ZIP');""")
+change('  const crc=cd.getUint32(p+16,true),n=', '  const flags=cd.getUint16(p+8,true),compressed=cd.getUint32(p+20,true);\n  const crc=cd.getUint32(p+16,true),n=')
+change("  if(seen.has(path)||n>","  if(compressed!==n||seen.has(path)||n>")
+change("   const b=(await read(pos,n)).buffer;let x=-1;","""   if(h.getUint16(6,true)!==flags||h.getUint16(8,true)!==0||utf.decode(await read(off+30,h.getUint16(26,true)))!==path||
+     (!(flags&8)&&(h.getUint32(14,true)!==crc||h.getUint32(18,true)!==n||h.getUint32(22,true)!==n)))throw Error('ZIP');
+   const b=(await read(pos,n)).buffer;let x=-1;""")
+change(" if(!files.length)throw Error('ZIP');"," if(!files.length)throw Error('ZIP');budget104(files);")
+change('async function importFiles97(files,progress){','async function importFiles97(files,progress){\n budget104(files);')
+change('async function loadSystems(files){','async function loadSystems(files){\n  budget104(files);')
+change("try{await loadSystems(files);storage.attach([], '')}finally","try{await loadSystems(files);storage.attach([], '')}catch(e){status.textContent=e.message}finally")
+change("   if(count>4096||p+count", "   if((frameBudget104-=count)<0||count>4096||p+count")
+change('function sheet98(bytes){','function sheet98(bytes){\n let frameBudget104=8192;')
+change('async function texture98(file){','async function texture98(file,budget={pixels:64*1024**2}){\n if(file.size>32*1024**2)throw Error("VTF");')
+change(' const count=sheets98.length?1:',""" const frames104=head.getUint16(24,true);
+ if(!W||!H||W>4096||H>4096||!frames104||frames104>64||(budget.pixels-=W*H*frames104)<0)throw Error('VTF budget');
+ const count=sheets98.length?1:""")
+change(' const result=styleSpec97(spec);let failures=0;', ' const result=styleSpec97(spec),budget={pixels:64*1024**2};let failures=0;')
+change('Object.assign(layer,await texture98(file))','Object.assign(layer,await texture98(file,budget))')
+change('function parsePCF96(bytes){','function parsePCF96(bytes){\n if(bytes.length>8*1024**2)throw Error("PCF");')
+# Release obsolete buffers and avoid allocating buffers until textures decode.
+i=s.index('      const [d, e, nm] = await Promise.all([loadImg(G.g.d)')
+j=s.index('      return { gi: i, G, parts, dTex:',i)
+line=s[i:j];s=s[:i]+s[j:]
+change('      const parts = G.parts.map(P => {',line+'      const parts = G.parts.map(P => {')
+change('  function build(i) {',"""  api.discard104=i=>{
+   const pending=cache.get(i);cache.delete(i);
+   if(!pending)return;
+   pending.then(g=>{
+    if(!g||signal.aborted)return;
+    if(cur===g)cur=null;
+    for(const p of g.parts)for(const k of ['pos','nrm','uv','ib','piece','zone','ppos','pid'])if(p[k])gl.deleteBuffer(p[k]);
+    for(const tex of [g.dTex,g.eTex,g.nTex])gl.deleteTexture(tex)
+   }).catch(()=>{})
+  };
+  function build(i) {""")
+change('      if (WS.guns[i].lazy && importedModels.has(g.id)) await loadGun(i);','      // Keep lazy slots unchanged until the transaction commits.')
+change('  const previousGunLength104 = WS.guns.length;',"""  const prior104={gun:state.gun,view:viewer.camera?.(),find:$('#gunFind').value,skin:$('#skinFind').value,loading:$('#glLoading').hidden,text:$('#glLoading').textContent};
+  const previousGunLength104 = WS.guns.length;""")
+i=s.index('  } catch (error) {\n    restoringProject = false;')
+j=s.index('  installBank101(library101)',i)
+rollback=s[i:j];s=s[:i]+s[j:]
+rollback=rollback.replace("      if (previous === undefined)", "      viewer.discard104?.(index);delete geoCache[index];\n      if (previous === undefined)").replace('    syncGunMenu(state.gun);',"""    $('#gunFind').value=prior104.find;$('#skinFind').value=prior104.skin;
+    state.gun=prior104.gun;syncGunMenu(state.gun);
+    $('#glLoading').hidden=prior104.loading;$('#glLoading').textContent=prior104.text;
+    if(prior104.view)viewer.restoreCamera?.(prior104.view);""")
+change('  designChanged();\n  return true;\n}\n\nlet restoringProject', '  designChanged();\n  return true;\n'+rollback+'}\n\nlet restoringProject')
+change('new Uint16Array(b64buf(part.idx)).length / 3 - 1','base64Bytes104(part.idx) / 6 - 1')
+change('  const previousGunLength104 = WS.guns.length;', '  let committed104=false;\n  const previousGunLength104 = WS.guns.length;')
+change('  installBank101(library101);replaceStacks101(library101.prepared);','  committed104=true;installBank101(library101);replaceStacks101(library101.prepared);')
+change('    restoringProject = false;\n    for (const [index, previous]', '    if(committed104)error.committed104=true;\n    restoringProject = false;\n    for (const [index, previous]')
+change("   storage.attach([], '');pick()\n  }finally", "   storage.attach([], '');pick()\n  }catch(e){report.textContent=e.message}finally")
