@@ -1435,7 +1435,7 @@ function install94(){
    go.disabled=false;renderer??=preview94(q('canvas'));if(!renderer)throw Error('gpu');const info=await renderer.show(g,raw);
    if(turn===rank&&info){
     renderer.mode(raw);hint.textContent=t(7);
-    q('#facts103').textContent=[info.width+' × '+info.height,info.triangles+' △',tx(info.normal?'normal':'derived')].join('  ·  ');
+    q('#facts103').textContent=[...(mono104.has(r.id)&&info.width===4&&info.height===4?[tx('mono')]:[]),info.width+' × '+info.height,info.triangles+' △',tx(info.normal?'normal':'derived')].join('  ·  ');
     passed.add(r.id);fail.delete(r.id);refresh103()
    }
   }catch(err){if(turn===rank){fail.set(r.id,err.message);hint.textContent=reason102(err)+' · '+r.id;refresh103()}}
@@ -1460,6 +1460,7 @@ function install94(){
   reset:['Reset filters','Сбросить фильтры','Réinitialiser les filtres','Filter zurücksetzen','필터 초기화'],
   light:['Studio light','Студийный свет','Éclairage de studio','Studiolicht','스튜디오 조명'],
   raw:['Base colour','Базовый цвет','Couleur de base','Basisfarbe','기본 색상'],
+  mono:['Solid 4×4 source · no detail map','Однотонный исходник 4×4 · рисунка нет','Source unie 4×4 · sans motif','Einfarbige Quelle 4×4 · ohne Muster','단색 원본 4×4 · 무늬 없음'],
   normal:['Normal map','Карта нормалей','Carte de normales','Normalen-Map','노멀 맵'],
   derived:['Derived relief','Расчётный рельеф','Relief calculé','Berechnetes Relief','자동 생성된 요철'],
   report:['File report','Отчёт по файлам','Rapport des fichiers','Dateibericht','파일 보고서'],
@@ -1468,6 +1469,7 @@ function install94(){
   retry:['Retry','Повторить','Réessayer','Erneut versuchen','다시 시도'],
   recent:['Recent','Недавние','Récents','Zuletzt geöffnet','최근 항목']
  };
+ const mono104=new Set(["ak47", "aks74u", "an94", "arx160", "shield", "cz_bren", "wolverine", "emp_msgl", "fn_fal", "hk416d", "honeybadger", "k2c", "l96a1", "m1014", "m1887", "ixm5", "m60e4", "m9a1", "mp9-242", "mx4storm", "ots_14", "p30l", "pkp_pecheneg-experiment", "rm277", "rpd", "rpd-experiment", "sa80", "ops", "thompson", "ump", "uzi", "vector", "vss"]);
  const tx=k=>words103[k][lang60],byId=new Map(rows94.map(r=>[r.id,r])),family=r=>r.base_id||r.id;
  const category=r=>groups95.find(x=>x[0]===r.cat)?.[lang60]||r.cat;
  const readList=k=>{try{return JSON.parse(localStorage.getItem('catalog103.'+k)).filter(id=>byId.has(id))}catch{return []}};
@@ -1511,7 +1513,7 @@ function install94(){
  retry.onclick=()=>{if(chosen){thumbnails.delete(chosen.id);fail.delete(chosen.id);draw()}};
  reportBtn.onclick=()=>saveWorkshopFile('catalog-103.json',JSON.stringify(rows94.map(r=>({
   id:r.id,name:r.name,category:category(r),base:r.base_id||null,file:r.file,
-  available:!!ready(r),importError:bad.get(r.id)||null,previewError:fail.get(r.id)||null,
+  solidSource4x4:mono104.has(r.id),available:!!ready(r),importError:bad.get(r.id)||null,previewError:fail.get(r.id)||null,
   preview:fail.has(r.id)?'error':passed.has(r.id)?'ok':'untested'
  })),null,2));
  const archive=q('#archive103'),zip=q('#zip103');
@@ -1611,7 +1613,7 @@ function install94(){
    const b=document.createElement('button'),frame=document.createElement('span'),id=document.createElement('small');
    b.disabled=!ready(r);b.dataset.id=r.id;b.classList.toggle('star103',stars.has(r.id));
    frame.textContent=b.disabled?(bad.has(r.id)?reason102(Error(bad.get(r.id))):tx('absent')):'…';
-   id.textContent=r.id;b.title=category(r)+' · '+r.file;
+   id.textContent=r.id+(mono104.has(r.id)?' · 4×4':'');b.title=category(r)+' · '+r.file+(mono104.has(r.id)?' · '+tx('mono'):'');
    b.append(frame,r.name,id);b.onclick=()=>pick(r,b);list.append(b);
    if(!b.disabled){if(!lost103.has(surface))observer.observe(b);if(r.id===lastId)selected=b}
   }
@@ -8460,15 +8462,20 @@ function install104(){
  const dialog=document.createElement('dialog');dialog.id='compare104';dialog.translate=false;document.body.append(dialog);
  const key='workspace104',docs=[],fresh=clone(captureProject());
  let serial=0,current,busy=false,checkpoint=false;
- function make(data,title=''){
-  return {id:++serial,data,title,asset:data.active,undo:[],redo:[],dirty:false,view:null,photo:''}
+ class DocumentSession104{
+  constructor(data,title){
+   this.id=++serial;this.data=data;this.title=title;this.asset=data.active;
+   this.assetId=data.models.find(m=>m.name===data.active)?.id;
+   this.undo=[];this.redo=[];this.dirty=false;this.view=null;this.photo=''
+  }
  }
+ const make=(data,title='')=>new DocumentSession104(data,title);
  current=make(fresh);docs.push(current);current.data=null;
  const name=d=>d.title||d.asset;
  const preview=()=>{try{return viewer.capture(800,450)?.toDataURL('image/webp',.9)||''}catch{return ''}};
  const nodes=new Map(),buttons={};
  function refresh(){
-  current.asset=gunName();current.dirty=projectDirty;
+  current.asset=gunName();current.assetId=WS.guns[state.gun].id;current.dirty=projectDirty;
   strip.ariaLabel=t('tabs');
   for(const d of docs){
    let b=nodes.get(d.id);
@@ -8485,7 +8492,7 @@ function install104(){
    }
    const caption=(d.dirty?'● ':'')+d.id+' · '+name(d);
    if(b.textContent!==caption)b.textContent=caption;
-   b.title=name(d)+' · '+d.asset;b.setAttribute('aria-selected',String(current===d));b.tabIndex=current===d?0:-1
+   b.dataset.asset=d.assetId;b.title=name(d)+' · '+d.asset;b.setAttribute('aria-selected',String(current===d));b.tabIndex=current===d?0:-1
   }
   for(const [k,b] of Object.entries(buttons))b.textContent=(k==='new'?'+ ':'')+t(k);
   buttons.close.disabled=buttons.compare.disabled=docs.length===1;
@@ -8495,9 +8502,10 @@ function install104(){
   if(paint.on)stopPaint();
   if(bakeTimer){clearTimeout(bakeTimer);doBake()}
   return {data:clone(captureProject()),view:viewer.camera?.(),photo:preview(),undo:hist.slice(),redo:future.slice(),
-   pics:new Map(PICS),ink:surfaces,dirty:projectDirty,asset:gunName(),time:flowT}
+   pics:new Map(PICS),ink:surfaces,dirty:projectDirty,asset:gunName(),assetId:WS.guns[state.gun].id,time:flowT}
  }
  async function load(d){
+  requireProject(d.assetId&&d.data.models.some(g=>g.id===d.assetId&&g.name===d.data.active));
   if(!await openProject(clone(d.data),true))throw Error(t('error'));
   if(d.ink){surfaces=d.ink;showSurface()}
   if(d.pics)for(const [id,pic] of d.pics)PICS.set(id,pic);
@@ -8508,7 +8516,7 @@ function install104(){
  async function activate(next,add=false,copy=false){
   if(next===current)return;
   const old=current,backup=snap();
-  if(copy)Object.assign(next,{data:backup.data,view:backup.view,time:backup.time,dirty:true});
+  if(copy)Object.assign(next,{data:backup.data,assetId:backup.assetId,asset:backup.asset,view:backup.view,time:backup.time,dirty:true});
   try{await load(next)}
   catch(e){await load(backup);throw e}
   Object.assign(old,backup);
@@ -8546,11 +8554,11 @@ function install104(){
   dialog.append(label,grid,close);dialog.showModal()
  }
  async function save(){
-  if(checkpoint&&!confirm(t('replace')))return;
+  if((checkpoint||await draftStore(null,key,true))&&!confirm(t('replace')))return;
   const live=snap();
   const records=docs.map(d=>{
    const s=d===current?live:d;
-   return {title:d.title,view:s.view,photo:s.photo,data:s.data,time:s.time}
+   return {assetId:s.assetId,title:d.title,view:s.view,photo:s.photo,data:s.data,time:s.time}
   });
   await draftStore({records,active:docs.indexOf(current)},key);
   checkpoint=true;projectDirty=false;for(const d of docs)d.dirty=false;
@@ -8561,6 +8569,7 @@ function install104(){
   requireProject(pack?.records?.length&&pack.records[pack.active]);
   const incoming=[];
   for(const item of pack.records){
+   requireProject(item.data.models.some(g=>g.id===item.assetId&&g.name===item.data.active));
    await prepareProject(item.data);
    incoming.push({...make(item.data,item.title),photo:item.photo,view:item.view,time:item.time})
   }

@@ -22,15 +22,20 @@ function install104(){
  const dialog=document.createElement('dialog');dialog.id='compare104';dialog.translate=false;document.body.append(dialog);
  const key='workspace104',docs=[],fresh=clone(captureProject());
  let serial=0,current,busy=false,checkpoint=false;
- function make(data,title=''){
-  return {id:++serial,data,title,asset:data.active,undo:[],redo:[],dirty:false,view:null,photo:''}
+ class DocumentSession104{
+  constructor(data,title){
+   this.id=++serial;this.data=data;this.title=title;this.asset=data.active;
+   this.assetId=data.models.find(m=>m.name===data.active)?.id;
+   this.undo=[];this.redo=[];this.dirty=false;this.view=null;this.photo=''
+  }
  }
+ const make=(data,title='')=>new DocumentSession104(data,title);
  current=make(fresh);docs.push(current);current.data=null;
  const name=d=>d.title||d.asset;
  const preview=()=>{try{return viewer.capture(800,450)?.toDataURL('image/webp',.9)||''}catch{return ''}};
  const nodes=new Map(),buttons={};
  function refresh(){
-  current.asset=gunName();current.dirty=projectDirty;
+  current.asset=gunName();current.assetId=WS.guns[state.gun].id;current.dirty=projectDirty;
   strip.ariaLabel=t('tabs');
   for(const d of docs){
    let b=nodes.get(d.id);
@@ -47,7 +52,7 @@ function install104(){
    }
    const caption=(d.dirty?'● ':'')+d.id+' · '+name(d);
    if(b.textContent!==caption)b.textContent=caption;
-   b.title=name(d)+' · '+d.asset;b.setAttribute('aria-selected',String(current===d));b.tabIndex=current===d?0:-1
+   b.dataset.asset=d.assetId;b.title=name(d)+' · '+d.asset;b.setAttribute('aria-selected',String(current===d));b.tabIndex=current===d?0:-1
   }
   for(const [k,b] of Object.entries(buttons))b.textContent=(k==='new'?'+ ':'')+t(k);
   buttons.close.disabled=buttons.compare.disabled=docs.length===1;
@@ -57,9 +62,10 @@ function install104(){
   if(paint.on)stopPaint();
   if(bakeTimer){clearTimeout(bakeTimer);doBake()}
   return {data:clone(captureProject()),view:viewer.camera?.(),photo:preview(),undo:hist.slice(),redo:future.slice(),
-   pics:new Map(PICS),ink:surfaces,dirty:projectDirty,asset:gunName(),time:flowT}
+   pics:new Map(PICS),ink:surfaces,dirty:projectDirty,asset:gunName(),assetId:WS.guns[state.gun].id,time:flowT}
  }
  async function load(d){
+  requireProject(d.assetId&&d.data.models.some(g=>g.id===d.assetId&&g.name===d.data.active));
   if(!await openProject(clone(d.data),true))throw Error(t('error'));
   if(d.ink){surfaces=d.ink;showSurface()}
   if(d.pics)for(const [id,pic] of d.pics)PICS.set(id,pic);
@@ -70,7 +76,7 @@ function install104(){
  async function activate(next,add=false,copy=false){
   if(next===current)return;
   const old=current,backup=snap();
-  if(copy)Object.assign(next,{data:backup.data,view:backup.view,time:backup.time,dirty:true});
+  if(copy)Object.assign(next,{data:backup.data,assetId:backup.assetId,asset:backup.asset,view:backup.view,time:backup.time,dirty:true});
   try{await load(next)}
   catch(e){await load(backup);throw e}
   Object.assign(old,backup);
@@ -108,11 +114,11 @@ function install104(){
   dialog.append(label,grid,close);dialog.showModal()
  }
  async function save(){
-  if(checkpoint&&!confirm(t('replace')))return;
+  if((checkpoint||await draftStore(null,key,true))&&!confirm(t('replace')))return;
   const live=snap();
   const records=docs.map(d=>{
    const s=d===current?live:d;
-   return {title:d.title,view:s.view,photo:s.photo,data:s.data,time:s.time}
+   return {assetId:s.assetId,title:d.title,view:s.view,photo:s.photo,data:s.data,time:s.time}
   });
   await draftStore({records,active:docs.indexOf(current)},key);
   checkpoint=true;projectDirty=false;for(const d of docs)d.dirty=false;
@@ -123,6 +129,7 @@ function install104(){
   requireProject(pack?.records?.length&&pack.records[pack.active]);
   const incoming=[];
   for(const item of pack.records){
+   requireProject(item.data.models.some(g=>g.id===item.assetId&&g.name===item.data.active));
    await prepareProject(item.data);
    incoming.push({...make(item.data,item.title),photo:item.photo,view:item.view,time:item.time})
   }

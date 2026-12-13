@@ -93,6 +93,43 @@ function recordFrame(canvas){
    assert(result.before>0&&result.n>result.before&&result.visible>100);
    assert.equal(result.error,0);assert.equal(result.id,id)
   }
+  // Lose both preview contexts. Select another item, close and reopen before either restore.
+  const race=await page.evaluate(async()=>{
+   const box=document.querySelector('#lib94'),q=s=>box.querySelector(s);
+   const pair=[q('canvas'),window.thumb103];
+   const ext=pair.map(c=>c.getContext('webgl').getExtension('WEBGL_lose_context'));
+   if(ext.includes(null))return null;
+   const wait=(target,event)=>new Promise(resolve=>target.addEventListener(event,()=>resolve(true),{once:true}));
+   const deadline=(p,reason)=>Promise.race([p,new Promise((_,reject)=>setTimeout(()=>reject(Error(reason)),15000))]);
+   const before=pair.map(c=>+c.dataset.generation);
+   const losses=pair.map(c=>wait(c,'webglcontextlost'));
+   ext.forEach(e=>e.loseContext());await deadline(Promise.all(losses),'loss');
+   if(pair.some(c=>c.dataset.ready))throw Error('stale marker');
+   const old=q('.list94 button.active').dataset.id;
+   q('[data-l103=reset]').click();
+   const target=[...box.querySelectorAll('.list94 button:enabled')].find(b=>b.dataset.id!==old);
+   if(!target)throw Error('second item unavailable');
+   target.click();const id=target.dataset.id;
+   const closed=wait(box,'close');q('#exit94').click();await deadline(closed,'close');
+   document.querySelector('#catalog94').click();
+   const search=q('nav input');search.value=id;search.dispatchEvent(new Event('input'));
+   if(q('.list94 button.active')?.dataset.id!==id)throw Error('wrong selection');
+   await new Promise(done=>setTimeout(done,350));
+   const restored=pair.map(c=>wait(c,'webglcontextrestored'));
+   ext[1].restoreContext();await deadline(restored[1],'surface');
+   ext[0].restoreContext();await deadline(restored[0],'dialog');
+   const until=performance.now()+15000;
+   while(performance.now()<until){
+    const records=['dialog','thumb'].map((key,i)=>window.frames103.find(f=>f.key===key&&f.n>before[i]&&f.id===id&&f.visible>100&&!f.error));
+    const img=q('.list94 button.active img');
+    if(records.every(Boolean)&&img&&pair[0].dataset.ready===id&&!q('#go94').disabled){
+     await img.decode();return [old,id,records.map(f=>f.visible)]
+    }
+    await new Promise(done=>setTimeout(done,50))
+   }
+   throw Error('stale catalog after simultaneous loss')
+  });
+  console.log(race?'PASS simultaneous loss, switch, close, reopen':'SKIP missing extension',race);
   assert.deepEqual(errors,[])
  }finally{await browser.close();fs.unlinkSync(filename)}
 })().catch(e=>{console.error(e);process.exitCode=1});

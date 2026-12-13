@@ -14,6 +14,7 @@ const {pathToFileURL}=require('node:url'),{resolve}=require('node:path');
  const cards=page.locator('.list94 button:enabled');
  console.log('import',await page.locator('#lib94 footer').textContent(),await cards.count());
  assert.equal(await cards.count(),369);
+ assert.equal(await page.locator(".list94 button small").filter({hasText:"4×4"}).count(),33);
  const select=async id=>{
   await page.locator('.list94 [data-id="'+id+'"]').click();
   await page.waitForFunction(id=>document.querySelector('#lib94 canvas').dataset.ready===id,id);
