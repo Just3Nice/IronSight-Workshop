@@ -1,7 +1,8 @@
 // Attach the probe only to a disposable test copy, never to the release.
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
-function probe(){
+function probe(clear=false){
+ if(clear)maps97.clear();
  if(!cur)return null;
  const z=[0,0,0],p=[z,z],white=[255,255,255];
  const layers=['star','ring'].map((material,i)=>({
@@ -32,6 +33,7 @@ function recordFrame(canvas){
  const filename='../.check103.html',src=fs.readFileSync('../Workshop_104.html','utf8');
  fs.writeFileSync(filename,src.replace('let miniature=null','window.thumb103=surface;let miniature=null')
   .replace('canvas.dataset.ready=g.id;',()=> 'canvas.dataset.ready=g.id;('+recordFrame.toString()+')(canvas);')
+  .replace('maps97.set(im,tex)','window.loseUpload?.();maps97.set(im,tex)')
   .replace(' const clock93=',()=> ' window.probe103='+probe.toString()+'; const clock93='));
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{
@@ -55,6 +57,23 @@ function recordFrame(canvas){
    const a=await page.evaluate(()=>window.probe103());
    console.log('PCF',i,a);assert.deepEqual(a.slice(0,4),[0,0,2,0]);assert(a[4]>20)
   }
+  // Invalidate the context after the first real sprite upload and before the next batch.
+  const upload=await page.evaluate(async()=>{
+   const c=document.querySelector('#gl'),gl=c.getContext('webgl'),ext=gl.getExtension('WEBGL_lose_context');
+   if(!ext)return false;
+   const restored=new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(Error('upload recovery timeout')),15000);
+    c.addEventListener('webglcontextlost',()=>setTimeout(()=>ext.restoreContext(),300),{once:true});
+    c.addEventListener('webglcontextrestored',()=>{clearTimeout(timeout);resolve(true)},{once:true})
+   });
+   window.loseUpload=()=>{window.loseUpload=null;ext.loseContext()};
+   window.probe103(true);return restored
+  });
+  if(upload){
+   await page.waitForSelector('#noGL',{state:'hidden'});
+   const a=await page.evaluate(()=>window.probe103());assert.deepEqual(a.slice(0,4),[0,0,2,0]);assert(a[4]>20);
+   console.log('PASS PCF upload loss and redraw',a)
+  }else console.log('SKIP no context loss extension');
   await page.click('#catalog94');
   await page.waitForFunction(()=>document.querySelector('#lib94 canvas').dataset.ready);
   const id=await page.locator('#lib94 canvas').getAttribute('data-ready');

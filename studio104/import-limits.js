@@ -28,7 +28,7 @@ function limitProject104(ok, detail) {
 }
 
 function base64Bytes104(value, maximum = PROJECT_LIMITS104.maxGeometryBufferBytes) {
-  if (typeof value !== "string" || !value.length ||
+  if (typeof value !== "string" || !value.length || value.length > Math.ceil(maximum/3)*4 ||
       value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) return null;
   const padding = (value.match(/=+$/) || [""])[0].length;
   if (padding && value.length % 4 !== 0) return null;
@@ -109,6 +109,7 @@ function validateProjectLimits104(data) {
   while (stack.length) {
     const [value, depth] = stack.pop();
     nodes++;
+    if(typeof value==="number")limitProject104(Number.isFinite(value),"некорректное число");
     limitProject104(nodes <= L.maxNodes, "слишком много элементов данных");
     if (typeof value === "string") {
       if (/^data:image\//i.test(value)) {

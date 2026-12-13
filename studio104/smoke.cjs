@@ -37,7 +37,7 @@ Object.defineProperty(w.HTMLImageElement.prototype,'src',{set(x){this.setAttribu
 const errors=[];w.addEventListener('error',e=>errors.push(e.error));
 async function main(){
  w.eval(scripts[0]);w.pack80=[[],[],[],[]];w.opt=[[],[],[]];
- w.eval(scripts[1].replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,get ready(){return projectEnabled}};'));
+ w.eval(scripts[1].replace('  surfaces = full;', '  if(window.testing?.failAfterSelect){window.testing.failAfterSelect=false;throw Error("after-select")} surfaces = full;').replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={draftStore,replaceStore(f){let old=draftStore;draftStore=f;return old},get desk(){return desk104},invalidate(){gunWant++},MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,get ready(){return projectEnabled}};'));
  await new Promise(r=>setTimeout(r,120));
  const ctx=w.testing,{WS,state}=ctx;
  if(!process.env.TRACE_GL)ctx.viewer.setGun=async()=>true;
@@ -304,6 +304,21 @@ async function main(){
  assert.equal(ctx.LA().label101,'Third');assert.equal(state.gun,b);
  await tab104(5);assert.equal(ctx.LA().label101,'South');
  console.log('PASS workspace tabs, independent history, camera, comparison and IndexedDB checkpoint')
+ const preserved=await ctx.draftStore(null,'workspace104');
+ const oldWrite=ctx.replaceStore(async(value,key,...args)=>{
+  if(key==='workspace104'&&value)throw new Error('QuotaExceededError');
+  return oldWrite(value,key,...args)
+ });
+ assert.equal(await q('[data-act=save]').onclick(),false);
+ ctx.replaceStore(oldWrite);
+ assert.equal((await ctx.draftStore(null,'workspace104')).records.length,preserved.records.length);
+ const damaged=json(preserved);damaged.records[0].assetId='wrong';
+ await ctx.draftStore(damaged,'workspace104');
+ const oldN=n104(),oldActive=ctx.gunName();
+ assert.equal(await q('[data-act=restore]').onclick(),false);
+ assert.equal(n104(),oldN);assert.equal(ctx.gunName(),oldActive);
+ await ctx.draftStore(preserved,'workspace104');
+ console.log('PASS checkpoint quota rejection and corrupt manifest leave current workspace intact');
  await assert.rejects(ctx.openProject(invalid));assert.equal(ctx.design.zones.length,4);
  console.log('PASS automatic reconnect, quota handling, atomic updates and malformed project rejection');
  const originalSetGun104=ctx.viewer.setGun;
@@ -334,6 +349,19 @@ async function main(){
  ctx.viewer.setGun=originalSetGun104;
  console.log('PASS renderer false/reject aborts project commit without changing active state');
 
+ const digest104=()=>{const x=json(ctx.captureProject());delete x.saved;return JSON.stringify(x)};
+ const beforeFault=digest104(),docs104=n104(),oldCamera104=ctx.viewer.camera?.();
+ ctx.failAfterSelect=true;
+ await assert.rejects(ctx.desk.importData(json(data),'fail'),/after-select/);
+ assert.equal(n104(),docs104);assert.equal(digest104()===beforeFault,true,'rollback contents');
+ assert.deepEqual(ctx.viewer.camera?.(),oldCamera104);
+ const clean104=ctx.viewer.setGun;
+ ctx.viewer.setGun=async()=>{ctx.invalidate();return true};
+ await assert.rejects(ctx.desk.importData(json(data),'stale'),/Renderer/);
+ ctx.viewer.setGun=clean104;
+ assert.equal(digest104()===beforeFault,true,'stale request');
+ const charge=json(data);charge.design.zones[0].s=Infinity;assert.throws(()=>ctx.validateProjectLimits104(charge));
+ console.log('PASS stale selection and rollback after commit injection');
  const limits104=ctx.PROJECT_LIMITS104;
  const pngHeader104=Buffer.alloc(24);
  pngHeader104.set([137,80,78,71,13,10,26,10],0);

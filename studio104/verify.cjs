@@ -55,7 +55,25 @@ async function start(){
   await context.close();[context,page]=await start();
   await action('restore');await tab(3);await paint();assert.deepEqual(await state(),[0,0,148]);
   console.log('PASS persistent IndexedDB reload, restart and restored pixels');
+  // Long history uses small dirty rectangles on the real 4096px surface.
+  const stats=await page.evaluate(()=>{
+    for(let i=0;i<38;i++){
+     qa.paint.undo.push({layer:qa.activeInk(),target:'canvas',x:1,y:1,img:new ImageData(16,16)});
+     qa.trimInk()
+    }
+    return [qa.activeInk().canvas.width,qa.paint.undo.length,qa.desk.retained()]
+  });
+  assert.equal(stats[0],4096);assert.equal(stats[1],30);console.log('PASS history budget',stats);
   await page.evaluate(()=>qa.stopPaint());
+  const translations=await page.evaluate(()=>{
+   const labels=new Set(),s=document.querySelector('#language60'),old=s.selectedIndex;
+   for(let i=0;i<5;i++){
+    s.selectedIndex=i;s.dispatchEvent(new Event('change'));
+    labels.add(document.querySelector('#desk104 [data-act=save]').textContent)
+   }
+   s.selectedIndex=old;s.dispatchEvent(new Event('change'));return labels.size
+  });
+  assert.equal(translations,5);
   await page.locator('#desk104 [role=tab][aria-selected=true]').focus();
   await page.keyboard.press('Home');assert.equal(await page.evaluate(()=>document.activeElement.dataset.doc),'1');
   await action('compare');await page.keyboard.press('Escape');await page.waitForSelector('#compare104',{state:'hidden'});

@@ -70,3 +70,10 @@ change('  const previousGunLength104 = WS.guns.length;', '  let committed104=fal
 change('  installBank101(library101);replaceStacks101(library101.prepared);','  committed104=true;installBank101(library101);replaceStacks101(library101.prepared);')
 change('    restoringProject = false;\n    for (const [index, previous]', '    if(committed104)error.committed104=true;\n    restoringProject = false;\n    for (const [index, previous]')
 change("   storage.attach([], '');pick()\n  }finally", "   storage.attach([], '');pick()\n  }catch(e){report.textContent=e.message}finally")
+# Only accept files the editor can also reopen.
+change("    saveWorkshopFile(WS.guns[state.gun].id + '.workshop', JSON.stringify(project),'application/octet-stream');", """    const payload=JSON.stringify(project);
+    saveWorkshopFile(WS.guns[state.gun].id+'.workshop',payload,'application/octet-stream');
+    limitProject104(new Blob([payload]).size<=PROJECT_LIMITS104.maxFileBytes,'64 MiB');
+    validateProjectLimits104(project);""")
+change('  await draftStore({records,active:docs.indexOf(current)},key);',"""  for(const row of records)validateProjectLimits104(row.data);
+  await draftStore({records,active:docs.indexOf(current)},key);""")

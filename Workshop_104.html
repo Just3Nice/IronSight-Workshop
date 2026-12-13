@@ -2651,7 +2651,7 @@ function limitProject104(ok, detail) {
 }
 
 function base64Bytes104(value, maximum = PROJECT_LIMITS104.maxGeometryBufferBytes) {
-  if (typeof value !== "string" || !value.length ||
+  if (typeof value !== "string" || !value.length || value.length > Math.ceil(maximum/3)*4 ||
       value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) return null;
   const padding = (value.match(/=+$/) || [""])[0].length;
   if (padding && value.length % 4 !== 0) return null;
@@ -2732,6 +2732,7 @@ function validateProjectLimits104(data) {
   while (stack.length) {
     const [value, depth] = stack.pop();
     nodes++;
+    if(typeof value==="number")limitProject104(Number.isFinite(value),"некорректное число");
     limitProject104(nodes <= L.maxNodes, "слишком много элементов данных");
     if (typeof value === "string") {
       if (/^data:image\//i.test(value)) {
@@ -8712,7 +8713,10 @@ function markProject() {
 function downloadProject() {
   try {
     const project = captureProject();
-    saveWorkshopFile(WS.guns[state.gun].id + '.workshop', JSON.stringify(project),'application/octet-stream');
+    const payload=JSON.stringify(project);
+    saveWorkshopFile(WS.guns[state.gun].id+'.workshop',payload,'application/octet-stream');
+    limitProject104(new Blob([payload]).size<=PROJECT_LIMITS104.maxFileBytes,'64 MiB');
+    validateProjectLimits104(project);
     projectDirty = false;desk104?.refresh();
     projectStatus.textContent = 'Файл проекта подготовлен';
   } catch (error) { projectStatus.textContent = error.message; }
@@ -8909,6 +8913,7 @@ function install104(){
    const s=d===current?live:d;
    return {assetId:s.assetId,title:d.title,view:s.view,photo:s.photo,data:s.data,time:s.time}
   });
+  for(const row of records)validateProjectLimits104(row.data);
   await draftStore({records,active:docs.indexOf(current)},key);
   checkpoint=true;projectDirty=false;for(const d of docs)d.dirty=false;
   projectStatus.textContent=t('saved')
