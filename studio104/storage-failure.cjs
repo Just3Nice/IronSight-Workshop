@@ -163,15 +163,16 @@ async function layerState(){
 
  await check('native Blob export/import at exactly 64 MiB and blocking at 64 MiB + 1',async()=>{
   const before=await layerState();
-  const size=await page.evaluate(limit=>{
+  const fixture=await page.evaluate(limit=>{
    storageQA.design.__qaBoundaryPayload='';
    const serialized=()=>JSON.stringify(storageQA.captureProject());
    const base=new Blob([serialized()]).size;
    if(base>=limit)throw Error('base project exceeds the 64 MiB export limit');
-   storageQA.design.__qaBoundaryPayload='x'.repeat(limit-base);
-   return new Blob([serialized()]).size;
+   const padding=limit-base;
+   storageQA.design.__qaBoundaryPayload='x'.repeat(padding);
+   return {size:new Blob([serialized()]).size,padding};
   },LIMIT);
-  assert.equal(size,LIMIT,'native Blob fixture is not exactly 64 MiB');
+  assert.equal(fixture.size,LIMIT,'native Blob fixture is not exactly 64 MiB');
 
   const priorDownloads=downloads.length;
   const downloadPromise=page.waitForEvent('download',{timeout:120000});
@@ -186,11 +187,7 @@ async function layerState(){
 
   await page.locator('#projectFile').setInputFiles(savedFile);
   await page.waitForFunction(length=>storageQA.design.__qaBoundaryPayload?.length===length,
-   LIMIT-size+0,{timeout:120000}).catch(async()=>{
-    // The serialized padding count is checked below from the exact-size field instead.
-    await page.waitForFunction(()=>!document.querySelector('#projects').inert&&
-     !document.querySelector('main').inert,null,{timeout:120000});
-   });
+   fixture.padding,{timeout:120000});
   await idle();
   assert.deepEqual(await layerState(),before,'import changed the persisted ink layer/mask pixels or structure');
   assert.equal(await page.evaluate(()=>storageQA.dirty),false,'successful native import did not clear dirty state');
