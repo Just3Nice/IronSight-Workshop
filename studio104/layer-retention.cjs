@@ -103,7 +103,7 @@ async function stroke(color, x, y) {
 async function readState() {
   return page.evaluate(() => {
     const surface = layerQA104.currentSurface();
-    const points = [[52, 72], [152, 92], [202, 302]];
+    const points = [[52, 72], [152, 92], [202, 302], [402, 502]];
     const pixel = (canvas, point) => canvas ?
       Array.from(canvas.getContext('2d').getImageData(point[0], point[1], 1, 1).data) : null;
     return {
@@ -191,6 +191,8 @@ async function main() {
       inverted: beforeMove.layers[1].inverted, bypass: beforeMove.layers[1].bypass }));
 
   // Escape during an active mask stroke must cancel the preview and preserve redo/history.
+  // Temporarily re-enable masking: bypass is intentionally tested later as a retained layer setting.
+  await setControl('maskBypass', false);
   const beforeEscapeState = await readState();
   const beforeEscapeHistory = await readHistory();
   await page.evaluate(() => {
@@ -207,6 +209,7 @@ async function main() {
     sameModel(await readState(), beforeEscapeState) &&
     sameModel(await readHistory(), beforeEscapeHistory),
     'preview on mask canvas → Escape; pixel state and Undo/Redo counts compared');
+  await setControl('maskBypass', true);
 
   // Reorder via the editor control, then switch tabs before continuing.
   await click('#inkLower');
