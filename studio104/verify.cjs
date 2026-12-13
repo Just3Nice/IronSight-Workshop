@@ -63,6 +63,7 @@ async function start(){
   const previousTab=await page.evaluate(()=>qa.desk.current.id);
   const failingTab=await page.evaluate(()=>qa.desk.docs.find(d=>d!==qa.desk.current).id);
   const expectedAsset=await page.evaluate(async()=>{
+    const {WS,state,selectGun,gunName}=qa;
     const i=WS.guns.findIndex((g,index)=>index!==state.gun&&!g.lazy&&!g.variantOf);
     if(i<0)throw Error('No second built-in model for rollback test');
     if(!await selectGun(i))throw Error('Could not select rollback-test model');
@@ -74,7 +75,7 @@ async function start(){
     doc.ink=new Map([['__qa_missing_surface__',{refs:[],bindings:[],undo:[],redo:[]} ]]);
   },failingTab);
   await tab(failingTab);
-  const afterFailure=await page.evaluate(()=>({currentId:qa.desk.current.id,asset:gunName(),selected:WS.guns[state.gun].name}));
+  const afterFailure=await page.evaluate(()=>({currentId:qa.desk.current.id,asset:qa.gunName(),selected:qa.WS.guns[qa.state.gun].name}));
   assert.equal(afterFailure.currentId,previousTab);
   assert.equal(afterFailure.asset,expectedAsset);
   assert.equal(afterFailure.selected,expectedAsset);
