@@ -40,7 +40,7 @@ if(!original.includes(anchor))throw Error('smoke test changed');
 try{
  const injected=original.replace('scripts[1].replace(',
   "scripts[1].replace('const GT = 4096;', 'const GT = 1024;').replace(")
-  .replace(anchor,()=> ' await ('+exercise.toString()+')(ctx,w,d,errors,assert);\\n'+anchor);
+  .replace(anchor,()=> ' await ('+exercise.toString()+')(ctx,w,d,errors,assert);\n'+anchor);
  fs.writeFileSync(file,injected);
  const result=spawnSync(process.execPath,[file,process.argv[2]||'../Workshop_104.html'],{
   env:{...process.env,TRACE_GL:'1'},stdio:'inherit'
