@@ -99,6 +99,8 @@ return true;
 
 **Файлы:** `Workshop_104.html`, `exportImage`, `b64buf`, `decodeGeometry`, `prepareProject`, `readSurfaces`, `projectCanvas`.
 
+`readProject(file)` около строки 8427 выполняет `JSON.parse(await file.text())` без предварительного ограничения `file.size`. Поэтому размер всего .workshop уже может создать большой расход памяти на этапе чтения/парсинга, ещё до валидации.
+
 `exportImage()` проверяет строку на префикс data:image и разрешённый MIME. Верхнего предела длины Base64 там нет. `decodeProjectImage()` создаёт Image и проверяет размеры только после загрузки, если передан ожидаемый размер.
 
 `b64buf()` полностью декодирует Base64 в бинарную строку и Uint8Array без предельной длины.
