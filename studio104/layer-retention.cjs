@@ -335,7 +335,6 @@ async function main() {
   // A successful save establishes a checkpoint; a native closed-IndexedDB failure must not overwrite it.
   const savedCheckpoint = await getState();
   const savedDocsCount = await page.evaluate(() => layerQA104.docs.length);
-  const savedDocsCount = await page.evaluate(() => layerQA104.docs.length);
   await page.locator('#desk104 [data-act="save"]').click();
   await page.waitForFunction(() => !document.querySelector('#desk104 [data-act="restore"]').hidden,
     { timeout: 60000 });
