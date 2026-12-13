@@ -3,7 +3,7 @@
 const fillPreference100='workshop.firstFill.v1';
 function initialFill100(){
  try{const f=localStorage.getItem(fillPreference100);if(f==='plain'||f==='a')return f}catch{}
- return 'a'
+ return 'plain'
 }
 let firstFill100=initialFill100();
 const own100=(o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined;
