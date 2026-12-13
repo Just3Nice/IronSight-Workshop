@@ -68,6 +68,25 @@ sub("fillGunMenu($('#gunMenu'));syncGunMenu(state.gun);report();draw();","fillGu
 sub("}finally{q('#folder94').disabled=false}","}finally{zip.disabled=q('#folder94').disabled=false}")
 sub("if(await selectGun(WS.guns.indexOf(model(r))))box.close();","if(await selectGun(WS.guns.indexOf(model(r)))){remember103(r.id);box.close()}")
 sub("btn.onclick=()=>{const cat=group.value;","btn.onclick=()=>{start103();const cat=group.value;")
+cut('// Restore the caller\'s state even if an upload or a draw throws.','function installStage101()',file('state.js')+'\n')
+cut('const viewer = (() => {','  const opts = { antialias:',file('recovery.js'))
+sub('})();\n\n/* ---------- zones, finish, stickers:', '}\n\n/* ---------- zones, finish, stickers:')
+sub('  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); $("#noGL").hidden = false; });',"""  api.online103=true;
+  signal.addEventListener('abort',()=>{
+   api.online103=false;maps97.clear();cache.clear();cur=null;ptrs.clear();hoverEv=null;
+   if(painting)api.onPaintEnd?.();
+  },{once:true});""")
+events=section('  cv.addEventListener("pointerdown", e => {','  api.online103=true;')
+sub(events,events.replace('cv.addEventListener(', 'listen('))
+sub('  function frame() {','  function frame() {\n    if(signal.aborted)return;')
+sub('  if (window.ResizeObserver) new ResizeObserver(() => { dirty = true; pickDirty = true; }).observe(cv);',"""  if(window.ResizeObserver){
+   const ob=new ResizeObserver(()=>{dirty=pickDirty=true});ob.observe(cv);
+   signal.addEventListener('abort',()=>ob.disconnect(),{once:true})
+  }""")
+sub('      return { gi: i, G, parts, dTex:', '      if(signal.aborted)return null;\n      return { gi: i, G, parts, dTex:')
+sub('      if (want !== i) return false;', '      if (signal.aborted || !g || want !== i) return false;')
+sub('        if(old===cur)return;', '        if(signal.aborted||!old||old===cur)return;')
+sub('  if(!soft96||!f.spec96','  if(signal.aborted||!soft96||!f.spec96')
 s=s.replace('Workshop 0.102','Workshop 0.103').replace('Workshop_102','Workshop_103')
 out=(root if source.parent==root else here)/'Workshop_103.html'
 if '--check' in sys.argv:assert out.read_text(encoding='utf8')==s

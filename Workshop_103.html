@@ -6531,9 +6531,45 @@ async function stopFullTexture() {
 }
 
 /* ---------- 3D preview (plain WebGL) ---------- */
-const viewer = (() => {
-  const cv = $("#gl");
-  const api = { mode: "view", onTap: null, onPaintStart: null, onPaint: null, onHover: null };
+// All GL objects, extensions, RAFs and input handlers belong to one generation.
+function viewer103(){
+ const canvas=$('#gl'),api={mode:'view',onTap:null,onPaintStart:null,onPaint:null,onHover:null};
+ let cycle=new AbortController(),lastView=null;
+ canvas.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  lastView=api.camera?.()||lastView;
+  cycle.abort();
+  $('#noGL').hidden=false;
+ });
+ canvas.addEventListener('webglcontextrestored',async()=>{
+  const current=cycle=new AbortController();
+  try{
+   create103(api,current.signal);
+   if(!api.online103)throw Error('WebGL');
+   const i=state.gun;
+   const ok=await api.setGun(i);
+   if(current.signal.aborted)return;
+   if(ok&&i===state.gun){
+    api.setZones(zmapFor(i),i);
+    if(lastView)api.restoreCamera(lastView)
+   }
+   showSurface();zoneUniforms();api.setZoneView(state.step==='zones'&&state.zoneView);
+   api.spin($('#spinBtn').getAttribute('aria-pressed')==='true');
+   api.setBake(bk);requestBake(true);api.dirty();
+   $('#noGL').hidden=true
+  }catch(error){
+   if(current.signal.aborted)return;
+   $('#glLoading').hidden=true;$('#noGL').hidden=false;
+   console.warn('WebGL restore',error)
+  }
+ });
+ return create103(api,cycle.signal)
+}
+const viewer=viewer103();
+function create103(api,signal){
+  const cv=$('#gl');
+  api.online103=false;
+  const listen=(type,callback,options)=>cv.addEventListener(type,callback,{...options,signal});
   const opts = { antialias: true, alpha: true, premultipliedAlpha: true };
   const gl = cv.getContext("webgl", opts) || cv.getContext("experimental-webgl", opts);
   const noop = Object.assign(api, { setBake() {}, setGun() { $("#glLoading").hidden = true; return Promise.resolve(false); }, setZones() {}, setZoneParams() {},
@@ -6726,7 +6762,7 @@ const viewer = (() => {
  const maps97=new Map(),ext102=gl.getExtension("OES_vertex_array_object");
  const obj102=ext102?.createVertexArrayOES(),vao102=obj102?{ext:ext102,obj:obj102}:null;
  function draw96(M,f,t,origin,right,normal,forward,R,tint){
-  if(!soft96||!f.spec96?.layers?.length)return;
+  if(signal.aborted||!soft96||!f.spec96?.layers?.length)return;
   const {out,extent}=particles96(f.spec96,t/1.35),data=new Float32Array(out.length*13),k=R/extent;
   if(!out.length)return;
   const batches=[];
@@ -6887,6 +6923,7 @@ api.drag91=(point,x,y)=>{
         return o;
       });
       const [d, e, nm] = await Promise.all([loadImg(G.g.d), loadImg(G.g.edge), G.g.nm ? loadImg(G.g.nm).catch(() => null) : null]);
+      if(signal.aborted)return null;
       return { gi: i, G, parts, dTex: makeTex(d, true), eTex: makeTex(e, false), nTex: makeTex(nm || nmFromDiffuse(d), true), bump: nm ? 1.0 : 0.45 };
     })();
     cache.set(i,job);job.catch(()=>{if(cache.get(i)===job)cache.delete(i)});
@@ -7022,6 +7059,7 @@ api.drag91=(point,x,y)=>{
   }
   let spin = false;
   function frame() {
+    if(signal.aborted)return;
     if(cur&&!document.hidden&&performance.now()-(frame.stamp93||0)>65&&design.stickers.some(s=>s.g===gunName()&&(s.play93||s.style93&&s.style93!=='none'))){frame.stamp93=performance.now();if(!bakeTimer){bake([0,0],true);viewer.setBake(bk)}}
     if (spin && cur) { yaw += 0.006; dirty = true; pickDirty = true; }
     if(cur&&!spread90&&!document.hidden&&anim91().fx&&slots93().some(f=>!f.hidden101)&&performance.now()-(frame.prev91||0)>30){frame.prev91=performance.now();dirty=true}
@@ -7029,7 +7067,10 @@ api.drag91=(point,x,y)=>{
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  if (window.ResizeObserver) new ResizeObserver(() => { dirty = true; pickDirty = true; }).observe(cv);
+  if(window.ResizeObserver){
+   const ob=new ResizeObserver(()=>{dirty=pickDirty=true});ob.observe(cv);
+   signal.addEventListener('abort',()=>ob.disconnect(),{once:true})
+  }
   // picking: one offscreen pass that writes each triangle's id; the hit point comes from a ray against that triangle
   let pfb = null, ptex = null, prb = null, pw = 0, ph = 0;
   function renderPick() {
@@ -7108,7 +7149,7 @@ api.drag91=(point,x,y)=>{
   }
   // input: drag to turn, wheel / pinch to zoom; click (or tap) acts in the current mode
   const ptrs = new Map(); let pinch0 = 0, zoom0 = 1, down = null, painting = false, hoverEv = null;
-  cv.addEventListener("pointerdown", e => {
+  listen("pointerdown", e => {
     cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 1) {
       down = { moved: 0 };
@@ -7116,7 +7157,7 @@ api.drag91=(point,x,y)=>{
       if (painting) { api.onPaintStart && api.onPaintStart(); const h = pick(e.clientX, e.clientY); if (api.onPaint && (h || api.mode === "paint")) api.onPaint(h, e); }
     } else { down = null; painting = false; const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; }
   });
-  cv.addEventListener("pointermove", e => {
+  listen("pointermove", e => {
     const p = ptrs.get(e.pointerId);
     if (!p) { if (!stage101.focus&&!stage101.compare&&api.mode !== "view" && e.pointerType === "mouse") { if (!hoverEv) requestAnimationFrame(() => { const ev = hoverEv; hoverEv = null; if (ev && api.onHover) api.onHover(pick(ev.x, ev.y)); }); hoverEv = { x: e.clientX, y: e.clientY }; } return; }
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
@@ -7133,12 +7174,16 @@ api.drag91=(point,x,y)=>{
     ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0;
     if (!ptrs.size) { if (painting && api.onPaintEnd) api.onPaintEnd(); down = null; painting = false; }
   };
-  cv.addEventListener("pointerup", up_); cv.addEventListener("pointercancel", up_);
-  cv.addEventListener("pointerleave", e => { if (!ptrs.size && api.onHover) api.onHover(null); });
-  cv.addEventListener("wheel", e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0012), 0.35, 2.2); dirty = true; pickDirty = true; }, { passive: false });
-  cv.addEventListener("dblclick", () => { if (api.mode === "view") api.reset(); });
-  cv.addEventListener("contextmenu", e => { if (api.mode === "paint") e.preventDefault(); });
-  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); $("#noGL").hidden = false; });
+  listen("pointerup", up_); listen("pointercancel", up_);
+  listen("pointerleave", e => { if (!ptrs.size && api.onHover) api.onHover(null); });
+  listen("wheel", e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0012), 0.35, 2.2); dirty = true; pickDirty = true; }, { passive: false });
+  listen("dblclick", () => { if (api.mode === "view") api.reset(); });
+  listen("contextmenu", e => { if (api.mode === "paint") e.preventDefault(); });
+  api.online103=true;
+  signal.addEventListener('abort',()=>{
+   api.online103=false;maps97.clear();cache.clear();cur=null;ptrs.clear();hoverEv=null;
+   if(painting)api.onPaintEnd?.();
+  },{once:true});
   let want = -1;
   return Object.assign(api, {
     setBake(c) {
@@ -7152,7 +7197,7 @@ api.drag91=(point,x,y)=>{
     async setGun(i) {
       want = i; $("#glLoading").hidden = false;
       const g = await build(i);
-      if (want !== i) return false;
+      if (signal.aborted || !g || want !== i) return false;
       const entering=WS.guns[g.gi]?.zone90||WS.guns[g.gi]?.id?.startsWith('game80-');
       if(entering||WS.guns[cur?.gi]?.module70){
        const drone=entering&&WS.guns[g.gi].cat==='Drones';
@@ -7163,7 +7208,7 @@ api.drag91=(point,x,y)=>{
        if(cache.size<=7)break;
        if(j===g.gi)continue;
        cache.delete(j);job.then(old=>{
-        if(old===cur)return;
+        if(signal.aborted||!old||old===cur)return;
         for(const p of old.parts)for(const k of ['pos','nrm','uv','ib','piece','zone','ppos','pid'])if(p[k])gl.deleteBuffer(p[k]);
         for(const tex of [old.dTex,old.eTex,old.nTex])gl.deleteTexture(tex);
        }).catch(()=>{});
@@ -7228,7 +7273,7 @@ api.drag91=(point,x,y)=>{
     },
   dirty() { dirty = true; }
   });
-})();
+}
 
 /* ---------- zones, finish, stickers: the design ---------- */
 function zoneUniforms() {
@@ -10064,7 +10109,7 @@ const stage101={compare:false,ratio:.5,focus:false,background:'night',lightAngle
 // Restore the caller's state even if an upload or a draw throws.
 function guard102(gl,vao){
  const get=k=>gl.getParameter(k);
- const active=get(gl.ACTIVE_TEXTURE),program=get(gl.CURRENT_PROGRAM),buffer=get(gl.ARRAY_BUFFER);
+ const active=get(gl.ACTIVE_TEXTURE),program=get(gl.CURRENT_PROGRAM),buffer=get(gl.ARRAY_BUFFER_BINDING);
  const blend=gl.isEnabled(gl.BLEND),depth=get(gl.DEPTH_WRITEMASK),premul=get(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
  const factors=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(get);
  const previous=vao?get(vao.ext.VERTEX_ARRAY_BINDING_OES):null,attrs=[];
@@ -10100,6 +10145,7 @@ function split101(gl,width,height,enabled,ratio,render){
   if(was)gl.enable(gl.SCISSOR_TEST);else gl.disable(gl.SCISSOR_TEST)
  }
 }
+
 function installStage101(){
  const view=$('#view'),bar=document.createElement('div'),divider=document.createElement('div');
  bar.translate=divider.translate=false;bar.id='viewerBar101';divider.id='wipe101';
