@@ -224,6 +224,17 @@ async function main() {
     JSON.stringify({ selected: ordered.selected, names: ordered.layers.map(x => x.name),
       top: ordered.layers[0] }));
 
+  await click('#pUndo');
+  const reorderUndone = await readState();
+  report('Undo restores the pre-reorder layer order, pixels, mask and selected index',
+    sameModel(reorderUndone, beforeMove),
+    JSON.stringify({ selected: reorderUndone.selected, names: reorderUndone.layers.map(x => x.name) }));
+  await click('#pRedo');
+  const reorderRedone = await readState();
+  report('Redo reapplies the reordered layer order, pixels, mask and selected index',
+    sameModel(reorderRedone, ordered),
+    JSON.stringify({ selected: reorderRedone.selected, names: reorderRedone.layers.map(x => x.name) }));
+
   await tab('2');
   report('second tab remains isolated after reorder', sameModel(await readState(), otherTabBaseline));
   await tab('1');
