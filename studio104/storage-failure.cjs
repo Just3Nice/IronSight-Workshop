@@ -200,7 +200,7 @@ async function layerState(){
   assert.equal(oneByteOver,LIMIT+1,'oversize fixture is not exactly one byte above the limit');
   const downloadCount=downloads.length;
   await click('#saveProject');
-  await page.waitForFunction(()=>/64\\s*(MiB|МиБ)/i.test(storageQA.status),null,{timeout:20000});
+  await page.waitForFunction(()=>/64\s*(MiB|МиБ)/i.test(storageQA.status),null,{timeout:20000});
   assert.equal(downloads.length,downloadCount,'oversized export initiated a new download');
   assert.equal(await page.evaluate(()=>storageQA.dirty),true,'oversized export cleared dirty state');
   assert.equal(fs.statSync(savedFile).size,LIMIT,'the previous successful file was overwritten');
