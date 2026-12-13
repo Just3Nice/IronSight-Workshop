@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: python3 studio104/build.py
       - run: python3 prepare.py
       - run: |
           cd studio104
