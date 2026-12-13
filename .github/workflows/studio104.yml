@@ -1,0 +1,47 @@
+name: Workshop 0.104
+on:
+  push:
+    branches: [feature/studio-104]
+  pull_request:
+    branches: [feature/studio-103, feature/studio-104]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          cd studio104
+          python3 -m py_compile build.py
+          for f in *.js *.cjs; do node --check "$f"; done
+          npm install --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run stress
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libegl1 libgl1 libgl1-mesa-dri
+          cd studio104
+          bash gpu.sh
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts playwright-core@1.55.0 pngjs@7.0.0
+          node browser.cjs
+          node recovery.cjs
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: private-catalog
+          persist-credentials: false
+      - if: github.event_name == 'push'
+        run: |
+          python3 private-catalog/unpack_guns.py --verify-only
+          cd studio104
+          node cards.cjs ../private-catalog/guns.zip
