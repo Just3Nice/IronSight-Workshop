@@ -27,3 +27,9 @@ DocumentSession104 хранит ID вкладки отдельно от assetId.
 
 
 Стабилизация по #17–20. Код #20 адаптирован из e2da0db. python3 prepare.py сверяет сохранённую сборку. Для пересборки запустите python3 studio104/build.py из корня. npm test, npm run stress, bash gpu.sh, node browser.cjs, node recovery.cjs, node verify.cjs выполняются в studio104. verify.cjs использует временную копию и отдельный профиль Chrome. До слияния вручную проверить аппаратный GPU и Edge. Сценарии v1–v5 в smoke.cjs синтетические.
+
+## Renderer transaction — post-commit failure injection
+
+`verify.cjs` дополнительно подменяет runtime-состояние неактивной вкладки так, чтобы `resumeInk()` завершился ошибкой уже после успешного `openProject()`. После отказа проверяются ID активной вкладки и соответствие выбранной модели предыдущей сессии. Тест должен подтверждать восстановление backup, а не только отказ Renderer до Commit.
+
+В PR артефакт `Workshop_104.html` собирается в CI и прикладывается отдельно. Пока он не включён в Git-ветку, PR остаётся Draft и не допускается к интеграции.
