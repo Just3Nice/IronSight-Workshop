@@ -27,3 +27,14 @@ DocumentSession104 хранит ID вкладки отдельно от assetId.
 
 
 Стабилизация по #17–20. Код #20 адаптирован из e2da0db. python3 prepare.py сверяет сохранённую сборку. Для пересборки запустите python3 studio104/build.py из корня. npm test, npm run stress, bash gpu.sh, node browser.cjs, node recovery.cjs, node verify.cjs выполняются в studio104. verify.cjs использует временную копию и отдельный профиль Chrome. До слияния вручную проверить аппаратный GPU и Edge. Сценарии v1–v5 в smoke.cjs синтетические.
+
+
+## Renderer transaction — tab finalization failure injection
+
+The activation boundary now covers both project loading and tab-session finalization. The regression suite injects:
+- a failure during `resumeInk()` after `openProject()` has committed;
+- a failure while `suspendInk()` releases an inactive Surface, after the target project has loaded.
+
+The second case verifies that the previous document ID and active model are restored. `suspendInk()` validates its entire release plan before mutation and journals the detach/delete operations so partial release can be reversed.
+
+Before merging, review the generated HTML artifact and repeat the project-switch tests on a physical GPU. The synthetic immutable-property injection validates the rollback path, not every possible browser/GPU failure.
