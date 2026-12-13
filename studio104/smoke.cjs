@@ -27,7 +27,7 @@ const stub=makeGL();
 Object.defineProperty(q('#gl'),'clientWidth',{value:400});
 Object.defineProperty(q('#gl'),'clientHeight',{value:260});
 w.HTMLCanvasElement.prototype.getContext=function(k){return k==='2d'?this.mockCtx??=Object.assign(fake(),{canvas:this}):process.env.TRACE_GL&&k==="webgl"?stub:null};
-w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,iVBORw0KGgoAAAAA';
+w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7Z0AAAAASUVORK5CYII=';
 w.scrollTo=(x,y)=>w.scrollY=y;w.HTMLElement.prototype.scrollIntoView=()=>{};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;this.onclose?.()};
@@ -37,9 +37,10 @@ Object.defineProperty(w.HTMLImageElement.prototype,'src',{set(x){this.setAttribu
 const errors=[];w.addEventListener('error',e=>errors.push(e.error));
 async function main(){
  w.eval(scripts[0]);w.pack80=[[],[],[],[]];w.opt=[[],[],[]];
- w.eval(scripts[1].replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,get ready(){return projectEnabled}};'));
+ w.eval(scripts[1].replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,decodeGeometry,get ready(){return projectEnabled}};'));
  await new Promise(r=>setTimeout(r,120));
  const ctx=w.testing,{WS,state}=ctx;
+ if(!process.env.TRACE_GL)ctx.viewer.setGun=async()=>true;
  console.log('loaded',WS.guns.length,state.step,ctx.ready);
  assert(ctx.ready);assert.equal(ctx.firstFill100,'plain');assert(ctx.design.zones.every(z=>z.f==='plain'));assert.equal(state.step,'model');assert(!q('#model100').hidden);
  for(const k of ['look','zones','finish','effects','code','model']){
@@ -298,6 +299,59 @@ async function main(){
  console.log('PASS workspace tabs, independent history, camera, comparison and IndexedDB checkpoint')
  await assert.rejects(ctx.openProject(invalid));assert.equal(ctx.design.zones.length,4);
  console.log('PASS automatic reconnect, quota handling, atomic updates and malformed project rejection');
+ const originalSetGun104=ctx.viewer.setGun;
+ const stableGun104=state.gun,stableDesign104=JSON.stringify(ctx.design),stableSurfaces104=ctx.surfaces;
+ ctx.viewer.setGun=async()=>false;
+ await assert.rejects(ctx.openProject(json(data)),/Renderer/);
+ assert.equal(state.gun,stableGun104);
+ assert.equal(JSON.stringify(ctx.design),stableDesign104);
+ assert.strictEqual(ctx.surfaces,stableSurfaces104);
+ ctx.viewer.setGun=async()=>{throw new Error('simulated renderer rejection')};
+ await assert.rejects(ctx.openProject(json(data)),/Renderer/);
+ assert.equal(state.gun,stableGun104);
+ assert.equal(JSON.stringify(ctx.design),stableDesign104);
+ assert.strictEqual(ctx.surfaces,stableSurfaces104);
+ ctx.viewer.setGun=originalSetGun104;
+ console.log('PASS renderer false/reject aborts project commit without changing active state');
+
+ const limits104=ctx.PROJECT_LIMITS104;
+ const pngHeader104=Buffer.alloc(24);
+ pngHeader104.set([137,80,78,71,13,10,26,10],0);
+ pngHeader104.writeUInt32BE(13,8);
+ pngHeader104.set(Buffer.from('IHDR'),12);
+ pngHeader104.writeUInt32BE(limits104.maxImageDimension+1,16);
+ pngHeader104.writeUInt32BE(1,20);
+ const hugePng104='data:image/png;base64,'+pngHeader104.toString('base64');
+ assert.throws(()=>ctx.validateProjectLimits104({pictures:{tooWide:hugePng104}}),/лимит ресурсов/i);
+ let readOversize104=false;
+ await ctx.readProject({size:limits104.maxFileBytes+1,text:async()=>{readOversize104=true;return '{}'}});
+ assert.equal(readOversize104,false,'oversize file must be rejected before reading its text');
+ const pack104=bytes=>Buffer.alloc(bytes).toString('base64');
+ assert.throws(()=>ctx.decodeGeometry({parts:[{pos:pack104(12),nrm:pack104(3),uv:pack104(2),idx:pack104(6),scale:1}],pieces:[]}),/Несогласованные массивы геометрии/);
+ console.log('PASS import file-size, image-dimension and geometry-shape guards');
+
+ const brushKey104=ctx.gunName(),oldSurface104=ctx.surfaces.get(brushKey104);
+ const brushSurface104=ctx.newSurface(d.createElement('canvas'),false);
+ ctx.surfaces.set(brushKey104,brushSurface104);
+ const oldUpdateBase104=ctx.viewer.updateBase;
+ ctx.viewer.updateBase=()=>true;
+ const undoMarker104={marker:'undo'},redoMarker104={marker:'redo'};
+ await ctx.startPaint();
+ assert.strictEqual(ctx.paint.undo,brushSurface104.undo);
+ assert.strictEqual(ctx.paint.redo,brushSurface104.redo);
+ ctx.paint.undo.push(undoMarker104);ctx.paint.redo.push(redoMarker104);
+ ctx.stopPaint();
+ assert.equal(brushSurface104.undo.length,1);
+ assert.strictEqual(brushSurface104.undo[0],undoMarker104);
+ assert.equal(brushSurface104.redo.length,1);
+ assert.strictEqual(brushSurface104.redo[0],redoMarker104);
+ assert.notStrictEqual(ctx.paint.undo,brushSurface104.undo);
+ const secondSurface104=ctx.newSurface(d.createElement('canvas'),false);
+ assert.notStrictEqual(secondSurface104.undo,brushSurface104.undo);
+ assert.notStrictEqual(secondSurface104.redo,brushSurface104.redo);
+ ctx.viewer.updateBase=oldUpdateBase104;
+ if(oldSurface104)ctx.surfaces.set(brushKey104,oldSurface104);else ctx.surfaces.delete(brushKey104);
+ console.log('PASS paint undo/redo belongs to Surface and survives stopPaint');
  assert(!errors.length,errors.map(e=>e.stack).join('\n'));
  console.log('PASS navigation ×6, locales ×5, zones, finish, history, project round trip, variants, dialogs');
 }

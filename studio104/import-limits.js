@@ -1,0 +1,189 @@
+// Resource guardrails for Workshop 0.104 project import.
+// These caps are deliberately conservative and must be calibrated against the largest
+// real community projects before release.
+const PROJECT_LIMITS104 = Object.freeze({
+  maxFileBytes: 64 * 1024 * 1024,
+  maxFileChars: 64 * 1024 * 1024,
+  maxImageBytes: 8 * 1024 * 1024,
+  maxImageUrlChars: Math.ceil(8 * 1024 * 1024 * 4 / 3) + 64,
+  maxImageCount: 768,
+  maxTotalImageBytes: 40 * 1024 * 1024,
+  maxImageDimension: 8192,
+  maxTotalImagePixels: 32 * 1024 * 1024,
+  maxGeometryBufferBytes: 24 * 1024 * 1024,
+  maxGeometryBytes: 48 * 1024 * 1024,
+  maxModels: 32,
+  maxParts: 512,
+  maxPieces: 16384,
+  maxVertices: 2000000,
+  maxTriangles: 4000000,
+  maxNodes: 1000000,
+  maxDepth: 64,
+  maxSurfaces: 32,
+  maxPictures: 128
+});
+
+function limitProject104(ok, detail) {
+  if (!ok) throw new Error("Превышен лимит ресурсов проекта: " + detail);
+}
+
+function base64Bytes104(value, maximum = PROJECT_LIMITS104.maxGeometryBufferBytes) {
+  if (typeof value !== "string" || !value.length ||
+      value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) return null;
+  const padding = (value.match(/=+$/) || [""])[0].length;
+  if (padding && value.length % 4 !== 0) return null;
+  const missing = (4 - value.length % 4) % 4;
+  const bytes = Math.ceil(value.length / 4) * 3 - padding - missing;
+  return Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= maximum ? bytes : null;
+}
+
+function imageDimensions104(source) {
+  limitProject104(exportImage(source), "формат или размер изображения");
+  const encoded = source.slice(source.indexOf(",") + 1);
+  const bytes = base64Bytes104(encoded, PROJECT_LIMITS104.maxImageBytes);
+  limitProject104(bytes !== null && bytes > 0, "размер изображения");
+  const normalized = encoded.length % 4
+    ? encoded + "=".repeat(4 - encoded.length % 4)
+    : encoded;
+  const raw = atob(normalized);
+  const byte = i => i >= 0 && i < raw.length ? raw.charCodeAt(i) : 0;
+  const u16be = i => byte(i) * 256 + byte(i + 1);
+  const u16le = i => byte(i) + byte(i + 1) * 256;
+  const u24le = i => byte(i) + byte(i + 1) * 256 + byte(i + 2) * 65536;
+  const u32be = i => byte(i) * 16777216 + byte(i + 1) * 65536 + byte(i + 2) * 256 + byte(i + 3);
+  const fourcc = (i, value) => raw.slice(i, i + 4) === value;
+  const mime = source.slice(5, source.indexOf(";")).toLowerCase();
+  let width = 0, height = 0;
+
+  if (mime === "image/png") {
+    limitProject104(raw.length >= 24 &&
+      [137,80,78,71,13,10,26,10].every((v,i) => byte(i) === v) &&
+      fourcc(12, "IHDR"), "заголовок PNG");
+    width = u32be(16);
+    height = u32be(20);
+  } else if (mime === "image/jpeg") {
+    limitProject104(byte(0) === 255 && byte(1) === 216, "заголовок JPEG");
+    const sof = new Set([192,193,194,195,197,198,199,201,202,203,205,206,207]);
+    let i = 2;
+    while (i + 4 <= raw.length) {
+      if (byte(i) !== 255) { i++; continue; }
+      while (byte(i) === 255) i++;
+      const marker = byte(i++);
+      if (marker === 217 || marker === 218) break;
+      if (marker === 0 || marker === 1 || (marker >= 208 && marker <= 215)) continue;
+      const length = u16be(i);
+      if (length < 2 || i + length > raw.length) break;
+      if (sof.has(marker)) {
+        height = u16be(i + 3);
+        width = u16be(i + 5);
+        break;
+      }
+      i += length;
+    }
+  } else if (mime === "image/webp") {
+    limitProject104(raw.length >= 30 && fourcc(0, "RIFF") && fourcc(8, "WEBP"), "заголовок WebP");
+    if (fourcc(12, "VP8X")) {
+      width = 1 + u24le(24);
+      height = 1 + u24le(27);
+    } else if (fourcc(12, "VP8 ") && byte(23) === 157 && byte(24) === 1 && byte(25) === 42) {
+      width = u16le(26) & 16383;
+      height = u16le(28) & 16383;
+    } else if (fourcc(12, "VP8L") && byte(20) === 47) {
+      const b1 = byte(21), b2 = byte(22), b3 = byte(23), b4 = byte(24);
+      width = 1 + b1 + ((b2 & 63) << 8);
+      height = 1 + ((b2 >> 6) & 3) + (b3 << 2) + ((b4 & 15) << 10);
+    }
+  }
+
+  limitProject104(Number.isSafeInteger(width) && Number.isSafeInteger(height) &&
+    width > 0 && height > 0, "не удалось безопасно определить размеры изображения");
+  return { width, height, bytes };
+}
+
+function validateProjectLimits104(data) {
+  limitProject104(!!data && typeof data === "object" && !Array.isArray(data), "корневой объект");
+  const L = PROJECT_LIMITS104;
+  let nodes = 0, imageCount = 0, imageBytes = 0, imagePixels = 0;
+  const seen = new Set(), stack = [[data, 0]];
+
+  while (stack.length) {
+    const [value, depth] = stack.pop();
+    nodes++;
+    limitProject104(nodes <= L.maxNodes, "слишком много элементов данных");
+    if (typeof value === "string") {
+      if (/^data:image\//i.test(value)) {
+        const info = imageDimensions104(value);
+        imageCount++;
+        imageBytes += info.bytes;
+        imagePixels += info.width * info.height;
+        limitProject104(imageCount <= L.maxImageCount, "слишком много изображений");
+        limitProject104(imageBytes <= L.maxTotalImageBytes, "общий объём изображений");
+        limitProject104(info.width <= L.maxImageDimension && info.height <= L.maxImageDimension,
+          "размерность изображения");
+        limitProject104(imagePixels <= L.maxTotalImagePixels, "суммарное число пикселей");
+      }
+      continue;
+    }
+    if (!value || typeof value !== "object" || seen.has(value)) continue;
+    limitProject104(depth <= L.maxDepth, "слишком глубокая структура проекта");
+    seen.add(value);
+    for (const key of Object.keys(value)) stack.push([value[key], depth + 1]);
+  }
+
+  limitProject104(Array.isArray(data.models) && data.models.length > 0 &&
+    data.models.length <= L.maxModels, "количество моделей");
+
+  let partCount = 0, pieceCount = 0, vertices = 0, triangles = 0, geometryBytes = 0;
+  for (const model of data.models) {
+    limitProject104(Array.isArray(model.parts) && model.parts.length > 0 &&
+      Array.isArray(model.pieces), "структура модели");
+    pieceCount += model.pieces.length;
+    limitProject104(pieceCount <= L.maxPieces, "количество частей модели");
+    for (const part of model.parts) {
+      partCount++;
+      limitProject104(partCount <= L.maxParts, "количество геометрических подмешей");
+      const pos = base64Bytes104(part.pos);
+      const nrm = base64Bytes104(part.nrm);
+      const uv = base64Bytes104(part.uv);
+      const idx = base64Bytes104(part.idx);
+      limitProject104(pos !== null && pos > 0 && pos % 12 === 0 &&
+        nrm !== null && uv !== null && idx !== null &&
+        nrm === pos / 4 && uv === pos / 3 && idx > 0 && idx % 6 === 0,
+        "длины массивов геометрии");
+      const count = pos / 12, tris = idx / 6;
+      const pid = part.pid ? base64Bytes104(part.pid) : null;
+      limitProject104(!part.pid || pid === count, "длина массива идентификаторов геометрии");
+      vertices += count;
+      triangles += tris;
+      geometryBytes += pos + nrm + uv + idx + (pid || 0);
+      limitProject104(vertices <= L.maxVertices, "общее число вершин");
+      limitProject104(triangles <= L.maxTriangles, "общее число треугольников");
+      limitProject104(geometryBytes <= L.maxGeometryBytes, "общий объём геометрии");
+    }
+  }
+
+  if (data.surfaces !== undefined) {
+    limitProject104(Array.isArray(data.surfaces) && data.surfaces.length <= L.maxSurfaces,
+      "число поверхностей");
+    let layers = 0;
+    for (const surface of data.surfaces) {
+      limitProject104(Array.isArray(surface.layers) && surface.layers.length <= 8,
+        "слои поверхности");
+      layers += surface.layers.length;
+    }
+    limitProject104(layers <= 256, "общее число слоёв поверхностей");
+  }
+  if (data.pictures && typeof data.pictures === "object") {
+    limitProject104(Object.keys(data.pictures).length <= L.maxPictures,
+      "число пользовательских изображений");
+  }
+  if (data.design?.stickers) {
+    limitProject104(data.design.stickers.length <= 2048, "число наклеек");
+  }
+  return true;
+}
+
+const exportId = value => typeof value === "string" && /^[a-z0-9_-]{1,64}$/.test(value);
+const exportImage = value => typeof value === "string" &&
+  value.length <= PROJECT_LIMITS104.maxImageUrlChars &&
+  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value);
