@@ -27,7 +27,7 @@ const stub=makeGL();
 Object.defineProperty(q('#gl'),'clientWidth',{value:400});
 Object.defineProperty(q('#gl'),'clientHeight',{value:260});
 w.HTMLCanvasElement.prototype.getContext=function(k){return k==='2d'?this.mockCtx??=Object.assign(fake(),{canvas:this}):process.env.TRACE_GL&&k==="webgl"?stub:null};
-w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,iVBORw0KGgoAAAAA';
+w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7Z0AAAAASUVORK5CYII=';
 w.scrollTo=(x,y)=>w.scrollY=y;w.HTMLElement.prototype.scrollIntoView=()=>{};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;this.onclose?.()};
