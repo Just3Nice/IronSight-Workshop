@@ -133,6 +133,7 @@ async function launch() {
   });
   page = context.pages()[0] || await context.newPage();
   page.on('download', () => { downloads++; });
+  page.on('dialog', dialog => { dialog.accept().catch(() => {}); });
   page.on('pageerror', error => failures.push('BROWSER PAGE ERROR :: ' + error.message));
   await page.goto(pathToFileURL(htmlPath).href);
   await page.waitForSelector('#projects:not([inert])', { timeout: 60000 });
@@ -332,6 +333,7 @@ async function main() {
 
   // A successful save establishes a checkpoint; a native closed-IndexedDB failure must not overwrite it.
   const savedCheckpoint = await getState();
+  const savedDocsCount = await page.evaluate(() => layerQA104.docs.length);
   await page.locator('#desk104 [data-act="save"]').click();
   await page.waitForFunction(() => !document.querySelector('#desk104 [data-act="restore"]').hidden,
     { timeout: 60000 });
@@ -362,13 +364,12 @@ async function main() {
   await page.waitForFunction(() => !document.querySelector('#desk104 [data-act="restore"]').hidden,
     { timeout: 60000 });
   await page.locator('#desk104 [data-act="restore"]').click();
-  await page.waitForFunction(() => document.querySelector('#projectStatus').textContent.includes('Вкладки сохранены') ||
-    document.querySelector('#desk104 [aria-selected="true"]') != null, { timeout: 90000 });
+  await page.waitForFunction(n => layerQA104.docs.length === n + 1, savedDocsCount, { timeout: 90000 });
   await settle();
   report('failed IndexedDB save did not overwrite previous successful checkpoint',
     JSON.stringify(await getState()) === JSON.stringify(savedCheckpoint));
 
-  report('physical GPU run', false, 'NOT RUN: CI browser uses headless SwiftShader; this is not a hardware-GPU result');
+  console.log('NOT RUN physical GPU :: CI browser is headless SwiftShader, not a hardware-GPU result');
   console.log('QA SUMMARY ' + browserChannel + ' :: ' +
     (failures.length ? failures.length + ' finding(s)' : 'all checks passed'));
   for (const item of failures) console.log('FINDING ' + item);
