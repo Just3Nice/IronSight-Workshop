@@ -1,7 +1,7 @@
 // Restore the caller's state even if an upload or a draw throws.
 function guard102(gl,vao){
  const get=k=>gl.getParameter(k);
- const active=get(gl.ACTIVE_TEXTURE),program=get(gl.CURRENT_PROGRAM),buffer=get(gl.ARRAY_BUFFER);
+ const active=get(gl.ACTIVE_TEXTURE),program=get(gl.CURRENT_PROGRAM),buffer=get(gl.ARRAY_BUFFER_BINDING);
  const blend=gl.isEnabled(gl.BLEND),depth=get(gl.DEPTH_WRITEMASK),premul=get(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
  const factors=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(get);
  const previous=vao?get(vao.ext.VERTEX_ARRAY_BINDING_OES):null,attrs=[];
