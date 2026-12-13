@@ -72,8 +72,9 @@ change('    restoringProject = false;\n    for (const [index, previous]', '    i
 change("   storage.attach([], '');pick()\n  }finally", "   storage.attach([], '');pick()\n  }catch(e){report.textContent=e.message}finally")
 # Only accept files the editor can also reopen.
 change("    saveWorkshopFile(WS.guns[state.gun].id + '.workshop', JSON.stringify(project),'application/octet-stream');", """    const payload=JSON.stringify(project);
-    saveWorkshopFile(WS.guns[state.gun].id+'.workshop',payload,'application/octet-stream');
-    limitProject104(new Blob([payload]).size<=PROJECT_LIMITS104.maxFileBytes,'64 MiB');
-    validateProjectLimits104(project);""")
+    limitProject104(new Blob([payload]).size<=PROJECT_LIMITS104.maxFileBytes,
+      '64 MiB для повторного открытия; уменьшите проект и повторите экспорт');
+    validateProjectLimits104(project);
+    saveWorkshopFile(WS.guns[state.gun].id+'.workshop',payload,'application/octet-stream');""")
 change('  await draftStore({records,active:docs.indexOf(current)},key);',"""  for(const row of records)validateProjectLimits104(row.data);
   await draftStore({records,active:docs.indexOf(current)},key);""")
