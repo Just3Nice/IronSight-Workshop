@@ -148,7 +148,7 @@ function validateProjectLimits104(data) {
       const idx = base64Bytes104(part.idx);
       limitProject104(pos !== null && pos > 0 && pos % 12 === 0 &&
         nrm !== null && uv !== null && idx !== null &&
-        nrm === pos / 4 && uv === pos / 3 * 4 && idx > 0 && idx % 6 === 0,
+        nrm === pos / 4 && uv === pos / 3 && idx > 0 && idx % 6 === 0,
         "длины массивов геометрии");
       const count = pos / 12, tris = idx / 6;
       const pid = part.pid ? base64Bytes104(part.pid) : null;
