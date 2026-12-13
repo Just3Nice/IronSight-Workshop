@@ -6,7 +6,7 @@ const source=fs.readFileSync('../Workshop_104.html','utf8').replace('installWork
  'installWorkspace100();install101();initCaps();window.qa={startPaint,stopPaint,strokeStart,strokeEnd,paint,activeInk,trimInk,captureProject,get desk(){return desk104}};');
 const errors=[];
 async function start(){
- const ctx=await chromium.launchPersistentContext(profile,{channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const ctx=await chromium.launchPersistentContext(profile,{channel:process.env.WORKSHOP_BROWSER||'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  const p=await ctx.newPage();
  p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,140))});

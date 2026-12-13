@@ -35,6 +35,13 @@ jobs:
           node browser.cjs
           node recovery.cjs
           node verify.cjs
+          node memory.cjs
+          if command -v microsoft-edge >/dev/null; then
+            microsoft-edge --version
+            WORKSHOP_BROWSER=msedge node verify.cjs
+          else
+            echo "Edge NOT RUN"
+          fi
       - uses: actions/checkout@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/studio-104'
         with:
