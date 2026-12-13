@@ -1,0 +1,49 @@
+name: Workshop 0.99 PCF regression checks
+
+on:
+  push:
+    branches:
+      - fix/particle-alpha-099
+  pull_request:
+    branches:
+      - feature/particles-098
+    paths:
+      - "Workshop_099.html"
+      - "pcf99/**"
+      - ".github/workflows/workshop-099-pcf.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pcf-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Test alpha, VMT and texture matching
+        run: node pcf99/alpha.test.cjs
+
+      - name: Test WebGL renderer state transitions
+        run: node pcf99/draw.test.cjs
+
+      - name: Verify source modules match the release HTML
+        run: node pcf99/source-sync.test.cjs
+
+      - name: Check PCF99 JavaScript syntax
+        shell: bash
+        run: |
+          for file in pcf99/*.js; do
+            node --check "$file"
+          done
+
+      - name: Check prepare script syntax
+        run: python -m py_compile prepare.py
