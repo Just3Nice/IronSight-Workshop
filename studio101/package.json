@@ -1,0 +1,8 @@
+{
+  "name": "workshop-studio-101-checks",
+  "private": true,
+  "scripts": {
+    "test": "python3 build.py --check && node smoke.cjs ../Workshop_101.html && node ../pcf99/alpha.test.cjs && node ../pcf99/draw.test.cjs"
+  },
+  "devDependencies": { "fake-indexeddb": "6.2.9", "jsdom": "31.2.0" }
+}
