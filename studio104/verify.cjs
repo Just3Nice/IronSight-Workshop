@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright-core');
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'ws104-')),filename=path.resolve('../.workspace-check.html');
 const source=fs.readFileSync('../Workshop_104.html','utf8').replace('installWorkspace100();install101();initCaps();',
- 'installWorkspace100();install101();initCaps();window.qa={startPaint,stopPaint,strokeStart,strokeEnd,paint,activeInk,trimInk,captureProject,get surfaces(){return surfaces},get desk(){return desk104}};');
+ 'installWorkspace100();install101();initCaps();window.qa={startPaint,stopPaint,strokeStart,strokeEnd,paint,activeInk,trimInk,captureProject,viewer,state,WS,gunName,selectGun,get surfaces(){return surfaces},get desk(){return desk104}};');
 const errors=[];
 async function start(){
  const ctx=await chromium.launchPersistentContext(profile,{channel:process.env.WORKSHOP_BROWSER||'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
