@@ -23,6 +23,7 @@ jobs:
           for f in *.js *.cjs; do node --check "$f"; done
           npm install --ignore-scripts --no-audit --no-fund
           npm test
+          node parameters.cjs ../Workshop_104.html
           npm run stress
       - run: |
           sudo apt-get update -qq
