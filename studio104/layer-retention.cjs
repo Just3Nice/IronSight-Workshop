@@ -134,6 +134,7 @@ async function launch() {
   page = context.pages()[0] || await context.newPage();
   page.on('download', () => { downloads++; });
   page.on('dialog', dialog => { dialog.accept().catch(() => {}); });
+  page.on('dialog', dialog => { dialog.accept().catch(() => {}); });
   page.on('pageerror', error => failures.push('BROWSER PAGE ERROR :: ' + error.message));
   await page.goto(pathToFileURL(htmlPath).href);
   await page.waitForSelector('#projects:not([inert])', { timeout: 60000 });
@@ -333,6 +334,7 @@ async function main() {
 
   // A successful save establishes a checkpoint; a native closed-IndexedDB failure must not overwrite it.
   const savedCheckpoint = await getState();
+  const savedDocsCount = await page.evaluate(() => layerQA104.docs.length);
   const savedDocsCount = await page.evaluate(() => layerQA104.docs.length);
   await page.locator('#desk104 [data-act="save"]').click();
   await page.waitForFunction(() => !document.querySelector('#desk104 [data-act="restore"]').hidden,
