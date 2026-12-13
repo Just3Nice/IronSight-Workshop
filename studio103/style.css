@@ -1,0 +1,29 @@
+#lib94 #filters103,#controls103,#links103{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#lib94 #filters103{margin-bottom:12px}
+#lib94 #filters103>*:last-child{margin-left:auto}
+#lib94 :is(#filters103,#controls103,#links103) button{padding:7px 10px;font-size:14px}
+#lib94 button[aria-pressed=true]{background:#373021;border-color:#ffbe61;color:#ffd596}
+#lib94 .list94 button{position:relative;min-width:0}
+#lib94 .list94 button.star103::after{content:'★';color:#ffc56e;position:absolute;right:10px;top:9px;text-shadow:0 1px 6px black;font-size:18px}
+#lib94 .list94 button.active{background:#193633}
+#lib94 .list94 button small{font:12px/1.25 monospace;color:#afc6d2}
+#lib94 .list94 button:disabled{opacity:.78}
+#lib94 #meta103,#lib94 #facts103{color:#a9c0d0;overflow-wrap:anywhere;font:13px/1.4 system-ui}
+#lib94 article{gap:10px}
+#lib94 article strong{overflow-wrap:anywhere}
+#lib94 #go94{font-weight:bold;min-height:44px}
+#lib94 #exit94{min-width:38px}
+#lib94 nav input{flex:1;min-width:125px}
+#lib94 nav select{min-width:0}
+#lib94 .list94 button span{font-size:12px}
+@media(max-width:780px){
+ #lib94{width:97vw;padding:10px}
+ #lib94 nav input{flex-basis:100%}
+ #lib94 :is(button,select,input){padding:6px 8px;font-size:14px}
+ #lib94 #filters103>*:last-child{margin-left:0}
+ #lib94 .list94{height:25vh}
+ #lib94 article{gap:6px}
+ #lib94 .split94{gap:10px}
+ #lib94 article canvas{max-height:none}
+ #lib94 header strong{font-size:16px}
+}
