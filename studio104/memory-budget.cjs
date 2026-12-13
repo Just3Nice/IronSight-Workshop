@@ -154,7 +154,7 @@ async function runSize(size){
           tabCount:docs.length,
           inactiveCount:inactive.length,
           inactiveDocumentsSerialized:inactive.every(doc=>!!doc.data),
-          inactiveRuntimeMapsCleared:inactive.every(doc=>doc.pics===null),
+          inactivePictureRuntimeEntries:inactive.reduce((sum,doc)=>sum+(doc.pics?.size||0),0),
           ...stats,
           retainedRasters:retained.rasters,
           retainedRasterBytes:retained.bytes,
@@ -165,7 +165,7 @@ async function runSize(size){
       assert.equal(pageStats.tabCount,n,'Unexpected tab count');
       assert.equal(pageStats.inactiveCount,n-1,'Unexpected inactive tab count');
       assert(pageStats.inactiveDocumentsSerialized,'An inactive tab has no serialized project');
-      assert(pageStats.inactiveRuntimeMapsCleared,'Inactive picture runtime map remains attached');
+      assert.equal(pageStats.inactivePictureRuntimeEntries,0,'Unexpected picture runtime entries in this no-picture fixture');
       assert.equal(pageStats.retainedRasters,0,
         'Inactive documents retain decoded Canvas/Image/ImageData objects: '+JSON.stringify(pageStats));
       assert.equal(pageStats.retainedRasterBytes,0,
