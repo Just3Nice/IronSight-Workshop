@@ -42,6 +42,22 @@ async function main(){
  const ctx=w.testing,{WS,state}=ctx;
  if(!process.env.TRACE_GL)ctx.viewer.setGun=async()=>true;
  console.log('loaded',WS.guns.length,state.step,ctx.ready);
+ if(process.env.NATIVE_BOUNDARY){
+  const limit=64*1024**2;
+  let downloads=0,body;
+  ctx.replaceSave((name,txt)=>{downloads++;body=txt});
+  ctx.design.boundaryTest='中';
+  const bytes=Buffer.byteLength(JSON.stringify(ctx.captureProject()));
+  ctx.design.boundaryTest+='z'.repeat(limit-bytes);
+  const len=()=>Buffer.byteLength(JSON.stringify(ctx.captureProject()));
+  assert.equal(len(),limit);
+  ctx.downloadProject();assert.equal(downloads,1);assert.equal(Buffer.byteLength(body),limit);
+  ctx.design.boundaryTest+='z';
+  assert.equal(len(),limit+1);ctx.downloadProject();assert.equal(downloads,1);
+  delete ctx.design.boundaryTest;
+  assert(await ctx.openProject(JSON.parse(body),true));
+  assert.equal(len(),limit);console.log('PASS native Blob: 67108864 byte export reopened, 67108865 blocked before save');process.exit(0);
+ }
  assert(ctx.ready);assert.equal(ctx.firstFill100,'plain');assert(ctx.design.zones.every(z=>z.f==='plain'));assert.equal(state.step,'model');assert(!q('#model100').hidden);
  for(const k of ['look','zones','finish','effects','code','model']){
   q('#spaces100 [data-w100="'+k+'"]').click();assert.equal(state.step,({look:'pa',finish:'finish'})[k]||k)

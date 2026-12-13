@@ -25,6 +25,7 @@ jobs:
           npm test
           npm run stress
           node parameters.cjs
+          NATIVE_BOUNDARY=1 node smoke.cjs ../Workshop_104.html
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y libegl1 libgl1 libgl1-mesa-dri
