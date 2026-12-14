@@ -90,6 +90,11 @@ async function run(){
  ok(importedCache.stats().estimatedBytes<=100000,'imported snapshot graph estimate remains under cap');
  ok(importedCache.stats().peakEstimatedBytes>=importedCache.stats().estimatedBytes,'imported snapshot high-water recorded');
  ok(!Object.hasOwn(snapA,'d'),'snapshot excludes unrelated texture payload');
+ const importedPeak=importedCache.stats().peakEstimatedBytes;
+ importedCache.clear();
+ equal(importedCache.stats().entries,0,'explicit imported snapshot clear drops entries');
+ equal(importedCache.stats().estimatedBytes,0,'explicit imported snapshot clear releases estimated budget');
+ equal(importedCache.stats().peakEstimatedBytes,importedPeak,'clear preserves historical high-water');
 
  const tight=A.createImportedShapeSnapshot104({maxEntries:2,maxEstimatedBytes:100});
  const largeSource={parts:[{pos:'q'.repeat(500)}],pieces:[{c:[1,2,3]}]};
