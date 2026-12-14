@@ -11,7 +11,121 @@ function instrument(name){
  const file=path.join(root,name),s=fs.readFileSync(file,'utf8'),anchor='async function read94(row,file){';
  assert.equal(s.split(anchor).length,2,'one read94 anchor');
  // The injected probe is available only in temporary test HTML, not the distributed build.
- const hook="window.__cacheBench104={async read(id){const row=rows94.find(r=>r.id===id),file=files94.get(id);if(!row||!file)throw Error('missing fixture '+id);const t=performance.now();const v=await read94(row,file);if(!v)throw Error('empty fixture '+id);return {id,ms:performance.now()-t,bytes:row.bytes}},clear(){if(typeof verifiedReads104!=='undefined')verifiedReads104.clear()},stats(){return typeof verifiedReads104==='undefined'?null:verifiedReads104.stats()},async stress(rounds=3,batchSize=4){const byId=new Map(rows94.map(row=>[row.id,row])),ids=rows94.filter(row=>files94.has(row.id)).map(row=>row.id),results=[];for(let round=0;round<rounds;round++){if(typeof verifiedReads104!=='undefined')verifiedReads104.clear();let done=0,shared=0;const start=performance.now();for(let offset=0;offset<ids.length;offset+=batchSize){const batch=ids.slice(offset,offset+batchSize);await Promise.all(batch.map(async id=>{const row=byId.get(id),file=files94.get(id);let model;if(typeof readCatalog104==='function')model=await readCatalog104(id,catalogSource104(id));else model=await read94(row,file);if(!model)throw Error('missing stress model '+id);if(typeof model.geo==='string'){const geoId=model.geo;let shape;if(typeof readSharedShape104==='function')shape=await readSharedShape104(geoId,catalogSource104(geoId));else if(importedModels.has(geoId))shape=importedModels.get(geoId);else{const geoRow=byId.get(geoId),geoFile=files94.get(geoId);if(geoRow&&geoFile)shape=await read94(geoRow,geoFile);else if(LB)shape=await LB.call('gun',{gun:geoId});else{const response=await fetch('guns/'+encodeURIComponent(geoId)+'.json');shape=response.ok?await response.json():null}}if(!shape||!Array.isArray(shape.parts)||!shape.parts.length)throw Error('invalid stress geometry '+geoId);shared++}done++}))}const cache=typeof verifiedReads104==='undefined'?null:verifiedReads104.stats();if(cache){if(cache.entries>cache.maxEntries||cache.sourceBytes>cache.maxSourceBytes||cache.estimatedBytes>cache.maxEstimatedBytes||cache.pending!==0||cache.concurrency.active!==0||cache.concurrency.queued!==0||cache.concurrency.peakActive>cache.concurrency.limit)throw Error('resource cache budget invariant failed')}results.push({round,count:done,sharedGeometryLoads:shared,elapsedMs:performance.now()-start,cache})}return results}};\n"
+ const hook = `
+window.__cacheBench104 = {
+ async read(id) {
+  const row=rows94.find(r=>r.id===id),file=files94.get(id);
+  if(!row||!file)throw Error('missing fixture '+id);
+  const t=performance.now(),value=await read94(row,file);
+  if(!value)throw Error('empty fixture '+id);
+  return {id,ms:performance.now()-t,bytes:row.bytes};
+ },
+ clear(){if(typeof verifiedReads104!=='undefined')verifiedReads104.clear()},
+ stats(){
+  if(typeof verifiedReads104==='undefined')return null;
+  const cache=verifiedReads104.stats();
+  const imported=typeof importedShapeSnapshot104==='undefined'?null:importedShapeSnapshot104.stats();
+  return {...cache,importedGeometry:imported,
+   combinedEstimatedBytes:cache.estimatedBytes+(imported?.estimatedBytes||0),
+   maxCombinedEstimatedBytes:cache.maxEstimatedBytes+(imported?.maxEstimatedBytes||0)};
+ },
+ async exerciseImportedGeometry(){
+  if(typeof importedModels==='undefined'||!Array.isArray(WS?.guns)||typeof decodeGeometry!=='function')return {supported:false};
+  const suffix=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const geoId='geo-qa'+suffix,ids=['qa-share-a-'+suffix,'qa-share-b-'+suffix];
+  const names=['QA shared A '+suffix,'QA shared B '+suffix];
+  const toB64=value=>{
+   const bytes=new Uint8Array(value.buffer,value.byteOffset,value.byteLength);
+   let raw='';for(let i=0;i<bytes.length;i++)raw+=String.fromCharCode(bytes[i]);
+   return btoa(raw);
+  };
+  const shape={
+   parts:[{pos:toB64(new Float32Array([0,0,0,1,0,0,0,1,0])),
+    nrm:toB64(new Int8Array([0,0,127,0,0,127,0,0,127])),
+    uv:toB64(new Uint16Array([0,0,65535,0,0,65535])),
+    idx:toB64(new Uint16Array([0,1,2])),pid:toB64(new Uint8Array([0,0,0])),
+    camo:true,main:true,scale:1}],
+   pieces:[{z:0,c:[0,0,0],e:[1,1,1],ln:[1],tw:1},{z:1,c:[1,0,0],e:[1,1,1],ln:[0],tw:0}],
+   edge:null
+  };
+  const before=typeof importedShapeSnapshot104==='undefined'?null:importedShapeSnapshot104.stats();
+  const start=WS.guns.length;
+  importedModels.set(geoId,shape);
+  for(let i=0;i<2;i++){
+   importedModels.set(ids[i],{id:ids[i],name:names[i],geo:geoId});
+   WS.guns.push({id:ids[i],name:names[i],sourceName:names[i],lazy:true});
+  }
+  try{
+   const modern=typeof loadGun104==='function';
+   const loader=modern?loadGun104:loadGun;
+   await Promise.all([loader(start),loader(start+1)]);
+   const left=WS.guns[start],right=WS.guns[start+1];
+   const leftDecoded=decodeGeometry(left),rightDecoded=decodeGeometry(right);
+   const result={
+    supported:true,modernLoader:modern,
+    sameRawParts:left.parts===right.parts,
+    distinctMutablePieceRecords:left.pieces[0]!==right.pieces[0],
+    sharedImmutablePieceVectors:left.pieces[0].c===right.pieces[0].c,
+    immutablePieceVectors:Object.isFrozen(left.pieces[0].c)&&Object.isFrozen(right.pieces[0].c),
+    decodedPositionBuffersIndependent:leftDecoded.parts[0].pos!==rightDecoded.parts[0].pos,
+    decodedNormalBuffersIndependent:leftDecoded.parts[0].nrm!==rightDecoded.parts[0].nrm,
+    snapshotStats:typeof importedShapeSnapshot104==='undefined'?null:importedShapeSnapshot104.stats()
+   };
+   const oldRight=rightDecoded.parts[0].pos[0];leftDecoded.parts[0].pos[0]=123;
+   result.decodedMutationIsolated=rightDecoded.parts[0].pos[0]===oldRight;
+   if(modern){
+    left.pieces[0].z=9;left.pieces[0].ln=[0];
+    result.modelPieceEditsIsolated=right.pieces[0].z!==9&&right.pieces[0].ln.length===1&&right.pieces[0].ln[0]===1;
+    const after=result.snapshotStats;
+    result.snapshotDelta=before&&after?{hits:after.hits-before.hits,misses:after.misses-before.misses,estimatedBytes:after.estimatedBytes,entries:after.entries}:null;
+   }else result.modelPieceEditsIsolated=null;
+   return result;
+  }finally{
+   WS.guns.splice(start,2);importedModels.delete(ids[0]);importedModels.delete(ids[1]);importedModels.delete(geoId);
+   if(typeof gunLoads!=='undefined'){gunLoads.delete(start);gunLoads.delete(start+1)}
+  }
+ },
+ async stress(rounds=3,batchSize=4){
+  const byId=new Map(rows94.map(row=>[row.id,row])),ids=rows94.filter(row=>files94.has(row.id)).map(row=>row.id),results=[];
+  for(let round=0;round<rounds;round++){
+   if(typeof verifiedReads104!=='undefined')verifiedReads104.clear();
+   let done=0,shared=0;const start=performance.now();
+   for(let offset=0;offset<ids.length;offset+=batchSize){
+    const batch=ids.slice(offset,offset+batchSize);
+    await Promise.all(batch.map(async id=>{
+     const row=byId.get(id),file=files94.get(id);
+     let model;
+     if(typeof readCatalog104==='function')model=await readCatalog104(id,catalogSource104(id));
+     else model=await read94(row,file);
+     if(!model)throw Error('missing stress model '+id);
+     if(typeof model.geo==='string'){
+      const geoId=model.geo;let shape;
+      if(typeof readSharedShape104==='function')shape=await readSharedShape104(geoId,catalogSource104(geoId));
+      else if(importedModels.has(geoId))shape=importedModels.get(geoId);
+      else{
+       const geoRow=byId.get(geoId),geoFile=files94.get(geoId);
+       if(geoRow&&geoFile)shape=await read94(geoRow,geoFile);
+       else if(LB)shape=await LB.call('gun',{gun:geoId});
+       else{const response=await fetch('guns/'+encodeURIComponent(geoId)+'.json');shape=response.ok?await response.json():null}
+      }
+      if(!shape||!Array.isArray(shape.parts)||!shape.parts.length)throw Error('invalid stress geometry '+geoId);
+      shared++;
+     }
+     done++;
+    }));
+   }
+   const cache=window.__cacheBench104.stats();
+   if(cache&&(cache.entries>cache.maxEntries||cache.sourceBytes>cache.maxSourceBytes||
+      cache.estimatedBytes>cache.maxEstimatedBytes||cache.combinedEstimatedBytes>cache.maxCombinedEstimatedBytes||
+      cache.pending!==0||cache.concurrency.active!==0||cache.concurrency.queued!==0||
+      cache.concurrency.peakActive>cache.concurrency.limit))throw Error('resource cache budget invariant failed');
+   results.push({round,count:done,sharedGeometryLoads:shared,elapsedMs:performance.now()-start,cache});
+  }
+  return results;
+ }
+};
+`;
+
  const temp=path.join(root,'.cache-bench-'+channel+'-'+process.pid+'-'+name);fs.writeFileSync(temp,s.replace(anchor,hook+anchor));return temp
 }
 function delta(a,b){if(!a||!b)return null;const keys=['reads','hits','joins','evictions','invalidations','bypasses'];return Object.fromEntries(keys.map(k=>[k,b[k]-a[k]]))}
@@ -118,8 +232,27 @@ async function run(browser,label,name,browserSession){
    const cold=delta(x.before,x.middle),warm=delta(x.middle,x.after);
    assert(cold.reads>=1,'cold read observed');assert(warm.hits>=1,'warm hit observed');assert.equal(x.after.sourceBytes<=16*1024**2,true);assert(x.after.entries<=16)
   }
-  record.stress=await page.evaluate(()=>window.__cacheBench104.stress(3,4));
-  record.heapAfterStress=await heap(session);
+  record.sharedFixture=await page.evaluate(()=>window.__cacheBench104.exerciseImportedGeometry());
+  assert(record.sharedFixture.supported,'synthetic imported geometry fixture supported');
+  assert(record.sharedFixture.decodedPositionBuffersIndependent&&record.sharedFixture.decodedNormalBuffersIndependent&&record.sharedFixture.decodedMutationIsolated,'decoded per-model typed arrays remain isolated');
+  if(label==='lru'){
+   assert(record.sharedFixture.modernLoader,'candidate uses the new lazy loader');
+   assert(record.sharedFixture.sameRawParts&&record.sharedFixture.distinctMutablePieceRecords&&record.sharedFixture.sharedImmutablePieceVectors&&record.sharedFixture.immutablePieceVectors&&record.sharedFixture.modelPieceEditsIsolated,'candidate shares only immutable geometry structures');
+   assert(record.sharedFixture.snapshotDelta?.misses===1&&record.sharedFixture.snapshotDelta?.hits===1,'imported snapshot has one miss and one reuse hit');
+  }
+  record.stress=[];record.heapAfterStressRounds=[];
+  for(let round=0;round<3;round++){
+   const result=await page.evaluate(()=>window.__cacheBench104.stress(1,4));
+   record.stress.push(...result);
+   const roundCache=result[0]?.cache;
+   if(label==='lru'){
+    assert(roundCache?.importedGeometry?.entries<=roundCache.importedGeometry.maxEntries,'imported snapshot entry cap');
+    assert(roundCache?.importedGeometry?.estimatedBytes<=roundCache.importedGeometry.maxEstimatedBytes,'imported snapshot estimated cap');
+    assert(roundCache?.combinedEstimatedBytes<=roundCache.maxCombinedEstimatedBytes,'combined cache estimate cap');
+   }
+   record.heapAfterStressRounds.push(await heap(session));
+  }
+  record.heapAfterStress=record.heapAfterStressRounds.at(-1)||await heap(session);
   record.heapAfterReads=await heap(session);record.heapSampler=await heapSampler.stop();heapSampler=null;record.cache=await page.evaluate(()=>window.__cacheBench104.stats());
   record.processRss=await rssSampler.stop();rssSampler=null;
   assert.deepEqual(record.errors,[]);record.status='PASS'
@@ -135,4 +268,4 @@ async function run(browser,label,name,browserSession){
   await run(browser,'lru','Workshop_104_cache_candidate.html',browserSession);
   report.status='PASS'
  }finally{await browserSession?.detach().catch(()=>{});await browser.close()}
-})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,stress:x.stress,heapAfterImport:x.heapAfterImport,heapAfterReads:x.heapAfterReads,heapAfterStress:x.heapAfterStress,heapSampler:x.heapSampler,processRss:x.processRss,cache:x.cache}))))});
+})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,sharedFixture:x.sharedFixture,stress:x.stress,heapAfterImport:x.heapAfterImport,heapAfterReads:x.heapAfterReads,heapAfterStress:x.heapAfterStress,heapAfterStressRounds:x.heapAfterStressRounds,heapSampler:x.heapSampler,processRss:x.processRss,cache:x.cache}))))});

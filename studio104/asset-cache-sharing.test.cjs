@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const A=new Function(fs.readFileSync(__dirname+'/asset-cache.js','utf8')+'\nreturn {createVerifiedReads104,estimateAssetFootprint104,createGeometryView104}')();
+const A=new Function(fs.readFileSync(__dirname+'/asset-cache.js','utf8')+'\nreturn {createVerifiedReads104,estimateAssetFootprint104,createGeometryView104,createImportedShapeSnapshot104}')();
 async function run(){
  let checks=0;
  const equal=(a,b,m)=>{assert.equal(a,b,m);checks++};
@@ -46,6 +46,17 @@ async function run(){
  equal(metrics.sharedHits,1,'shared hit accounted');
  equal(metrics.sourceBytes,bytes,'source bytes tracked separately');
 
+ const snapshotShape={parts:[{pos:'raw geometry',uv:'uv payload'}],pieces:[{c:[1,2,3],e:[4,5,6],z:0,ln:[1]}],edge:'edge.png',d:'large texture payload'};
+ const snapshot=A.createImportedShapeSnapshot104();
+ const snapshot1=snapshot(snapshotShape),snapshot2=snapshot(snapshotShape);
+ equal(snapshot1,snapshot2,'same imported object reuses one immutable geometry snapshot');
+ ok(Object.isFrozen(snapshot1)&&Object.isFrozen(snapshot1.parts[0])&&Object.isFrozen(snapshot1.pieces[0]),'imported snapshot is deeply frozen');
+ ok(!Object.isFrozen(snapshotShape)&&!Object.isFrozen(snapshotShape.parts[0]),'source imported model remains untouched');
+ ok(!Object.hasOwn(snapshot1,'d'),'snapshot excludes unrelated texture payload');
+ snapshotShape.parts[0].pos='changed after snapshot';
+ equal(snapshot(snapshotShape).parts[0].pos,'raw geometry','same identity remains a stable source snapshot');
+ const replacement=snapshot({...snapshotShape,parts:[{pos:'replacement'}],pieces:[{c:[0,0,0],e:[1,1,1]}]});
+ ok(replacement!==snapshot1,'replacement imported object receives a new snapshot');
  const weight=A.estimateAssetFootprint104({a:'abcd',b:[1,2,3],c:true});
  ok(weight>24,'graph estimator counts object, string, array and primitive overhead');
  const budget=A.createVerifiedReads104(async request=>({payload:request.id==='oversize'?'x'.repeat(600):'x'.repeat(200)}),undefined,{maxEntries:4,maxBytes:100000,maxEstimatedBytes:530});
@@ -63,6 +74,42 @@ async function run(){
  const once=A.estimateAssetFootprint104(graph);
  const twice=A.estimateAssetFootprint104({left:sharedSub,right:{x:'v'.repeat(30)}});
  ok(once<twice,'graph estimator counts repeated references once');
+
+ // The importedModels snapshot store has its own entry and estimated-byte cap.
+ const importedCache=A.createImportedShapeSnapshot104({maxEntries:2,maxEstimatedBytes:100000});
+ const sourceA={parts:[{pos:'a'.repeat(40)}],pieces:[{c:[1,2,3],z:0}],edge:'a.png',d:'texture A'};
+ const sourceB={parts:[{pos:'b'.repeat(40)}],pieces:[{c:[4,5,6],z:0}],edge:'b.png',d:'texture B'};
+ const sourceC={parts:[{pos:'c'.repeat(40)}],pieces:[{c:[7,8,9],z:0}],edge:'c.png',d:'texture C'};
+ const snapA=importedCache(sourceA);importedCache(sourceB);equal(importedCache(sourceA),snapA,'snapshot hit is identity stable');
+ importedCache(sourceC);
+ equal(importedCache.stats().entries,2,'imported snapshots respect entry cap');
+ equal(importedCache.stats().evictions,1,'least-recently-used imported snapshot evicted');
+ equal(importedCache(sourceA),snapA,'recently touched A remains retained');
+ const beforeB=importedCache.stats().misses;importedCache(sourceB);
+ equal(importedCache.stats().misses,beforeB+1,'evicted source is rebuilt on demand');
+ ok(importedCache.stats().estimatedBytes<=100000,'imported snapshot graph estimate remains under cap');
+ ok(importedCache.stats().peakEstimatedBytes>=importedCache.stats().estimatedBytes,'imported snapshot high-water recorded');
+ ok(!Object.hasOwn(snapA,'d'),'snapshot excludes unrelated texture payload');
+ const importedPeak=importedCache.stats().peakEstimatedBytes;
+ importedCache.clear();
+ equal(importedCache.stats().entries,0,'explicit imported snapshot clear drops entries');
+ equal(importedCache.stats().estimatedBytes,0,'explicit imported snapshot clear releases estimated budget');
+ equal(importedCache.stats().peakEstimatedBytes,importedPeak,'clear preserves historical high-water');
+
+ const tight=A.createImportedShapeSnapshot104({maxEntries:2,maxEstimatedBytes:100});
+ const largeSource={parts:[{pos:'q'.repeat(500)}],pieces:[{c:[1,2,3]}]};
+ const bypass1=tight(largeSource),bypass2=tight(largeSource);
+ ok(bypass1!==bypass2,'oversized imported geometry is returned but not retained');
+ equal(tight.stats().bypasses,2,'oversized snapshot bypass counter increments');
+ equal(tight.stats().entries,0,'oversized snapshots do not pollute the cache');
+
+ const typed={parts:[{pos:new Float32Array([0,1,2])}],pieces:[{c:new Float32Array([1,2,3])}]};
+ assert.throws(()=>A.createImportedShapeSnapshot104()(typed),/serialized immutable/);checks++;
+ const typedViewA=A.createGeometryView104(typed),typedViewB=A.createGeometryView104(typed);
+ ok(typedViewA.parts!==typedViewB.parts,'mutable binary part graph is copied for each model');
+ ok(typedViewA.parts[0].pos!==typedViewB.parts[0].pos,'typed-array buffers are never shared between model views');
+ typedViewA.parts[0].pos[0]=77;
+ equal(typedViewB.parts[0].pos[0],0,'typed-array edits cannot leak to another model');
  console.log('PASS '+checks+' immutable geometry sharing and estimated-budget assertions');
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
