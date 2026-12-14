@@ -107,6 +107,34 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',report={sha:process.env.GIT
  ok(oldRelief.mode==='original'&&newRelief.mode==='restored'&&oldRelief.pixels.some((v,i)=>v!==originalModel.pixels[i]),'relief actually drawn on target mesh');
  assert.deepEqual(newRelief.pixels,oldRelief.pixels,'flat stack has identical restored relief');
  await workerFrame.locator('#heightStackMode104').selectOption('off');const off=await modelFrame();assert.deepEqual(off.pixels,originalModel.pixels,'off restores original mesh framebuffer');
+ // Native Canvas reference, restricted to the captured stack (transparent base).
+ const stock=fs.readFileSync(path.resolve(__dirname,'../Workshop_104.html'),'utf8');
+ const cut=(start,end)=>{const a=stock.indexOf(start),b=stock.indexOf(end,a);assert(a>=0&&b>a);return stock.slice(a,b)};
+ const nativeColor=cut('function layerFilter(l){','function installAdvancedTools(parent)')+cut('function inkSource(layer, rect) {','function masking()')+cut('function composite(surface, rect) {','function showSurface()');
+ const colorChecks=await workerChild.evaluate(native=>{
+  const w=4,n=w*w,mk=()=>{const c=document.createElement('canvas');c.width=c.height=w;return c},stockCompose=new Function('GT','mk','maskedBuffer',native+';return composite')(w,mk,null);
+  const make=(id,kind,fn)=>({id,kind,width:w,height:w,data:Uint8Array.from({length:n*4},(_,j)=>fn(j>>2,j%4)),coverage:new Uint8Array(n).fill(1)});
+  const bottom=make('base','baseColor',(i,k)=>[40+i*7,100,170,255][k]),top=make('layer1','baseColor',(i,k)=>[210,30+i*4,60,60+i*11][k]),mask=make('mask1','mask',(i,k)=>k===3?255:i*17);
+  const outputs=[bottom,top,mask],before=JSON.stringify(outputs),toCanvas=(o,asMask=false)=>{const c=mk(),data=new Uint8ClampedArray(o.data);if(asMask)for(let i=0;i<n;i++){const j=i*4;data[j+3]=data[j];data[j]=data[j+1]=data[j+2]=0}c.getContext('2d').putImageData(new ImageData(data,w,w),0,0);return c};
+  let comparisons=0,cases=0;const check=(v,m)=>{if(!v)throw Error(m)};
+  for(const blend of ['source-over','multiply','screen','overlay','soft-light','difference'])for(const options of [{},{inverted:true},{bypass:true},{visible:false},{opacity:0}]){
+   const manifest=[{id:'base',opacity:82,visible:true},{id:'layer1',maskId:'mask1',visible:true,opacity:67,blend,tone:{h:37,s:140,b:90,c:115},...options}];
+   const expected=stockCompose({base:mk(),layers:manifest.map((l,i)=>({...l,canvas:toCanvas(outputs[i]),mask:i?toCanvas(mask,true):null}))}).getContext('2d').getImageData(0,0,w,w).data;
+   const actual=HeightColorReview104.compose(w,w,outputs,manifest);
+   for(let i=0;i<expected.length;i++){check(actual.data[i]===expected[i],'native color mismatch '+blend+' '+i);comparisons++}cases++;
+  }
+  const missing={...mask,coverage:mask.coverage.slice()};missing.coverage[5]=0;
+  const manifest=[{id:'base'},{id:'layer1',maskId:'mask1'}],hole=HeightColorReview104.compose(w,w,[bottom,top,missing],manifest);
+  check(hole.coverage[5]===0&&hole.data.slice(20,24).every(v=>v===0),'missing mask invalidates color');
+  const bypass=HeightColorReview104.compose(w,w,[bottom,top,missing],[manifest[0],{...manifest[1],bypass:true}]);check(bypass.coverage[5]===1,'bypass ignores missing mask');
+  check(JSON.stringify(outputs)===before,'color inputs unchanged');
+  let refused=false;try{HeightColorReview104.compose(w,w,outputs,[{id:'base',blend:'unsupported'}])}catch{refused=true}check(refused,'unsupported blend refused');
+  const actual=heightStackResult104.pbr.color,reference=HeightColorReview104.compose(heightStackResult104.width,heightStackResult104.height,materialResult.outputs,layerManifest104);
+  check(actual.length===reference.data.length&&actual.every((v,i)=>v===reference.data[i]),'PBR uses composed captured color');
+  check(heightStackResult104.report.colorLayers===2&&actual.some((v,i)=>i%4===0&&v>80),'color-only upper layer contributes');
+  return {cases,comparisons,actualLayers:heightStackResult104.report.colorLayers};
+ },nativeColor);
+ ok(colorChecks.cases===30&&colorChecks.comparisons===1920&&colorChecks.actualLayers===2,'native color composition byte parity and captured upper layer');report.colorReview=colorChecks;
  await workerFrame.locator('#heightStackMode104').selectOption('pbr8');const pbr8=await modelFrame();
  ok(pbr8.mode==='pbr8'&&pbr8.pixels.some((v,i)=>v!==originalModel.pixels[i]),'PBR program shades actual target framebuffer');
  await workerFrame.locator('#heightStackMode104').selectOption('pbr16');const pbr16=await modelFrame();
