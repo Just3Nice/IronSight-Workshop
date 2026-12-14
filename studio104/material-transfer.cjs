@@ -41,7 +41,7 @@ return {data,coverage,accepted,invalidFrame,invalidNormal}}
   progress({stage:'complete',done:total,total});return {outputs,geometry,confidence,status,report:{method:'banded-material-transfer-v1',quality:settings,estimatedBakeBufferBytes:estimate,bandRows:rows,bands:total,workspace,geometry,channels:outputs.map(x=>({id:x.id,kind:x.kind,...x.report})),warnings:['experimental bounded row bands, full output retained; no padding or seam correction','original cumulative compute limits retained; complex models may refuse','estimated typed-array budget excludes JS heap, BVH, structured clone and browser overhead','no IRC or project export integration']}}
  }
 
- return {bake,bakeBanded,normal,validate}
+ return {bake,bakeBanded,normal,validate,create:createMaterialTransfer104}
 }
 const MaterialTransfer104=createMaterialTransfer104(typeof module!=='undefined'?require('./surface-reprojection.cjs'):Reprojection104,typeof module!=='undefined'?require('./texture-quality.cjs'):TextureQuality104);
 if(typeof module!=='undefined')module.exports=MaterialTransfer104;
