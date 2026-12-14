@@ -1,0 +1,202 @@
+name: Studio 104 strict native identity
+on:
+  pull_request:
+    branches: [feature/studio104-local-normal-pack]
+    paths:
+      - 'studio104/bvh-*'
+      - 'studio104/banded-*'
+      - 'studio104/mip-*'
+      - 'studio104/transfer-*'
+      - 'studio104/material-channel-pack*'
+      - 'studio104/anchor-*'
+      - 'studio104/bake-worker*'
+      - 'studio104/grouped-*'
+      - 'studio104/texture-quality.cjs'
+      - 'studio104/semantic-*'
+      - 'studio104/material-transfer.cjs'
+      - 'studio104/surface-reprojection*'
+      - '.github/workflows/studio104-normal-identity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/checkout@v4
+        with:
+          ref: 803045c07f63a344e9341bd341d1770d7ccdd510
+          path: baseline55
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8c43b6708a63a647df171927bded2ab7d4d4ce4e
+          path: baseline56
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 805cd1d14aef8db988eb5304e66f6114807a0c7d
+          path: baseline57
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4f8707b2e07577d45f4ff8200f37763e4a39d442
+          path: baseline58
+          persist-credentials: false
+      - run: |
+          node studio104/skin-transfer.test.cjs
+          node studio104/surface-reprojection.test.cjs
+          node studio104/semantic-material.test.cjs
+          node studio104/grouped-quality.test.cjs
+          node studio104/anchor-transfer.test.cjs
+          node studio104/anchor-picker.test.cjs
+          node studio104/banded-bake.test.cjs
+          node studio104/banded-reuse.test.cjs baseline55/studio104/surface-reprojection.cjs
+          node studio104/bvh-query-local.test.cjs baseline56/studio104/surface-reprojection.cjs
+          node studio104/bvh-region.test.cjs baseline57/studio104/surface-reprojection.cjs
+          node studio104/bvh-sah.test.cjs baseline58/studio104/surface-reprojection.cjs
+          node studio104/banded-padding.test.cjs
+          node studio104/banded-seams.test.cjs
+          node studio104/mip-preview.test.cjs
+          node studio104/transfer-snapshot.test.cjs
+          node studio104/transfer-native-layer.test.cjs
+          node studio104/transfer-shared-uv.test.cjs
+          node studio104/transfer-selected-layer.test.cjs
+          node studio104/transfer-layer-stack.test.cjs
+          node studio104/transfer-layer-properties.test.cjs
+          node studio104/transfer-scalar-pbr.test.cjs
+          node studio104/workshop-normal.test.cjs
+          node studio104/workshop-normal-identity.test.cjs
+          node studio104/transfer-atlas.test.cjs
+          node studio104/semantic-surface.test.cjs
+          node studio104/seam-quality.test.cjs
+          python3 -m pip install Pillow==12.0.0
+          python3 studio104/material-channel-pack.test.py
+          python3 studio104/surface-reprojection-build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-identity-atlas-lab
+          path: studio104/surface-reprojection-lab.html
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          python3 studio104/surface-reprojection-build.py
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node surface-reprojection-browser.cjs
+          node workshop-normal-gpu.cjs
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-identity-atlas-${{ matrix.browser }}
+          path: |
+            studio104/surface-lab-*.json
+            studio104/workshop-normal-gpu-*.json
+          if-no-files-found: warn
+  real-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 488933708be333dd16d576d8b6c518a494a02df8
+          path: baseline59
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: private-catalog
+          persist-credentials: false
+      - run: python3 private-catalog/unpack_guns.py --verify-only
+      - run: |
+          python3 -m pip install Pillow==12.0.0
+          fixture="$(mktemp)"
+          trap 'rm -f "$fixture"' EXIT
+          python3 studio104/semantic-material-real.py private-catalog/guns.zip Workshop_104.html "$fixture"
+          node studio104/grouped-quality-real.cjs "$fixture"
+          node studio104/surface-ranking-real.cjs "$fixture"
+          node studio104/workshop-normal-real-qa.cjs "$fixture"
+          node studio104/anchor-picker-real.cjs "$fixture"
+          node studio104/seam-mip-real.cjs "$fixture" baseline59/studio104
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-identity-real-audit
+          path: |
+            studio104/grouped-quality-real.json
+            studio104/surface-ranking-real.json
+            studio104/workshop-normal-real-qa.json
+            studio104/anchor-picker-real.json
+            studio104/seam-mip-real.json
+          if-no-files-found: warn
+
+  memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/checkout@v4
+        with:
+          ref: 488933708be333dd16d576d8b6c518a494a02df8
+          path: baseline59
+          persist-credentials: false
+      - run: node studio104/seam-mip-memory.cjs baseline59/studio104
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-identity-memory
+          path: studio104/seam-mip-memory.json
+          if-no-files-found: warn
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: python3 studio104/transfer-integration-build.py
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node transfer-integration-browser.cjs
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-identity-integration-${{ matrix.browser }}
+          path: |
+            studio104/transfer-integration-*.json
+            Workshop_104_transfer.html
+          if-no-files-found: warn

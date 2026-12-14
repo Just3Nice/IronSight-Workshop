@@ -1,0 +1,19 @@
+'use strict';
+function suite(R,M,F){let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++},equal=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),m),clone=x=>JSON.parse(JSON.stringify(x));
+ const map={id:'n',kind:'workshopNormal',convention:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,width:1,height:1,data:Uint8Array.from([200,176,210,255])},base={id:'base',kind:'baseColor',width:1,height:1,data:Uint8Array.from([24,80,160,255])};
+ const part={id:'p',role:'main',pos:[0,0,0,1,0,0,0,1,0,0,0,0,1,0,0,0,1,0],nrm:Array.from({length:6},()=>[0,0,1]).flat(),uv:[0,0,.5,0,0,1, .5,0,1,0,.5,1],idx:[0,1,2,3,4,5]};
+ const a={id:'same',parts:[part]},b=clone(a),plan=(x,y,settings=R.defaults())=>({format:'workshop-reprojection',version:1,sourceId:x.id,targetId:y.id,pairs:[{sourcePart:'p',targetPart:'p',confirmed:true,evidence:'explicit synthetic test',settings}],exclusions:[]});
+ const run=(x,y,p=plan(x,y),channels=[base,map])=>M.bake(x,y,p,channels,16,16);
+ const out=run(a,b);ok(out.geometry.exactIdentityPairs===1,'deep equal detached snapshot proof');ok(out.geometry.queries===0&&out.geometry.acceptedTexels>100,'identity no ambiguous spatial query');
+ for(const o of out.outputs){ok(o.report.acceptedTexels===out.geometry.acceptedTexels,'every identity channel accepted');ok(o.coverage.every((v,i)=>!v||o.data.subarray(i*4,i*4+4).every((x,k)=>x===(o.kind==='baseColor'?base:map).data[k])),'exact coefficient bytes')}
+ const band=M.bakeBanded(a,b,plan(a,b),[base,map],16,16,{},()=>{},5);ok(band.geometry.exactIdentityPairs===1,'band identity report');for(let i=0;i<2;i++){equal(band.outputs[i].data,out.outputs[i].data,'band pixels');equal(band.outputs[i].coverage,out.outputs[i].coverage,'band coverage')}
+ const renamed={...b,id:'different'};ok(run(a,renamed).geometry.exactIdentityPairs===0,'different asset ID not identity');ok(run(a,renamed).geometry.counts.ambiguous>0,'coincident different UV remains ambiguous');
+ for(const key of ['pos','nrm','uv','idx']){const x=clone(b);if(key==='idx')[x.parts[0].idx[0],x.parts[0].idx[1]]=[1,0];else x.parts[0][key][0]+=.001;ok(run(a,x).geometry.exactIdentityPairs===0,'changed '+key+' refuses identity')}
+ ok(run(a,b,plan(a,b,{...R.defaults(),translation:[.001,0,0]})).geometry.exactIdentityPairs===0,'confirmed transform not identity');ok(run(a,b,plan(a,b),[base,{...map,targetColumns:2}]).geometry.exactIdentityPairs===0,'different native columns not identity');
+ const p=plan(a,b);p.exclusions=[{targetPart:'p',bounds:[0,0,.25,1]}];const excluded=run(a,b,p);ok(excluded.geometry.counts.excluded>0&&excluded.geometry.acceptedTexels<out.geometry.acceptedTexels,'identity respects explicit exclusions');
+ const x=clone(a);x.parts[0].pos=x.parts[0].pos.map((v,i)=>i>=9&&i%3===2?2:v);x.parts[0].uv=[0,0,1,0,0,1,0,0,1,0,0,1];const y=clone(x);y.id='other';y.parts[0].nrm.splice(9,9,...Array.from({length:3},()=>[.6,0,.8]).flat());const conflict=run(x,y);ok(conflict.geometry.acceptedTexels>0,'same part/source UV retains color');ok(conflict.outputs[0].report.acceptedTexels===conflict.geometry.acceptedTexels,'color not discarded for frame conflict');ok(conflict.outputs[1].report.invalidFrame===conflict.geometry.acceptedTexels&&conflict.outputs[1].report.acceptedTexels===0,'normal conflict is refused separately');ok(conflict.outputs[1].data.every(v=>v===0),'refused normal transparent');
+ const cb=M.bakeBanded(x,y,plan(x,y),[base,map],16,16,{},()=>{},7);equal(cb.status,conflict.status,'conflict band status');equal(cb.outputs[1].coverage,conflict.outputs[1].coverage,'conflict band mask');
+ const z=clone(x);z.id='other';z.parts[0].uv.splice(6,6,.1,0,1,0,.1,1);const uvConflict=run(x,z);ok(uvConflict.geometry.counts.overlap>0,'different source UV still geometric overlap rejection');
+ return n
+}
+console.log('PASS '+suite(require('./surface-reprojection.cjs'),require('./material-transfer.cjs'),require('./surface-reprojection-fixture.cjs'))+' strict native identity and conflict assertions');
