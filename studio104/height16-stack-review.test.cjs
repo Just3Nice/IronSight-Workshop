@@ -60,7 +60,9 @@ function suite(){
  ok(JSON.stringify(da)===snap,'dual inputs immutable');
  const mixedNormal={...normal,targetColumns:2},mixedChannels=channels.map(c=>c.id==='normal'?mixedNormal:c),mixedBake=M.bake(source,target,plan,mixedChannels,dw,dh,{filter:'bilinear'});
  const mixed=reviewHeightStack({...da,sourceColumns:1,channels:mixedChannels,outputs:mixedBake.outputs});
- ok(mixed.reason===null&&mixed.pbr.pixels>0,'mixed layout PBR stack');
+ ok(mixed.reason==='layer base: height-out-of-range'&&!mixed.pbr,'mixed layout out-of-range refuses PBR');
+ const flatMixedChannels=mixedChannels.map(c=>c.id==='height'?rgba('height','height',[45,0,0,255],{component:'r'}):c),flatMixedBake=M.bake(source,target,plan,flatMixedChannels,dw,dh,{filter:'bilinear'}),flatMixed=reviewHeightStack({...da,sourceColumns:1,channels:flatMixedChannels,outputs:flatMixedBake.outputs});
+ ok(flatMixed.reason===null&&flatMixed.pbr.pixels>0&&flatMixed.mask.every((v,i)=>!(i%dw===31||i%dw===32)||!v),'mixed layout valid flat PBR stack');
  const {composeHeight16}=require('./height16-layer-compositor.cjs'),{composeReviewMaterial}=require('./height16-review-material.cjs');
  const values=Float64Array.from({length:dn},(_,i)=>i%dw<dh?.2:.8),mk=fn=>Uint8Array.from({length:dn*4},(_,i)=>fn(i>>2,i%4)),color=mk((i,k)=>k===3?255:60),ht=mk((i,k)=>k===3?255:Math.round(values[i]*255)),roughMap=mk((i,k)=>k===3?255:i%dw<dh?31:201),normalMap=mk((i,k)=>[120,130,240,255][k]);
  const layer={visible:true,opacity:100,canvas:color,mat:{enabled:true,clip:true,levels:[100,100,100,100,100],maps:{Roughness:roughMap,Normal:normalMap,Height:ht}},height16:{values,coverage:new Uint8Array(dn).fill(1)}};
@@ -68,7 +70,7 @@ function suite(){
  ok(composed.packed.columns===2&&composed.report.accepted===dn,'full rectangular compose');
  ok(atlas[rm(left)]===31&&atlas[rm(right)]===201&&atlas[nh(left)]===120&&atlas[nh(right)]===120,'distinct roughness and normal address');
  ok(atlas[nh(left)+3]===51&&atlas[nh(right)+3]===204,'distinct legacy height address');
- return {assertions,report:r.report,dual:dual.report,mixed:mixed.report,original:r.original[sample*2],restored:r.restored[sample*2],bottom:bottom.restored[sample*2]};
+ return {assertions,report:r.report,dual:dual.report,mixed:flatMixed.report,original:r.original[sample*2],restored:r.restored[sample*2],bottom:bottom.restored[sample*2]};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
