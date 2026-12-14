@@ -1,20 +1,23 @@
 'use strict';
 // Diagnostic in comparable UV axes only; never writes materials or establishes physical relief.
 const {fitHeightStrength}=require('./relief-strength-fit.cjs'),Q=require('./texture-quality.cjs');
-function auditPartGradients(source,target,plan,geo,height,normal,input,strength,filter='nearest',frameMode='aligned',stencilMode='central',captureField=false){
+function auditPartGradients(source,target,plan,geo,height,normal,input,strength,filter='nearest',frameMode='aligned',stencilMode='central',captureField=false,options={}){
  const check=(v,m)=>{if(!v)throw Error(m)},w=height.width,h=height.height,n=w*h,c=geo.correspondence;
  check(['aligned','rotated','deformed'].includes(frameMode),'gradient audit frame mode');
  check(['central','one-sided'].includes(stencilMode),'gradient audit stencil mode');
  check(typeof captureField==='boolean'&&(!captureField||(frameMode==='deformed'&&filter==='bilinear')),'gradient capture requires deformed bilinear diagnostic');
+ const {resolutionLimit=256,compact=false}=options;
+ check([256,512].includes(resolutionLimit)&&typeof compact==='boolean'&&(!compact||captureField),'gradient review options');
+ check(resolutionLimit===256||compact,'large gradient audit requires compact capture');
  const sourceColumns=normal.metadata?.sourceColumns??1,targetColumns=normal.metadata?.targetColumns??1,dual=sourceColumns===2||targetColumns===2;
  check([1,2].includes(sourceColumns)&&[1,2].includes(targetColumns),'gradient audit UV columns');
- check(Number.isInteger(w)&&Number.isInteger(h)&&w>=3&&h>=3&&h<=256&&(dual?w===h*targetColumns:w<=256),'gradient audit dimensions');
+ check(Number.isInteger(w)&&Number.isInteger(h)&&w>=3&&h>=3&&h<=resolutionLimit&&(dual?w===h*targetColumns:w<=resolutionLimit),'gradient audit dimensions');
  const sw=dual?h*sourceColumns:w,colWidth=targetColumns===2?h:w;
  check(height.kind==='height'&&normal.kind==='workshopNormal'&&normal.width===w&&normal.height===h&&input.kind==='height'&&['r','g','b','a'].includes(input.component)&&['nearest','bilinear'].includes(filter),'gradient audit channels');
  check(Number.isInteger(input.width)&&input.width>=1&&input.width<=4096&&Number.isInteger(input.height)&&input.height>=1&&input.height<=4096&&input.data instanceof Uint8Array&&input.data.length===input.width*input.height*4,'gradient source texture');
  check(height.data instanceof Uint8Array&&height.data.length===4*n&&geo.coverage instanceof Uint8Array&&geo.coverage.length===n&&geo.confidence instanceof Uint8Array&&geo.confidence.length===n&&c?.uv instanceof Float32Array&&c.uv.length===2*n&&c.part instanceof Int32Array&&c.part.length===n&&[height,normal].every(o=>o.coverage instanceof Uint8Array&&o.coverage.length===n),'gradient audit buffers');
  check(sourceColumns!==2||input.width%2===0,'two-column source Height width');
- const field=captureField?{width:w,height:h,...(targetColumns===2?{columns:2}:{}),owners:new Int32Array(n).fill(-1),initial:new Float64Array(n),gx:new Float64Array(n),gy:new Float64Array(n),validX:new Uint8Array(n),validY:new Uint8Array(n)}:null;
+ const field=captureField?{width:w,height:h,...(resolutionLimit>256?{resolutionLimit}:{}),...(targetColumns===2?{columns:2}:{}),owners:new Int32Array(n).fill(-1),initial:new Float64Array(n),gx:new Float64Array(n),gy:new Float64Array(n),validX:new Uint8Array(n),validY:new Uint8Array(n)}:null;
  const desired=field?new Float64Array(n*2):null,links=field?new Uint8Array(n):null;
  const rows=new Map(),component='rgba'.indexOf(input.component);
  for(const p of plan.pairs)rows.set(p.targetPart,{targetPart:p.targetPart,sourceParts:p.sourceParts||[p.sourcePart],candidates:0,centralAccepted:0,oneSidedAccepted:0,rejected:{coverage:0,confidence:0,discontinuity:0,axes:0,boundary:0,provenance:0},reference:[],observed:[],deformationStats:{samples:0,anisotropic:0,minScale:Infinity,maxScale:0,maxCondition:0,referenceEnergy:0,rawError:0,correctedError:0,floatEnergy:0,floatRawError:0,floatCorrectedError:0,roundingError:0}});
@@ -89,7 +92,7 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
   if(!at.every((j,k)=>height.data[j*4+3]===255&&height.data[j*4]===height.data[j*4+1]&&height.data[j*4]===height.data[j*4+2]&&height.data[j*4]===sample(...uv[k]))){reject('provenance');continue}
   const diff=(s,values)=>values.reduce((sum,v,k)=>sum+s.weights[k]*v,0)/510;
   const ref=[diff(xs,rx.map(v=>sample(...v))),diff(ys,ry.map(v=>sample(...v)))],obs=[diff(xs,xs.indices.map(j=>height.data[j*4])),diff(ys,ys.indices.map(j=>height.data[j*4]))];
-  row.reference.push(ref);row.observed.push(obs);
+  if(!compact){row.reference.push(ref);row.observed.push(obs)}
   if(deformation){
    // J = R S, and target gradient = S^T R^T source gradient.
    // Undo S^T only for diagnostic comparison. This is NOT a Height texture edit.
@@ -119,12 +122,13 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
   if(i+w<n&&field.owners[i+w]===field.owners[i]&&(links[i]&8)&&(links[i+w]&4)){field.validY[i]=1;field.gy[i]=(desired[2*i+1]+desired[2*(i+w)+1])/2}
  }
  return {...(field?{field}:{}),strength,filter,frameMode,stencilMode,width:w,height:h,method:'same-resolution UV '+(stencilMode==='central'?'central':'central or second-order one-sided')+' differences at matched source positions; '+(frameMode==='deformed'?'proper bounded deformation':frameMode==='rotated'?'proper rotated near-isotropic':'axis-aligned near-isotropic')+' neighborhoods only',automaticApplication:false,parts:Array.from(rows.values(),({reference,observed,deformationStats:s,...r})=>{
-  const scalarFit=fitHeightStrength(reference,observed,strength);
-  if(frameMode!=='deformed')return {...r,accepted:reference.length,fit:scalarFit};
+  const accepted=compact?r.centralAccepted+r.oneSidedAccepted:reference.length;
+  const scalarFit=compact?{suggestion:null,reason:'preview-only-no-scalar-fit'}:fitHeightStrength(reference,observed,strength);
+  if(frameMode!=='deformed')return {...r,accepted,fit:scalarFit};
   const enough=s.samples>=8&&s.referenceEnergy/s.samples>=1e-10;
   const residual=enough?Math.sqrt(s.correctedError/s.referenceEnergy):null;
   const floatEnough=s.samples>=8&&s.floatEnergy/s.samples>=1e-10;
-  return {...r,accepted:reference.length,fit:s.anisotropic?{suggestion:null,reason:'anisotropic-deformation'}:scalarFit,deformation:{samples:s.samples,anisotropic:s.anisotropic,minScale:s.samples?s.minScale:null,maxScale:s.samples?s.maxScale:null,maxCondition:s.samples?s.maxCondition:null,rawResidual:enough?Math.sqrt(s.rawError/s.referenceEnergy):null,correctedResidual:residual,withinExperimentalTolerance:residual!==null&&residual<=.10,scalarFit,precision:{samples:s.samples,unroundedRawResidual:floatEnough?Math.sqrt(s.floatRawError/s.floatEnergy):null,unroundedCorrectedResidual:floatEnough?Math.sqrt(s.floatCorrectedError/s.floatEnergy):null,observedRoundingRms:s.samples?Math.sqrt(s.roundingError/s.samples):null,warning:'Unrounded source interpolation is a counterfactual diagnostic, not actual output quality or authorization.'},warning:'Local inverse stretch is a gradient diagnostic only; no integrability, physical relief or material writeback claim.'}};
+  return {...r,accepted,fit:s.anisotropic?{suggestion:null,reason:'anisotropic-deformation'}:scalarFit,deformation:{samples:s.samples,anisotropic:s.anisotropic,minScale:s.samples?s.minScale:null,maxScale:s.samples?s.maxScale:null,maxCondition:s.samples?s.maxCondition:null,rawResidual:enough?Math.sqrt(s.rawError/s.referenceEnergy):null,correctedResidual:residual,withinExperimentalTolerance:residual!==null&&residual<=.10,scalarFit,precision:{samples:s.samples,unroundedRawResidual:floatEnough?Math.sqrt(s.floatRawError/s.floatEnergy):null,unroundedCorrectedResidual:floatEnough?Math.sqrt(s.floatCorrectedError/s.floatEnergy):null,observedRoundingRms:s.samples?Math.sqrt(s.roundingError/s.samples):null,warning:'Unrounded source interpolation is a counterfactual diagnostic, not actual output quality or authorization.'},warning:'Local inverse stretch is a gradient diagnostic only; no integrability, physical relief or material writeback claim.'}};
  })};
 }
 module.exports={auditPartGradients};
