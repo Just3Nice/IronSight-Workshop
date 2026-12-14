@@ -50,7 +50,20 @@ function suite(){
  // non-integrable circulation. Global edge error must refuse it.
  const ring=field(3,3,(x,y)=>x===1&&y===1?-1:0,()=>.5,()=>.5);ring.gx[0]=.1;
  const ri=reconstructHeight(ring);ok(ri.plaquettes===0&&ri.reason==='inconsistent-gradient-field','global cycle residual catches nonlocal curl');
- return {assertions,plane:{edges:a.edges,iterations:a.iterations,residual:a.residual,byteResidual:a.byteResidual},islands:{components:b.components,edges:b.edges,residual:b.residual},inconsistent:{residual:inconsistent.residual,maxCurl:inconsistent.maxCurl},subByte:{residual:quantized.residual,byteResidual:quantized.byteResidual},ring:{residual:ri.residual}};
+ const R=require('./surface-reprojection.cjs'),M=require('./material-transfer.cjs'),F=require('./surface-reprojection-fixture.cjs'),{auditPartGradients}=require('./part-height-gradient-audit.cjs');
+ const {source,target,plan}=F(R),size=64,config={mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1};
+ const t={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map(v=>.25+.5*v)}))};
+ const height={id:'height',kind:'height',component:'r',width:64,height:64,data:Uint8Array.from({length:64*64*4},(_,i)=>i%4===3?255:2*((i>>2)%64+Math.floor(i/256)))};
+ const normal={id:'normal',kind:'workshopNormal',convention:config.mode,sourceColumns:1,targetColumns:1,width:1,height:1,data:Uint8Array.of(160,144,230,255)};
+ const geo=R.correspondence(source,t,plan,size,size,config),bake=M.bake(source,t,plan,[height,normal],size,size,{filter:'bilinear'});
+ const audit=auditPartGradients(source,t,plan,geo,bake.outputs[0],bake.outputs[1],height,50,'bilinear','deformed','one-sided',true);
+ const captured=audit.field,preview=reconstructHeight(captured);
+ ok(captured.owners.filter(v=>v>=0).length===audit.parts[0].accepted,'field only contains accepted centers');
+ ok(preview.reason===null&&preview.residual<1e-7,'captured reference gradients reconstruct');
+ ok(preview.coverage.every((v,i)=>!v||bake.outputs[0].coverage[i]===1&&bake.outputs[1].coverage[i]===1),'no synthesized coverage');
+ ok(preview.floatPreview.every((v,i)=>!preview.coverage[i]||Math.abs(v-(.5*captured.initial[i]+.5*126/255))<1e-6),'compressed ramp restored around original mean');
+ bad(()=>auditPartGradients(source,t,plan,geo,bake.outputs[0],bake.outputs[1],height,50,'nearest','deformed','one-sided',true),'gradient capture');
+ return {assertions,captured:{accepted:audit.parts[0].accepted,edges:preview.edges,components:preview.components,residual:preview.residual,byteResidual:preview.byteResidual},plane:{edges:a.edges,iterations:a.iterations,residual:a.residual,byteResidual:a.byteResidual},islands:{components:b.components,edges:b.edges,residual:b.residual},inconsistent:{residual:inconsistent.residual,maxCurl:inconsistent.maxCurl},subByte:{residual:quantized.residual,byteResidual:quantized.byteResidual},ring:{residual:ri.residual}};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
