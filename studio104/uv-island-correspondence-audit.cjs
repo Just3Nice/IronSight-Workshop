@@ -33,7 +33,8 @@ function describeIslands(model){
  }
  return {modelId:model.id,parts,islands:nextId,triangles:total};
 }
-function rasterIslands(model,desc,w,h,onlyPart=null){
+function rasterIslands(model,desc,w,h,onlyPart=null,onlyChart=null){
+ check(onlyChart===null||Number.isInteger(onlyChart)&&onlyChart>=0&&onlyChart<desc.islands,'island raster chart');
  check(desc?.modelId===model.id&&Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&w<=1024&&h<=512&&w*h<=524288,'island raster dimensions');
  const labels=new Int32Array(w*h).fill(-1);let work=0;
  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -41,7 +42,7 @@ function rasterIslands(model,desc,w,h,onlyPart=null){
   if(onlyPart!==null&&p.id!==onlyPart)continue;
   const d=desc.parts[k];check(d.id===p.id&&d.labels.length===p.idx.length/3,'island descriptor identity');
   for(let t=0;t<d.labels.length;t++){
-   const id=d.labels[t];if(id<0)continue;const q=p.idx.slice(3*t,3*t+3).map(i=>p.uv.slice(2*i,2*i+2)),area=cross(...q);
+   const id=d.labels[t];if(id<0||onlyChart!==null&&id!==onlyChart)continue;const q=p.idx.slice(3*t,3*t+3).map(i=>p.uv.slice(2*i,2*i+2)),area=cross(...q);
    const loX=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[0]))*w-.5)),hiX=Math.min(w-1,Math.floor(Math.max(...q.map(v=>v[0]))*w-.5)),loY=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[1]))*h-.5)),hiY=Math.min(h-1,Math.floor(Math.max(...q.map(v=>v[1]))*h-.5));
    work+=Math.max(0,hiX-loX+1)*Math.max(0,hiY-loY+1);check(work<=12000000,'island raster budget');
    for(let y=loY;y<=hiY;y++)for(let x=loX;x<=hiX;x++){
