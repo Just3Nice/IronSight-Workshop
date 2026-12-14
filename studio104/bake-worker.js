@@ -1,0 +1,2 @@
+'use strict';
+self.onmessage=e=>{const {id,args}=e.data;try{const out=MaterialTransfer104.bake(...args,p=>self.postMessage({id,type:'progress',progress:p}));const buffers=[out.confidence.buffer,out.status.buffer];for(const x of out.outputs)buffers.push(x.data.buffer,x.coverage.buffer,x.paddingMask.buffer);self.postMessage({id,type:'result',out},buffers)}catch(err){self.postMessage({id,type:'error',message:String(err.message||err)})}};

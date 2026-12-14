@@ -69,7 +69,7 @@ function createReprojection104(){
  function frameMatrix(hit,t,w,q){const sf=tangentFrame(hit.triangle,hit.weights),tf=tangentFrame(t,w);if(!sf||!tf)return null;return tf.flatMap(v=>sf.map(s=>dot(transform(q,v,true),s)))}
  function bake(source,target,input,texture,width,height,capture=false){
   const p=plan(source,target,input);assert(Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0&&width<=1024&&height<=1024,'output budget');assert(texture&&Number.isInteger(texture.width)&&Number.isInteger(texture.height)&&texture.width>0&&texture.height>0&&texture.width<=4096&&texture.height<=4096&&texture.data instanceof Uint8Array&&texture.data.length===texture.width*texture.height*4,'texture');
-  assert(!capture||width<=512&&height<=512,'correspondence budget');
+  assert(!capture||width<=1024&&height<=1024,'correspondence budget');
   const size=width*height,pixels=new Uint8Array(size*4),coverage=new Uint8Array(size),confidence=new Uint8Array(size),status=new Uint8Array(size),occupied=new Uint8Array(size);
   // status 0 empty, 1 accepted, 2 distance, 3 normal, 4 ambiguous, 5 UV out, 6 excluded, 7 overlap, 8 unmatched.
   let treeTriangles=0;const correspondence=capture?{uv:new Float32Array(size*2),basis:new Float32Array(size*9),basisValid:new Uint8Array(size),part:new Int32Array(size)}:null;
