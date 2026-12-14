@@ -1,7 +1,7 @@
 name: Studio 104 sequential batch queue
 on:
   pull_request:
-    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling, feature/studio104-relief-strength-audit, feature/studio104-relief-shader-audit, feature/studio104-normal-staging-preflight, feature/studio104-normal-preflight-ui, feature/studio104-real-relief-audit, feature/studio104-height-strength-fit, feature/studio104-part-height-gradient-audit, feature/studio104-part-height-segmentation, feature/studio104-rotated-height-audit]
+    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling, feature/studio104-relief-strength-audit, feature/studio104-relief-shader-audit, feature/studio104-normal-staging-preflight, feature/studio104-normal-preflight-ui, feature/studio104-real-relief-audit, feature/studio104-height-strength-fit, feature/studio104-part-height-gradient-audit, feature/studio104-part-height-segmentation, feature/studio104-rotated-height-audit, feature/studio104-one-sided-height-audit]
     paths:
       - 'studio104/bvh-*'
       - 'studio104/banded-*'
