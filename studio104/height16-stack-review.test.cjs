@@ -45,7 +45,30 @@ function suite(){
  for(const patch of [{columns:2},{filter:'nearest'},{padding:1},{seamBlend:true}]){
   let refused=false;try{reviewHeightStack({...args,...patch})}catch{refused=true}ok(refused,'unsupported configuration refused');
  }
- return {assertions,report:r.report,original:r.original[sample*2],restored:r.restored[sample*2],bottom:bottom.restored[sample*2]};
+ const dw=64,dh=32,dn=dw*dh;
+ const dualHeight={...height,width:dw,height:dh,data:Uint8Array.from({length:dn*4},(_,i)=>i%4===3?255:((i>>2)%dw<dh?30:140)+((i>>2)%dh)+Math.floor(i/(4*dw)))};
+ const dualNormal={...normal,sourceColumns:2,targetColumns:2},dc=channels.map(c=>c.id==='height'?dualHeight:c.id==='normal'?dualNormal:c);
+ const db=M.bake(source,target,plan,dc,dw,dh,{filter:'bilinear'}),da={...args,target,outputs:db.outputs,channels:dc,columns:2,sourceColumns:2,pbr:true};
+ const snap=JSON.stringify(da),dual=reviewHeightStack(da);
+ ok(dual.reason===null&&dual.columns===2&&dual.pbr.pixels===1624&&dual.report.comparable===1624,'dual multilayer PBR review');
+ ok(dual.pbr.atlas.length===dn*8&&dual.pbr.sidecar.length===dn*4,'rectangular atlas and sidecar');
+ ok(dual.mask.every((v,i)=>!(i%dw===31||i%dw===32)||!v)&&dual.pbr.sidecar.every((v,i)=>i%4!==2||v===255*dual.mask[i>>2]),'no seam centers');
+ const at=(x,y)=>y*dw+x,left=at(16,16),right=at(48,16),rm=i=>(Math.floor(i/dw)*2*dw+i%dw)*4,nh=i=>rm(i)+dw*4;
+ ok(dual.pbr.atlas[rm(left)+3]===dual.pbr.atlas[rm(right)+3]&&dual.pbr.atlas[nh(right)+3]>dual.pbr.atlas[nh(left)+3]+30,'RM and NH regions indexed independently');
+ const decode=i=>(dual.pbr.sidecar[i*4]*256+dual.pbr.sidecar[i*4+1])/65535;
+ ok(decode(right)>decode(left)+.15,'independent column height offsets');
+ ok(JSON.stringify(da)===snap,'dual inputs immutable');
+ const mixedNormal={...normal,targetColumns:2},mixedChannels=channels.map(c=>c.id==='normal'?mixedNormal:c),mixedBake=M.bake(source,target,plan,mixedChannels,dw,dh,{filter:'bilinear'});
+ const mixed=reviewHeightStack({...da,sourceColumns:1,channels:mixedChannels,outputs:mixedBake.outputs});
+ ok(mixed.reason===null&&mixed.pbr.pixels>0,'mixed layout PBR stack');
+ const {composeHeight16}=require('./height16-layer-compositor.cjs'),{composeReviewMaterial}=require('./height16-review-material.cjs');
+ const values=Float64Array.from({length:dn},(_,i)=>i%dw<dh?.2:.8),mk=fn=>Uint8Array.from({length:dn*4},(_,i)=>fn(i>>2,i%4)),color=mk((i,k)=>k===3?255:60),ht=mk((i,k)=>k===3?255:Math.round(values[i]*255)),roughMap=mk((i,k)=>k===3?255:i%dw<dh?31:201),normalMap=mk((i,k)=>[120,130,240,255][k]);
+ const layer={visible:true,opacity:100,canvas:color,mat:{enabled:true,clip:true,levels:[100,100,100,100,100],maps:{Roughness:roughMap,Normal:normalMap,Height:ht}},height16:{values,coverage:new Uint8Array(dn).fill(1)}};
+ const composed=composeHeight16(dw,dh,[layer],2),atlas=composeReviewMaterial(dw,dh,[layer],2);
+ ok(composed.packed.columns===2&&composed.report.accepted===dn,'full rectangular compose');
+ ok(atlas[rm(left)]===31&&atlas[rm(right)]===201&&atlas[nh(left)]===120&&atlas[nh(right)]===120,'distinct roughness and normal address');
+ ok(atlas[nh(left)+3]===51&&atlas[nh(right)+3]===204,'distinct legacy height address');
+ return {assertions,report:r.report,dual:dual.report,mixed:mixed.report,original:r.original[sample*2],restored:r.restored[sample*2],bottom:bottom.restored[sample*2]};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
