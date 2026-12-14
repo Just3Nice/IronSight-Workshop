@@ -2,9 +2,9 @@
 // Same Canvas 2D layer operations as Workshop composite/inkSource/layerFilter.
 // Transparent background: this snapshot contains captured raster layers, not the game's base.
 const HeightColorReview104=(()=>{
- function compose(w,h,outputs,manifest,columns=1){
+ function compose(w,h,outputs,manifest,columns=1,resolutionLimit=256){
   const check=(v,m)=>{if(!v)throw Error(m)};
-  check([1,2].includes(columns)&&Number.isInteger(h)&&h>=1&&h<=256&&w===h*columns&&Array.isArray(manifest)&&manifest.length>=1&&manifest.length<=3&&Array.isArray(outputs)&&outputs.length<=9,'color review budget');
+  check([1,2].includes(columns)&&Number.isInteger(h)&&h>=1&&[256,512].includes(resolutionLimit)&&h<=resolutionLimit&&w===h*columns&&Array.isArray(manifest)&&manifest.length>=1&&manifest.length<=3&&Array.isArray(outputs)&&outputs.length<=9,'color review budget');
   const n=w*h,byId=new Map(outputs.map(o=>[o.id,o]));
   check(byId.size===outputs.length,'duplicate color output');
   const canvas=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
