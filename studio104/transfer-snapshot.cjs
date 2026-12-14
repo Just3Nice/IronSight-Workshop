@@ -97,6 +97,40 @@ function createTransferSnapshot104(){
    return {canvas:c,mask:m||null,maps:mat?.maps||{},meta:{id:i?'layer'+i:'base',maskId:m?'mask'+i:null,name:String(l.name||'Layer').slice(0,96),opacity:l.opacity,visible:l.visible,inverted:!!l.inverted,bypass:!!l.bypass,...properties,...(material?{material}:{})}}
   });channelIds(captured.map(x=>x.meta));return captured
  }
+ // Partition a native stack into contiguous explicit capture ranges. The
+ // native canvas and map budgets remain unchanged; no silent layer omission.
+ function planRanges(surface){
+  check(surface&&Array.isArray(surface.layers)&&surface.layers.length>=1&&surface.layers.length<=8,'Select a raster surface');
+  const batches=[];let start=0;
+  while(start<surface.layers.length){
+   let count=0,canvases=0,maps=0;
+   for(let i=start;i<surface.layers.length;i++){
+    // Validate even hidden/disabled layer properties using the actual capture gate.
+    const entry=stackSources({...surface,selected:i},true)[0],c=1+(entry.mask?1:0),m=Object.keys(entry.maps).length;
+    if(count&&(count+1>3||canvases+c>3||maps+m>6))break;
+    count++;canvases+=c;maps+=m
+   }
+   check(count>0,'No admissible layer range');
+   batches.push({start,count,canvases,maps,nativeBytes:canvases*4096*4096*4+maps*1024*1024*4});
+   start+=count
+  }
+  return {layers:surface.layers.length,batches}
+ }
+ // Fold scalar concealment directly to the native square alpha map.
+ // Replaces full-width RGBA intermediate while keeping exact shared-UV
+ // comparison of accepted alpha (uncovered or alpha=0 is transparent).
+ function maskPayload(p,target){
+  const columns=target?.meta?.uvColumns;
+  check(columns===1||columns===2,'Unsupported native UV columns');
+  check(p?.kind==='mask'&&p.targetId===target.model.id,'Wrong mask channel');
+  const {width:w,height:h,data,coverage}=p,n=w*h;
+  check(Number.isInteger(h)&&h>=1&&h<=1024&&w===h*columns,'Native layer resolution must match UV columns, at most 1024 per column');
+  check(data instanceof Uint8Array&&data.length===n*4&&coverage instanceof Uint8Array&&coverage.length===n,'Invalid layer buffers');
+  for(let i=0;i<n;i++){const v=coverage[i],j=i*4;check(v===0||v===1,'Invalid coverage');if(v)check(data[j]===data[j+1]&&data[j]===data[j+2]&&data[j+3]===255,'Invalid scalar mask')}
+  const pixels=new Uint8ClampedArray(h*h*4);let conflicts=0;
+  for(let y=0;y<h;y++)for(let x=0;x<h;x++){const a=y*w+x,b=a+h,va=coverage[a]?data[a*4]:0,vb=columns===2&&coverage[b]?data[b*4]:0;if(columns===2&&va!==vb)conflicts++;else pixels[(y*h+x)*4+3]=va}
+  check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');return pixels
+ }
  function batchPayload(outputs,manifest,target,source=null,plan=null){
   if(manifest?.some(x=>x.material?.maps?.Normal))nativeIdentityPlan(source,target,plan);
   const expected=channelIds(manifest);check(new Set(expected).size===expected.length&&Array.isArray(outputs)&&outputs.length===expected.length&&new Set(outputs.map(x=>x?.id)).size===outputs.length,'Structured channel count');
@@ -107,10 +141,7 @@ function createTransferSnapshot104(){
    const result=layerPayload(color,target);
    let mask=null;
    if(x.maskId){
-    const p=byId.get(x.maskId);check(p?.kind==='mask'&&p.targetId===target.model.id&&p.data instanceof Uint8Array&&p.data.length===p.width*p.height*4,'Wrong mask channel');
-    const rgba=new Uint8Array(p.data.length);
-    for(let i=0;i<rgba.length;i+=4){if(p.coverage[i/4]){check(p.data[i]===p.data[i+1]&&p.data[i]===p.data[i+2]&&p.data[i+3]===255,'Invalid scalar mask');rgba[i+3]=p.data[i]}}
-    mask=layerPayload({...p,kind:'baseColor',data:rgba},target,true).pixels
+    mask=maskPayload(byId.get(x.maskId),target);
    }
    const material=materialProperties(x.material,true),materialMaps={};if(material)for(const [key,id] of Object.entries(material.maps))materialMaps[key]=key==='Normal'?normalMapPayload(byId.get(id),target,source):scalarMapPayload(byId.get(id),target,scalarKinds[key]);
    return {...result,mask,materialMaps,meta:{...x,...layerProperties(x),...(material?{material}:{})}}
@@ -153,7 +184,7 @@ function createTransferSnapshot104(){
   check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');
   check(allowEmpty||visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
  }
- return {model,bundle,binaryBundle,layerPayload,selectedRaster,stackSources,batchPayload,layerProperties,materialProperties,channelIds,scalarKinds,mapKinds,nativeIdentityPlan}
+ return {model,bundle,binaryBundle,layerPayload,maskPayload,planRanges,selectedRaster,stackSources,batchPayload,layerProperties,materialProperties,channelIds,scalarKinds,mapKinds,nativeIdentityPlan}
 }
 const TransferSnapshot104=createTransferSnapshot104();
 if(typeof module!=='undefined')module.exports=TransferSnapshot104;
