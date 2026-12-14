@@ -34,6 +34,19 @@ function estimateAssetFootprint104(root){
  return Number.isSafeInteger(bytes)?bytes:Number.MAX_SAFE_INTEGER;
 }
 
+function createImportedShapeSnapshot104(){
+ const snapshots=new WeakMap();
+ return source=>{
+  if(!source||typeof source!=='object'||!Array.isArray(source.parts)||!Array.isArray(source.pieces))throw Error('invalid imported geometry source');
+  let snapshot=snapshots.get(source);
+  if(!snapshot){
+   snapshot=freezeAsset104(copyAsset104({parts:source.parts,pieces:source.pieces,edge:source.edge}));
+   snapshots.set(source,snapshot);
+  }
+  return snapshot;
+ };
+}
+
 function createGeometryView104(shape){
  if(!shape||!Array.isArray(shape.parts)||!Array.isArray(shape.pieces))throw Error('invalid shared geometry');
  // Raw part descriptors and nested piece data are immutable/shared.

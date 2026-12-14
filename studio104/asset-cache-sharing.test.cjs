@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const A=new Function(fs.readFileSync(__dirname+'/asset-cache.js','utf8')+'\nreturn {createVerifiedReads104,estimateAssetFootprint104,createGeometryView104}')();
+const A=new Function(fs.readFileSync(__dirname+'/asset-cache.js','utf8')+'\nreturn {createVerifiedReads104,estimateAssetFootprint104,createGeometryView104,createImportedShapeSnapshot104}')();
 async function run(){
  let checks=0;
  const equal=(a,b,m)=>{assert.equal(a,b,m);checks++};
@@ -46,6 +46,17 @@ async function run(){
  equal(metrics.sharedHits,1,'shared hit accounted');
  equal(metrics.sourceBytes,bytes,'source bytes tracked separately');
 
+ const snapshotShape={parts:[{pos:'raw geometry',uv:'uv payload'}],pieces:[{c:[1,2,3],e:[4,5,6],z:0,ln:[1]}],edge:'edge.png',d:'large texture payload'};
+ const snapshot=A.createImportedShapeSnapshot104();
+ const snapshot1=snapshot(snapshotShape),snapshot2=snapshot(snapshotShape);
+ equal(snapshot1,snapshot2,'same imported object reuses one immutable geometry snapshot');
+ ok(Object.isFrozen(snapshot1)&&Object.isFrozen(snapshot1.parts[0])&&Object.isFrozen(snapshot1.pieces[0]),'imported snapshot is deeply frozen');
+ ok(!Object.isFrozen(snapshotShape)&&!Object.isFrozen(snapshotShape.parts[0]),'source imported model remains untouched');
+ ok(!Object.hasOwn(snapshot1,'d'),'snapshot excludes unrelated texture payload');
+ snapshotShape.parts[0].pos='changed after snapshot';
+ equal(snapshot(snapshotShape).parts[0].pos,'raw geometry','same identity remains a stable source snapshot');
+ const replacement=snapshot({...snapshotShape,parts:[{pos:'replacement'}],pieces:[{c:[0,0,0],e:[1,1,1]}]});
+ ok(replacement!==snapshot1,'replacement imported object receives a new snapshot');
  const weight=A.estimateAssetFootprint104({a:'abcd',b:[1,2,3],c:true});
  ok(weight>24,'graph estimator counts object, string, array and primitive overhead');
  const budget=A.createVerifiedReads104(async request=>({payload:request.id==='oversize'?'x'.repeat(600):'x'.repeat(200)}),undefined,{maxEntries:4,maxBytes:100000,maxEstimatedBytes:530});
