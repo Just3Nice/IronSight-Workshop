@@ -10,8 +10,9 @@ assert re.search(r'aUv\s*/\s*1024(?:\.0+)?\b',source),'Verify renderer UV conven
 subprocess.run([sys.executable,str(here/'surface-reprojection-build.py')],check=True)
 lab=(here/'surface-reprojection-lab.html').read_text(encoding='utf-8')
 meta='<meta name="workshop-transfer-token" content="<!--BRIDGE_TOKEN104-->"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; style-src \'unsafe-inline\'; img-src data: blob:; worker-src blob:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">'
-assert lab.count('<head>')==1
-lab=lab.replace('<head>','<head>'+meta,1)
+anchor='<meta charset="utf-8">'
+assert lab.count(anchor)==1
+lab=lab.replace(anchor,anchor+meta,1)
 js=(here/'transfer-snapshot.cjs').read_text(encoding='utf-8')+'\nconst TRANSFER_LAB_HTML104='+json.dumps(lab,ensure_ascii=True).replace('<','\\u003c')+';\n'+(here/'transfer-integration.js').read_text(encoding='utf-8')
 assert '</script' not in js.lower()
 index=source.lower().rfind('</body>')
