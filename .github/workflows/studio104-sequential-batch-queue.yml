@@ -1,7 +1,7 @@
 name: Studio 104 sequential batch queue
 on:
   pull_request:
-    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling, feature/studio104-relief-strength-audit, feature/studio104-relief-shader-audit, feature/studio104-normal-staging-preflight, feature/studio104-normal-preflight-ui, feature/studio104-real-relief-audit, feature/studio104-height-strength-fit, feature/studio104-part-height-gradient-audit, feature/studio104-part-height-segmentation, feature/studio104-rotated-height-audit, feature/studio104-one-sided-height-audit, feature/studio104-anisotropic-height-audit, feature/studio104-height-precision-audit, feature/studio104-height-poisson-preview, feature/studio104-height-poisson-acceleration, feature/studio104-height-quantization-audit, feature/studio104-height16-preview-gpu, feature/studio104-height16-material-preview, feature/studio104-height16-review-ui, feature/studio104-height16-layer-compositor, feature/studio104-height16-model-review, feature/studio104-height16-pbr-model, feature/studio104-height16-color-composition, feature/studio104-height16-dual-column-review]
+    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling, feature/studio104-relief-strength-audit, feature/studio104-relief-shader-audit, feature/studio104-normal-staging-preflight, feature/studio104-normal-preflight-ui, feature/studio104-real-relief-audit, feature/studio104-height-strength-fit, feature/studio104-part-height-gradient-audit, feature/studio104-part-height-segmentation, feature/studio104-rotated-height-audit, feature/studio104-one-sided-height-audit, feature/studio104-anisotropic-height-audit, feature/studio104-height-precision-audit, feature/studio104-height-poisson-preview, feature/studio104-height-poisson-acceleration, feature/studio104-height-quantization-audit, feature/studio104-height16-preview-gpu, feature/studio104-height16-material-preview, feature/studio104-height16-review-ui, feature/studio104-height16-layer-compositor, feature/studio104-height16-model-review, feature/studio104-height16-pbr-model, feature/studio104-height16-color-composition, feature/studio104-height16-dual-column-review, feature/studio104-height16-dual-column-pbr]
     paths:
       - 'studio104/bvh-*'
       - 'studio104/banded-*'
@@ -85,6 +85,7 @@ jobs:
           node studio104/height16-layer-compositor.test.cjs
           node studio104/height16-stack-review.test.cjs
           node studio104/height16-review-material.test.cjs
+          node studio104/height16-resolution-budget.test.cjs
           node studio104/part-height-segmentation.test.cjs
           node studio104/transfer-layer-range.test.cjs
           node studio104/adaptive-bake.test.cjs

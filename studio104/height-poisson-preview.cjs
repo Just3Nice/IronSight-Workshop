@@ -2,15 +2,18 @@
 // Experimental preview only. Forward edge differences in normalized Height units.
 // Solve min sum_edges (H[b]-H[a]-g)^2 on the zero-mean subspace of each connected component.
 // Preserve each component's input mean; never connect different owners or fill holes.
-function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,maxIterations=512,columns=1}){
+function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,maxIterations=512,columns=1,resolutionLimit=256}){
  const check=(v,m)=>{if(!v)throw Error(m)};
- check(Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&h<=256&&(columns===1?w<=256:columns===2&&w===2*h),'preview dimensions');
+ check([256,512,1024].includes(resolutionLimit),'resolution limit');
+ check(Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&h<=resolutionLimit&&(columns===1?w<=resolutionLimit:columns===2&&w===2*h)&&w*h<=1048576,'preview dimensions');
  const n=w*h;
  check(Number.isInteger(maxIterations)&&maxIterations>=1&&maxIterations<=512,'iteration budget');
  check(owners instanceof Int32Array&&owners.length===n&&initial instanceof Float64Array&&initial.length===n&&gx instanceof Float64Array&&gx.length===n&&gy instanceof Float64Array&&gy.length===n&&validX instanceof Uint8Array&&validX.length===n&&validY instanceof Uint8Array&&validY.length===n,'preview buffers');
- const from=[],to=[],grad=[],degree=new Uint8Array(n),rhs=new Float64Array(n),coverage=new Uint8Array(n);
+ // Matrix-free graph: traverse validated edge masks in the original row-major order.
+ let edges=0;const degree=new Uint8Array(n),rhs=new Float64Array(n),coverage=new Uint8Array(n);
+ const iterationLimit=Math.min(maxIterations,Math.floor(67108864/n));
  for(let i=0;i<n;i++){check(owners[i]>=-1&&Number.isFinite(initial[i])&&initial[i]>=0&&initial[i]<=1,'owner or initial height');coverage[i]=owners[i]>=0?1:0}
- const add=(a,b,g)=>{check(coverage[a]&&coverage[b]&&owners[a]===owners[b]&&Number.isFinite(g)&&Math.abs(g)<=1,'invalid or cross-owner edge');from.push(a);to.push(b);grad.push(g);degree[a]++;degree[b]++;rhs[a]-=g;rhs[b]+=g};
+ const add=(a,b,g)=>{check(coverage[a]&&coverage[b]&&owners[a]===owners[b]&&Number.isFinite(g)&&Math.abs(g)<=1,'invalid or cross-owner edge');edges++;degree[a]++;degree[b]++;rhs[a]-=g;rhs[b]+=g};
  let curlCount=0,curlEnergy=0,maxCurl=0;
  for(let i=0;i<n;i++){
   check(validX[i]<=1&&validY[i]<=1,'binary edge masks');
@@ -27,10 +30,11 @@ function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,
   const id=components.length;let begin=0,end=1,sum=0;queue[0]=i;label[i]=id;
   const visit=(j,v)=>{if(label[j]===-1){label[j]=id;seed[j]=v;queue[end++]=j}};
   while(begin<end){const j=queue[begin++];sum+=initial[j];if(validX[j])visit(j+1,seed[j]+gx[j]);if(j%w&&validX[j-1])visit(j-1,seed[j]-gx[j-1]);if(validY[j])visit(j+w,seed[j]+gy[j]);if(j>=w&&validY[j-w])visit(j-w,seed[j]-gy[j-w])}
+  check(resolutionLimit===256||components.length<4096,'high-resolution component budget');
   components.push({count:end,mean:sum/end,owner:owners[i]});
  }
- const base={width:w,height:h,edges:from.length,components:components.length,isolated:components.filter(c=>c.count===1).length,plaquettes:curlCount,curlRms:curlCount?Math.sqrt(curlEnergy/curlCount):null,maxCurl:curlCount?maxCurl:null,solver:'projected-pcg-sgs-tree-seed',automaticApplication:false,warning:'Experimental UV scalar reconstruction; not a physical relief, lighting or native authorization.'};
- if(!from.length)return {...base,converged:false,reason:'no-constraints',floatPreview:null,bytePreview:null};
+ const base={width:w,height:h,edges,iterationLimit,components:components.length,isolated:components.filter(c=>c.count===1).length,plaquettes:curlCount,curlRms:curlCount?Math.sqrt(curlEnergy/curlCount):null,maxCurl:curlCount?maxCurl:null,solver:'projected-pcg-sgs-tree-seed',automaticApplication:false,warning:'Experimental UV scalar reconstruction; not a physical relief, lighting or native authorization.'};
+ if(!edges)return {...base,converged:false,reason:'no-constraints',floatPreview:null,bytePreview:null};
  // A spanning-tree integration is an initial guess only; all edges still
  // participate in the solve and residual validation. Project out each nullspace.
  const sums0=new Float64Array(components.length);
@@ -38,7 +42,10 @@ function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,
  project(rhs);project(seed);
  const apply=(x,y)=>{
   y.fill(0);
-  for(let k=0;k<from.length;k++){const a=from[k],b=to[k],d=x[a]-x[b];y[a]+=d;y[b]-=d}
+  for(let a=0;a<n;a++){
+   if(validX[a]){const b=a+1,d=x[a]-x[b];y[a]+=d;y[b]-=d}
+   if(validY[a]){const b=a+w,d=x[a]-x[b];y[a]+=d;y[b]-=d}
+  }
 
  };
  const dot=(a,b)=>{let v=0;for(let i=0;i<n;i++)v+=a[i]*b[i];return v};
@@ -52,7 +59,7 @@ function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,
  apply(x,ap);for(let i=0;i<n;i++)r[i]-=ap[i];project(r);precondition();p.set(z);
  let rz=dot(r,z),rr=dot(r,r),norm0=Math.sqrt(dot(rhs,rhs)),iterations=0;
  const threshold=Math.max(1e-10,norm0*1e-9);
- while(Math.sqrt(rr)>threshold&&iterations<maxIterations){
+ while(Math.sqrt(rr)>threshold&&iterations<iterationLimit){
   apply(p,ap);const denom=dot(p,ap);if(!(denom>0)||!Number.isFinite(denom))break;
   const alpha=rz/denom;
   for(let i=0;i<n;i++){x[i]+=alpha*p[i];r[i]-=alpha*ap[i]}
@@ -71,8 +78,9 @@ function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,
  for(let i=0;i<n;i++){if(label[i]<0)continue;const v=x[i]+shift[label[i]];min=Math.min(min,v);max=Math.max(max,v);if(!Number.isFinite(v)||v< -1e-8||v>1+1e-8)rangeValid=false;result[i]=Math.max(0,Math.min(1,v));bytes[i]=Math.round(result[i]*255)}
  let energy=0,err=0,byteErr=0;
  const stats=components.map(c=>({owner:c.owner,count:c.count,edges:0,energy:0,error:0,byteError:0}));
- for(let k=0;k<from.length;k++){const a=from[k],b=to[k],g=grad[k],e=(result[b]-result[a]-g)**2,be=((bytes[b]-bytes[a])/255-g)**2,t=stats[label[a]];energy+=g*g;err+=e;byteErr+=be;t.edges++;t.energy+=g*g;t.error+=e;t.byteError+=be}
- const rms=Math.sqrt(err/from.length),byteRms=Math.sqrt(byteErr/from.length),residual=energy>1e-20?Math.sqrt(err/energy):null,byteResidual=energy>1e-20?Math.sqrt(byteErr/energy):null;
+ const accumulate=(a,b,g)=>{const e=(result[b]-result[a]-g)**2,be=((bytes[b]-bytes[a])/255-g)**2,t=stats[label[a]];energy+=g*g;err+=e;byteErr+=be;t.edges++;t.energy+=g*g;t.error+=e;t.byteError+=be};
+ for(let a=0;a<n;a++){if(validX[a])accumulate(a,a+1,gx[a]);if(validY[a])accumulate(a,a+w,gy[a])}
+ const rms=Math.sqrt(err/edges),byteRms=Math.sqrt(byteErr/edges),residual=energy>1e-20?Math.sqrt(err/energy):null,byteResidual=energy>1e-20?Math.sqrt(byteErr/energy):null;
  const passes=(relative,absolute)=>relative===null?absolute<=1e-8:relative<=.10;
  const componentChecks=stats.map(({energy,error,byteError,...s})=>{
   const relative=energy>1e-20?Math.sqrt(error/energy):null,byteRelative=energy>1e-20?Math.sqrt(byteError/energy):null;
