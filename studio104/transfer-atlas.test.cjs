@@ -1,0 +1,8 @@
+'use strict';
+function suite(R,Q,M,F){let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++},bad=(fn,m)=>{let e=false;try{fn()}catch{e=true}ok(e,m)},eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+for(const res of [96,128,256,512,1024]){const a=Q.atlasDimensions(1,res),b=Q.atlasDimensions(2,res);ok(a.width===res&&a.height===res,'legacy square');ok(b.width===res*2&&b.height===res,'native aspect')}
+ok(Q.atlasDimensions(1,2048).width===2048,'square 2K');bad(()=>Q.atlasDimensions(2,2048),'no 4K width');for(const col of [0,3,1.5,'2'])bad(()=>Q.atlasDimensions(col,128),'columns guard');for(const res of [0,-1,128.5])bad(()=>Q.atlasDimensions(2,res),'resolution guard');
+const f=F(R),c={kind:'baseColor',id:'base',width:2,height:1,data:Uint8Array.from([220,20,30,255,20,30,220,255])};
+const a=M.bake(f.source,f.target,f.plan,[c],192,96,{}),d=M.bakeBanded(f.source,f.target,f.plan,[c],192,96,{},()=>{},17);ok(a.geometry.width===192&&a.geometry.height===96,'reported dimensions');ok(a.outputs[0].width===192&&a.outputs[0].height===96,'output dimensions');ok(a.geometry.acceptedTexels===192*96,'full coverage');ok(eq(a.outputs[0].data,d.outputs[0].data)&&eq(a.status,d.status),'full/band parity');const px=(x,y)=>Array.from(a.outputs[0].data.subarray((y*192+x)*4,(y*192+x)*4+4));ok(px(30,40)[0]===220&&px(160,40)[2]===220,'columns remain distinct');const mip=Q.mipPreview(a.outputs[0],2);ok(mip.width===48&&mip.height===24,'mip aspect');ok(a.outputs[0].data.length===192*96*4,'original unchanged');
+return n}
+console.log('PASS '+suite(require('./surface-reprojection.cjs'),require('./texture-quality.cjs'),require('./material-transfer.cjs'),require('./surface-reprojection-fixture.cjs'))+' rectangular atlas assertions');
