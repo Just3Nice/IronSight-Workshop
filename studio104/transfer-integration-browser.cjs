@@ -107,6 +107,14 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',report={sha:process.env.GIT
  ok(oldRelief.mode==='original'&&newRelief.mode==='restored'&&oldRelief.pixels.some((v,i)=>v!==originalModel.pixels[i]),'relief actually drawn on target mesh');
  assert.deepEqual(newRelief.pixels,oldRelief.pixels,'flat stack has identical restored relief');
  await workerFrame.locator('#heightStackMode104').selectOption('off');const off=await modelFrame();assert.deepEqual(off.pixels,originalModel.pixels,'off restores original mesh framebuffer');
+ await workerFrame.locator('#heightStackMode104').selectOption('pbr8');const pbr8=await modelFrame();
+ ok(pbr8.mode==='pbr8'&&pbr8.pixels.some((v,i)=>v!==originalModel.pixels[i]),'PBR program shades actual target framebuffer');
+ await workerFrame.locator('#heightStackMode104').selectOption('pbr16');const pbr16=await modelFrame();
+ ok(pbr16.mode==='pbr16','Height16 PBR mode active');assert.deepEqual(pbr16.pixels,pbr8.pixels,'flat Height8 and Height16 PBR agree');
+ const rotatedPbr=await workerChild.evaluate(()=>{const el=document.getElementById('angle'),old=el.value;el.value='-.5';el.dispatchEvent(new Event('input'));const c=document.getElementById('target3d'),g=c.getContext('webgl'),data=new Uint8Array(c.width*c.height*4);g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,data);el.value=old;el.dispatchEvent(new Event('input'));return {mode:c.dataset.relief,pixels:Array.from(data)}});
+ ok(rotatedPbr.mode==='pbr16'&&rotatedPbr.pixels.some((v,i)=>v!==pbr16.pixels[i]),'PBR rotates with model');
+ await workerFrame.locator('#heightStackMode104').selectOption('off');assert.deepEqual((await modelFrame()).pixels,originalModel.pixels,'PBR off restores original framebuffer');
+ report.height16PbrReview={flatParity:true,offRestores:true,rotation:true};
  await workerFrame.locator('#heightStackMode104').selectOption('restored');
  await workerChild.evaluate(()=>{const el=document.getElementById('angle');el.value='-.5';el.dispatchEvent(new Event('input'))});
  ok((await modelFrame()).mode==='restored','rotation preserves diagnostic mode');ok(await workerFrame.locator('#stageNative104').isDisabled(),'stack review cannot authorize staging');
