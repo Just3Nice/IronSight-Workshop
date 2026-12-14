@@ -11,7 +11,7 @@ for name in ['relief-strength-fit.cjs','part-height-gradient-audit.cjs','height-
     review+='\nreviewModules['+json.dumps('./'+name)+']=(function(require){const module={exports:{}};\n'+(p/name).read_text(encoding='utf-8')+'\nreturn module.exports})(reviewRequire);\n'
 review+='\nself.onmessage=e=>{const {id,args}=e.data;try{const out=args[0].stack===true?reviewModules["./height16-stack-review.cjs"].reviewHeightStack(args[0]):reviewModules["./height16-review.cjs"].reviewHeight16(args[0]);const transfer=out.mask?[out.mask.buffer,out.original.buffer,out.restored.buffer]:[];if(out.pbr)transfer.push(out.pbr.atlas.buffer,out.pbr.sidecar.buffer);self.postMessage({id,type:"result",out},transfer)}catch(err){self.postMessage({id,type:"error",message:String(err.message||err)})}};'
 scripts+='\nconst HEIGHT_REVIEW_WORKER_SOURCE='+json.dumps(review)+';\n'
-scripts+='\nconst BAKE_WORKER_SOURCE='+json.dumps(worker)+';\n'+(p/'height16-pbr-view.js').read_text(encoding='utf-8')+'\n'+(p/'surface-reprojection-ui.js').read_text(encoding='utf-8')
+scripts+='\nconst BAKE_WORKER_SOURCE='+json.dumps(worker)+';\n'+(p/'height16-color-review.js').read_text(encoding='utf-8')+'\n'+(p/'height16-pbr-view.js').read_text(encoding='utf-8')+'\n'+(p/'surface-reprojection-ui.js').read_text(encoding='utf-8')
 assert '</script' not in scripts.lower()
 (p/'surface-reprojection-lab.html').write_text(s.replace('<!--SCRIPTS-->','<script>'+scripts+'</script>'),encoding='utf-8')
 print('Built standalone surface-reprojection-lab.html')
