@@ -3,14 +3,14 @@
 const {fitHeightStrength}=require('./relief-strength-fit.cjs'),Q=require('./texture-quality.cjs');
 function auditPartGradients(source,target,plan,geo,height,normal,input,strength,filter='nearest',frameMode='aligned',stencilMode='central'){
  const check=(v,m)=>{if(!v)throw Error(m)},w=height.width,h=height.height,n=w*h,c=geo.correspondence;
- check(['aligned','rotated'].includes(frameMode),'gradient audit frame mode');
+ check(['aligned','rotated','deformed'].includes(frameMode),'gradient audit frame mode');
  check(['central','one-sided'].includes(stencilMode),'gradient audit stencil mode');
  check(Number.isInteger(w)&&Number.isInteger(h)&&w>=3&&h>=3&&w<=256&&h<=256,'gradient audit dimensions');
  check(height.kind==='height'&&normal.kind==='workshopNormal'&&normal.width===w&&normal.height===h&&input.kind==='height'&&['r','g','b','a'].includes(input.component)&&['nearest','bilinear'].includes(filter),'gradient audit channels');
  check(Number.isInteger(input.width)&&input.width>=1&&input.width<=4096&&Number.isInteger(input.height)&&input.height>=1&&input.height<=4096&&input.data instanceof Uint8Array&&input.data.length===input.width*input.height*4,'gradient source texture');
  check(height.data instanceof Uint8Array&&height.data.length===4*n&&geo.coverage instanceof Uint8Array&&geo.coverage.length===n&&geo.confidence instanceof Uint8Array&&geo.confidence.length===n&&c?.uv instanceof Float32Array&&c.uv.length===2*n&&c.part instanceof Int32Array&&c.part.length===n&&[height,normal].every(o=>o.coverage instanceof Uint8Array&&o.coverage.length===n),'gradient audit buffers');
  const rows=new Map(),component='rgba'.indexOf(input.component);
- for(const p of plan.pairs)rows.set(p.targetPart,{targetPart:p.targetPart,sourceParts:p.sourceParts||[p.sourcePart],candidates:0,centralAccepted:0,oneSidedAccepted:0,rejected:{coverage:0,confidence:0,discontinuity:0,axes:0,boundary:0,provenance:0},reference:[],observed:[]});
+ for(const p of plan.pairs)rows.set(p.targetPart,{targetPart:p.targetPart,sourceParts:p.sourceParts||[p.sourcePart],candidates:0,centralAccepted:0,oneSidedAccepted:0,rejected:{coverage:0,confidence:0,discontinuity:0,axes:0,boundary:0,provenance:0},reference:[],observed:[],deformationStats:{samples:0,anisotropic:0,minScale:Infinity,maxScale:0,maxCondition:0,referenceEnergy:0,rawError:0,correctedError:0}});
  const mapped=target.parts.map(p=>rows.get(p.id)),sample=(u,v)=>Q.sample(input,u,v,filter)[component],valid=(u,v)=>Number.isFinite(u)&&Number.isFinite(v)&&u>=0&&v>=0&&u<=1&&v<=1;
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
   const i=y*w+x;if(!geo.coverage[i])continue;const row=mapped[c.part[i]];if(!row)continue;row.candidates++;
@@ -35,13 +35,20 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
   // The optional rotated frame compares directional finite differences in a
   // proper orthonormal pixel-space frame. A scalar cannot repair shear or reflection.
   const dx=vector(xs),dy=vector(ys);
-  let step,ex=[1,0],ey=[0,1];
+  let step,ex=[1,0],ey=[0,1],deformation=null;
   if(frameMode==='aligned'){
    step=Math.min(dx[0],dy[1]);const max=Math.max(dx[0],dy[1]);
    if(step<.25||max>4||max>step*1.10||Math.abs(dx[1])>step*.10||Math.abs(dy[0])>step*.10){reject('axes');continue}
   }else{
    const sx=Math.hypot(...dx),sy=Math.hypot(...dy),det=dx[0]*dy[1]-dx[1]*dy[0];step=Math.min(sx,sy);
-   if(step<.25||Math.max(sx,sy)>4||Math.max(sx,sy)>step*1.10||det<=0||Math.abs(dx[0]*dy[0]+dx[1]*dy[1])>sx*sy*.10){reject('axes');continue}
+   if(frameMode==='rotated'){
+    if(step<.25||Math.max(sx,sy)>4||Math.max(sx,sy)>step*1.10||det<=0||Math.abs(dx[0]*dy[0]+dx[1]*dy[1])>sx*sy*.10){reject('axes');continue}
+   }else{
+    // Singular values of J (columns dx,dy); det/smax avoids cancellation.
+    const dot=dx[0]*dy[0]+dx[1]*dy[1],hi=Math.sqrt((sx*sx+sy*sy+Math.hypot(sx*sx-sy*sy,2*dot))/2),lo=det/hi;
+    if(!Number.isFinite(lo)||lo<.25||hi>4||hi/lo>4){reject('axes');continue}
+    step=lo;deformation={lo,hi,condition:hi/lo,det};
+   }
    const angle=Math.atan2(dx[1]-dy[0],dx[0]+dy[1]);ex=[Math.cos(angle),Math.sin(angle)];ey=[-ex[1],ex[0]];
   }
   const continuity=s=>{
@@ -54,9 +61,25 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
   // Refuse output that does not match the declared source sampler at the exact hits.
   if(!at.every((j,k)=>height.data[j*4+3]===255&&height.data[j*4]===height.data[j*4+1]&&height.data[j*4]===height.data[j*4+2]&&height.data[j*4]===sample(...uv[k]))){reject('provenance');continue}
   const diff=(s,values)=>values.reduce((sum,v,k)=>sum+s.weights[k]*v,0)/510;
-  row.reference.push([diff(xs,rx.map(v=>sample(...v))),diff(ys,ry.map(v=>sample(...v)))]);row.observed.push([diff(xs,xs.indices.map(j=>height.data[j*4])),diff(ys,ys.indices.map(j=>height.data[j*4]))]);
+  const ref=[diff(xs,rx.map(v=>sample(...v))),diff(ys,ry.map(v=>sample(...v)))],obs=[diff(xs,xs.indices.map(j=>height.data[j*4])),diff(ys,ys.indices.map(j=>height.data[j*4]))];
+  row.reference.push(ref);row.observed.push(obs);
+  if(deformation){
+   // J = R S, and target gradient = S^T R^T source gradient.
+   // Undo S^T only for diagnostic comparison. This is NOT a Height texture edit.
+   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1],a=dot(ex,dx),b=dot(ex,dy),c=dot(ey,dx),d=dot(ey,dy);
+   const corrected=[(d*obs[0]-c*obs[1])/deformation.det,(-b*obs[0]+a*obs[1])/deformation.det],stat=row.deformationStats;
+   stat.samples++;if(deformation.condition>1.10)stat.anisotropic++;
+   stat.minScale=Math.min(stat.minScale,deformation.lo);stat.maxScale=Math.max(stat.maxScale,deformation.hi);stat.maxCondition=Math.max(stat.maxCondition,deformation.condition);
+   stat.referenceEnergy+=dot(ref,ref);stat.rawError+=(obs[0]-ref[0])**2+(obs[1]-ref[1])**2;stat.correctedError+=(corrected[0]-ref[0])**2+(corrected[1]-ref[1])**2;
+  }
   if(xs.edge||ys.edge)row.oneSidedAccepted++;else row.centralAccepted++;
  }
- return {strength,filter,frameMode,stencilMode,width:w,height:h,method:'same-resolution UV '+(stencilMode==='central'?'central':'central or second-order one-sided')+' differences at matched source positions; '+(frameMode==='rotated'?'proper rotated near-isotropic':'axis-aligned near-isotropic')+' neighborhoods only',automaticApplication:false,parts:Array.from(rows.values(),({reference,observed,...r})=>({...r,accepted:reference.length,fit:fitHeightStrength(reference,observed,strength)}))};
+ return {strength,filter,frameMode,stencilMode,width:w,height:h,method:'same-resolution UV '+(stencilMode==='central'?'central':'central or second-order one-sided')+' differences at matched source positions; '+(frameMode==='deformed'?'proper bounded deformation':frameMode==='rotated'?'proper rotated near-isotropic':'axis-aligned near-isotropic')+' neighborhoods only',automaticApplication:false,parts:Array.from(rows.values(),({reference,observed,deformationStats:s,...r})=>{
+  const scalarFit=fitHeightStrength(reference,observed,strength);
+  if(frameMode!=='deformed')return {...r,accepted:reference.length,fit:scalarFit};
+  const enough=s.samples>=8&&s.referenceEnergy/s.samples>=1e-10;
+  const residual=enough?Math.sqrt(s.correctedError/s.referenceEnergy):null;
+  return {...r,accepted:reference.length,fit:s.anisotropic?{suggestion:null,reason:'anisotropic-deformation'}:scalarFit,deformation:{samples:s.samples,anisotropic:s.anisotropic,minScale:s.samples?s.minScale:null,maxScale:s.samples?s.maxScale:null,maxCondition:s.samples?s.maxCondition:null,rawResidual:enough?Math.sqrt(s.rawError/s.referenceEnergy):null,correctedResidual:residual,withinExperimentalTolerance:residual!==null&&residual<=.10,scalarFit,warning:'Local inverse stretch is a gradient diagnostic only; no integrability, physical relief or material writeback claim.'}};
+ })};
 }
 module.exports={auditPartGradients};
