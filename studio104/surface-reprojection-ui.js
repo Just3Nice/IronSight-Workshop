@@ -75,7 +75,7 @@ function showGroups(){const r=grouped?.results.find(x=>x.targetPart===q('targetP
 q('rankGroups').onclick=()=>{try{grouped=GroupedTransfer104.suggest(source,target);showGroups();q('error').textContent=''}catch(e){q('error').textContent=e.message}};
 q('useGroup').onclick=()=>{const c=grouped?.results.find(x=>x.targetPart===q('targetPart').value)?.candidates[+q('groupCandidate').value];if(!c)return;resetAnchors();q('sourcePart').value=c.sourceParts[0];for(const o of q('extraParts').options)o.selected=c.sourceParts.slice(1).includes(o.value);q('scale').value=c.suggestedScale;for(const [i,k] of ['tx','ty','tz'].entries())q(k).value=c.suggestedTranslation[i];q('evidence').value='group candidate; manual review required';q('confirm').checked=false;q('crossRole').checked=false;q('groupStatus').textContent='Group filled; NOT confirmed or applied';refreshViews()};
 
-function invalidateMaterials(){resetNormalAudit104();q('stageNative104').disabled=true;bakeTicket++;bakeWorker.cancel();q('cancelBake').disabled=true;q('bakeProgress').value=0;q('bakeStage').textContent='';const wasPreview=!!channelPreview&&q('mip3d').checked;materialResult=null;channelPreview=null;q('mipLevel').replaceChildren(new Option('0 — оригинал','0'));q('mipLevel').disabled=true;q('mip3d').checked=false;q('mip3d').disabled=true;q('mipInfo').textContent='';if(wasPreview&&last)refreshViews();q('channelSelect').replaceChildren();q('channelPNG').disabled=true;q('channelReport').disabled=true;q('channelStatus').textContent='Bake again after changes';q('channelCanvas').getContext('2d').clearRect(0,0,q('channelCanvas').width,q('channelCanvas').height)}
+function invalidateMaterials(){resetHeightReview104();resetNormalAudit104();q('stageNative104').disabled=true;bakeTicket++;bakeWorker.cancel();q('cancelBake').disabled=true;q('bakeProgress').value=0;q('bakeStage').textContent='';const wasPreview=!!channelPreview&&q('mip3d').checked;materialResult=null;channelPreview=null;q('mipLevel').replaceChildren(new Option('0 — оригинал','0'));q('mipLevel').disabled=true;q('mip3d').checked=false;q('mip3d').disabled=true;q('mipInfo').textContent='';if(wasPreview&&last)refreshViews();q('channelSelect').replaceChildren();q('channelPNG').disabled=true;q('channelReport').disabled=true;q('channelStatus').textContent='Bake again after changes';q('channelCanvas').getContext('2d').clearRect(0,0,q('channelCanvas').width,q('channelCanvas').height)}
 const baseChannel=()=>({id:'base',kind:'baseColor',...texture});
 function decodeChannels(raw){if(!raw||!Array.isArray(raw.channels)||raw.channels.length>11)throw Error('channel list');const result=MaterialTransfer104.validate([baseChannel(),...raw.channels.map(c=>{if(!c||typeof c.base64!=='string'||c.base64.length>6000000)throw Error('channel payload');const b=atob(c.base64);const {base64,...meta}=c;return {...meta,data:Uint8Array.from(b,v=>v.charCodeAt(0))}})]).slice(1);const native=result.filter(c=>c.kind==='workshopNormal');if(native.some(c=>c.sourceColumns!==sourceColumns104||c.targetColumns!==targetColumns104))throw Error('Workshop Normal UV column mismatch with current models');if(native.length&&result.some(c=>c.kind==='normal'))throw Error('Cannot mix Workshop Normal and standard normal maps');return result}
 q('channelFile').onchange=async()=>{if(layerManifest104)return;const ticket=++channelTicket;try{const f=q('channelFile').files[0];if(!f)return;if(f.size>32*1024*1024)throw Error('channel file budget');const b=JSON.parse(await f.text());if(ticket!==channelTicket)return;const next=decodeChannels(b);channels=next;invalidateMaterials();q('error').textContent='';q('channelStatus').textContent=channels.length+' additional local maps loaded'+(channels.some(c=>c.kind==='workshopNormal')?' · experimental Workshop Normal, PNG export only':'')}catch(e){q('error').textContent=e.message}finally{if(ticket===channelTicket)q('channelFile').value=''}};
@@ -99,7 +99,49 @@ q('normalAudit104').onclick=()=>{const result=q('normalAuditResult104');if(q('no
   result.textContent=lines.join('\n');result.dataset.result=a.coefficientChecksPassed?'passed':'failed';
  }catch(e){result.textContent='Диагностика недоступна / Audit unavailable: '+String(e.message||e).slice(0,300);result.dataset.result='error'}
 };
-function syncStage104(){q('stageNative104').disabled=layerManifest104?!batchOutputs104():!stageOutput104();syncNormalAudit104()}
+const heightReviewWorker104=createBakeWorker104(HEIGHT_REVIEW_WORKER_SOURCE);
+let heightReviewTicket104=0,heightReviewResult104=null;
+function heightReviewLayers104(){return (layerManifest104||[]).filter(l=>l.material?.maps?.Height&&l.material?.maps?.Normal)}
+function resetHeightReview104(){
+ heightReviewTicket104++;heightReviewWorker104.cancel();heightReviewResult104=null;
+ q('heightReviewPanel104').hidden=!heightReviewLayers104().length;q('heightReviewRun104').disabled=true;q('heightReviewCancel104').disabled=true;q('heightReviewStrength104').disabled=true;
+ const status=q('heightReviewStatus104');status.textContent='Требуется подходящее запекание / Bake required';status.dataset.result='stale';
+ for(const id of ['heightReviewOld104','heightReviewNew104']){const c=q(id);c.width=c.height=1;c.getContext('2d').clearRect(0,0,1,1)}
+}
+function syncHeightReview104(){
+ const layers=heightReviewLayers104(),sel=q('heightReviewLayer104'),previous=sel.value;
+ q('heightReviewPanel104').hidden=!layers.length;
+ if(JSON.stringify(Array.from(sel.options,o=>o.value))!==JSON.stringify(layers.map(l=>l.id))){sel.replaceChildren(...layers.map(l=>new Option(l.name,l.id)));if(layers.some(l=>l.id===previous))sel.value=previous}
+ const layer=layers.find(l=>l.id===sel.value),height=materialResult?.outputs.find(o=>o.id===layer?.material.maps.Height),normal=materialResult?.outputs.find(o=>o.id===layer?.material.maps.Normal);
+ const ready=!!(height&&normal&&sourceColumns104===1&&targetColumns104===1&&q('filter').value==='bilinear'&&+q('padding').value===0&&!q('seamBlend').checked&&height.width===height.height&&height.width<=256);
+ q('heightReviewRun104').disabled=!ready||heightReviewWorker104.busy();
+}
+function drawHeightReview104(){
+ const r=heightReviewResult104;if(!r||r.reason)return;
+ const scale=+q('heightReviewStrength104').value,L=Math.hypot(-.45,.75,.55);
+ for(const [id,slopes] of [['heightReviewOld104',r.original],['heightReviewNew104',r.restored]]){
+  const data=new Uint8ClampedArray(r.width*r.height*4);
+  for(let i=0;i<r.mask.length;i++){if(!r.mask[i])continue;const x=-scale*slopes[2*i],y=-scale*slopes[2*i+1],v=Math.round(255*(.15+.85*Math.max(0,(-.45*x+.75*y+.55)/(L*Math.hypot(x,y,1)))));data.set([v,v,v,255],4*i)}
+  image(id,data,r.width,r.height);
+ }
+}
+q('heightReviewLayer104').onchange=()=>{resetHeightReview104();syncHeightReview104()};
+q('heightReviewStrength104').oninput=drawHeightReview104;
+q('heightReviewCancel104').onclick=()=>{resetHeightReview104();syncHeightReview104()};
+q('heightReviewRun104').onclick=async()=>{
+ if(q('heightReviewRun104').disabled)return;
+ resetHeightReview104();const ticket=heightReviewTicket104,status=q('heightReviewStatus104'),layer=heightReviewLayers104().find(l=>l.id===q('heightReviewLayer104').value),maps=layer.material.maps;
+ const height=materialResult.outputs.find(o=>o.id===maps.Height),normal=materialResult.outputs.find(o=>o.id===maps.Normal),input=channels.find(c=>c.id===maps.Height);
+ q('heightReviewCancel104').disabled=false;status.dataset.result='running';status.textContent='Вычисление / Computing…';
+ try{
+  const r=await heightReviewWorker104.run([{source,target,plan:history.get(),height,normal,input,strength:layer.material.levels[3],columns:targetColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
+  if(ticket!==heightReviewTicket104)return;
+  if(r.reason){status.dataset.result='refused';status.textContent='Предпросмотр отклонён: '+r.reason+'; accepted '+r.report.accepted;return}
+  heightReviewResult104=r;q('heightReviewStrength104').disabled=false;drawHeightReview104();status.dataset.result='passed';status.textContent='Общие участки / Comparable: '+r.report.comparable+'; links '+r.report.edges+'; Height16 residual '+(r.report.high16Residual===null?'flat':(100*r.report.high16Residual).toFixed(3)+'%')+'. Только просмотр.';
+ }catch(e){if(ticket===heightReviewTicket104){status.dataset.result='error';status.textContent='Height16: '+String(e.message||e).slice(0,300)}}
+ finally{if(ticket===heightReviewTicket104){q('heightReviewCancel104').disabled=true;syncHeightReview104()}}
+};
+function syncStage104(){q('stageNative104').disabled=layerManifest104?!batchOutputs104():!stageOutput104();syncNormalAudit104();syncHeightReview104()}
 function batchOutputs104(){if(!layerManifest104||!bridgeCanStage104||source!==bridgeSource104||target!==bridgeTarget104||!materialResult)return null;const ids=layerManifest104.flatMap(x=>[x.id,...(x.maskId?[x.maskId]:[]),...Object.values(x.material?.maps||{})]),outputs=ids.map(id=>materialResult.outputs.find(o=>o.id===id));if(!outputs.every(o=>o&&o.height<=1024&&o.width===o.height*targetColumns104&&o.report.acceptedTexels>0))return null;const normals=outputs.filter(o=>o.kind==='workshopNormal');if(normals.length){const p=history.get(),g=materialResult.geometry;if(source.id!==target.id||sourceColumns104!==targetColumns104||!p.pairs.length||g.exactIdentityPairs!==p.pairs.length||normals.some(o=>o.report.invalidFrame||o.report.invalidNormal||o.coverage.length!==outputs[0].coverage.length||o.coverage.some((v,i)=>v!==outputs[0].coverage[i])))return null}return outputs}
 q('stageNative104').onclick=()=>{if(layerManifest104){const out=batchOutputs104();if(!out)return;const outputs=out.map(o=>({id:o.id,kind:o.kind,targetId:target.id,width:o.width,height:o.height,data:o.data.slice(),coverage:o.coverage.slice(),metadata:o.metadata}));window.parent.postMessage({type:'workshop-transfer-stage-v1',token:bridgeToken104,outputs,plan:history.get()},'*',outputs.flatMap(o=>[o.data.buffer,o.coverage.buffer]));q('stageNativeStatus104').textContent='Validating staged stack…';return}const o=stageOutput104();if(!o)return;const data=o.data.slice(),coverage=o.coverage.slice();window.parent.postMessage({type:'workshop-transfer-stage-v1',token:bridgeToken104,targetId:target.id,kind:o.kind,width:o.width,height:o.height,data,coverage},'*',[data.buffer,coverage.buffer]);q('stageNativeStatus104').textContent='Validating staged layer…'};
 if(bridgeToken104&&window.parent!==window)window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.token===bridgeToken104&&e.data.type==='workshop-transfer-stage-status-v1')q('stageNativeStatus104').textContent=String(e.data.message).slice(0,300)});
@@ -116,5 +158,5 @@ for(const id of ['highlightParts','isolateParts'])q(id).onchange=refreshViews;
 q('removeAnchor').onclick=()=>{try{const pairs=draftPairs();if(pendingAnchor)pendingAnchor=null;else pairs.pop();q('anchors').value=pairs.length?JSON.stringify(pairs,null,2):'';clearAnchorApproval();drawMarkers();q('pickStatus').textContent=pairs.length+' pairs'}catch(e){q('pickStatus').textContent=e.message}};
 q('clearAnchors').onclick=()=>{resetAnchors();drawMarkers();q('pickStatus').textContent='Pairs cleared'};
 
-window.addEventListener('pagehide',()=>{bakeWorker.cancel();for(const id of ['source3d','target3d']){const c=q(id),s=c._state,gl=c.getContext('webgl');if(s){gl.deleteProgram(s.program);gl.deleteBuffer(s.buffer);gl.deleteTexture(s.texture);delete c._state}}},{once:true});
+window.addEventListener('pagehide',()=>{bakeWorker.cancel();heightReviewWorker104.cancel();for(const id of ['source3d','target3d']){const c=q(id),s=c._state,gl=c.getContext('webgl');if(s){gl.deleteProgram(s.program);gl.deleteBuffer(s.buffer);gl.deleteTexture(s.texture);delete c._state}}},{once:true});
 render();

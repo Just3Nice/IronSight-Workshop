@@ -5,6 +5,12 @@ s=(p/'surface-reprojection-template.html').read_text(encoding='utf-8')
 assert s.count('<!--SCRIPTS-->')==1
 scripts='\n'.join((p/name).read_text(encoding='utf-8') for name in ['surface-reprojection.cjs','surface-reprojection-fixture.cjs','semantic-transfer.cjs','grouped-transfer.cjs','texture-quality.cjs','material-transfer.cjs','bake-worker-client.js','anchor-picker.cjs','transfer-snapshot.cjs'])
 worker='\n'.join((p/name).read_text(encoding='utf-8') for name in ['surface-reprojection.cjs','texture-quality.cjs','material-transfer.cjs','bake-worker.js'])
+review='\n'.join((p/name).read_text(encoding='utf-8') for name in ['surface-reprojection.cjs','texture-quality.cjs'])
+review+='\nconst reviewModules={"./surface-reprojection.cjs":Reprojection104,"./texture-quality.cjs":TextureQuality104};\nconst reviewRequire=name=>{if(!(name in reviewModules))throw Error("Missing review module "+name);return reviewModules[name]};\n'
+for name in ['relief-strength-fit.cjs','part-height-gradient-audit.cjs','height-poisson-preview.cjs','height-quantization-audit.cjs','height16-preview.cjs','height16-review.cjs']:
+    review+='\nreviewModules['+json.dumps('./'+name)+']=(function(require){const module={exports:{}};\n'+(p/name).read_text(encoding='utf-8')+'\nreturn module.exports})(reviewRequire);\n'
+review+='\nself.onmessage=e=>{const {id,args}=e.data;try{const out=reviewModules["./height16-review.cjs"].reviewHeight16(args[0]);const transfer=out.mask?[out.mask.buffer,out.original.buffer,out.restored.buffer]:[];self.postMessage({id,type:"result",out},transfer)}catch(err){self.postMessage({id,type:"error",message:String(err.message||err)})}};'
+scripts+='\nconst HEIGHT_REVIEW_WORKER_SOURCE='+json.dumps(review)+';\n'
 scripts+='\nconst BAKE_WORKER_SOURCE='+json.dumps(worker)+';\n'+(p/'surface-reprojection-ui.js').read_text(encoding='utf-8')
 assert '</script' not in scripts.lower()
 (p/'surface-reprojection-lab.html').write_text(s.replace('<!--SCRIPTS-->','<script>'+scripts+'</script>'),encoding='utf-8')
