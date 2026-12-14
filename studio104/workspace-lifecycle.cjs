@@ -49,11 +49,13 @@ async function waitForTabCount(page, expected) {
 }
 
 async function renameCurrent(page, title) {
-  const pending = page.waitForEvent("dialog");
+  let observed = null;
+  page.once("dialog", async dialog => {
+    observed = { type: dialog.type(), message: dialog.message() };
+    await dialog.accept(title);
+  });
   await page.locator("#desk104 [data-act=rename]").click();
-  const dialog = await pending;
-  assert.equal(dialog.type(), "prompt", "Rename must use the expected title prompt.");
-  await dialog.accept(title);
+  assert.equal(observed?.type, "prompt", "Rename must use the expected title prompt.");
   await page.waitForFunction(expected => {
     const tab = document.querySelector("#desk104 [aria-selected=true]");
     return !!tab && tab.textContent.includes(expected) && tab.textContent.includes("●");
@@ -61,13 +63,15 @@ async function renameCurrent(page, title) {
 }
 
 async function closeCurrent(page, accept) {
-  const pending = page.waitForEvent("dialog");
+  let observed = null;
+  page.once("dialog", async dialog => {
+    observed = { type: dialog.type(), message: dialog.message() };
+    if (accept) await dialog.accept();
+    else await dialog.dismiss();
+  });
   await page.locator("#desk104 [data-act=close]").click();
-  const dialog = await pending;
-  assert.equal(dialog.type(), "confirm", "Closing a dirty tab must show a confirmation.");
-  assert.match(dialog.message(), /discard|потерять|verwerfen|sans enregistrer/i);
-  if (accept) await dialog.accept();
-  else await dialog.dismiss();
+  assert.equal(observed?.type, "confirm", "Closing a dirty tab must show a confirmation.");
+  assert.match(observed.message, /discard|потерять|verwerfen|sans enregistrer|저장하지|버리고/i);
 }
 
 function profileChromeProcesses() {
