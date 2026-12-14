@@ -2,11 +2,14 @@
 // Called only by the revision-bound material preview. No public writeback.
 const {auditPartGradients}=require('./part-height-gradient-audit.cjs'),{reconstructHeight}=require('./height-poisson-preview.cjs'),{auditQuantization}=require('./height-quantization-audit.cjs'),{packHeight16}=require('./height16-preview.cjs'),{tapsBelong}=require('./confirmed-chart-material-preview.cjs');
 const check=(v,m)=>{if(!v)throw Error(m)};
-function reviewLocalChartHeight({source,target,plan,geo,allowed,outputs,channels,sourceRaster}){
+function reviewLocalChartHeight({source,target,plan,geo,allowed,outputs,channels,sourceRaster,sourceAliases=null}){
  const height=outputs.find(c=>c.kind==='height'),normal=outputs.find(c=>c.kind==='workshopNormal'),input=channels.find(c=>c.id===height?.id),w=height?.width,h=height?.height,n=w*h,c=geo.correspondence;
  check(w===h&&w>=3&&w<=512&&allowed instanceof Uint8Array&&allowed.length===n&&sourceRaster instanceof Int32Array&&sourceRaster.length===input.width*input.height,'local relief buffers');
+ check(sourceAliases===null||sourceAliases instanceof Map,'source chart aliases');
+ // Aliases affect only texture ownership, never the selected triangle frame
+ // or the graph's original source/target chart identities.
  const same=(i,j)=>allowed[i]===1&&allowed[j]===1&&c.sourceChart[i]>=0&&c.targetChart[i]>=0&&c.sourceChart[i]===c.sourceChart[j]&&c.targetChart[i]===c.targetChart[j];
- const sample=(i,u,v)=>allowed[i]===1&&tapsBelong(sourceRaster,input.width,input.height,u,v,c.sourceChart[i],'bilinear');
+ const sample=(i,u,v)=>allowed[i]===1&&tapsBelong(sourceRaster,input.width,input.height,u,v,sourceAliases?.get(c.sourceChart[i])??c.sourceChart[i],'bilinear');
  const resolutionLimit=w>256?512:256,coverage=Uint8Array.from(allowed,(v,i)=>v&&height.coverage[i]&&normal.coverage[i]?1:0);
  const audit=auditPartGradients(source,target,plan,{...geo,coverage},height,normal,input,50,'bilinear','deformed','one-sided',true,{resolutionLimit,compact:true,chartGuard:{same,sample}}),field=audit.field;
  const solved=reconstructHeight(field),q=auditQuantization(field,solved,'height16-only'),report={materialOverlap:coverage.reduce((a,b)=>a+b,0),accepted:field.owners.reduce((s,v)=>s+(v>=0?1:0),0),edges:solved.edges,components:solved.components,residual:solved.residual??null,high16Residual:q.high16?.residual??null,comparable:0,automaticApplication:false,warning:'Local raw Height16 gradient comparison only. No material composition, absolute-height shift or native writeback.'};
