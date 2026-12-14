@@ -143,3 +143,27 @@ change('function renderInk() {',"""function renderInk() {
    'Esc 키로 진행 중인 붓질이나 불투명도 조절을 취소할 수 있습니다.'
   ][lang60];""")
 change('<p class="note" id="pNote">','<p class="note" id="gestureHint104" translate="no"></p><p class="note" id="pNote">')
+
+# The decal library shares the existing raster, project and undo paths.
+i=s.index(" const box=$('#artShelf');let active=0,category='All';")
+j=s.index("const uid70=",i)
+s=s[:i]+" installCollection104(shelf,cards,render);\n}\n"+(here/"decal-library.js").read_text()+s[j:]
+change("</head>", "<style>\n"+(here/"decal-library.css").read_text()+"</style>\n</head>")
+change("function art93(s){", "function art93(s,preview104=null){")
+change("const im=(s.file93&&frame93(s.file93,animated?now:0))||PICS.get(s.pic);", "const im=preview104||(s.file93&&frame93(s.file93,animated?now:0))||PICS.get(s.pic);")
+change("    const media=files93.get(state.pendingPic);", "    if(t==='picture'&&state.recipe70?.key===state.pendingPic){\n      state.recipe70.unplaced=false;\n      design.stickers[state.sel].style93=state.recipe70.recipe.effect||'none';\n    }\n    const media=files93.get(state.pendingPic);")
+change("x.pic = id;delete x.recipe70;", "x.pic = id;delete x.recipe70;delete x.file93;x.play93=false;")
+change("(function maskInput() {", "let pendingMask104=null;\nfunction cancelPattern104(){\n  if(!pendingMask104)return false;\n  const rollback=pendingMask104;pendingMask104=null;rollback();return true\n}\nwindow.addEventListener('keydown',e=>{\n  if(e.key==='Escape'&&cancelPattern104()){e.preventDefault();e.stopImmediatePropagation()}\n},true);\nwindow.addEventListener('blur',cancelPattern104);\n(function maskInput() {")
+change("mv.addEventListener(\"pointerdown\", e => {\n    if (e.button !== 0) return;", "mv.addEventListener(\"pointerdown\", e => {\n    if (st || e.button !== 0) return;")
+change("mv.setPointerCapture(e.pointerId);\n    pushUndo(snapStack(act));", "mv.setPointerCapture(e.pointerId);\n    const before=snapStack(act);")
+change("    st = { Ly, s, rx, ry, x: X, y: Y };", "    st={Ly,s,rx,ry,x:X,y:Y,before,pointer:e.pointerId};\n    pendingMask104=()=>{\n      st=null;\n      const i=m.strokes.indexOf(s);if(i>=0)m.strokes.splice(i,1);\n      Ly.pmRev=rev();rebuildPaintMask(Ly);\n      if(mv.hasPointerCapture?.(e.pointerId))mv.releasePointerCapture(e.pointerId);\n      renderMaskInfo();changed()\n    };")
+change("mv.addEventListener(\"pointermove\", e => {\n    if (!st) return;", "mv.addEventListener(\"pointermove\", e => {\n    if (st?.pointer!==e.pointerId) return;")
+change("    if (!st) return;\n    if (e.type === \"pointerup\") { const p = onMask(e); addPt(Math.round(p.x), Math.round(p.y)); }\n    st = null; renderMaskInfo(); queueCode();\n  };\n  mv.addEventListener(\"pointerup\", end); mv.addEventListener(\"pointercancel\", end);", "    if (st?.pointer!==e.pointerId) return;\n    if(e.type!=='pointerup'){cancelPattern104();return}\n    const p=onMask(e);addPt(Math.round(p.x),Math.round(p.y));\n    const before=st.before;st=null;pendingMask104=null;\n    pushUndo(before);renderMaskInfo();queueCode();\n  };\n  for(const type of ['pointerup','pointercancel','lostpointercapture'])mv.addEventListener(type,end);")
+change("if(drag104||alpha104){projectTimer=", "if(drag104||alpha104||pendingMask104){projectTimer=")
+change("function snap(){\n  if(paint.on)stopPaint();", "function snap(){\n  cancelPattern104();\n  if(paint.on)stopPaint();")
+change("function setStep(s) {", "function setStep(s) {\n  cancelPattern104();")
+change("function selectLayer(i) {", "function selectLayer(i) {\n  cancelPattern104();")
+change("function captureProject() {", "function captureProject() {\n  cancelPattern104();")
+change("async function selectGun(i) {", "async function selectGun(i) {\n  cancelPattern104();")
+change("function setActive(k) {", "function setActive(k) {\n  cancelPattern104();")
+change("async function navigateHistory(redo) {", "async function navigateHistory(redo) {\n  cancelPattern104();")

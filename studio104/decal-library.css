@@ -1,0 +1,27 @@
+/* Studio: cards stay readable even in the narrow dock */
+#stkTypes :is([data-t=star],[data-t=circle],[data-t=stripe],[data-t=chevron]){display:none}
+#decalStudio{min-width:0;container-type:inline-size;color:#edf2fa}
+#decalStudio :is(button,select,input){min-width:0;max-width:100%}
+#decalStudio :focus-visible{outline:2px solid #5fe5ff;outline-offset:-2px}
+#decalBar104,#artTools104,#decalStudio .partLine{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
+#artFind104{flex:1 1 112px;background:#090e14;border:1px solid #3c4758;border-radius:7px;padding:8px;color:#f7faff;font:inherit;font-size:13px}
+#decalBar104.over{outline:2px dashed #ffd28b}
+#decalBar104 output{font-size:12px;color:#b7c9de;font-variant-numeric:tabular-nums}
+#decalStudio #artTabs{display:flex;flex-wrap:wrap;gap:5px}
+#artTabs button{min-height:30px}
+#decalStudio #artShelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:255px;overflow-y:auto;overscroll-behavior:contain;margin:6px 0 10px;align-items:start}
+#decalStudio #artShelf button{display:block;min-width:0;color:#dce6f3;padding:5px;background:radial-gradient(ellipse at 50% 38%,#334355,#1b2330 80%);transition:border-color .14s}
+#artShelf button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 11px/1.6 system-ui}
+#decalStudio #artShelf button[aria-pressed=true]{color:#ffd396;background:#332b21}
+#artShelf :is(canvas,img){aspect-ratio:1;display:block;width:100%;height:auto;object-fit:contain}
+#artHint104{color:#b4c6dc;font:12px/1.45 system-ui;margin-top:9px}
+#decalStudio #artPreview{background:repeating-conic-gradient(#202a37 0 25%,#18202b 0 50%) 50% / 18px 18px;border:1px solid #354257;border-radius:10px}
+#artTitle{overflow-wrap:anywhere;font-size:12px}
+#artTools104 select{flex:1 1 110px;width:auto}
+#artTools104 #artStar104{font:20px/1 system-ui;min-width:36px;padding:5px}
+#artStar104[aria-pressed=true]{color:#ffbe53;border-color:#ffbe53}
+#decalStudio .partLine button{flex:1 1 90px;height:auto;min-height:34px;white-space:normal;overflow-wrap:anywhere}
+#decalStudio [hidden]{display:none!important}
+#decalStudio :disabled{opacity:.48;cursor:default}
+@container (max-width:240px){#decalStudio #artShelf{grid-template-columns:repeat(2,minmax(0,1fr))}#artInspector label{flex-wrap:wrap}#artInspector input{width:100%}}
+@container (min-width:420px){#decalStudio #artShelf{grid-template-columns:repeat(4,minmax(0,1fr))}}
