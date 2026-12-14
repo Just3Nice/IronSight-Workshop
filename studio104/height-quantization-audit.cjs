@@ -3,8 +3,8 @@
 function auditQuantization(field,preview,mode='full'){
  const {width:w,height:h,owners,gx,gy,validX,validY,columns=1,resolutionLimit=256}=field,n=w*h;
  const check=(v,m)=>{if(!v)throw Error(m)};
- check(mode==='full'||mode==='height16-only','quantization mode');
- const highOnly=mode==='height16-only';
+ check(mode==='full'||mode==='height16-only'||mode==='height16-phase','quantization mode');
+ const phase16=mode==='height16-phase',highOnly=mode!=='full';
  check([256,512,1024].includes(resolutionLimit)&&Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&h<=resolutionLimit&&(columns===1?w<=resolutionLimit:columns===2&&w===2*h)&&w*h<=1048576,'dimensions');
  if(!preview?.floatPreview||preview.reason!==null)return {reason:'float-preview-unavailable',automaticApplication:false};
  const f=preview.floatPreview;
@@ -29,9 +29,24 @@ function auditQuantization(field,preview,mode='full'){
   const relative=energy>1e-20?Math.sqrt(error/energy):null,rms=edges?Math.sqrt(error/edges):0,meanError=Math.abs(mean/group.length);
   return {edges,energy,error,relative,rms,meanError,maxPixelError,passes:(relative===null?rms<=1e-8:relative<=.10)&&meanError<=.5/levels+1e-12};
  };
- const components=[];let changed=0;
+ const components=[];let changed=0,phaseTrials=0;
  const inspect=group=>{
-  if(highOnly){components.push({owner:owners[group[0]],pixels:group.length,high:metrics(high,65535,group)});return}
+  if(highOnly){
+   const base=metrics(high,65535,group);
+   if(!phase16){components.push({owner:owners[group[0]],pixels:group.length,high:base});return}
+   let best=base,bestPhase=0;
+   // Preserve every already-passing component byte-for-byte. Search only a
+   // failing component, using one common rounding phase (no spatial dither).
+   if(!base.passes)for(let step=1;step<=16;step++)for(const sign of [-1,1]){
+    const phase=sign*step/32;phaseTrials++;
+    for(const i of group)high[i]=q(f[i],65535,phase);
+    const m=metrics(high,65535,group);
+    if(m.meanError<=.5/65535+1e-12&&m.maxPixelError<=1/65535+1e-12&&((m.passes&&!best.passes)||(m.passes===best.passes&&m.error<best.error-1e-22))){best=m;bestPhase=phase}
+   }
+   for(const i of group)high[i]=q(f[i],65535,bestPhase);
+   if(bestPhase!==0)changed++;
+   components.push({owner:owners[group[0]],pixels:group.length,phase:bestPhase,nearest:base,high:metrics(high,65535,group)});return
+  }
   const base=metrics(baseline,255,group);let best=base,bestPhase=0;
   // A single quantization phase per island. No dithering, rescaling or altered strength.
   for(const phase of phases.slice(1)){
@@ -53,7 +68,7 @@ function auditQuantization(field,preview,mode='full'){
  }
  const summary=key=>{let energy=0,error=0,edges=0;for(const c of components){energy+=c[key].energy;error+=c[key].error;edges+=c[key].edges}return {edges,residual:energy>1e-20?Math.sqrt(error/energy):null,rms:edges?Math.sqrt(error/edges):0,passedComponents:components.filter(c=>c[key].passes).length,allPassed:edges>0&&components.every(c=>c[key].passes)}};
  const h16=summary('high');
- if(highOnly)return {reason:null,mode,components:components.length,changedComponents:null,baseline:null,adaptive:null,high16:h16,componentChecks:components,automaticApplication:false,warning:'16-bit numerical audit only; 8-bit phase search not performed.'};
+ if(highOnly)return {reason:null,mode,components:components.length,changedComponents:phase16?changed:null,baseline:null,adaptive:null,high16:h16,componentChecks:components,...(phase16?{nearest16:summary('nearest'),phaseTrials,codes:high}:{}),automaticApplication:false,warning:'16-bit numerical audit only; 8-bit phase search not performed.'};
  const b=summary('baseline'),a=summary('adaptive');
  return {reason:null,components:components.length,changedComponents:changed,baseline:b,adaptive:a,high16:h16,componentChecks:components,automaticApplication:false,warning:'16-bit is an experimental numeric representation; native RGBA8 compositor and shader do not decode it.'};
 }
