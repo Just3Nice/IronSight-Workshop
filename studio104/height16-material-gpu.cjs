@@ -2,6 +2,7 @@
 // Production normal excerpt and compositor, with an experimental separate Height16 texture.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const {packHeight16}=require('./height16-preview.cjs'),{previewSlope,shader:heightShader,adaptNormalExcerpt}=require('./height16-material-preview.cjs');
+const {composeHeight16}=require('./height16-layer-compositor.cjs');
 const channel=process.env.WORKSHOP_BROWSER||'chrome',report={browser:channel,sha:process.env.GITHUB_SHA||null,status:'FAIL',cases:[]};
 const html=fs.readFileSync(path.join(__dirname,'../Workshop_104.html'),'utf8'),MS=1024;
 const slice=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i+1);assert(i>=0&&j>i,a);return html.slice(i,j)};
@@ -15,7 +16,21 @@ const atlas=(scale,N,H,opacity)=>{const h=new Uint8Array(MS*MS*4),n=new Uint8Arr
 const W=256,values=Float64Array.from({length:W*W},(_,i)=>.5+.003*(i%W-127.5)+.0003*(Math.floor(i/W)-127.5)),mask=new Uint8Array(W*W).fill(1),full=packHeight16(W,W,values,mask);
 mask[128*W+128]=0;const hole=packHeight16(W,W,values,mask);
 const flat=packHeight16(W,W,new Float64Array(W*W).fill(.5),new Uint8Array(W*W).fill(1));
-const cases=[['legacy',100,1,false,full],['height16',100,1,true,full],['hole fallback',100,1,true,hole],['flat height16',100,1,true,flat],['partial material alpha',50,1,true,full],['no material',100,0,true,full]];
+// Constant native maps with two separately weighted layers and a sub-byte
+// restored ramp in the upper layer. Same composed alpha in both resolutions.
+const stackAt=(w,high)=>{
+ const map=v=>{const a=new Uint8Array(w*w*4);for(let i=0;i<a.length;i+=4)a.set([v,v,v,255],i);return a};
+ const lower={visible:true,opacity:35,mat:{enabled:true,clip:false,levels:[70,20,90,65,50],maps:{Height:map(90),Roughness:map(187),Metallic:map(149),AO:map(173),Normal:map(190)}}};
+ const upper={visible:true,opacity:60,mat:{enabled:true,clip:false,levels:[40,80,60,30,75],maps:{Height:map(140),Roughness:map(97),Metallic:map(45),AO:map(210),Normal:map(155)}}};
+ if(high)upper.height16={values,coverage:new Uint8Array(w*w).fill(1)};
+ return [lower,upper];
+};
+const stack16=composeHeight16(W,W,stackAt(W,true));
+const stackNative=compose({layers:stackAt(MS,false)}).data;
+const centerAlpha=stackNative[(512*MS*2+512)*4+3];
+assert.equal(stack16.alpha[128*W+128],centerAlpha,'stack alpha parity');
+assert.equal(stack16.report.accepted,W*W,'full reconstructed layer coverage');
+const cases=[['legacy',100,1,false,full],['height16',100,1,true,full],['hole fallback',100,1,true,hole],['flat height16',100,1,true,flat],['partial material alpha',50,1,true,full],['no material',100,0,true,full],['multilayer legacy',100,1,false,stack16.packed,stackNative],['multilayer Height16',100,1,true,stack16.packed,stackNative]];
 const bump=[153,115,230,255],norm=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 function reference(a,bumpStrength,has,sidecar,enabled){
  const px=(x,y,side)=>{const i=(y*2*MS+x+side*MS)*4;return Array.from(a.subarray(i,i+4),v=>v/255)};
@@ -42,8 +57,8 @@ function reference(a,bumpStrength,has,sidecar,enabled){
  const dbg=gl.getExtension('WEBGL_debug_renderer_info');window.renderer=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
  },{tile,normal,light,bump,MS,heightShader});
  report.renderer=await page.evaluate(()=>window.renderer);
- for(const [name,opacity,has,enabled,t] of cases){
- const data=atlas(1,50,50,opacity),expected=reference(data,.65,has,t,enabled);
+ for(const [name,opacity,has,enabled,t,custom] of cases){
+ const data=custom||atlas(1,50,50,opacity),expected=reference(data,.65,has,t,enabled);
  if(!has){expected.rm=[0,0,0,0];expected.nh=[0,0,0,0]}
  const actual=await page.evaluate(({base64,sidecar,has,enabled})=>window.render(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),.65,has,Uint8Array.from(atob(sidecar),c=>c.charCodeAt(0)),enabled),{base64:Buffer.from(data.buffer,data.byteOffset,data.byteLength).toString('base64'),sidecar:Buffer.from(t.data).toString('base64'),has,enabled});
  const maxError=Math.max(...['pixels','light','rm','nh','pbr'].flatMap(k=>actual[k].map((v,i)=>Math.abs(v-expected[k][i]))));report.cases.push({name,expected,actual,maxError});assert.equal(actual.error,0,name);assert(maxError<=2,name+' shader/reference mismatch '+maxError)}
@@ -51,5 +66,8 @@ function reference(a,bumpStrength,has,sidecar,enabled){
  for(const k of ['rm','nh','pbr']){assert.deepEqual(enabled.actual[k],legacy.actual[k],'unchanged material '+k);assert.deepEqual(flatCase.actual[k],legacy.actual[k],'flat material '+k)}
  assert(Math.abs(enabled.expected.slope[0])>0&&Math.abs(enabled.expected.slope[1])>0,'two-axis sidecar slope');
  assert(Math.abs(enabled.expected.slope[0]-legacy.expected.slope[0])>1e-5,'Height16 replaces legacy slope');
+ const multi0=report.cases.find(c=>c.name==='multilayer legacy'),multi1=report.cases.find(c=>c.name==='multilayer Height16');
+ for(const k of ['rm','nh','pbr'])assert.deepEqual(multi1.actual[k],multi0.actual[k],'multilayer material '+k);
+ assert(multi0.expected.slope.every(x=>Math.abs(x)<1e-12)&&multi1.expected.slope.every(x=>Math.abs(x)>1e-6),'composed sidecar supplies both relief directions');
  report.status='PASS';
  }finally{await browser.close()}})().catch(e=>{report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(path.join(__dirname,'height16-material-gpu-'+channel+'.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))});
