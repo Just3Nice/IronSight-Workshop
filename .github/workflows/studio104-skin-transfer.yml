@@ -1,0 +1,36 @@
+name: Studio 104 skin transfer foundation
+on:
+  pull_request:
+    branches: [feature/studio-104]
+    paths:
+      - 'studio104/skin-transfer*'
+      - '.github/workflows/studio104-skin-transfer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node studio104/skin-transfer.test.cjs
+  catalog-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 prepare.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: private-catalog
+          persist-credentials: false
+      - run: python3 private-catalog/unpack_guns.py --verify-only
+      - run: python3 studio104/skin-transfer-audit.py private-catalog/guns.zip Workshop_104.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skin-transfer-compatibility-audit
+          path: studio104/skin-transfer-audit.json
