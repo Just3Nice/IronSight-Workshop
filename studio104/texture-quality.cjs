@@ -62,7 +62,9 @@ function createTextureQuality104(){
    }data=out;w=nw;h=nh
   }return {width:w,height:h,data,level,maxLevel,filter:nearest?'nearest (unknown auxiliary semantics)':color?'linear-light premultiplied area':normal?'alpha-weighted renormalized normal':'alpha-weighted scalar area'}
  }
- return {options,sample,pad,padBanded,seamPairs,blendSeams,mipPreview}
+ // Resolution is the height of one UV column. Never silently squash a 2:1 atlas.
+ function atlasDimensions(columns,resolution){check(columns===1||columns===2,'atlas columns');check(Number.isInteger(resolution)&&resolution>=1&&resolution<=2048&&columns*resolution<=2048,'atlas resolution');return {width:columns*resolution,height:resolution,columns}}
+ return {options,sample,pad,padBanded,seamPairs,blendSeams,mipPreview,atlasDimensions}
 }
 const TextureQuality104=createTextureQuality104();
 if(typeof module!=='undefined')module.exports=TextureQuality104;
