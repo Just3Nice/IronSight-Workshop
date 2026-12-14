@@ -1,0 +1,7 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),{performance}=require('node:perf_hooks'),P=require('./anchor-picker.cjs');
+const b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),report={sha:process.env.GITHUB_SHA||null,models:[],limits:['numeric picking diagnostic only','no semantic correspondence or artistic approval','no original or derived pixels emitted']};
+for(const model of [b.source,b.target]){const start=performance.now(),s=P.scene(model,.35),stats={id:model.id,parts:model.parts.length,triangles:model.parts.reduce((a,p)=>a+p.idx.length/3,0),attempts:0,accepted:0,rejected:0,selectedPartErrors:0,isolatedChecks:0};const candidates=model.parts.slice().sort((a,b)=>b.idx.length-a.idx.length).slice(0,6);
+ for(const p of candidates){const iso=P.scene(model,.35,[p.id]);for(let i=0;i<Math.min(p.pos.length/3,12);i++){const v=P.marker(iso,p.id,i);if(!v||v.hidden)continue;stats.attempts++;const x=v.x*400,y=v.y*240,res=P.pick(iso,x,y,400,240,[p.id]);if(res.reason)stats.rejected++;else{assert.equal(res.part,p.id);assert(res.vertex>=0&&res.vertex<p.pos.length/3);stats.accepted++;stats.isolatedChecks++}const full=P.pick(s,x,y,400,240,[p.id]);if(!full.reason&&full.part!==p.id)stats.selectedPartErrors++}}
+ assert(stats.attempts>0&&stats.accepted>0&&stats.selectedPartErrors===0);stats.elapsedMs=performance.now()-start;report.models.push(stats)}
+fs.writeFileSync(__dirname+'/anchor-picker-real.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
