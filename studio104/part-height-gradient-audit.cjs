@@ -1,14 +1,17 @@
 'use strict';
 // Diagnostic in comparable UV axes only; never writes materials or establishes physical relief.
 const {fitHeightStrength}=require('./relief-strength-fit.cjs'),Q=require('./texture-quality.cjs');
-function auditPartGradients(source,target,plan,geo,height,normal,input,strength,filter='nearest',frameMode='aligned',stencilMode='central'){
+function auditPartGradients(source,target,plan,geo,height,normal,input,strength,filter='nearest',frameMode='aligned',stencilMode='central',captureField=false){
  const check=(v,m)=>{if(!v)throw Error(m)},w=height.width,h=height.height,n=w*h,c=geo.correspondence;
  check(['aligned','rotated','deformed'].includes(frameMode),'gradient audit frame mode');
  check(['central','one-sided'].includes(stencilMode),'gradient audit stencil mode');
+ check(typeof captureField==='boolean'&&(!captureField||(frameMode==='deformed'&&filter==='bilinear')),'gradient capture requires deformed bilinear diagnostic');
  check(Number.isInteger(w)&&Number.isInteger(h)&&w>=3&&h>=3&&w<=256&&h<=256,'gradient audit dimensions');
  check(height.kind==='height'&&normal.kind==='workshopNormal'&&normal.width===w&&normal.height===h&&input.kind==='height'&&['r','g','b','a'].includes(input.component)&&['nearest','bilinear'].includes(filter),'gradient audit channels');
  check(Number.isInteger(input.width)&&input.width>=1&&input.width<=4096&&Number.isInteger(input.height)&&input.height>=1&&input.height<=4096&&input.data instanceof Uint8Array&&input.data.length===input.width*input.height*4,'gradient source texture');
  check(height.data instanceof Uint8Array&&height.data.length===4*n&&geo.coverage instanceof Uint8Array&&geo.coverage.length===n&&geo.confidence instanceof Uint8Array&&geo.confidence.length===n&&c?.uv instanceof Float32Array&&c.uv.length===2*n&&c.part instanceof Int32Array&&c.part.length===n&&[height,normal].every(o=>o.coverage instanceof Uint8Array&&o.coverage.length===n),'gradient audit buffers');
+ const field=captureField?{width:w,height:h,owners:new Int32Array(n).fill(-1),initial:new Float64Array(n),gx:new Float64Array(n),gy:new Float64Array(n),validX:new Uint8Array(n),validY:new Uint8Array(n)}:null;
+ const desired=field?new Float64Array(n*2):null,links=field?new Uint8Array(n):null;
  const rows=new Map(),component='rgba'.indexOf(input.component);
  for(const p of plan.pairs)rows.set(p.targetPart,{targetPart:p.targetPart,sourceParts:p.sourceParts||[p.sourcePart],candidates:0,centralAccepted:0,oneSidedAccepted:0,rejected:{coverage:0,confidence:0,discontinuity:0,axes:0,boundary:0,provenance:0},reference:[],observed:[],deformationStats:{samples:0,anisotropic:0,minScale:Infinity,maxScale:0,maxCondition:0,referenceEnergy:0,rawError:0,correctedError:0,floatEnergy:0,floatRawError:0,floatCorrectedError:0,roundingError:0}});
  const mapped=target.parts.map(p=>rows.get(p.id)),sample=(u,v)=>Q.sample(input,u,v,filter)[component],valid=(u,v)=>Number.isFinite(u)&&Number.isFinite(v)&&u>=0&&v>=0&&u<=1&&v<=1;
@@ -84,10 +87,23 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
    const fc=[(d*fo[0]-c*fo[1])/deformation.det,(-b*fo[0]+a*fo[1])/deformation.det];
    const err=(u,v)=>(u[0]-v[0])**2+(u[1]-v[1])**2;
    stat.floatEnergy+=dot(fr,fr);stat.floatRawError+=err(fo,fr);stat.floatCorrectedError+=err(fc,fr);stat.roundingError+=err(fo,obs);
+   if(field){
+    field.owners[i]=geo.correspondence.part[i];field.initial[i]=height.data[i*4]/255;
+    // Desired gradient is the unrounded reference in the proper rotated target
+    // frame, not the observed field after inverse stretch (a diagnostic only).
+    desired[2*i]=fr[0];desired[2*i+1]=fr[1];
+    links[i]=(xs.offsets.includes(-1)?1:0)|(xs.offsets.includes(1)?2:0)|(ys.offsets.includes(-1)?4:0)|(ys.offsets.includes(1)?8:0);
+   }
   }
   if(xs.edge||ys.edge)row.oneSidedAccepted++;else row.centralAccepted++;
  }
- return {strength,filter,frameMode,stencilMode,width:w,height:h,method:'same-resolution UV '+(stencilMode==='central'?'central':'central or second-order one-sided')+' differences at matched source positions; '+(frameMode==='deformed'?'proper bounded deformation':frameMode==='rotated'?'proper rotated near-isotropic':'axis-aligned near-isotropic')+' neighborhoods only',automaticApplication:false,parts:Array.from(rows.values(),({reference,observed,deformationStats:s,...r})=>{
+ if(field)for(let i=0;i<n;i++){
+  if(field.owners[i]<0)continue;
+  // Require mutual stencil adjacency and same owner. No padding or extrapolation.
+  if(i%w<w-1&&field.owners[i+1]===field.owners[i]&&(links[i]&2)&&(links[i+1]&1)){field.validX[i]=1;field.gx[i]=(desired[2*i]+desired[2*(i+1)])/2}
+  if(i+w<n&&field.owners[i+w]===field.owners[i]&&(links[i]&8)&&(links[i+w]&4)){field.validY[i]=1;field.gy[i]=(desired[2*i+1]+desired[2*(i+w)+1])/2}
+ }
+ return {...(field?{field}:{}),strength,filter,frameMode,stencilMode,width:w,height:h,method:'same-resolution UV '+(stencilMode==='central'?'central':'central or second-order one-sided')+' differences at matched source positions; '+(frameMode==='deformed'?'proper bounded deformation':frameMode==='rotated'?'proper rotated near-isotropic':'axis-aligned near-isotropic')+' neighborhoods only',automaticApplication:false,parts:Array.from(rows.values(),({reference,observed,deformationStats:s,...r})=>{
   const scalarFit=fitHeightStrength(reference,observed,strength);
   if(frameMode!=='deformed')return {...r,accepted:reference.length,fit:scalarFit};
   const enough=s.samples>=8&&s.referenceEnergy/s.samples>=1e-10;
