@@ -4,7 +4,7 @@ const {pathToFileURL}=require('node:url'),{chromium}=require('playwright-core');
 const {performance}=require('node:perf_hooks');
 const root=path.resolve(__dirname,'..'),archive=path.resolve(process.argv[2]||'');
 const channel=process.env.WORKSHOP_BROWSER||'chrome';
-const report={schema:1,sha:process.env.GITHUB_SHA||null,headSha:process.env.WORKSHOP_HEAD_SHA||null,channel,environment:'headless SwiftShader; same pinned local archive',status:'FAIL',runs:[]};
+const report={schema:2,sha:process.env.GITHUB_SHA||null,headSha:process.env.WORKSHOP_HEAD_SHA||null,channel,environment:'headless SwiftShader; same pinned local archive',status:'FAIL',runs:[]};
 const ids=['acr','v-acr-33133','v-ak47-33058','custom-qbz95-ice-final'];
 const output=path.join(__dirname,'cache-benchmark-'+channel+'.json');
 function instrument(name){
@@ -16,13 +16,46 @@ function instrument(name){
 }
 function delta(a,b){if(!a||!b)return null;const keys=['reads','hits','joins','evictions','invalidations','bypasses'];return Object.fromEntries(keys.map(k=>[k,b[k]-a[k]]))}
 function summary(a){const t=a.map(x=>x.ms).sort((a,b)=>a-b);return {count:t.length,medianMs:t.length%2?t[(t.length-1)/2]:(t[t.length/2-1]+t[t.length/2])/2,minMs:t[0],maxMs:t.at(-1)}}
-async function heap(session){try{const r=await session.send('Runtime.getHeapUsage');return {usedBytes:r.usedSize,totalBytes:r.totalSize}}catch{return null}}
+async function heap(session){
+ const result={beforeGcBytes:null,afterGcBytes:null,beforeGcTotalBytes:null,afterGcTotalBytes:null,gcSupported:false,gcError:null};
+ try{
+  const before=await session.send('Runtime.getHeapUsage');
+  result.beforeGcBytes=before.usedSize;result.beforeGcTotalBytes=before.totalSize;
+  await session.send('HeapProfiler.collectGarbage');
+  await session.send('HeapProfiler.collectGarbage');
+  const after=await session.send('Runtime.getHeapUsage');
+  result.afterGcBytes=after.usedSize;result.afterGcTotalBytes=after.totalSize;result.gcSupported=true;
+ }catch(error){
+  result.gcError=String(error?.message||error);
+  try{const after=await session.send('Runtime.getHeapUsage');result.afterGcBytes=after.usedSize;result.afterGcTotalBytes=after.totalSize}catch{}
+ }
+ return result;
+}
+async function startHeapSampler(session,intervalMs=75){
+ let peakUsedBytes=0,samples=0,errors=0,inFlight=false;
+ const sample=async()=>{
+  if(inFlight)return;
+  inFlight=true;
+  try{const value=await session.send('Runtime.getHeapUsage');samples++;peakUsedBytes=Math.max(peakUsedBytes,value.usedSize)}
+  catch{errors++}
+  finally{inFlight=false}
+ };
+ await sample();
+ const timer=setInterval(()=>{void sample()},intervalMs);
+ return {stop:async()=>{
+  clearInterval(timer);
+  while(inFlight)await new Promise(resolve=>setTimeout(resolve,5));
+  return {intervalMs,samples,errors,peakObservedUsedBytes:peakUsedBytes};
+ }};
+}
 async function run(browser,label,name){
  const temp=instrument(name),ctx=await browser.newContext({viewport:{width:1366,height:850}}),page=await ctx.newPage();
  const record={label,errors:[],status:'FAIL'};report.runs.push(record);
+ let heapSampler=null;
  try{
   page.on('pageerror',e=>record.errors.push(e.message));
   const session=await ctx.newCDPSession(page);
+  heapSampler=await startHeapSampler(session);
   let t=performance.now();await page.goto(pathToFileURL(temp).href);await page.waitForSelector('#projects:not([inert])');record.editorReadyMs=performance.now()-t;
   await page.click('#catalog94');t=performance.now();await page.locator('#archive103').setInputFiles(archive);
   await page.waitForFunction(()=>!document.querySelector('#zip103').disabled,null,{timeout:180000});
@@ -53,9 +86,9 @@ async function run(browser,label,name){
    const cold=delta(x.before,x.middle),warm=delta(x.middle,x.after);
    assert(cold.reads>=1,'cold read observed');assert(warm.hits>=1,'warm hit observed');assert.equal(x.after.sourceBytes<=16*1024**2,true);assert(x.after.entries<=16)
   }
-  record.heapAfterReads=await heap(session);record.cache=await page.evaluate(()=>window.__cacheBench104.stats());
+  record.heapAfterReads=await heap(session);record.heapSampler=await heapSampler.stop();heapSampler=null;record.cache=await page.evaluate(()=>window.__cacheBench104.stats());
   assert.deepEqual(record.errors,[]);record.status='PASS'
- }finally{await ctx.close();fs.rmSync(temp,{force:true})}
+ }finally{if(heapSampler){try{record.heapSampler=await heapSampler.stop()}catch(error){record.heapSamplerStopError=String(error?.message||error)}}await ctx.close();fs.rmSync(temp,{force:true})}
 }
 (async()=>{
  assert(['chrome','msedge'].includes(channel));assert(fs.statSync(archive).isFile());
@@ -66,4 +99,4 @@ async function run(browser,label,name){
   await run(browser,'lru','Workshop_104_cache_candidate.html');
   report.status='PASS'
  }finally{await browser.close()}
-})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,cache:x.cache}))))});
+})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,heapAfterImport:x.heapAfterImport,heapAfterReads:x.heapAfterReads,heapSampler:x.heapSampler,cache:x.cache}))))});
