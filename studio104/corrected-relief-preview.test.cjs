@@ -1,0 +1,30 @@
+'use strict';
+const {selectReliefPreview}=require('./corrected-relief-preview.cjs');
+function suite(){
+ let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++};
+ const fixture=(w=20,h=18)=>{const n=w*h,owners=new Int32Array(n),initial=Float64Array.from({length:n},(_,i)=>.35+.001*(i%w)+.0015*Math.floor(i/w)),gx=new Float64Array(n),gy=new Float64Array(n),validX=new Uint8Array(n),validY=new Uint8Array(n);
+ for(let i=0;i<n;i++){if(i%w<w-1){validX[i]=1;gx[i]=initial[i+1]-initial[i]}if(i+w<n){validY[i]=1;gy[i]=initial[i+w]-initial[i]}}return {width:w,height:h,owners,initial,gx,gy,validX,validY,resolutionLimit:512}};
+ const run=f=>selectReliefPreview(f,{diagnose:true,allowCorrection:true});
+ const clean=fixture(),c=run(clean);
+ ok(c.report.selected==='strict'&&c.solved.reason===null&&c.usedField===clean,'strict clean wins');
+ const f=fixture(),i=6*f.width+7,j=i+f.width;f.gx[i]+=.035;
+ const strict=selectReliefPreview(f),diagnose=selectReliefPreview(f,{diagnose:true}),s=run(f);
+ ok(strict.solved.reason==='inconsistent-gradient-field'&&!strict.solved.floatPreview,'default refuses inconsistent');
+ ok(diagnose.solved.reason===strict.solved.reason&&diagnose.sparse.reason===null&&diagnose.report.selected==='strict','diagnostic does not apply');
+ ok(s.report.selected==='sparse'&&s.report.correctionCount===1&&s.q.high16.allPassed,'sparse accepted explicitly');
+ ok(s.report.componentAudit.allPassed&&s.report.originalHeight16Residual>.1,'independent original-field metric and component gate');
+ ok(s.usedField.owners===f.owners&&s.usedField.validX===f.validX&&s.usedField.validY===f.validY&&s.usedField.initial===f.initial,'graph provenance');
+ ok(Math.abs(f.gx[i]-.036)<1e-12,'original not modified');
+ const m=fixture();m.gx[i]+=.035;m.gx[j]+=.022;const r=run(m);
+ ok(r.report.selected==='weighted'&&r.report.correctionCount===2&&r.q.high16.allPassed,'weighted fallback admitted');
+ ok(r.solved.floatPreview.every((v,k)=>Math.abs(v-m.initial[k])<1e-8),'weighted exact reference');
+ const b=fixture();b.gx[7]+=.03;const br=run(b);ok(br.report.selected==='strict'&&!br.solved.floatPreview,'boundary refused');
+ const large=fixture();large.gx[i]+=.08;ok(run(large).report.selected==='strict','delta budget');
+ const split=fixture();for(let y=0;y<split.height;y++){split.validX[y*split.width+11]=0;for(let x=12;x<split.width;x++)split.owners[y*split.width+x]=1}split.gx[i]+=.035;split.gx[j]+=.022;const sr=run(split);
+ ok(sr.report.selected==='weighted'&&sr.report.componentAudit.components===2&&sr.report.componentAudit.changedComponents===1,'component isolation');
+ ok(sr.solved.floatPreview.every((v,k)=>Math.abs(v-split.initial[k])<1e-8),'unaffected island exact');
+ let refused=false;try{selectReliefPreview(f,{allowCorrection:true})}catch(e){refused=e.message.includes('diagnostic')}ok(refused,'explicit mode contract');
+ return {assertions,sparse:s.report,weighted:r.report,split:sr.report.componentAudit};
+}
+if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
+module.exports=suite;
