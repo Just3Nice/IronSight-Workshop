@@ -104,6 +104,7 @@ jobs:
           node studio104/weighted-gradient-clusters.test.cjs
           node studio104/adaptive-tile-pbr.test.cjs
           node studio104/corrected-relief-preview.test.cjs
+          node studio104/corrected-adaptive-pbr.test.cjs
           node studio104/part-height-segmentation.test.cjs
           node studio104/transfer-layer-range.test.cjs
           node studio104/adaptive-bake.test.cjs
