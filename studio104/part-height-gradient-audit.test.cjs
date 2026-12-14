@@ -58,6 +58,11 @@ function suite(){
  const shearDeform=run(shear,noChange,'deformed','one-sided');
  ok(shearDeform.accepted>900&&shearDeform.deformation.maxCondition>1.1&&shearDeform.deformation.correctedResidual<shearDeform.deformation.rawResidual,'bounded shear diagnostic improves gradient error');
  ok(shearDeform.deformation.correctedResidual>.10&&!shearDeform.deformation.withinExperimentalTolerance&&shearDeform.fit.suggestion===null,'quantized shear remains outside tolerance, no compensation authorized');
+ const sp=shearDeform.deformation.precision;
+ ok(sp.samples===shearDeform.accepted&&sp.unroundedCorrectedResidual<.10,'unrounded interpolation substantially reduces shear error');
+ ok(sp.observedRoundingRms>0&&sp.unroundedCorrectedResidual<shearDeform.deformation.correctedResidual,'rounding contribution measured independently');
+ ok(!shearDeform.deformation.withinExperimentalTolerance&&shearDeform.fit.suggestion===null,'counterfactual precision cannot authorize byte output');
+ ok(ds.precision.unroundedCorrectedResidual<.01,'anisotropic unrounded control');
  const mirrorDeform=run(mirrored,noChange,'deformed','one-sided');
  ok(mirrorDeform.accepted===0&&mirrorDeform.deformation.correctedResidual===null,'reflection refused');
  const extreme={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map((v,i)=>i%2?v:.4+.2*v)}))};
@@ -72,6 +77,11 @@ function suite(){
  const noProvenance=run(anisotropic,(g,b)=>b.outputs[0].data.fill(0),'deformed','one-sided');
  ok(noProvenance.accepted===0&&noProvenance.rejected.provenance>0,'deformation cannot bypass provenance');
  for(const r of [deform,shearDeform,mirrorDeform,extremeFit,iso,badDeform,noProvenance])ok(r.candidates===r.accepted+Object.values(r.rejected).reduce((x,y)=>x+y,0)&&r.deformation.samples===r.accepted,'deformation accounting');
+ ok(badDeform.deformation.precision.samples===0&&badDeform.deformation.precision.unroundedCorrectedResidual===null,'low confidence not rescued by precision');
+ ok(noProvenance.deformation.precision.samples===0&&noProvenance.deformation.precision.observedRoundingRms===null,'tampered output not rescued by precision');
+ const ng=R.correspondence(source,target,plan,size,size,config),nb=M.bake(source,target,plan,[height,normal],size,size,{filter:'nearest'});
+ const nr=auditPartGradients(source,target,plan,ng,nb.outputs[0],nb.outputs[1],height,50,'nearest','deformed','one-sided').parts[0].deformation;
+ ok(nr.precision.observedRoundingRms===0&&nr.precision.unroundedCorrectedResidual===nr.correctedResidual,'nearest path has no interpolation rounding');
  const shifted=(p,id,uv)=>({...p,id,pos:p.pos.map((v,i)=>i%3===0?v+2:v),uv});
  const twoSource={...source,parts:[source.parts[0],shifted(source.parts[0],'s-second',source.parts[0].uv.slice())]};
  const twoTarget={...target,parts:[{...target.parts[0],uv:target.parts[0].uv.map(v=>v*.5)},shifted(target.parts[0],'t-second',target.parts[0].uv.map(v=>.625+.25*v))]};

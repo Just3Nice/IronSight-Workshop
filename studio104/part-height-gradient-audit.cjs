@@ -10,8 +10,17 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
  check(Number.isInteger(input.width)&&input.width>=1&&input.width<=4096&&Number.isInteger(input.height)&&input.height>=1&&input.height<=4096&&input.data instanceof Uint8Array&&input.data.length===input.width*input.height*4,'gradient source texture');
  check(height.data instanceof Uint8Array&&height.data.length===4*n&&geo.coverage instanceof Uint8Array&&geo.coverage.length===n&&geo.confidence instanceof Uint8Array&&geo.confidence.length===n&&c?.uv instanceof Float32Array&&c.uv.length===2*n&&c.part instanceof Int32Array&&c.part.length===n&&[height,normal].every(o=>o.coverage instanceof Uint8Array&&o.coverage.length===n),'gradient audit buffers');
  const rows=new Map(),component='rgba'.indexOf(input.component);
- for(const p of plan.pairs)rows.set(p.targetPart,{targetPart:p.targetPart,sourceParts:p.sourceParts||[p.sourcePart],candidates:0,centralAccepted:0,oneSidedAccepted:0,rejected:{coverage:0,confidence:0,discontinuity:0,axes:0,boundary:0,provenance:0},reference:[],observed:[],deformationStats:{samples:0,anisotropic:0,minScale:Infinity,maxScale:0,maxCondition:0,referenceEnergy:0,rawError:0,correctedError:0}});
+ for(const p of plan.pairs)rows.set(p.targetPart,{targetPart:p.targetPart,sourceParts:p.sourceParts||[p.sourcePart],candidates:0,centralAccepted:0,oneSidedAccepted:0,rejected:{coverage:0,confidence:0,discontinuity:0,axes:0,boundary:0,provenance:0},reference:[],observed:[],deformationStats:{samples:0,anisotropic:0,minScale:Infinity,maxScale:0,maxCondition:0,referenceEnergy:0,rawError:0,correctedError:0,floatEnergy:0,floatRawError:0,floatCorrectedError:0,roundingError:0}});
  const mapped=target.parts.map(p=>rows.get(p.id)),sample=(u,v)=>Q.sample(input,u,v,filter)[component],valid=(u,v)=>Number.isFinite(u)&&Number.isFinite(v)&&u>=0&&v>=0&&u<=1&&v<=1;
+ // Match scalar bilinear sampling before final byte rounding. This does not
+ // recover precision absent from the source image or alter actual baked bytes.
+ const unrounded=(u,v)=>{
+  if(filter==='nearest')return sample(u,v);
+  const x=u*input.width-.5,y=v*input.height-.5,ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy;
+  const clamp=(i,n)=>Math.max(0,Math.min(n-1,i));
+  const at=(x,y)=>input.data[(clamp(y,input.height)*input.width+clamp(x,input.width))*4+component];
+  return at(ix,iy)*(1-a)*(1-b)+at(ix+1,iy)*a*(1-b)+at(ix,iy+1)*(1-a)*b+at(ix+1,iy+1)*a*b;
+ };
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
   const i=y*w+x;if(!geo.coverage[i])continue;const row=mapped[c.part[i]];if(!row)continue;row.candidates++;
   const reject=k=>row.rejected[k]++,covered=j=>geo.coverage[j]===1&&height.coverage[j]===1&&normal.coverage[j]===1&&c.part[j]===c.part[i];
@@ -71,6 +80,10 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
    stat.samples++;if(deformation.condition>1.10)stat.anisotropic++;
    stat.minScale=Math.min(stat.minScale,deformation.lo);stat.maxScale=Math.max(stat.maxScale,deformation.hi);stat.maxCondition=Math.max(stat.maxCondition,deformation.condition);
    stat.referenceEnergy+=dot(ref,ref);stat.rawError+=(obs[0]-ref[0])**2+(obs[1]-ref[1])**2;stat.correctedError+=(corrected[0]-ref[0])**2+(corrected[1]-ref[1])**2;
+   const fr=[diff(xs,rx.map(v=>unrounded(...v))),diff(ys,ry.map(v=>unrounded(...v)))],fo=[diff(xs,xs.indices.map(j=>unrounded(...getUV(j)))),diff(ys,ys.indices.map(j=>unrounded(...getUV(j))))];
+   const fc=[(d*fo[0]-c*fo[1])/deformation.det,(-b*fo[0]+a*fo[1])/deformation.det];
+   const err=(u,v)=>(u[0]-v[0])**2+(u[1]-v[1])**2;
+   stat.floatEnergy+=dot(fr,fr);stat.floatRawError+=err(fo,fr);stat.floatCorrectedError+=err(fc,fr);stat.roundingError+=err(fo,obs);
   }
   if(xs.edge||ys.edge)row.oneSidedAccepted++;else row.centralAccepted++;
  }
@@ -79,7 +92,8 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
   if(frameMode!=='deformed')return {...r,accepted:reference.length,fit:scalarFit};
   const enough=s.samples>=8&&s.referenceEnergy/s.samples>=1e-10;
   const residual=enough?Math.sqrt(s.correctedError/s.referenceEnergy):null;
-  return {...r,accepted:reference.length,fit:s.anisotropic?{suggestion:null,reason:'anisotropic-deformation'}:scalarFit,deformation:{samples:s.samples,anisotropic:s.anisotropic,minScale:s.samples?s.minScale:null,maxScale:s.samples?s.maxScale:null,maxCondition:s.samples?s.maxCondition:null,rawResidual:enough?Math.sqrt(s.rawError/s.referenceEnergy):null,correctedResidual:residual,withinExperimentalTolerance:residual!==null&&residual<=.10,scalarFit,warning:'Local inverse stretch is a gradient diagnostic only; no integrability, physical relief or material writeback claim.'}};
+  const floatEnough=s.samples>=8&&s.floatEnergy/s.samples>=1e-10;
+  return {...r,accepted:reference.length,fit:s.anisotropic?{suggestion:null,reason:'anisotropic-deformation'}:scalarFit,deformation:{samples:s.samples,anisotropic:s.anisotropic,minScale:s.samples?s.minScale:null,maxScale:s.samples?s.maxScale:null,maxCondition:s.samples?s.maxCondition:null,rawResidual:enough?Math.sqrt(s.rawError/s.referenceEnergy):null,correctedResidual:residual,withinExperimentalTolerance:residual!==null&&residual<=.10,scalarFit,precision:{samples:s.samples,unroundedRawResidual:floatEnough?Math.sqrt(s.floatRawError/s.floatEnergy):null,unroundedCorrectedResidual:floatEnough?Math.sqrt(s.floatCorrectedError/s.floatEnergy):null,observedRoundingRms:s.samples?Math.sqrt(s.roundingError/s.samples):null,warning:'Unrounded source interpolation is a counterfactual diagnostic, not actual output quality or authorization.'},warning:'Local inverse stretch is a gradient diagnostic only; no integrability, physical relief or material writeback claim.'}};
  })};
 }
 module.exports={auditPartGradients};
