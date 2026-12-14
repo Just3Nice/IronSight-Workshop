@@ -11,7 +11,7 @@ function collectorSuite(){
  ok(r.pbr.pixels===60&&r.report.seamCenters>0,'seam centers retained');
  ok(r.pbr.sidecar.every((v,i)=>i%4!==2||v===(mask[i>>2]?255:0)),'global center mask');
  ok(r.support.every((v,i)=>v||r.rgba.subarray(4*i,4*i+4).every(x=>x===0)),'zero outside support');
- ok(r.pbr.atlas[4*(w+1)]===0||r.pbr.atlas.length===w*h*8,'bounded atlas');
+ ok(r.pbr.atlas.length===w*h*8&&Array.from(r.pbr.atlas.subarray((2*w+1)*4,(2*w+1)*4+4)).join(',')==='190,150,180,255'&&Array.from(r.pbr.atlas.subarray((3*w+1)*4,(3*w+1)*4+4)).join(',')==='128,128,255,100','bounded atlas and exact material bytes');
  const reverse=createSegmentMaterialCollector(segmentation);for(const t of segments.slice().reverse())reverse.capture(t,outputs(t));const z=reverse.compose(packed,mask);ok(!z.reason&&z.pbr.atlas.every((v,i)=>v===r.pbr.atlas[i]),'order invariant');
  const conflict=createSegmentMaterialCollector(segmentation);conflict.capture(segments[0],outputs(segments[0]));const bad=outputs(segments[1]);bad[2].data[0]=129;conflict.capture(segments[1],bad);ok(conflict.compose(packed,mask).reason==='segmented material overlap disagreement','normal mismatch refused');
  const missing=createSegmentMaterialCollector(segmentation);missing.capture(segments[0],outputs(segments[0]));ok(missing.compose(packed,mask).reason==='incomplete segmented material','missing segment refused');
