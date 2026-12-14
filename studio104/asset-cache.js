@@ -1,21 +1,91 @@
 function copyAsset104(v){return typeof structuredClone==='function'?structuredClone(v):JSON.parse(JSON.stringify(v))}
+function abortError104(){const e=new Error('The operation was aborted.');e.name='AbortError';return e}
 
-function createVerifiedReads104(read,copy=copyAsset104,{maxEntries=16,maxBytes=16*1024**2}={}){
+function createIdentityToken104(namespace='source'){
+ const objects=new WeakMap();let next=0;
+ return value=>{
+  if(value===null)return namespace+':null';
+  const type=typeof value;
+  if(type==='object'||type==='function'){
+   let id=objects.get(value);if(!id){id=++next;objects.set(value,id)}
+   return namespace+':object:'+id;
+  }
+  return namespace+':'+type+':'+String(value);
+ };
+}
+
+function createLimiter104(maxActive=4){
+ if(!Number.isSafeInteger(maxActive)||maxActive<1)throw new RangeError('invalid concurrency limit');
+ let active=0,peakActive=0,completed=0,cancelled=0;const queue=[];
+ function pump(){
+  while(active<maxActive&&queue.length){
+   const job=queue.shift();
+   if(job.signal?.aborted){job.signal.removeEventListener('abort',job.onAbort);cancelled++;job.reject(abortError104());continue}
+   job.started=true;active++;peakActive=Math.max(peakActive,active);
+   Promise.resolve().then(()=>job.task(job.signal)).then(job.resolve,job.reject).finally(()=>{
+    active--;completed++;job.signal?.removeEventListener('abort',job.onAbort);pump();
+   });
+  }
+ }
+ function run(task,{signal}={}){
+  if(typeof task!=='function')return Promise.reject(new TypeError('task must be a function'));
+  if(signal?.aborted)return Promise.reject(abortError104());
+  return new Promise((resolve,reject)=>{
+   const job={task,signal,resolve,reject,started:false,onAbort:null};
+   job.onAbort=()=>{
+    if(job.started)return;
+    const i=queue.indexOf(job);if(i<0)return;
+    queue.splice(i,1);cancelled++;signal?.removeEventListener('abort',job.onAbort);reject(abortError104());pump();
+   };
+   signal?.addEventListener('abort',job.onAbort,{once:true});queue.push(job);pump();
+  });
+ }
+ return {run,stats:()=>({limit:maxActive,active,queued:queue.length,peakActive,completed,cancelled})};
+}
+
+function subscribe104(entry,signal,copy){
+ if(signal?.aborted)return Promise.reject(abortError104());
+ entry.waiters++;
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const release=()=>{
+   if(settled)return false;
+   settled=true;entry.waiters--;signal?.removeEventListener('abort',onAbort);return true;
+  };
+  const onAbort=()=>{
+   if(!release())return;
+   if(entry.waiters===0)entry.onUnused?.();
+   reject(abortError104());
+  };
+  signal?.addEventListener('abort',onAbort,{once:true});
+  entry.promise.then(value=>{
+   if(!release())return;
+   try{resolve(copy(value))}catch(error){reject(error)}
+  },error=>{if(release())reject(error)});
+ });
+}
+
+function createVerifiedReads104(read,copy=copyAsset104,{maxEntries=16,maxBytes=16*1024**2,gate=null,maxConcurrent=4}={}){
  if(!Number.isSafeInteger(maxEntries)||maxEntries<0||!Number.isSafeInteger(maxBytes)||maxBytes<0)throw new RangeError('invalid cache limits');
+ const scheduler=gate||createLimiter104(maxConcurrent);
  const pending=new Map(),completed=new Map();let bytes=0,peakBytes=0,peakEntries=0;
  const stats={reads:0,joins:0,hits:0,invalidations:0,evictions:0,bypasses:0};
  const matches=(e,row,file)=>e&&e.file===file&&e.hash===row.hash&&e.size===row.bytes;
  function drop(id){const e=completed.get(id);if(e){bytes-=e.size;completed.delete(id)}}
- function invalidate(id){drop(id);pending.delete(id);stats.invalidations++}
- async function get(row,file){
+ function invalidate(id){const e=pending.get(id);if(e){pending.delete(id);e.controller.abort()}drop(id);stats.invalidations++}
+ async function get(row,file,{signal}={}){
+  if(signal?.aborted)throw abortError104();
   if(!row||typeof row.id!=='string'||!/^[a-f0-9]{64}$/i.test(row.hash)||!Number.isSafeInteger(row.bytes)||row.bytes<=0||!file||file.size!==row.bytes)throw Error('hash');
   const id=row.id,old=completed.get(id),active=pending.get(id);
   if(matches(old,row,file)){stats.hits++;completed.delete(id);completed.set(id,old);return copy(old.value)}
-  if(matches(active,row,file)){stats.joins++;return copy(await active.promise)}
+  if(matches(active,row,file)){stats.joins++;return subscribe104(active,signal,copy)}
   if(old||active)invalidate(id);
-  const snapshot={...row},entry={file,hash:snapshot.hash,size:snapshot.bytes,promise:null};
-  pending.set(id,entry);stats.reads++;
-  entry.promise=Promise.resolve().then(()=>read(snapshot,file)).then(value=>{
+  const snapshot={...row},controller=new AbortController();
+  const entry={file,hash:snapshot.hash,size:snapshot.bytes,controller,waiters:0,promise:null,onUnused:null};
+  pending.set(id,entry);entry.onUnused=()=>{if(pending.get(id)===entry){pending.delete(id);controller.abort()}};
+  stats.reads++;
+  entry.promise=scheduler.run(s=>read(snapshot,file,s),{signal:controller.signal}).then(value=>{
+   if(controller.signal.aborted)throw abortError104();
    if(pending.get(id)!==entry||row.id!==id||row.hash!==entry.hash||row.bytes!==entry.size)throw Error('stale resource');
    if(entry.size<=maxBytes&&maxEntries>0){
     while(completed.size&&(completed.size>=maxEntries||bytes+entry.size>maxBytes)){drop(completed.keys().next().value);stats.evictions++}
@@ -24,38 +94,58 @@ function createVerifiedReads104(read,copy=copyAsset104,{maxEntries=16,maxBytes=1
    }else stats.bypasses++;
    return value;
   }).finally(()=>{if(pending.get(id)===entry)pending.delete(id)});
-  return copy(await entry.promise)
+  entry.promise.catch(()=>{});
+  return subscribe104(entry,signal,copy);
  }
- return {get,invalidate,clear(){completed.clear();pending.clear();bytes=0},stats:()=>({...stats,entries:completed.size,pending:pending.size,sourceBytes:bytes,peakSourceBytes:peakBytes,peakEntries})}
+ return {get,invalidate,clear(){for(const [id,e] of pending){pending.delete(id);e.controller.abort()}completed.clear();bytes=0},stats:()=>({...stats,entries:completed.size,pending:pending.size,sourceBytes:bytes,peakSourceBytes:peakBytes,peakEntries,concurrency:scheduler.stats()})};
 }
 
-function createPending104(copy=copyAsset104){
+function createPending104(copy=copyAsset104,gate=null){
  const pending=new Map();
- return {get(key,read){let p=pending.get(key);if(!p){p=Promise.resolve().then(read).finally(()=>{if(pending.get(key)===p)pending.delete(key)});pending.set(key,p)}return p.then(v=>v==null?v:copy(v))},size:()=>pending.size}
+ return {
+  get(key,read,{signal}={}){
+   if(signal?.aborted)return Promise.reject(abortError104());
+   let entry=pending.get(key);
+   if(!entry){
+    const controller=new AbortController();entry={controller,waiters:0,promise:null,onUnused:null};pending.set(key,entry);
+    entry.onUnused=()=>{if(pending.get(key)===entry){pending.delete(key);controller.abort()}};
+    const execute=s=>read(s);
+    entry.promise=(gate?gate.run(execute,{signal:controller.signal}):Promise.resolve().then(()=>execute(controller.signal))).then(value=>{
+     if(controller.signal.aborted)throw abortError104();return value;
+    }).finally(()=>{if(pending.get(key)===entry)pending.delete(key)});
+    entry.promise.catch(()=>{});
+   }
+   return subscribe104(entry,signal,v=>v==null?v:copy(v));
+  },
+  size:()=>pending.size
+ };
 }
 
 function createGunLoader104({slots,source,read,shape,valid,commit}){
- const jobs=new WeakMap();
+ const jobs=new Map();
  const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
  return function load(i){
-  const g=slots()[i];if(!g||!g.lazy)return Promise.resolve(true);
-  const key=source(g.id),old=jobs.get(g);
-  if(old&&same(old.key,key)&&old.index===i)return old.promise;
-  const entry={key,index:i,promise:null};jobs.set(g,entry);
-  const current=()=>jobs.get(g)===entry&&slots()[i]===g&&g.lazy&&same(key,source(g.id));
+  const g=slots()[i],old=jobs.get(i);
+  if(!g||!g.lazy){if(old){old.controller.abort();jobs.delete(i)}return Promise.resolve(true)}
+  const key=source(g.id);
+  if(old&&old.slot===g&&same(old.key,key))return old.promise;
+  if(old)old.controller.abort();
+  const controller=new AbortController(),entry={slot:g,key,index:i,controller,promise:null};jobs.set(i,entry);
+  const current=()=>jobs.get(i)===entry&&!controller.signal.aborted&&slots()[i]===g&&g.lazy&&same(key,source(g.id));
+  const options={signal:controller.signal};
   entry.promise=Promise.resolve().then(async()=>{
-   let data=await read(g.id,key);
-   if(!current())throw Error('stale resource');
+   let data=await read(g.id,key,options);
+   if(!current())throw abortError104();
    if(data&&typeof data.geo==='string'&&/^geo-[a-z0-9]{1,30}$/.test(data.geo)){
-    const dep=data.geo,depKey=source(dep),geometry=await shape(dep,depKey);
-    if(!current()||!same(depKey,source(dep)))throw Error('stale resource');
+    const dep=data.geo,depKey=source(dep),geometry=await shape(dep,depKey,options);
+    if(!current()||!same(depKey,source(dep)))throw abortError104();
     if(!geometry||!Array.isArray(geometry.parts))throw Error('skin shape');
-    data={...data,parts:geometry.parts,pieces:geometry.pieces,edge:geometry.edge}
+    data={...data,parts:geometry.parts,pieces:geometry.pieces,edge:geometry.edge};
    }
-   if(!current())throw Error('stale resource');
+   if(!current())throw abortError104();
    if(!valid(g,data))throw Error('gun data');
    commit(g,data);return true;
-  }).finally(()=>{if(jobs.get(g)===entry)jobs.delete(g)});
-  return entry.promise
- }
+  }).finally(()=>{if(jobs.get(i)===entry)jobs.delete(i)});
+  return entry.promise;
+ };
 }

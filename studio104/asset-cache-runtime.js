@@ -1,18 +1,20 @@
-const verifiedReads104=createVerifiedReads104(read94Uncached104);
-async function read94(row,file){return verifiedReads104.get(row,file)}
-const remoteReads104=createPending104();
+const resourceLoadGate104=createLimiter104(4);
+const verifiedReads104=createVerifiedReads104(read94Uncached104,copyAsset104,{gate:resourceLoadGate104});
+async function read94(row,file,options){return verifiedReads104.get(row,file,options)}
+const remoteReads104=createPending104(copyAsset104,resourceLoadGate104);
+const bridgeIdentity104=createIdentityToken104('bridge');
 function catalogSource104(id){
  const row=rows94.find(r=>r.id===id);
  return [importedModels.get(id)||null,files94.get(id)||null,row?.hash||null,row?.bytes||null,LB||null,id]
 }
-async function readCatalog104(id,key){
+async function readCatalog104(id,key,{signal}={}){
  const [local,file,hash,bytes,bridge]=key;
  if(local)return copyAsset104(local);
- if(file){const row=rows94.find(r=>r.id===id);if(!row||row.hash!==hash||row.bytes!==bytes)throw Error('stale resource');return read94(row,file)}
- return remoteReads104.get(JSON.stringify([bridge?'bridge':'http',id]),async()=>{
+ if(file){const row=rows94.find(r=>r.id===id);if(!row||row.hash!==hash||row.bytes!==bytes)throw Error('stale resource');return read94(row,file,{signal})}
+ return remoteReads104.get(JSON.stringify([bridgeIdentity104(bridge),id]),async requestSignal=>{
   if(bridge)return bridge.call('gun',{gun:id});
-  const response=await fetch('guns/'+encodeURIComponent(id)+'.json');return response.ok?response.json():null
- })
+  const response=await fetch('guns/'+encodeURIComponent(id)+'.json',{signal:requestSignal});return response.ok?response.json():null
+ },{signal})
 }
 const loadGun104=createGunLoader104({slots:()=>WS.guns,source:catalogSource104,read:readCatalog104,shape:readCatalog104,
  valid:(g,data)=>!!data&&Array.isArray(data.parts)&&Array.isArray(data.pieces)&&data.name===(g.sourceName||g.name),
