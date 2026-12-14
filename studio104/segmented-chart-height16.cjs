@@ -39,16 +39,17 @@ function assembleSegmentFields(plan,capture){
  }
  return {reason:null,report,field};
 }
-function previewSegmentedChartHeight({source,target,plan,channels,size,selection,sharedAtlas=null,coreSize=256,includePbr=false}){
+function previewSegmentedChartHeight({source,target,plan,channels,size,selection,sharedAtlas=null,coreSize=256,includePbr=false,reliefMode='strict'}){
+ if(!['strict','corrected-preview'].includes(reliefMode))throw Error('segmented relief mode');
  if(typeof includePbr!=='boolean')throw Error('segmented PBR option');
  if(includePbr&&(!Array.isArray(channels)||channels.length!==6||!['baseColor','height','workshopNormal','roughness','metallic','ao'].every(k=>channels.filter(c=>c.kind===k).length===1)))throw Error('six segmented PBR channels');
  if(!Array.isArray(selection)||selection.length!==1)throw Error('one segmented chart selection');
  const segmentation=planChartSegments(target,selection[0].targetChart,size,coreSize);
- const report={segmentation,automaticApplication:false,warning:'Segmented strict Height16 preview; single global solve; optional unified rectangular PBR payload; no writeback.'};
+ const report={segmentation,reliefMode,automaticApplication:false,warning:'Segmented Height16 preview; strict default, explicit correction only; single global solve; optional unified rectangular PBR payload; no writeback.'};
  const refuse=reason=>({reason,report,packed:null,mask:null});
  if(segmentation.reason)return refuse(segmentation.reason);
  const maxTile=Math.max(...segmentation.segments.map(t=>t.pixels)),sourceBytes=channels.reduce((a,c)=>a+(c.data?.byteLength??0),0);
- report.estimatedBytes=32*1048576+segmentation.pixels*(128+(includePbr?24:0))+maxTile*(96+12*channels.length+112)+sourceBytes;
+ report.estimatedBytes=32*1048576+segmentation.pixels*(128+(includePbr?24:0)+(reliefMode==='corrected-preview'?208:0))+maxTile*(96+12*channels.length+112)+sourceBytes;
  if(report.estimatedBytes>128*1048576)return refuse('assembled memory budget');
  const collector=includePbr?require('./segmented-chart-pbr.cjs').createSegmentMaterialCollector(segmentation):null,material=[];
  const assembly=assembleSegmentFields(segmentation,t=>{
@@ -59,8 +60,12 @@ function previewSegmentedChartHeight({source,target,plan,channels,size,selection
  report.assembly=assembly.report;report.material=material;
  if(assembly.reason)return refuse(assembly.reason);
  if(collector){report.pbr=collector.report;if(collector.report.conflicts)return refuse('segmented material overlap disagreement');}
- const field=assembly.field,{solved,q}=selectReliefPreview(field);
- Object.assign(report,{edges:solved.edges,components:solved.components,high16Residual:q.high16?.residual??null,strictReason:solved.reason,comparable:0,seamComparable:0});
+ const field=assembly.field,selectionResult=selectReliefPreview(field,{diagnose:reliefMode==='corrected-preview',allowCorrection:reliefMode==='corrected-preview'}),{solved,q}=selectionResult;
+ report.reliefSelection=selectionResult.report;
+ if(reliefMode==='corrected-preview'){report.gradientConsensus=selectionResult.sparse;report.weightedGradientClusters=selectionResult.weighted;}
+ const checks=q.componentChecks??[];
+ report.quantizationAudit={components:checks.length,failedComponents:checks.filter(c=>!c.high.passes).length,worst:checks.map((c,index)=>({index,owner:c.owner,pixels:c.pixels,edges:c.high.edges,residual:c.high.relative,rms:c.high.rms,meanError:c.high.meanError,passed:c.high.passes})).filter(c=>!c.passed).sort((a,b)=>(b.residual??0)-(a.residual??0)||a.index-b.index).slice(0,16),automaticApplication:false};
+ Object.assign(report,{edges:solved.edges,components:solved.components,high16Residual:q.high16?.residual??null,strictReason:selectionResult.report.strictReason,selectedReason:solved.reason,comparable:0,seamComparable:0});
  if(solved.reason||!q.high16?.allPassed)return refuse(solved.reason||'16-bit gradient tolerance not met');
  const w=field.width,h=field.height,packed=packHeight16(w,h,solved.floatPreview,solved.coverage,1,1024),mask=new Uint8Array(w*h);
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
