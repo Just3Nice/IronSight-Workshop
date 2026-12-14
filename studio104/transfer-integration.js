@@ -70,7 +70,7 @@
     if(!confirm('Add accepted base-color pixels as '+(staged.layers?'an ordered editable layer stack (with separate masks)':'a new editable layer')+'? Existing layers stay unchanged. Padding and unmatched pixels are transparent. Zone patterns may cover it.'))return;
     const paintPixels=(dst,p,bytes)=>{low=mk(p.width,p.height);try{low.getContext('2d').putImageData(new ImageData(bytes,p.width,p.height),0,0);const ctx=dst.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(low,0,0,GT,GT)}finally{low.width=low.height=1;low=null}};
     for(const p of payloads){const layer=newInk(p.meta?p.meta.name:'Transfer '+p.targetId.slice(0,30));created.push(layer);paintPixels(layer.canvas,p,p.pixels);
-     if(p.meta){layer.visible=p.meta.visible;layer.opacity=p.meta.opacity;layer.inverted=p.meta.inverted;layer.bypass=p.meta.bypass;if(p.mask){layer.mask=mk(GT);paintPixels(layer.mask,p,p.mask)}}
+     if(p.meta){layer.visible=p.meta.visible;layer.opacity=p.meta.opacity;layer.inverted=p.meta.inverted;layer.bypass=p.meta.bypass;layer.blend=p.meta.blend;if(Object.keys(p.meta.tone||{}).length)layer.tone={...p.meta.tone};if(p.mask){layer.mask=mk(GT);paintPixels(layer.mask,p,p.mask)}}
     }
     const oldLayers=s.layers.slice(),oldSelected=s.selected,oldUndo=paint.undo.slice(),oldRedo=paint.redo.slice();
     try{recordInk();s.selected=s.layers.push(...created)-1;editInk()}catch(err){s.layers=oldLayers;s.selected=oldSelected;paint.undo.splice(0,paint.undo.length,...oldUndo);paint.redo.splice(0,paint.redo.length,...oldRedo);try{renderInk();showSurface();drawUV()}catch{}throw err}

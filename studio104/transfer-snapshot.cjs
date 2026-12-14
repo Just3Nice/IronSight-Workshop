@@ -30,6 +30,12 @@ function createTransferSnapshot104(){
  }
  // Structured transfer is deliberately bounded: at most two native layers
  // and three 4096 canvases (192 MiB of new raw native pixel storage).
+ const blends=['source-over','multiply','screen','overlay','soft-light','difference'],toneLimits={h:[-180,180],s:[0,250],b:[0,200],c:[0,200]};
+ function layerProperties(l){
+  const blend=l.blend??'source-over';check(blends.includes(blend),'Unsupported blend mode');
+  const tone={};if(l.tone!==undefined&&l.tone!==null){check(typeof l.tone==='object'&&!Array.isArray(l.tone),'Invalid tone properties');for(const [key,value] of Object.entries(l.tone)){check(Object.hasOwn(toneLimits,key)&&Number.isInteger(value)&&value>=toneLimits[key][0]&&value<=toneLimits[key][1],'Invalid tone parameter');tone[key]=value}}
+  return {blend,tone}
+ }
  function stackSources(surface,selectedOnly){
   check(surface&&Array.isArray(surface.layers)&&surface.layers.length&&Number.isInteger(surface.selected)&&surface.selected>=0&&surface.selected<surface.layers.length,'Select a raster surface');
   const entries=selectedOnly?[surface.layers[surface.selected]]:surface.layers;
@@ -38,8 +44,8 @@ function createTransferSnapshot104(){
    const c=l.canvas,m=l.mask;
    check(c&&Number.isInteger(c.width)&&c.width===c.height&&c.width>0&&c.width<=4096&&(!m||m.width===c.width&&m.height===c.height),'Invalid layer or mask dimensions');
    check(typeof l.visible==='boolean'&&Number.isFinite(l.opacity)&&l.opacity>=0&&l.opacity<=100,'Invalid layer properties');
-   check((!l.blend||l.blend==='source-over')&&(!l.tone||!Object.keys(l.tone).length)&&!l.mat?.enabled,'Structured transfer currently requires normal blend, no tone adjustments and no enabled PBR');
-   return {canvas:c,mask:m||null,meta:{id:i?'layer'+i:'base',maskId:m?'mask'+i:null,name:String(l.name||'Layer').slice(0,96),opacity:l.opacity,visible:l.visible,inverted:!!l.inverted,bypass:!!l.bypass}}
+   check(!l.mat?.enabled,'Structured transfer currently does not support enabled PBR');const properties=layerProperties(l);
+   return {canvas:c,mask:m||null,meta:{id:i?'layer'+i:'base',maskId:m?'mask'+i:null,name:String(l.name||'Layer').slice(0,96),opacity:l.opacity,visible:l.visible,inverted:!!l.inverted,bypass:!!l.bypass,...properties}}
   })
  }
  function batchPayload(outputs,manifest,target){
@@ -57,7 +63,7 @@ function createTransferSnapshot104(){
     for(let i=0;i<rgba.length;i+=4){if(p.coverage[i/4]){check(p.data[i]===p.data[i+1]&&p.data[i]===p.data[i+2]&&p.data[i+3]===255,'Invalid scalar mask');rgba[i+3]=p.data[i]}}
     mask=layerPayload({...p,kind:'baseColor',data:rgba},target,true).pixels
    }
-   return {...result,mask,meta:{...x}}
+   return {...result,mask,meta:{...x,...layerProperties(x)}}
   })
  }
  function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',...(source.textureMode==='layer'?{sourceLayer:source.layerMeta}:{}),...(source.textureMode==='structured'?{layerManifest:source.layerManifest}:{}),warnings:['Color atlas only; selected layer is a flattened raster snapshot, not an editable source stack','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};if(source.textureMode==='structured')b.channels=source.channels;const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
@@ -81,7 +87,7 @@ function createTransferSnapshot104(){
   check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');
   check(allowEmpty||visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
  }
- return {model,bundle,layerPayload,selectedRaster,stackSources,batchPayload}
+ return {model,bundle,layerPayload,selectedRaster,stackSources,batchPayload,layerProperties}
 }
 const TransferSnapshot104=createTransferSnapshot104();
 if(typeof module!=='undefined')module.exports=TransferSnapshot104;
