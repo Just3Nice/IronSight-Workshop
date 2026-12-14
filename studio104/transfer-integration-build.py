@@ -15,9 +15,9 @@ assert lab.count(anchor)==1
 lab=lab.replace(anchor,anchor+meta,1)
 js=(here/'transfer-snapshot.cjs').read_text(encoding='utf-8')+'\nconst TRANSFER_LAB_HTML104='+json.dumps(lab,ensure_ascii=True).replace('<','\\u003c')+';\n'+(here/'transfer-integration.js').read_text(encoding='utf-8')
 assert '</script' not in js.lower()
-index=source.lower().rfind('</body>')
-assert index>=0
+anchor='installWorkspace100();install101();initCaps();'
+assert source.count(anchor)==1,'Editor startup scope changed'
 out=root/'Workshop_104_transfer.html'
-result=source[:index]+'<script>'+js+'</script>\n'+source[index:]
+result=source.replace(anchor,anchor+'\n'+js+'\n',1)
 out.write_text(result,encoding='utf-8')
 print(out.name,hashlib.sha256(result.encode()).hexdigest())
