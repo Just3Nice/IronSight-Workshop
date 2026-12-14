@@ -51,10 +51,11 @@ async function startHeapSampler(session,intervalMs=75){
 async function run(browser,label,name){
  const temp=instrument(name),ctx=await browser.newContext({viewport:{width:1366,height:850}}),page=await ctx.newPage();
  const record={label,errors:[],status:'FAIL'};report.runs.push(record);
+ let heapSampler=null;
  try{
   page.on('pageerror',e=>record.errors.push(e.message));
   const session=await ctx.newCDPSession(page);
-  const heapSampler=await startHeapSampler(session);
+  heapSampler=await startHeapSampler(session);
   let t=performance.now();await page.goto(pathToFileURL(temp).href);await page.waitForSelector('#projects:not([inert])');record.editorReadyMs=performance.now()-t;
   await page.click('#catalog94');t=performance.now();await page.locator('#archive103').setInputFiles(archive);
   await page.waitForFunction(()=>!document.querySelector('#zip103').disabled,null,{timeout:180000});
@@ -85,9 +86,9 @@ async function run(browser,label,name){
    const cold=delta(x.before,x.middle),warm=delta(x.middle,x.after);
    assert(cold.reads>=1,'cold read observed');assert(warm.hits>=1,'warm hit observed');assert.equal(x.after.sourceBytes<=16*1024**2,true);assert(x.after.entries<=16)
   }
-  record.heapAfterReads=await heap(session);record.heapSampler=await heapSampler.stop();record.cache=await page.evaluate(()=>window.__cacheBench104.stats());
+  record.heapAfterReads=await heap(session);record.heapSampler=await heapSampler.stop();heapSampler=null;record.cache=await page.evaluate(()=>window.__cacheBench104.stats());
   assert.deepEqual(record.errors,[]);record.status='PASS'
- }finally{await ctx.close();fs.rmSync(temp,{force:true})}
+ }finally{if(heapSampler){try{record.heapSampler=await heapSampler.stop()}catch(error){record.heapSamplerStopError=String(error?.message||error)}}await ctx.close();fs.rmSync(temp,{force:true})}
 }
 (async()=>{
  assert(['chrome','msedge'].includes(channel));assert(fs.statSync(archive).isFile());
