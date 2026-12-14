@@ -76,7 +76,7 @@ return {data,coverage,accepted,invalidFrame,invalidNormal}}
   progress({stage:'complete',done:total,total});return {outputs,geometry,confidence,status,report:{method:'banded-material-transfer-v1',quality:settings,estimatedBakeBufferBytes:estimate,bandRows:rows,bands,paddingBufferEstimateBytes:paddingBytes,seamBufferEstimateBytes:seamBytes,...(seams?{seamDiagnostics:{seams:seams.seams,ambiguous:seams.ambiguous,hardEdgesSkipped:seams.skipped,pairedSamples:seams.pairs.length,conflictingSamples:seams.conflictingSamples}}:{}),workspace,...(paddingWorkspace?{paddingWorkspace}:{}),geometry,channels:outputs.map(x=>({id:x.id,kind:x.kind,...(x.kind==='workshopNormal'?{metadata:x.metadata}:{}),...x.report})),warnings:['experimental row bands, halo padding and exact-edge seam correction before padding; normal/decal/auxiliary seams unchanged','original cumulative compute limits retained; complex models may refuse','estimated typed-array budget excludes JS heap, BVH, structured clone and browser overhead',...(cs.some(c=>c.kind==='height')?['Height transfers scalar samples only; UV rescaling and coverage gradients can change the Workshop shader relief. Normal/Height strength and lighting equivalence are not established.']:[]),'no IRC or project export integration']}}
  }
 
- return {bake,bakeBanded,planBake,normal,workshopNormal,validate,create:createMaterialTransfer104}
+ return {bake,bakeBanded,planBake,normal,workshopNormal,validate,renderChannel,create:createMaterialTransfer104}
 }
 const MaterialTransfer104=createMaterialTransfer104(typeof module!=='undefined'?require('./surface-reprojection.cjs'):Reprojection104,typeof module!=='undefined'?require('./texture-quality.cjs'):TextureQuality104);
 if(typeof module!=='undefined')module.exports=MaterialTransfer104;
