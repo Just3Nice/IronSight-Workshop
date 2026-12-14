@@ -1,0 +1,30 @@
+'use strict';
+const {fixture}=require('./local-chart-pbr.test.cjs'),{previewChartMaterials,chartSelectionBinding}=require('./confirmed-chart-material-preview.cjs'),{previewLocalChartPbr}=require('./local-chart-pbr.cjs');
+function suite(){
+ let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++},bad=(fn,m)=>{let e;try{fn()}catch(x){e=x}ok(e?.message.includes(m),'expected '+m)},eq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+ const f=fixture(),part=f.source.parts[0],clone={...part,id:'copy',pos:part.pos.map((v,i)=>i%3===2?v+4:v),nrm:Array.from({length:8},()=>[0,0,-1]).flat(),idx:part.idx.map((v,i,a)=>i%3===1?a[i+1]:i%3===2?a[i-1]:v)};
+ const source={...f.source,parts:[part,clone]},binding=chartSelectionBinding(source,f.target,f.plan),selection=f.selection.map(e=>({...e,binding})),confirm=[{binding,confirmed:true,evidence:'synthetic shared atlas and encoded Normal',charts:[0,2],normalConvention:'workshop-cotangent-v1',normalConfirmed:true}];
+ const run=(cs=f.channels,sel=selection,groups=confirm)=>previewChartMaterials(source,f.target,f.plan,cs,f.size,sel,'bilinear',true,false,groups);
+ const base=previewChartMaterials(f.source,f.target,f.plan,f.channels,f.size,f.selection,'bilinear',true),strict=run(f.channels,selection,null),out=run(),snap=JSON.stringify({source,selection,confirm,channels:f.channels,baseline:f.baseline});
+ ok(strict.outputs.every(o=>o.report.acceptedTexels===0)&&strict.relief.reason==='no-constraints','strict unchanged');
+ ok(out.outputs.every((o,i)=>o.report.acceptedTexels===448&&eq(o.data,base.outputs[i].data)&&eq(o.coverage,base.outputs[i].coverage)),'shared six channels byte parity with chosen frame, not reversed clone');
+ ok(out.report.sharedAtlas.scope==='normal-relief-preview-only'&&!out.report.automaticApplication,'explicit Normal preview scope');
+ ok(out.relief.reason===null&&out.relief.report.comparable===308&&out.relief.report.components===1,'shared relief reconstructed');
+ ok(eq(out.relief.mask,base.relief.mask)&&eq(out.relief.original,base.relief.original)&&eq(out.relief.restored,base.relief.restored)&&eq(out.relief.packed.data,base.relief.packed.data),'original source graph and quantized relief parity');
+ const pbr=previewLocalChartPbr({...f,source,selection,sharedAtlas:confirm}),reference=previewLocalChartPbr(f);
+ ok(pbr.reason===null&&pbr.pbr.pixels===308&&pbr.report.supportPixels===386,'shared PBR preview');
+ ok(eq(pbr.rgba,reference.rgba)&&eq(pbr.pbr.atlas,reference.pbr.atlas)&&eq(pbr.pbr.sidecar,reference.pbr.sidecar),'PBR baseline and payload byte parity');
+ const both=[...selection,{...selection[0],sourceChart:1,targetChart:1,sourceFirstTriangle:2,targetFirstTriangle:2}],groups=[...confirm,{...confirm[0],charts:[1,3]}],two=run(f.channels,both,groups);
+ ok(two.relief.reason===null&&two.relief.report.comparable===616&&two.relief.report.components===2,'independent chart graph retained');
+ ok(two.relief.mask.every((v,i)=>!v||i%32<14||i%32>17),'no stencil across distinct charts');
+ const invalid=f.channels.map(c=>c.kind==='workshopNormal'?{...c,data:Uint8Array.from(c.data,(v,i)=>i%4===2?100:v)}:c),rejected=run(invalid);
+ ok(rejected.outputs.find(o=>o.kind==='workshopNormal').report.invalidNormal===448&&rejected.relief.reason==='no-constraints','invalid encoded Normal still refused');
+ bad(()=>run(f.channels,selection,[{...confirm[0],normalConfirmed:false}]),'explicit shared Normal convention confirmation');
+ bad(()=>run(f.channels,selection,[{...confirm[0],normalConvention:'unknown'}]),'explicit shared Normal convention confirmation');
+ bad(()=>run(f.channels,selection,[{...confirm[0],binding:'old'}]),'explicit shared atlas confirmation');
+ bad(()=>previewLocalChartPbr({...f,source,selection,sharedAtlas:[{...confirm[0],normalConfirmed:false}]}),'explicit shared Normal convention confirmation');
+ ok(JSON.stringify({source,selection,confirm,channels:f.channels,baseline:f.baseline})===snap,'read only');
+ return {assertions,material:out.report.channels,relief:out.relief.report,pbr:pbr.report,two:two.relief.report};
+}
+if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
+module.exports=suite;

@@ -15,9 +15,9 @@ function suite(){
  const standalone=run(channels,f.source,f.selection,null);
  ok(local.outputs.every((o,i)=>o.data.every((v,j)=>v===standalone.outputs[i].data[j])),'exact scalar byte parity with unstacked control');
  ok(JSON.stringify({source,selection,confirm,channels})===snap,'inputs immutable');
- bad(()=>run(f.channels),'scalar preview only');
- bad(()=>previewChartMaterials(source,f.target,f.plan,channels,f.size,selection,'bilinear',true,false,confirm),'scalar preview only');
- bad(()=>previewChartMaterials(source,f.target,f.plan,channels,f.size,selection,'bilinear',false,true,confirm),'scalar preview only');
+ bad(()=>run(f.channels),'explicit shared Normal convention confirmation');
+ bad(()=>previewChartMaterials(source,f.target,f.plan,channels,f.size,selection,'bilinear',true,false,confirm),'local relief requires one Height and one Workshop Normal');
+ bad(()=>previewChartMaterials(source,f.target,f.plan,channels,f.size,selection,'bilinear',false,true,confirm),'shared atlas preview options');
  bad(()=>run(channels,source,selection,[{...confirm[0],confirmed:false}]),'explicit shared atlas confirmation');
  bad(()=>run(channels,source,selection,[{...confirm[0],binding:'stale'}]),'explicit shared atlas confirmation');
  bad(()=>run(channels,source,selection,[{...confirm[0],charts:[0,3]}]),'exact group required');

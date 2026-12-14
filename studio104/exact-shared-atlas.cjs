@@ -22,11 +22,13 @@ function exactUvGroups(model,desc){
  const groups=[...signatures.values()].filter(g=>g.length>=2).map(g=>g.sort((a,b)=>a-b)).sort((a,b)=>a[0]-b[0]);
  return {groups,chartCount:desc.islands,sharedCharts:groups.reduce((n,g)=>n+g.length,0),automaticApplication:false,warning:'Exact UV triangle multiset equality only; no material semantics or authorization inferred.'};
 }
-function confirmedSharedRasterDescriptor(model,desc,binding,confirmations){
+function confirmedSharedRasterDescriptor(model,desc,binding,confirmations,requireNormal=false){
+ check(typeof requireNormal==='boolean','shared normal option');
  check(Array.isArray(confirmations)&&confirmations.length>=1&&confirmations.length<=4,'shared atlas group budget');
  const available=exactUvGroups(model,desc),aliases=new Map(),approved=[];
  for(const c of confirmations){
   check(c?.binding===binding&&c.confirmed===true&&typeof c.evidence==='string'&&c.evidence.trim().length>0&&c.evidence.length<=512&&Array.isArray(c.charts)&&c.charts.length>=2&&c.charts.length<=32,'explicit shared atlas confirmation');
+  if(requireNormal)check(c.normalConvention==='workshop-cotangent-v1'&&c.normalConfirmed===true,'explicit shared Normal convention confirmation');
   const ids=c.charts.slice().sort((a,b)=>a-b);
   check(ids.every(Number.isInteger)&&new Set(ids).size===ids.length,'shared atlas chart IDs');
   // Require the entire exact equivalence group, never an arbitrary subset.
@@ -35,6 +37,6 @@ function confirmedSharedRasterDescriptor(model,desc,binding,confirmations){
   approved.push(ids);
  }
  const rasterDescriptor={...desc,parts:desc.parts.map(p=>({...p,labels:Int32Array.from(p.labels,id=>aliases.get(id)??id)}))};
- return {rasterDescriptor,aliases,groups:approved,automaticApplication:false};
+ return {rasterDescriptor,aliases,groups:approved,normalConfirmed:requireNormal,automaticApplication:false};
 }
 module.exports={exactUvGroups,confirmedSharedRasterDescriptor};
