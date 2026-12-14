@@ -124,7 +124,7 @@ async function run(browser,label,name,browserSession){
    record.stress.push(...result);
    const roundCache=result[0]?.cache;
    assert(roundCache?.importedGeometry?.misses>0,'imported geometry snapshot path exercised');
-   assert(roundCache?.importedGeometry?.hits>0,'imported geometry snapshot reused');
+   if(round>0)assert(roundCache?.importedGeometry?.hits>0,'imported geometry snapshot reused across rounds');
    record.heapAfterStressRounds.push(await heap(session));
   }
   record.heapAfterStress=record.heapAfterStressRounds.at(-1)||await heap(session);
