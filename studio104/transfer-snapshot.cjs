@@ -28,11 +28,43 @@ function createTransferSnapshot104(){
   check(!l.mask||l.bypass===true,'Active layer mask unsupported; use composed color or bypass the mask explicitly');
   return {canvas:c,meta:{name:String(l.name||'Layer').slice(0,96),opacity:l.opacity,maskBypassed:!!l.mask&&l.bypass===true,sourceSize:c.width,selectedIndex:surface.selected}}
  }
- function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',...(source.textureMode==='layer'?{sourceLayer:source.layerMeta}:{}),warnings:['Color atlas only; selected layer is a flattened raster snapshot, not an editable source stack','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
+ // Structured transfer is deliberately bounded: at most two native layers
+ // and three 4096 canvases (192 MiB of new raw native pixel storage).
+ function stackSources(surface,selectedOnly){
+  check(surface&&Array.isArray(surface.layers)&&surface.layers.length&&Number.isInteger(surface.selected)&&surface.selected>=0&&surface.selected<surface.layers.length,'Select a raster surface');
+  const entries=selectedOnly?[surface.layers[surface.selected]]:surface.layers;
+  check(entries.length<=2&&entries.length+entries.filter(l=>l.mask).length<=3,'Structured transfer supports up to two layers and three native canvases');
+  return entries.map((l,i)=>{
+   const c=l.canvas,m=l.mask;
+   check(c&&Number.isInteger(c.width)&&c.width===c.height&&c.width>0&&c.width<=4096&&(!m||m.width===c.width&&m.height===c.height),'Invalid layer or mask dimensions');
+   check(typeof l.visible==='boolean'&&Number.isFinite(l.opacity)&&l.opacity>=0&&l.opacity<=100,'Invalid layer properties');
+   check((!l.blend||l.blend==='source-over')&&(!l.tone||!Object.keys(l.tone).length)&&!l.mat?.enabled,'Structured transfer currently requires normal blend, no tone adjustments and no enabled PBR');
+   return {canvas:c,mask:m||null,meta:{id:i?'layer'+i:'base',maskId:m?'mask'+i:null,name:String(l.name||'Layer').slice(0,96),opacity:l.opacity,visible:l.visible,inverted:!!l.inverted,bypass:!!l.bypass}}
+  })
+ }
+ function batchPayload(outputs,manifest,target){
+  check(Array.isArray(manifest)&&manifest.length>=1&&manifest.length<=2&&manifest.length+manifest.filter(x=>x.maskId).length<=3,'Structured manifest budget');
+  const expected=manifest.flatMap(x=>[x.id,...(x.maskId?[x.maskId]:[])]);check(new Set(expected).size===expected.length&&Array.isArray(outputs)&&outputs.length===expected.length&&new Set(outputs.map(x=>x?.id)).size===outputs.length,'Structured channel count');
+  const byId=new Map(outputs.map(x=>[x.id,x])),first=byId.get(expected[0]);check(first,'Missing layer channel');check([1,2].includes(target?.meta?.uvColumns)&&Number.isInteger(first.height)&&first.height>=1&&first.height<=1024&&first.width===first.height*target.meta.uvColumns,'Structured dimensions');
+  for(const id of expected){const p=byId.get(id);check(p&&p.width===first.width&&p.height===first.height&&p.coverage instanceof Uint8Array&&first.coverage instanceof Uint8Array&&p.coverage.length===first.coverage.length&&p.coverage.every((v,i)=>v===first.coverage[i]),'Layer geometry coverage mismatch')}
+  return manifest.map(x=>{
+   const color=byId.get(x.id);check(color?.kind==='baseColor','Wrong layer color channel');
+   const result=layerPayload(color,target);
+   let mask=null;
+   if(x.maskId){
+    const p=byId.get(x.maskId);check(p?.kind==='mask'&&p.targetId===target.model.id&&p.data instanceof Uint8Array&&p.data.length===p.width*p.height*4,'Wrong mask channel');
+    const rgba=new Uint8Array(p.data.length);
+    for(let i=0;i<rgba.length;i+=4){if(p.coverage[i/4]){check(p.data[i]===p.data[i+1]&&p.data[i]===p.data[i+2]&&p.data[i+3]===255,'Invalid scalar mask');rgba[i+3]=p.data[i]}}
+    mask=layerPayload({...p,kind:'baseColor',data:rgba},target,true).pixels
+   }
+   return {...result,mask,meta:{...x}}
+  })
+ }
+ function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',...(source.textureMode==='layer'?{sourceLayer:source.layerMeta}:{}),...(source.textureMode==='structured'?{layerManifest:source.layerManifest}:{}),warnings:['Color atlas only; selected layer is a flattened raster snapshot, not an editable source stack','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};if(source.textureMode==='structured')b.channels=source.channels;const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
  // Native Paint stores one repeated square texture. Two columns can be
  // represented only when their complete accepted RGBA overlays are identical.
  // Coverage holes and padding are transparent; never infer missing pixels.
- function layerPayload(p,target){
+ function layerPayload(p,target,allowEmpty=false){
   const columns=target?.meta?.uvColumns;
   check(columns===1||columns===2,'Unsupported native UV columns');
   check(p?.targetId===target.model.id&&p.kind==='baseColor','Wrong target or channel');
@@ -47,9 +79,9 @@ function createTransferSnapshot104(){
    if(va){visible++;pixels.set(data.subarray(a*4,a*4+4),j)}
   }
   check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');
-  check(visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
+  check(allowEmpty||visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
  }
- return {model,bundle,layerPayload,selectedRaster}
+ return {model,bundle,layerPayload,selectedRaster,stackSources,batchPayload}
 }
 const TransferSnapshot104=createTransferSnapshot104();
 if(typeof module!=='undefined')module.exports=TransferSnapshot104;
