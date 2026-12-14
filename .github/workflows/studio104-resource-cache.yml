@@ -1,0 +1,34 @@
+name: Studio 104 resource cache candidate
+on:
+  pull_request:
+    branches: [feature/studio-104]
+    paths:
+      - 'studio104/asset-cache*'
+      - '.github/workflows/studio104-resource-cache.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          node --check studio104/asset-cache.js
+          node --check studio104/asset-cache-runtime.js
+          node studio104/asset-cache.test.cjs
+          python3 studio104/asset-cache-build.py
+          node studio104/asset-cache.test.cjs --native
+          cd studio104
+          npm install --ignore-scripts --no-audit --no-fund
+          node smoke.cjs ../Workshop_104_cache_candidate.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Workshop_104_cache_candidate-${{ github.sha }}
+          path: Workshop_104_cache_candidate.html
+          retention-days: 14
