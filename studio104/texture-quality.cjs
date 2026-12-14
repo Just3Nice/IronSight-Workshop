@@ -50,7 +50,7 @@ function createTextureQuality104(){
  // Integrate all source pixels, including odd edge dimensions.
  const linearLUT=Float64Array.from({length:256},(_,i)=>lin(i));
  function mipPreview(channel,level){
-  let {width:w,height:h,data,kind}=channel;check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=2048&&h<=2048&&data instanceof Uint8Array&&data.length===w*h*4,'mip dimensions');check(['baseColor','emissive','decal','normal','roughness','metallic','ao','height','mask','auxiliary'].includes(kind),'mip kind');const maxLevel=Math.floor(Math.log2(Math.max(w,h)));check(Number.isInteger(level)&&level>=0&&level<=maxLevel,'mip level');
+  let {width:w,height:h,data,kind}=channel;check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=2048&&h<=2048&&data instanceof Uint8Array&&data.length===w*h*4,'mip dimensions');check(['baseColor','emissive','decal','normal','workshopNormal','roughness','metallic','ao','height','mask','auxiliary'].includes(kind),'mip kind');const maxLevel=Math.floor(Math.log2(Math.max(w,h)));check(Number.isInteger(level)&&level>=0&&level<=maxLevel,'mip level');
   const color=['baseColor','emissive','decal'].includes(kind),normal=kind==='normal',nearest=kind==='auxiliary';for(let step=0;step<level;step++){const nw=Math.max(1,w>>1),nh=Math.max(1,h>>1),out=new Uint8Array(nw*nh*4);
    for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const x0=x*w/nw,x1=(x+1)*w/nw,y0=y*h/nh,y1=(y+1)*h/nh,i=(y*nw+x)*4;
     if(nearest){const j=(Math.min(h-1,Math.floor((y0+y1)/2))*w+Math.min(w-1,Math.floor((x0+x1)/2)))*4;out.set(data.subarray(j,j+4),i);continue}
@@ -60,7 +60,7 @@ function createTextureQuality104(){
     else if(normal){const norm=Math.hypot(r,g,b);if(norm<=a*.01){out[i]=128;out[i+1]=128;out[i+2]=255}else{out[i]=Math.round(127.5*(1+r/norm));out[i+1]=Math.round(127.5*(1+g/norm));out[i+2]=Math.round(127.5*(1+b/norm))}}
     else{out[i]=Math.round(r/a);out[i+1]=Math.round(g/a);out[i+2]=Math.round(b/a)}
    }data=out;w=nw;h=nh
-  }return {width:w,height:h,data,level,maxLevel,filter:nearest?'nearest (unknown auxiliary semantics)':color?'linear-light premultiplied area':normal?'alpha-weighted renormalized normal':'alpha-weighted scalar area'}
+  }return {width:w,height:h,data,level,maxLevel,filter:nearest?'nearest (unknown auxiliary semantics)':color?'linear-light premultiplied area':normal?'alpha-weighted renormalized normal':kind==='workshopNormal'?'alpha-weighted coefficient area (experimental)':'alpha-weighted scalar area'}
  }
  // Resolution is the height of one UV column. Never silently squash a 2:1 atlas.
  function atlasDimensions(columns,resolution){check(columns===1||columns===2,'atlas columns');check(Number.isInteger(resolution)&&resolution>=1&&resolution<=2048&&columns*resolution<=2048,'atlas resolution');return {width:columns*resolution,height:resolution,columns}}
