@@ -1,0 +1,42 @@
+name: Studio 104 IRC compatibility
+on:
+  pull_request:
+    branches: [feature/studio-104]
+    paths:
+      - 'studio104/irc-guards.py'
+      - 'studio104/irc-compat.cjs'
+      - '.github/workflows/studio104-irc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 studio104/build.py && python3 prepare.py
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node --check irc-compat.cjs
+          node irc-compat.cjs
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: irc-${{ matrix.browser }}-${{ github.sha }}
+          path: studio104/irc-compat-*.json
+      - uses: actions/upload-artifact@v4
+        if: matrix.browser == 'chrome'
+        with:
+          name: generated-irc-workshop-${{ github.sha }}
+          path: Workshop_104.html
