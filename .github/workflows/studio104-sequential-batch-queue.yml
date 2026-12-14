@@ -1,7 +1,7 @@
 name: Studio 104 sequential batch queue
 on:
   pull_request:
-    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling]
+    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling, feature/studio104-relief-strength-audit]
     paths:
       - 'studio104/bvh-*'
       - 'studio104/banded-*'
@@ -109,6 +109,7 @@ jobs:
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
           node surface-reprojection-browser.cjs
           node workshop-normal-gpu.cjs
+          node transfer-relief-gpu.cjs
         env:
           WORKSHOP_BROWSER: ${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
@@ -118,6 +119,7 @@ jobs:
           path: |
             studio104/surface-lab-*.json
             studio104/workshop-normal-gpu-*.json
+            studio104/transfer-relief-gpu-*.json
           if-no-files-found: warn
   real-audit:
     runs-on: ubuntu-latest
