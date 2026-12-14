@@ -4,9 +4,9 @@ const {packHeight16}=require('./height16-preview.cjs');
 // Native alpha is rounded after EVERY layer, exactly as composeMat does.
 // The separate height accumulator is straight (not premultiplied); the
 // existing Height16 slope adapter applies the original atlas alpha once.
-function composeHeight16(width,height,layers,columns=1){
+function composeHeight16(width,height,layers,columns=1,resolutionLimit=256){
  const check=(v,m)=>{if(!v)throw Error(m)};
- check([1,2].includes(columns)&&Number.isInteger(height)&&height>=1&&height<=256&&width===height*columns,'preview dimensions per UV column');
+ check([1,2].includes(columns)&&Number.isInteger(height)&&height>=1&&[256,512].includes(resolutionLimit)&&height<=resolutionLimit&&width===height*columns,'preview dimensions per UV column');
  const n=width*height;
  check(Array.isArray(layers)&&layers.length<=32,'layer budget');
  const rgba=a=>(a instanceof Uint8Array||a instanceof Uint8ClampedArray)&&a.length===n*4;
@@ -44,6 +44,6 @@ function composeHeight16(width,height,layers,columns=1){
   // Numerical safety only; values are convex combinations in [0,1].
   values[i]=Math.max(0,Math.min(1,values[i]));
  }
- return {width,height,alpha,legacy,values,coverage,packed:packHeight16(width,height,values,coverage,columns),report:{accepted,fallback,layers:layers.length,automaticApplication:false}};
+ return {width,height,alpha,legacy,values,coverage,packed:packHeight16(width,height,values,coverage,columns,resolutionLimit),report:{accepted,fallback,layers:layers.length,automaticApplication:false}};
 }
 module.exports={composeHeight16};
