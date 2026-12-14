@@ -97,7 +97,21 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',report={sha:process.env.GIT
  report.height16Review=heightReview;
  await workerChild.evaluate(()=>{document.getElementById('heightReviewRun104').click();document.getElementById('heightReviewCancel104').click()});
  ok(await workerFrame.locator('#heightReviewStatus104').getAttribute('data-result')==='stale'&&await workerFrame.locator('#heightReviewStrength104').isDisabled(),'cancel invalidates review');
- await workerFrame.locator('#outputSize').selectOption('256');ok(await workerFrame.locator('#normalAudit104').isDisabled()&&await workerFrame.locator('#normalAuditResult104').getAttribute('data-result')==='stale','resolution change invalidates audit');await page.locator('#transferDialog104 > button').click();await page.locator('#transferClear104').click();report.structuredWorker=baked;
+ ok(await workerFrame.locator('#heightStackPanel104').isVisible()&&!(await workerFrame.locator('#heightStackRun104').isDisabled()),'stack comparison available after bilinear bake');
+ const modelFrame=()=>workerChild.evaluate(()=>{const c=document.getElementById('target3d'),g=c.getContext('webgl'),bytes=new Uint8Array(c.width*c.height*4);g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,bytes);return {mode:c.dataset.relief,pixels:Array.from(bytes)}});
+ const originalModel=await modelFrame();
+ await workerFrame.locator('#heightStackRun104').click();await workerChild.waitForFunction(()=>['passed','refused','error'].includes(document.getElementById('heightStackStatus104').dataset.result),{},{timeout:60000});
+ assert.equal(await workerFrame.locator('#heightStackStatus104').getAttribute('data-result'),'passed',await workerFrame.locator('#heightStackStatus104').textContent());
+ await workerFrame.locator('#heightStackMode104').selectOption('original');const oldRelief=await modelFrame();
+ await workerFrame.locator('#heightStackMode104').selectOption('restored');const newRelief=await modelFrame();
+ ok(oldRelief.mode==='original'&&newRelief.mode==='restored'&&oldRelief.pixels.some((v,i)=>v!==originalModel.pixels[i]),'relief actually drawn on target mesh');
+ assert.deepEqual(newRelief.pixels,oldRelief.pixels,'flat stack has identical restored relief');
+ await workerFrame.locator('#heightStackMode104').selectOption('off');const off=await modelFrame();assert.deepEqual(off.pixels,originalModel.pixels,'off restores original mesh framebuffer');
+ await workerFrame.locator('#heightStackMode104').selectOption('restored');
+ await workerChild.evaluate(()=>{const el=document.getElementById('angle');el.value='-.5';el.dispatchEvent(new Event('input'))});
+ ok((await modelFrame()).mode==='restored','rotation preserves diagnostic mode');ok(await workerFrame.locator('#stageNative104').isDisabled(),'stack review cannot authorize staging');
+ report.height16ModelReview={flatParity:true,offRestores:true,rotation:true};
+ await workerFrame.locator('#outputSize').selectOption('256');ok(await workerFrame.locator('#normalAudit104').isDisabled()&&await workerFrame.locator('#normalAuditResult104').getAttribute('data-result')==='stale','resolution change invalidates audit');ok(await workerFrame.locator('#heightStackMode104').isDisabled()&&await workerFrame.locator('#target3d').getAttribute('data-relief')==='off','resolution invalidates model relief');await page.locator('#transferDialog104 > button').click();await page.locator('#transferClear104').click();report.structuredWorker=baked;
  // Capture a three-layer range from a larger native stack. Source pixels
  // are synthetic; the model and append/Undo/Redo path are actual Workshop.
  await page.evaluate(async()=>{await transferQA104.startPaint();transferQA104.prepareRange();transferQA104.stopPaint()});
