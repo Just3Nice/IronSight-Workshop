@@ -28,7 +28,7 @@ function createTransferSnapshot104(){
   check(!l.mask||l.bypass===true,'Active layer mask unsupported; use composed color or bypass the mask explicitly');
   return {canvas:c,meta:{name:String(l.name||'Layer').slice(0,96),opacity:l.opacity,maskBypassed:!!l.mask&&l.bypass===true,sourceSize:c.width,selectedIndex:surface.selected}}
  }
- // Structured transfer is deliberately bounded: at most two native layers
+ // Structured transfer is deliberately bounded: at most three native layers
  // and three 4096 canvases (192 MiB of new raw native pixel storage).
  const blends=['source-over','multiply','screen','overlay','soft-light','difference'],toneLimits={h:[-180,180],s:[0,250],b:[0,200],c:[0,200]};
  function layerProperties(l){
@@ -51,7 +51,7 @@ function createTransferSnapshot104(){
   return {enabled:mat.enabled,clip:mat.clip,levels:[...mat.levels],maps}
  }
  function channelIds(manifest){
-  check(Array.isArray(manifest)&&manifest.length>=1&&manifest.length<=2&&manifest.length+manifest.filter(x=>x.maskId).length<=3,'Structured manifest budget');
+  check(Array.isArray(manifest)&&manifest.length>=1&&manifest.length<=3&&manifest.length+manifest.filter(x=>x.maskId).length<=3,'Structured manifest budget');
   const mats=manifest.map(x=>materialProperties(x.material,true));check(mats.reduce((n,v)=>n+Object.keys(v?.maps||{}).length,0)<=6,'PBR map budget');
   return manifest.flatMap((x,i)=>[x.id,...(x.maskId?[x.maskId]:[]),...Object.values(mats[i]?.maps||{})])
  }
@@ -84,10 +84,11 @@ function createTransferSnapshot104(){
   for(let i=0;i<result.pixels.length;i+=4)if(!result.pixels[i+3])result.pixels.set([128,128,255,255],i);
   return result.pixels
  }
- function stackSources(surface,selectedOnly){
+ function stackSources(surface,selectedOnly,rangeCount=null){
   check(surface&&Array.isArray(surface.layers)&&surface.layers.length&&Number.isInteger(surface.selected)&&surface.selected>=0&&surface.selected<surface.layers.length,'Select a raster surface');
-  const entries=selectedOnly?[surface.layers[surface.selected]]:surface.layers;
-  check(entries.length<=2&&entries.length+entries.filter(l=>l.mask).length<=3,'Structured transfer supports up to two layers and three native canvases');
+  check(rangeCount===null||(!selectedOnly&&Number.isInteger(rangeCount)&&rangeCount>=1&&rangeCount<=3&&surface.selected+rangeCount<=surface.layers.length),'Selected layer range must contain 1–3 existing layers in stack order');
+  const entries=selectedOnly?[surface.layers[surface.selected]]:rangeCount===null?surface.layers:surface.layers.slice(surface.selected,surface.selected+rangeCount);
+  check(entries.length<=3&&entries.length+entries.filter(l=>l.mask).length<=3,'Structured transfer supports up to three layers and three native canvases');
   const captured=entries.map((l,i)=>{
    const c=l.canvas,m=l.mask;
    check(c&&Number.isInteger(c.width)&&c.width===c.height&&c.width>0&&c.width<=4096&&(!m||m.width===c.width&&m.height===c.height),'Invalid layer or mask dimensions');
