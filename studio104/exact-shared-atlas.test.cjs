@@ -1,0 +1,34 @@
+'use strict';
+const R=require('./surface-reprojection.cjs'),{fixture}=require('./local-chart-pbr.test.cjs'),{describeIslands}=require('./uv-island-correspondence-audit.cjs'),{exactUvGroups,confirmedSharedRasterDescriptor}=require('./exact-shared-atlas.cjs'),{previewChartMaterials,chartSelectionBinding}=require('./confirmed-chart-material-preview.cjs');
+function suite(){
+ let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++},bad=(fn,m)=>{let e;try{fn()}catch(x){e=x}ok(e?.message.includes(m),'expected '+m)};
+ const f=fixture(),part=f.source.parts[0],clone={...part,id:'copy',pos:part.pos.map((v,i)=>i%3===2?v+4:v)};
+ const source={...f.source,parts:[part,clone]},binding=chartSelectionBinding(source,f.target,f.plan),selection=f.selection.map(e=>({...e,binding})),confirm=[{binding,confirmed:true,evidence:'synthetic identical UV domain',charts:[0,2]}],channels=f.channels.filter(c=>c.kind!=='workshopNormal');
+ const run=(cs=channels,s=source,sel=selection,group=confirm)=>previewChartMaterials(s,f.target,f.plan,cs,f.size,sel,'bilinear',false,false,group);
+ const d=describeIslands(source),g=exactUvGroups(source,d);
+ ok(JSON.stringify(g.groups)===JSON.stringify([[0,2],[1,3]])&&g.sharedCharts===4,'exact groups');
+ const strict=run(channels,source,selection,null),local=run(),snap=JSON.stringify({source,selection,confirm,channels});
+ ok(strict.report.eligible===512&&strict.outputs.every(o=>o.report.acceptedTexels===0),'default full-atlas rejection');
+ ok(local.outputs.every(o=>o.report.acceptedTexels===448&&o.report.sampleRejected===64),'confirmed shared group restores only exact-domain samples');
+ ok(local.outputs.every(o=>o.coverage.every((v,i)=>!v||i%32<16)),'target selection unchanged');
+ ok(local.report.sharedAtlas.scope==='scalar-preview-only'&&!local.report.automaticApplication,'preview only');
+ const standalone=run(channels,f.source,f.selection,null);
+ ok(local.outputs.every((o,i)=>o.data.every((v,j)=>v===standalone.outputs[i].data[j])),'exact scalar byte parity with unstacked control');
+ ok(JSON.stringify({source,selection,confirm,channels})===snap,'inputs immutable');
+ bad(()=>run(f.channels),'scalar preview only');
+ bad(()=>previewChartMaterials(source,f.target,f.plan,channels,f.size,selection,'bilinear',true,false,confirm),'scalar preview only');
+ bad(()=>previewChartMaterials(source,f.target,f.plan,channels,f.size,selection,'bilinear',false,true,confirm),'scalar preview only');
+ bad(()=>run(channels,source,selection,[{...confirm[0],confirmed:false}]),'explicit shared atlas confirmation');
+ bad(()=>run(channels,source,selection,[{...confirm[0],binding:'stale'}]),'explicit shared atlas confirmation');
+ bad(()=>run(channels,source,selection,[{...confirm[0],charts:[0,3]}]),'exact group required');
+ bad(()=>run(channels,source,selection,[{...confirm[0],charts:[0,2,2]}]),'chart IDs');
+ const third={...clone,id:'third'},triple={...source,parts:[part,clone,third]},tb=chartSelectionBinding(triple,f.target,f.plan),ts=selection.map(e=>({...e,binding:tb}));
+ bad(()=>run(channels,triple,ts,[{...confirm[0],binding:tb}]),'exact group required');
+ const shifted={...clone,id:'partial',uv:clone.uv.map((v,i)=>i%2?v:v*.9)},other={...source,parts:[part,clone,shifted]},ob=chartSelectionBinding(other,f.target,f.plan),os=selection.map(e=>({...e,binding:ob})),oc=[{...confirm[0],binding:ob}],partial=run(channels,other,os,oc);
+ ok(partial.outputs.every(o=>o.report.acceptedTexels<448),'unconfirmed partial overlap stays rejected');
+ const reversed={...clone,idx:clone.idx.slice().reverse()},rev={...f.source,parts:[part,reversed]},rg=exactUvGroups(rev,describeIslands(rev));
+ ok(rg.groups.length===2&&rg.sharedCharts===4,'triangle ordering and winding irrelevant for scalar domain');
+ return {assertions,strict:strict.report.channels,shared:local.report.channels,partial:partial.report.channels};
+}
+if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
+module.exports=suite;
