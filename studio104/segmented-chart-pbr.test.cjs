@@ -37,6 +37,8 @@ function integrationSuite(){
  ok(phase.pbr.sidecar.every((v,i)=>v===a.pbr.sidecar[i]),'opt-in phase preserves valid packed bytes');
  const combined=previewSegmentedChartHeight({...args,includePbr:true,reliefMode:'corrected-preview',quantizationMode:'component-phase'});
  ok(!combined.reason&&combined.report.reliefSelection.selected==='strict'&&combined.pbr.sidecar.every((v,i)=>v===a.pbr.sidecar[i]),'combined mode preserves clean strict bytes');
+ const hybrid=previewSegmentedChartHeight({...args,includePbr:true,quantizationMode:'hybrid24'});
+ ok(!hybrid.reason&&!hybrid.pbr.encoding&&hybrid.pbr.sidecar.every((v,i)=>v===a.pbr.sidecar[i]),'hybrid mode preserves passing Height16 bytes');
  return {assertions,pbr:a.report.pbr};
 }
 function suite(){return {collector:collectorSuite(),integration:integrationSuite()}}
