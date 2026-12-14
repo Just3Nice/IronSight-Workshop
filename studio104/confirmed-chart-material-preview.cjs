@@ -1,0 +1,69 @@
+'use strict';
+// Offline preview of explicitly confirmed chart pairs, not a new mapping engine.
+// Reuse the original material renderer, including its Normal coefficient checks.
+const R=require('./surface-reprojection.cjs'),M=require('./material-transfer.cjs'),{describeIslands,rasterIslands}=require('./uv-island-correspondence-audit.cjs');
+const check=(v,m)=>{if(!v)throw Error(m)};
+// A deterministic non-cryptographic revision fingerprint catches accidental stale selections.
+// It is not an authentication token or proof of user authorization.
+function bindingFor(source,target,p){
+ let a=2166136261,b=0x9e3779b9;const add=s=>{for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,0x85ebca6b);b^=b>>>13}};
+ for(const model of [source,target]){add(JSON.stringify([model.id,model.parts.length]));for(const q of model.parts)add(JSON.stringify([q.id,q.role,q.pos,q.nrm,q.uv,q.idx]))}add(JSON.stringify(p));
+ return 'chart-selection-v1-'+(a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');
+}
+function chartSelectionBinding(source,target,plan){return bindingFor(source,target,R.plan(source,target,plan))}
+function tapsBelong(labels,w,h,u,v,chart,filter){
+ if(!Number.isFinite(u)||!Number.isFinite(v)||u<0||u>1||v<0||v>1)return false;
+ const clamp=(v,n)=>Math.max(0,Math.min(n-1,v)),at=(x,y)=>labels[clamp(y,h)*w+clamp(x,w)]===chart;
+ if(filter==='nearest')return at(Math.floor(u*w),Math.floor(v*h));
+ const x=u*w-.5,y=v*h-.5,ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy;
+ return [[ix,iy,(1-a)*(1-b)],[ix+1,iy,a*(1-b)],[ix,iy+1,(1-a)*b],[ix+1,iy+1,a*b]].every(([x,y,k])=>k===0||at(x,y));
+}
+function previewChartMaterials(source,target,plan,channels,size,selection,filter='bilinear'){
+ check(Number.isInteger(size)&&size>=3&&size<=512&&['nearest','bilinear'].includes(filter),'chart material dimensions/filter');
+ const p=R.plan(source,target,plan),cs=M.validate(channels);
+ check(cs.length<=9&&cs.every(c=>['baseColor','workshopNormal','roughness','metallic','ao','height','mask'].includes(c.kind)&&c.width<=512&&c.height<=512),'chart material channels');
+ check(cs.every(c=>c.kind!=='workshopNormal'||c.sourceColumns===1&&c.targetColumns===1),'single-column normal only');
+ check(p.pairs.every(e=>e.settings.uvScale.every(v=>v===1)&&e.settings.uvOffset.every(v=>v===0)),'chart material requires unmodified UV');
+ check(Array.isArray(selection)&&selection.length>0&&selection.length<=64,'chart selection limit');
+ const sd=describeIslands(source),td=describeIslands(target),sr=sd.parts.flatMap(p=>p.islands),tr=td.parts.flatMap(p=>p.islands);
+ const binding=bindingFor(source,target,p);
+ const choices=new Map(),mapping=new Map(p.pairs.map(e=>[e.targetPart,e]));
+ for(const e of selection){
+  const s=sr[e.sourceChart],t=tr[e.targetChart],m=mapping.get(t?.part);
+  check(Number.isInteger(e.sourceChart)&&Number.isInteger(e.targetChart)&&s&&t&&s.part===e.sourcePart&&t.part===e.targetPart&&s.firstTriangle===e.sourceFirstTriangle&&t.firstTriangle===e.targetFirstTriangle&&e.binding===binding&&e.confirmed===true&&typeof e.evidence==='string'&&e.evidence.trim().length>0&&e.evidence.length<=512,'explicit chart confirmation');
+  check(m&&(m.sourceParts||[m.sourcePart]).includes(s.part)&&!choices.has(t.id),'chart outside confirmed part mapping or duplicate target');
+  choices.set(t.id,s.id);
+ }
+ const n=size*size,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length)+sourceBytes;
+ check(estimate<=128*1048576,'chart material buffer budget');
+ const chartLabels={source:sd.parts.map(p=>p.labels),target:td.parts.map(p=>p.labels)};
+ const geo=R.correspondence(source,target,p,size,size,{mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,provenance:true,chartLabels});
+ const c=geo.correspondence,allowed=new Uint8Array(n),targetRaster=rasterIslands(target,td,size,size).labels;
+ let eligible=0,unresolved=0,unselected=0,targetConflict=0,work=0;
+ for(let i=0;i<n;i++){if(!geo.coverage[i])continue;
+  if(c.sourceChart[i]<0||c.targetChart[i]<0){unresolved++;continue}
+  if(targetRaster[i]!==c.targetChart[i]){targetConflict++;continue}
+  if(choices.get(c.targetChart[i])!==c.sourceChart[i]){unselected++;continue}
+  eligible++;allowed[i]=1;
+ }
+ const outputs=[];
+ // Rasterize all source parts at each texture size to reject shared/ambiguous atlas pixels.
+ // This intentionally also refuses narrow charts that cannot be resolved at that resolution.
+ const rasters=new Map();
+ for(const input of cs){
+  const key=input.width+'x'+input.height;let raster=rasters.get(key);
+  if(!raster){const r=rasterIslands(source,sd,input.width,input.height);work+=r.work;check(work<=24000000,'chart material source raster budget');raster=r.labels;rasters.set(key,raster)}
+  const permitted=new Uint8Array(n);let sampleRejected=0;
+  for(let i=0;i<n;i++){if(!allowed[i])continue;if(!tapsBelong(raster,input.width,input.height,c.uv[2*i],c.uv[2*i+1],c.sourceChart[i],filter)){sampleRejected++;continue}permitted[i]=1}
+  // Use the exact correspondence that supplied the chart IDs. Never sample
+  // a channel outside the permitted mask or run an independent second bake.
+  const {data,coverage,accepted,invalidFrame,invalidNormal}=M.renderChannel(input,{...geo,coverage:permitted},{filter});
+  const channelRejected=invalidFrame+invalidNormal;
+  check(accepted+sampleRejected+channelRejected===eligible,'chart channel accounting');
+  const metadata=input.kind==='workshopNormal'?{convention:input.convention,sourceColumns:1,targetColumns:1,experimental:true}:input.component?{component:input.component}:{};
+  outputs.push({id:input.id,kind:input.kind,width:size,height:size,data,coverage,metadata,report:{acceptedTexels:accepted,sampleRejected,channelRejected,invalidFrame,invalidNormal}});
+ }
+ check(eligible+unresolved+unselected+targetConflict===geo.report.acceptedTexels,'chart geometry accounting');
+ return {outputs,report:{geometry:geo.report.acceptedTexels,eligible,unresolved,unselected,targetConflict,estimatedBytes:estimate,selection:selection.map(e=>({...e})),channels:outputs.map(o=>({id:o.id,...o.report})),automaticApplication:false,warning:'Explicit chart pair preview only. Existing geometry mapping is unchanged. Every weighted source sample must belong to the selected chart. Height is scalar transfer, not reconstructed relief. No native export.'}};
+}
+module.exports={previewChartMaterials,tapsBelong,chartSelectionBinding};

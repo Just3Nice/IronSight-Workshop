@@ -1,7 +1,7 @@
 name: Studio 104 sequential batch queue
 on:
   pull_request:
-    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling, feature/studio104-relief-strength-audit, feature/studio104-relief-shader-audit, feature/studio104-normal-staging-preflight, feature/studio104-normal-preflight-ui, feature/studio104-real-relief-audit, feature/studio104-height-strength-fit, feature/studio104-part-height-gradient-audit, feature/studio104-part-height-segmentation, feature/studio104-rotated-height-audit, feature/studio104-one-sided-height-audit, feature/studio104-anisotropic-height-audit, feature/studio104-height-precision-audit, feature/studio104-height-poisson-preview, feature/studio104-height-poisson-acceleration, feature/studio104-height-quantization-audit, feature/studio104-height16-preview-gpu, feature/studio104-height16-material-preview, feature/studio104-height16-review-ui, feature/studio104-height16-layer-compositor, feature/studio104-height16-model-review, feature/studio104-height16-pbr-model, feature/studio104-height16-color-composition, feature/studio104-height16-dual-column-review, feature/studio104-height16-dual-column-pbr, feature/studio104-height16-resolution-budget, feature/studio104-height16-memory-profile, feature/studio104-height16-adaptive-review, feature/studio104-height16-real-resolution-audit, feature/studio104-height16-candidate-screening, feature/studio104-height16-component-range-audit, feature/studio104-uv-island-correspondence-audit, feature/studio104-exact-chart-provenance]
+    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling, feature/studio104-relief-strength-audit, feature/studio104-relief-shader-audit, feature/studio104-normal-staging-preflight, feature/studio104-normal-preflight-ui, feature/studio104-real-relief-audit, feature/studio104-height-strength-fit, feature/studio104-part-height-gradient-audit, feature/studio104-part-height-segmentation, feature/studio104-rotated-height-audit, feature/studio104-one-sided-height-audit, feature/studio104-anisotropic-height-audit, feature/studio104-height-precision-audit, feature/studio104-height-poisson-preview, feature/studio104-height-poisson-acceleration, feature/studio104-height-quantization-audit, feature/studio104-height16-preview-gpu, feature/studio104-height16-material-preview, feature/studio104-height16-review-ui, feature/studio104-height16-layer-compositor, feature/studio104-height16-model-review, feature/studio104-height16-pbr-model, feature/studio104-height16-color-composition, feature/studio104-height16-dual-column-review, feature/studio104-height16-dual-column-pbr, feature/studio104-height16-resolution-budget, feature/studio104-height16-memory-profile, feature/studio104-height16-adaptive-review, feature/studio104-height16-real-resolution-audit, feature/studio104-height16-candidate-screening, feature/studio104-height16-component-range-audit, feature/studio104-uv-island-correspondence-audit, feature/studio104-exact-chart-provenance, feature/studio104-chart-edge-consensus]
     paths:
       - 'studio104/bvh-*'
       - 'studio104/banded-*'
@@ -92,6 +92,7 @@ jobs:
           node studio104/height16-component-range.test.cjs
           node studio104/uv-island-correspondence-audit.test.cjs
           node studio104/height16-exact-chart-field.test.cjs
+          node studio104/confirmed-chart-material-preview.test.cjs
           node studio104/part-height-segmentation.test.cjs
           node studio104/transfer-layer-range.test.cjs
           node studio104/adaptive-bake.test.cjs
@@ -173,6 +174,7 @@ jobs:
           node studio104/surface-ranking-real.cjs "$fixture"
           node studio104/workshop-normal-real-qa.cjs "$fixture"
           node studio104/height16-real-resolution-audit.cjs "$fixture" studio104/workshop-normal-real-qa.json
+          node studio104/confirmed-chart-material-real-qa.cjs "$fixture" studio104/height16-real-resolution-audit.json
           node studio104/height16-candidate-screening.cjs "$fixture" studio104/height16-real-resolution-audit.json
           node studio104/anchor-picker-real.cjs "$fixture"
           node studio104/seam-mip-real.cjs "$fixture" baseline59/studio104
@@ -185,6 +187,7 @@ jobs:
             studio104/surface-ranking-real.json
             studio104/workshop-normal-real-qa.json
             studio104/height16-real-resolution-audit.json
+            studio104/confirmed-chart-material-real-qa.json
             studio104/height16-candidate-screening.json
             studio104/anchor-picker-real.json
             studio104/seam-mip-real.json
