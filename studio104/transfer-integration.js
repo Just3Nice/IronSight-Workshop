@@ -9,8 +9,9 @@
   let source=null,target=null,targetBinding=null,staged=null,busy=false,frame=null,session=0,bridge=null,queue=null;const stageInfo=document.createElement('output');stageInfo.id='transferStage104';stageInfo.setAttribute('role','status');
   const planInfo=document.createElement('output');planInfo.id='transferPlan104';planInfo.setAttribute('role','status');const buttons={};const btn=(id,ru,en,fn)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=ru+' / '+en;b.onclick=fn;bar.append(b);buttons[id]=b;return b};
   const bindingValid=b=>!!b&&state.gun===b.i&&WS.guns[b.i]===b.asset&&gunWant===b.ticket&&projectRevision===b.revision&&projectEnabled&&!restoringProject&&!undoBusy;
-  function sync(){buttons.transferApply104.disabled=busy||!staged;output.dataset.busy=String(busy);mode.disabled=range.disabled=busy||!!queue;buttons.transferOpen104.disabled=busy||!source||!target;buttons.transferSource104.disabled=busy||!!queue;buttons.transferTarget104.disabled=busy||!!queue?.status().bound;buttons.transferClear104.disabled=buttons.transferPlanButton104.disabled=busy;buttons.transferQueue104.disabled=busy||!!queue;output.textContent=(source?'Source: '+source.model.id:'Source: —')+' · '+(target?'Target: '+target.model.id:'Target: —')}
+  function sync(){buttons.transferApply104.disabled=busy||!staged;output.dataset.busy=String(busy);mode.disabled=range.disabled=busy||!!queue;buttons.transferOpen104.disabled=busy||!source||!target;buttons.transferSource104.disabled=busy||!!queue;buttons.transferTarget104.disabled=busy||!!queue?.status().bound;buttons.transferClear104.disabled=busy;buttons.transferPlanButton104.disabled=busy||!!queue;buttons.transferQueue104.disabled=busy||!!queue;output.textContent=(source?'Source: '+source.model.id:'Source: —')+' · '+(target?'Target: '+target.model.id:'Target: —')}
   function showPlan(){
+   if(queue)return;
    try{
     if(busy||!projectEnabled||$('main').inert||paint.on||undoBusy||restoringProject)throw Error('Finish the current edit first');
     const p=TransferSnapshot104.planRanges(currentSurface());
