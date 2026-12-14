@@ -12,6 +12,11 @@ function suite(){
  ok(local.outputs.every((o,i)=>compare(full.outputs[i].data,o.data,4)&&compare(full.outputs[i].coverage,o.coverage,1)),'material crop byte parity');
  ok(compare(full.relief.mask,local.relief.mask,1)&&compare(full.relief.original,local.relief.original,2)&&compare(full.relief.restored,local.relief.restored,2)&&compare(full.relief.packed.data,local.relief.packed.data,4),'quantized Height16 and gradient crop parity');
  ok(full.relief.report.comparable===local.relief.report.comparable&&full.relief.report.edges===local.relief.report.edges,'graph coverage parity');
+ const diagnostic=previewChartMaterials(source,target,f.plan,channels,128,selection,'bilinear',true,false,null,true,true);
+ ok(diagnostic.relief.report.gradientConsensus.reason==='strict-baseline-passed','optional consensus leaves strict pass intact');
+ ok(diagnostic.relief.packed.data.every((v,i)=>v===local.relief.packed.data[i]),'diagnostic preserves strict packed output');
+ ok(!diagnostic.relief.report.gradientConsensus.automaticApplication,'diagnostic read-only');
+ bad(()=>previewChartMaterials(source,target,f.plan,channels,128,selection,'bilinear',true,false,null,false,true),'gradient consensus diagnostic options');
  const hi=run(2048,true),r=hi.relief;
  ok(hi.tile.admitted&&hi.tile.allocationRatio<.02&&hi.tile.pixels<=262144,'bounded 2048 virtual atlas');
  ok(r.reason===null&&r.report.comparable>0&&r.report.high16Residual<=.1,'virtual atlas strict relief accepted');
