@@ -41,7 +41,9 @@ function run(b,reference){
  if(group&&group.length<=32){
   const trial=previewChartMaterials(b.source,b.target,plan,channels.filter(c=>c.kind!=='workshopNormal'),size,selection,'bilinear',false,false,[{binding,confirmed:true,evidence:'synthetic exact shared-domain experiment; not user approval',charts:group}]);
   assert(!trial.report.automaticApplication);assert.equal(trial.report.geometry,row.geometry);
-  sharedExperiment={group,report:trial.report};
+  const sharedPbr=previewLocalChartPbr({source:b.source,target:b.target,plan,channels:[...channels,scalar('roughness',187),scalar('metallic',149),scalar('ao',173)],size,selection,baseline,sharedAtlas:[{binding,confirmed:true,evidence:'synthetic exact shared-domain Normal experiment; not user approval',charts:group,normalConfirmed:true,normalConvention:'workshop-cotangent-v1'}]});
+  assert(!sharedPbr.report.automaticApplication);if(sharedPbr.reason)assert(!sharedPbr.pbr&&!sharedPbr.rgba);else assert(sharedPbr.pbr.pixels>0&&sharedPbr.pbr.pixels<=sharedPbr.relief.comparable);
+  sharedExperiment={group,report:trial.report,pbr:{reason:sharedPbr.reason,report:sharedPbr.report,material:sharedPbr.material,relief:sharedPbr.relief}};
  }
  return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
 }
