@@ -18,11 +18,12 @@ function tapsBelong(labels,w,h,u,v,chart,filter){
  const x=u*w-.5,y=v*h-.5,ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy;
  return [[ix,iy,(1-a)*(1-b)],[ix+1,iy,a*(1-b)],[ix,iy+1,(1-a)*b],[ix+1,iy+1,a*b]].every(([x,y,k])=>k===0||at(x,y));
 }
-function previewChartMaterials(source,target,plan,channels,size,selection,filter='bilinear',withRelief=false,diagnoseSampling=false,sharedAtlas=null){
+function previewChartMaterials(source,target,plan,channels,size,selection,filter='bilinear',withRelief=false,diagnoseSampling=false,sharedAtlas=null,localTile=false){
+ check(typeof localTile==='boolean'&&(!localTile||(!diagnoseSampling&&selection?.length===1)),'local tile requires one selected chart');
  check(sharedAtlas===null||(!diagnoseSampling&&Array.isArray(channels)&&channels.every(c=>['baseColor','roughness','metallic','ao','height','mask','workshopNormal'].includes(c.kind))),'shared atlas preview options');
  check(typeof diagnoseSampling==='boolean'&&(!diagnoseSampling||selection?.length<=4),'sampling audit options');
  check(typeof withRelief==='boolean'&&(!withRelief||filter==='bilinear'),'local relief options');
- check(Number.isInteger(size)&&size>=3&&size<=512&&['nearest','bilinear'].includes(filter),'chart material dimensions/filter');
+ check(Number.isInteger(size)&&size>=3&&size<=(localTile?2048:512)&&['nearest','bilinear'].includes(filter),'chart material dimensions/filter');
  const p=R.plan(source,target,plan),cs=M.validate(channels);
  check(cs.length<=9&&cs.every(c=>['baseColor','workshopNormal','roughness','metallic','ao','height','mask'].includes(c.kind)&&c.width<=512&&c.height<=512),'chart material channels');
  check(cs.every(c=>c.kind!=='workshopNormal'||c.sourceColumns===1&&c.targetColumns===1),'single-column normal only');
@@ -38,12 +39,16 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
   choices.set(t.id,s.id);
  }
  const shared=sharedAtlas===null?null:require('./exact-shared-atlas.cjs').confirmedSharedRasterDescriptor(source,sd,binding,sharedAtlas,cs.some(c=>c.kind==='workshopNormal'));
- const n=size*size,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0))+sourceBytes+(diagnoseSampling?8*512*512:0);
+ const tile=localTile?require('./local-adaptive-raster.cjs').planChartTile(target,selection[0].targetChart,size):null;
+ if(tile)check(tile.admitted&&tile.crop.width>=3&&tile.crop.height>=3,'local chart tile budget');
+ const width=tile?.crop.width??size,height=tile?.crop.height??size;
+ const n=width*height,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0))+sourceBytes+(diagnoseSampling?8*512*512:0);
  if(withRelief)check(cs.filter(c=>c.kind==='height').length===1&&cs.filter(c=>c.kind==='workshopNormal').length===1,'local relief requires one Height and one Workshop Normal');
  check(estimate<=128*1048576,'chart material buffer budget');
  const chartLabels={source:sd.parts.map(p=>p.labels),target:td.parts.map(p=>p.labels)};
- const geo=R.correspondence(source,target,p,size,size,{mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,provenance:true,chartLabels});
- const c=geo.correspondence,allowed=new Uint8Array(n),targetRaster=rasterIslands(target,td,size,size).labels;
+ const config={mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,provenance:true,chartLabels};
+ const geo=tile?R.correspondenceCrop(source,target,p,size,size,tile.crop,config):R.correspondence(source,target,p,size,size,config);
+ const c=geo.correspondence,allowed=new Uint8Array(n),targetRaster=rasterIslands(target,td,size,size,null,null,tile?.crop??null).labels;
  let eligible=0,unresolved=0,unselected=0,targetConflict=0,work=0;
  for(let i=0;i<n;i++){if(!geo.coverage[i])continue;
   if(c.sourceChart[i]<0||c.targetChart[i]<0){unresolved++;continue}
@@ -68,10 +73,10 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
   check(accepted+sampleRejected+channelRejected===eligible,'chart channel accounting');
   if(diagnoseSampling&&samplingAudits.get(key).rows)check(samplingAudits.get(key).rows.reduce((s,r)=>s+r.eligible-r.reasons.valid,0)===sampleRejected,'diagnostic sampling parity');
   const metadata=input.kind==='workshopNormal'?{convention:input.convention,sourceColumns:1,targetColumns:1,experimental:true}:input.component?{component:input.component}:{};
-  outputs.push({id:input.id,kind:input.kind,width:size,height:size,data,coverage,metadata,report:{acceptedTexels:accepted,sampleRejected,channelRejected,invalidFrame,invalidNormal}});
+  outputs.push({id:input.id,kind:input.kind,width,height,data,coverage,metadata,report:{acceptedTexels:accepted,sampleRejected,channelRejected,invalidFrame,invalidNormal}});
  }
  check(eligible+unresolved+unselected+targetConflict===geo.report.acceptedTexels,'chart geometry accounting');
- const relief=withRelief?require('./local-chart-height16.cjs').reviewLocalChartHeight({source,target,plan:p,geo,allowed,outputs,channels:cs,sourceRaster:rasters.get(cs.find(c=>c.kind==='height').width+'x'+cs.find(c=>c.kind==='height').height),sourceAliases:shared?.aliases??null}):null;
- return {outputs,...(withRelief?{relief}:{}),...(diagnoseSampling?{samplingAudit:[...samplingAudits.values()]}:{}),report:{geometry:geo.report.acceptedTexels,eligible,unresolved,unselected,targetConflict,estimatedBytes:estimate,...(shared?{sharedAtlas:{groups:shared.groups,scope:shared.normalConfirmed?'normal-relief-preview-only':'scalar-preview-only',automaticApplication:false}}:{}),selection:selection.map(e=>({...e})),channels:outputs.map(o=>({id:o.id,...o.report})),automaticApplication:false,warning:'Explicit chart pair preview only. Existing geometry mapping is unchanged. Every weighted source sample must belong to the selected chart or an explicitly confirmed exact shared domain. Height is scalar transfer, not reconstructed relief. No native export.'}};
+ const relief=withRelief?require('./local-chart-height16.cjs').reviewLocalChartHeight({source,target,plan:p,geo,allowed,outputs,channels:cs,sourceRaster:rasters.get(cs.find(c=>c.kind==='height').width+'x'+cs.find(c=>c.kind==='height').height),sourceAliases:shared?.aliases??null,globalGrid:tile?size:null}):null;
+ return {outputs,...(tile?{tile}:{}),...(withRelief?{relief}:{}),...(diagnoseSampling?{samplingAudit:[...samplingAudits.values()]}:{}),report:{...(tile?{tile}:{}),geometry:geo.report.acceptedTexels,eligible,unresolved,unselected,targetConflict,estimatedBytes:estimate,...(shared?{sharedAtlas:{groups:shared.groups,scope:shared.normalConfirmed?'normal-relief-preview-only':'scalar-preview-only',automaticApplication:false}}:{}),selection:selection.map(e=>({...e})),channels:outputs.map(o=>({id:o.id,...o.report})),automaticApplication:false,warning:'Explicit chart pair preview only. Existing geometry mapping is unchanged. Every weighted source sample must belong to the selected chart or an explicitly confirmed exact shared domain. Height is scalar transfer, not reconstructed relief. No native export.'}};
 }
 module.exports={previewChartMaterials,tapsBelong,chartSelectionBinding};
