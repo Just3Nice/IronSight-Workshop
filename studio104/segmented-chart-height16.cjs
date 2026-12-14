@@ -40,7 +40,7 @@ function assembleSegmentFields(plan,capture){
  return {reason:null,report,field};
 }
 function previewSegmentedChartHeight({source,target,plan,channels,size,selection,sharedAtlas=null,coreSize=256,includePbr=false,reliefMode='strict',quantizationMode='nearest'}){
- if(!['nearest','component-phase'].includes(quantizationMode)||quantizationMode==='component-phase'&&reliefMode!=='strict')throw Error('segmented quantization mode');
+ if(!['nearest','component-phase'].includes(quantizationMode))throw Error('segmented quantization mode');
  if(!['strict','corrected-preview'].includes(reliefMode))throw Error('segmented relief mode');
  if(typeof includePbr!=='boolean')throw Error('segmented PBR option');
  if(includePbr&&(!Array.isArray(channels)||channels.length!==6||!['baseColor','height','workshopNormal','roughness','metallic','ao'].every(k=>channels.filter(c=>c.kind===k).length===1)))throw Error('six segmented PBR channels');
@@ -61,9 +61,7 @@ function previewSegmentedChartHeight({source,target,plan,channels,size,selection
  report.assembly=assembly.report;report.material=material;
  if(assembly.reason)return refuse(assembly.reason);
  if(collector){report.pbr=collector.report;if(collector.report.conflicts)return refuse('segmented material overlap disagreement');}
- const field=assembly.field,selectionResult=selectReliefPreview(field,{diagnose:reliefMode==='corrected-preview',allowCorrection:reliefMode==='corrected-preview'}),{solved}=selectionResult;
- let q=selectionResult.q;
- if(quantizationMode==='component-phase'&&solved.reason===null&&!q.high16?.allPassed)q=require('./height-quantization-audit.cjs').auditQuantization(field,solved,'height16-phase');
+ const field=assembly.field,selectionResult=selectReliefPreview(field,{diagnose:reliefMode==='corrected-preview',allowCorrection:reliefMode==='corrected-preview',phase:quantizationMode==='component-phase'}),{solved,q}=selectionResult;
  report.reliefSelection=selectionResult.report;
  if(reliefMode==='corrected-preview'){report.gradientConsensus=selectionResult.sparse;report.weightedGradientClusters=selectionResult.weighted;}
  const checks=q.componentChecks??[];
