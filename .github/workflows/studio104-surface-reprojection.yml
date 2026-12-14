@@ -70,6 +70,10 @@ jobs:
           trap 'rm -f "$fixture"' EXIT
           python3 studio104/surface-reprojection-real.py private-catalog/guns.zip Workshop_104.html "$fixture"
           node studio104/surface-reprojection-real.cjs "$fixture"
+          bundle_dir="$(mktemp -d)"
+          trap 'rm -f "$fixture"; rm -rf "$bundle_dir"' EXIT
+          python3 studio104/surface-reprojection-bundle.py private-catalog/guns.zip Workshop_104.html v-m4a1-ice qbz95 "$bundle_dir/bundle.json"
+          node studio104/surface-reprojection-bundle.test.cjs "$bundle_dir/bundle.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
