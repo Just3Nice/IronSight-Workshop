@@ -75,6 +75,27 @@ function createTransferSnapshot104(){
   for(const e of p.exclusions){const b=e.bounds;check(by.has(e.targetPart)&&Array.isArray(b)&&b.length===4&&b.every(v=>Number.isFinite(v)&&v>=0&&v<=1)&&b[0]<b[2]&&b[1]<b[3],'Invalid native exclusion')}
   return true
  }
+ // Read-only diagnostics for an experimental cross-model bake. Never authorizes native writeback.
+ function nativeNormalAudit(outputs,manifest,target,source,plan){
+  const ids=channelIds(manifest),columns=target?.meta?.uvColumns;
+  check([1,2].includes(columns)&&[1,2].includes(source?.meta?.uvColumns),'Invalid audit UV columns');
+  check(Array.isArray(outputs)&&outputs.length===ids.length&&new Set(ids).size===ids.length&&new Set(outputs.map(o=>o?.id)).size===ids.length,'Invalid audit channel set');
+  const byId=new Map(outputs.map(o=>[o.id,o])),first=byId.get(ids[0]),h=first?.height,w=first?.width;
+  check(Number.isInteger(h)&&h>=1&&h<=1024&&w===h*columns,'Invalid audit dimensions');
+  const n=w*h;
+  for(const id of ids){const o=byId.get(id);check(o&&o.targetId===target.model.id&&o.width===w&&o.height===h&&o.data instanceof Uint8Array&&o.data.length===n*4&&o.coverage instanceof Uint8Array&&o.coverage.length===n&&o.coverage.every(v=>v===0||v===1),'Invalid audit buffers')}
+  let identity=false,identityReason=null;try{identity=nativeIdentityPlan(source,target,plan)}catch(e){identityReason=e.message}
+  const maps=[];
+  for(const layer of manifest){const id=layer.material?.maps?.Normal;if(!id)continue;
+   const o=byId.get(id),color=byId.get(layer.id),m=o.metadata;
+   const metadataValid=o.kind==='workshopNormal'&&m?.convention==='workshop-cotangent-v1'&&m.experimental===true&&m.sourceColumns===source.meta.uvColumns&&m.targetColumns===columns;
+   let accepted=0,missing=0,extra=0,invalid=0,sharedConflicts=0;
+   for(let i=0;i<n;i++){const c=color.coverage[i],v=o.coverage[i],j=i*4;accepted+=v;missing+=c&&!v?1:0;extra+=v&&!c?1:0;if(v&&(o.data[j+3]!==255||o.data[j+2]<153))invalid++}
+   if(columns===2)for(let y=0;y<h;y++)for(let x=0;x<h;x++){const a=y*w+x,b=a+h,va=o.coverage[a],vb=o.coverage[b];if(va!==vb||(va&&[0,1,2,3].some(k=>o.data[a*4+k]!==o.data[b*4+k])))sharedConflicts++}
+   maps.push({id,metadataValid,accepted,missing,extra,invalid,sharedConflicts,hasHeight:!!layer.material.maps.Height,strength:layer.material.levels[3]})
+  }
+  return {identity,identityReason,maps,coefficientChecksPassed:maps.length>0&&maps.every(m=>m.metadataValid&&m.accepted>0&&!m.missing&&!m.extra&&!m.invalid&&!m.sharedConflicts),nativeCrossModelAuthorized:false,warning:'Read-only coefficient audit; no lighting equivalence, plan provenance or native writeback authorization.'}
+ }
  function normalMapPayload(p,target,source){
   const c=target.meta.uvColumns;
   check(p?.kind==='workshopNormal'&&p.metadata?.convention==='workshop-cotangent-v1'&&p.metadata.experimental===true&&p.metadata.sourceColumns===source.meta.uvColumns&&p.metadata.targetColumns===c,'Invalid native Normal metadata');
@@ -207,7 +228,7 @@ function createTransferSnapshot104(){
   check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');
   check(allowEmpty||visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
  }
- return {model,bundle,binaryBundle,layerPayload,maskPayload,planRanges,batchQueue,selectedRaster,stackSources,batchPayload,layerProperties,materialProperties,channelIds,scalarKinds,mapKinds,nativeIdentityPlan}
+ return {model,bundle,binaryBundle,layerPayload,maskPayload,planRanges,batchQueue,selectedRaster,stackSources,batchPayload,layerProperties,materialProperties,channelIds,scalarKinds,mapKinds,nativeIdentityPlan,nativeNormalAudit}
 }
 const TransferSnapshot104=createTransferSnapshot104();
 if(typeof module!=='undefined')module.exports=TransferSnapshot104;
