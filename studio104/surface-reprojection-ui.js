@@ -158,5 +158,5 @@ for(const id of ['highlightParts','isolateParts'])q(id).onchange=refreshViews;
 q('removeAnchor').onclick=()=>{try{const pairs=draftPairs();if(pendingAnchor)pendingAnchor=null;else pairs.pop();q('anchors').value=pairs.length?JSON.stringify(pairs,null,2):'';clearAnchorApproval();drawMarkers();q('pickStatus').textContent=pairs.length+' pairs'}catch(e){q('pickStatus').textContent=e.message}};
 q('clearAnchors').onclick=()=>{resetAnchors();drawMarkers();q('pickStatus').textContent='Pairs cleared'};
 
-window.addEventListener('pagehide',()=>{bakeWorker.cancel();for(const id of ['source3d','target3d']){const c=q(id),s=c._state,gl=c.getContext('webgl');if(s){gl.deleteProgram(s.program);gl.deleteBuffer(s.buffer);gl.deleteTexture(s.texture);delete c._state}}},{once:true});
+window.addEventListener('pagehide',()=>{bakeWorker.cancel();heightReviewWorker104.cancel();for(const id of ['source3d','target3d']){const c=q(id),s=c._state,gl=c.getContext('webgl');if(s){gl.deleteProgram(s.program);gl.deleteBuffer(s.buffer);gl.deleteTexture(s.texture);delete c._state}}},{once:true});
 render();
