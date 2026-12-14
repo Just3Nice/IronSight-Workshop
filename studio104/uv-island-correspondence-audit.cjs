@@ -58,7 +58,7 @@ function auditIslands(source,target,plan,geo,field){
  check(w<=512&&h<=512&&w*h<=262144&&owners instanceof Int32Array&&owners.length===n&&[validX,validY,geo.coverage].every(a=>a instanceof Uint8Array&&a.length===n)&&c?.part instanceof Int32Array&&c.part.length===n&&c.uv instanceof Float32Array&&c.uv.length===2*n,'island audit buffers');
  const sd=describeIslands(source),td=describeIslands(target),tr=rasterIslands(target,td,w,h),rows=td.parts.flatMap(p=>p.islands.map(r=>({...r,atlasPixels:0,geometry:0,centers:0,completeStencils:0,sourceAmbiguous:0,sourceUnresolved:0,sourceCharts:{}})));
  const partPairs=new Map(plan.pairs.map(p=>[p.targetPart,p])),cache=new Map();
- let sourceRasterWork=0,sourceRasterCount=0,ambiguousTargetPixels=0,unresolvedGeometry=0,crossChartEdges=0,totalGeometry=0,totalCenters=0,totalStencils=0;
+ let sourceRasterWork=0,sourceRasterCount=0,ambiguousTargetPixels=0,unresolvedGeometry=0,crossChartEdges=0,unresolvedChartEdges=0,totalGeometry=0,totalCenters=0,totalStencils=0;
  // At most one source chart raster per target part; retain only current raster.
  const byPart=target.parts.map(p=>[]);
  for(let i=0;i<n;i++){
@@ -72,8 +72,9 @@ function auditIslands(source,target,plan,geo,field){
    if(id<0||rows[id].part!==target.parts[c.part[i]]?.id){unresolvedGeometry++}
    else{const r=rows[id];r.geometry++;if(owners[i]>=0)r.centers++;if(full)r.completeStencils++;byPart[c.part[i]].push(i)}
   }
-  if(validX[i]&&(id<0||tr.labels[i+1]!==id))crossChartEdges++;
-  if(validY[i]&&(id<0||tr.labels[i+w]!==id))crossChartEdges++;
+  const edge=j=>{if(id<0||tr.labels[j]<0)unresolvedChartEdges++;else if(tr.labels[j]!==id)crossChartEdges++};
+  if(validX[i])edge(i+1);
+  if(validY[i])edge(i+w);
  }
  for(let p=0;p<byPart.length;p++){
   if(!byPart[p].length)continue;
@@ -90,7 +91,8 @@ function auditIslands(source,target,plan,geo,field){
    if(hit===-2)r.sourceAmbiguous++;else if(hit<0)r.sourceUnresolved++;else r.sourceCharts[hit]=(r.sourceCharts[hit]||0)+1;
   }
  }
+ check(rows.reduce((s,r)=>s+r.geometry,0)+unresolvedGeometry===totalGeometry,'target chart accounting');
  for(const r of rows){const charts=Object.entries(r.sourceCharts).map(([id,pixels])=>({id:+id,pixels})).sort((a,b)=>b.pixels-a.pixels||a.id-b.id);r.sourceCharts=charts;const resolved=charts.reduce((s,c)=>s+c.pixels,0);check(resolved+r.sourceAmbiguous+r.sourceUnresolved===r.geometry,'source chart accounting');r.dominantShare=resolved?charts[0].pixels/resolved:null}
- return {width:w,height:h,targetCharts:td.islands,sourceCharts:sd.islands,targetDegenerate:td.parts.reduce((s,p)=>s+p.degenerate,0),targetNonManifoldEdges:td.parts.reduce((s,p)=>s+p.nonManifoldEdges,0),ambiguousTargetPixels,unresolvedGeometry,crossChartEdges,totalGeometry,totalCenters,totalStencils,sourceRasterCount,sourceRasterWork,rows,automaticApplication:false,warning:'Exact edge-connected UV charts; source labels inferred from nearest atlas pixel within the mapped source part, not exact triangle identity. Diagnostic only; no remapping, changed coverage, or export.'};
+ return {width:w,height:h,targetCharts:td.islands,sourceCharts:sd.islands,targetDegenerate:td.parts.reduce((s,p)=>s+p.degenerate,0),targetNonManifoldEdges:td.parts.reduce((s,p)=>s+p.nonManifoldEdges,0),ambiguousTargetPixels,unresolvedGeometry,crossChartEdges,unresolvedChartEdges,totalGeometry,totalCenters,totalStencils,sourceRasterCount,sourceRasterWork,rows,automaticApplication:false,warning:'Exact edge-connected UV charts; source labels inferred from nearest atlas pixel within the mapped source part, not exact triangle identity. Diagnostic only; no remapping, changed coverage, or export.'};
 }
 module.exports={describeIslands,rasterIslands,auditIslands};
