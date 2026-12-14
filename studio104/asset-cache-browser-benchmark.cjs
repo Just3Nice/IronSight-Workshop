@@ -75,7 +75,7 @@ window.__cacheBench104 = {
    result.decodedMutationIsolated=rightDecoded.parts[0].pos[0]===oldRight;
    if(modern){
     left.pieces[0].z=9;left.pieces[0].ln=[0];
-    result.modelPieceEditsIsolated=right.pieces[0].z!==9&&right.pieces[0].ln.length===1&&right.pieces[0].ln[0]===0;
+    result.modelPieceEditsIsolated=right.pieces[0].z!==9&&right.pieces[0].ln.length===1&&right.pieces[0].ln[0]===1;
     const after=result.snapshotStats;
     result.snapshotDelta=before&&after?{hits:after.hits-before.hits,misses:after.misses-before.misses,estimatedBytes:after.estimatedBytes,entries:after.entries}:null;
    }else result.modelPieceEditsIsolated=null;
