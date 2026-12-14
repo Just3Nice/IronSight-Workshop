@@ -1,9 +1,9 @@
 'use strict';
 // Standalone diagnostic RGBA8 transport: high byte R, low byte G, B=0,
 // A=binary coverage. Not an IRC2 or native material map.
-function packHeight16(width,height,values,coverage,columns=1){
+function packHeight16(width,height,values,coverage,columns=1,resolutionLimit=256){
  const n=width*height;
- if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||height>256||!(columns===1?width<=256:columns===2&&width===2*height)||!(values instanceof Float64Array)||values.length!==n||!(coverage instanceof Uint8Array)||coverage.length!==n)throw Error('height16 dimensions or buffers');
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||![256,512,1024].includes(resolutionLimit)||height>resolutionLimit||!(columns===1?width<=resolutionLimit:columns===2&&width===2*height)||n>1048576||!(values instanceof Float64Array)||values.length!==n||!(coverage instanceof Uint8Array)||coverage.length!==n)throw Error('height16 dimensions or buffers');
  const data=new Uint8Array(n*4);
  for(let i=0;i<n;i++){
   if(coverage[i]>1||!Number.isFinite(values[i])||values[i]<0||values[i]>1)throw Error('height16 pixel');
