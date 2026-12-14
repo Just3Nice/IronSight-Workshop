@@ -3,6 +3,7 @@
 const assert=require('node:assert/strict'),R=require('./surface-reprojection.cjs'),S=require('./semantic-transfer.cjs'),{describeIslands}=require('./uv-island-correspondence-audit.cjs'),{previewChartMaterials,chartSelectionBinding}=require('./confirmed-chart-material-preview.cjs');
 const {previewLocalChartPbr}=require('./local-chart-pbr.cjs'),{exactUvGroups}=require('./exact-shared-atlas.cjs');
 const {summarize,compareLargerResolution}=require('./narrow-chart-resolution-audit.cjs');
+const {auditChartTile}=require('./local-adaptive-raster.cjs');
 function run(b,reference){
  assert.equal(b.meta.uvDivisor,1024);assert.deepEqual(reference.models,[b.source.id,b.target.id]);
  const size=256,row=reference.rows.find(r=>r.size===size),pairs=row?.chartConsensusExperiment?.pairs;
@@ -50,7 +51,9 @@ function run(b,reference){
   resolutionExperiments.push(compare(selection[0],[{binding,confirmed:true,evidence:'synthetic exact shared-domain Normal experiment; not user approval',charts:group,normalConfirmed:true,normalConvention:'workshop-cotangent-v1'}],sharedPbr));
   sharedExperiment={group,report:trial.report,pbr:{reason:sharedPbr.reason,report:sharedPbr.report,material:sharedPbr.material,relief:sharedPbr.relief}};
  }
- return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,resolutionExperiments,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
+ const tileCharts=[...new Set([candidate.targetChart,...(strictAlternative?[strictAlternative.targetChart]:[])])];
+ const localAdaptiveRaster=tileCharts.flatMap(chart=>[1024,2048].map(atlasSize=>{try{return auditChartTile(b.source,b.target,plan,chart,atlasSize)}catch(e){if(!/^(raster budget|island raster budget|group BVH budget|BVH visit budget|triangle test budget|bounds check budget)$/.test(e.message))throw e;return {targetChart:chart,atlasSize,reason:e.message,automaticApplication:false}}}));
+ return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,resolutionExperiments,localAdaptiveRaster,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
 }
 if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),ref=JSON.parse(fs.readFileSync(process.argv[3],'utf8')),report=run(b,ref);fs.writeFileSync(__dirname+'/confirmed-chart-material-real-qa.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
 module.exports=run;
