@@ -2,9 +2,10 @@
 // Experimental preview only. Forward edge differences in normalized Height units.
 // Solve min sum_edges (H[b]-H[a]-g)^2 on the zero-mean subspace of each connected component.
 // Preserve each component's input mean; never connect different owners or fill holes.
-function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,maxIterations=512,columns=1,resolutionLimit=256}){
+function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,maxIterations=512,columns=1,resolutionLimit=256,rangeMode='preserve-mean'}){
  const check=(v,m)=>{if(!v)throw Error(m)};
  check([256,512,1024].includes(resolutionLimit),'resolution limit');
+ check(['preserve-mean','bounded-shift-preview'].includes(rangeMode),'range mode');
  check(Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&h<=resolutionLimit&&(columns===1?w<=resolutionLimit:columns===2&&w===2*h)&&w*h<=1048576,'preview dimensions');
  const n=w*h;
  check(Number.isInteger(maxIterations)&&maxIterations>=1&&maxIterations<=512,'iteration budget');
@@ -74,6 +75,24 @@ function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,
  const sums=new Float64Array(components.length);
  for(let i=0;i<n;i++)if(label[i]>=0)sums[label[i]]+=x[i];
  const shift=components.map((c,i)=>c.mean-sums[i]/c.count);
+ // Opt-in diagnostic only: a constant shift does not change intra-component
+ // gradients, but changes the absolute height and mean. Never scale or clip
+ // to make an infeasible component pass. The default remains mean-preserving.
+ let rangeAudit=null;
+ if(rangeMode==='bounded-shift-preview'){
+  const limit=.05,eps=1e-8,rows=components.map((c,i)=>({component:i,owner:c.owner,count:c.count,min:Infinity,max:-Infinity}));
+  for(let i=0;i<n;i++){const id=label[i];if(id<0)continue;const v=x[i]+shift[id],row=rows[id];row.min=Math.min(row.min,v);row.max=Math.max(row.max,v)}
+  for(const row of rows){
+   const {min,max}=row,span=max-min,finite=Number.isFinite(min)&&Number.isFinite(max),within=finite&&min>=-eps&&max<=1+eps;
+   const feasible=finite&&(within||span<=1),requiredShift=!feasible?null:within?0:Math.max(-min,Math.min(1-max,0));
+   const admitted=feasible&&Math.abs(requiredShift)<=limit;
+   Object.assign(row,{span,requiredShift,admitted,appliedShift:0,reason:!finite?'nonfinite':!feasible?'span-exceeds-range':!admitted?'mean-shift-budget':null});
+  }
+  const allAdmitted=rows.every(r=>r.admitted);
+  // All-or-nothing: do not hide impossible islands by partially shifting.
+  if(converged&&allAdmitted)for(const row of rows){shift[row.component]+=row.requiredShift;row.appliedShift=row.requiredShift}
+  rangeAudit={mode:rangeMode,maxAllowedShift:limit,allAdmitted,shiftedComponents:rows.filter(r=>r.appliedShift!==0).length,rejectedComponents:rows.filter(r=>!r.admitted).length,maxRequiredShift:rows.reduce((m,r)=>r.requiredShift===null?m:Math.max(m,Math.abs(r.requiredShift)),0),components:rows,automaticApplication:false,warning:'Constant component offsets alter absolute Height and are diagnostic only. No scaling, clipping, native writeback or PBR composition approval.'};
+ }
  let min=Infinity,max=-Infinity,rangeValid=true;const result=initial.slice(),bytes=new Uint8Array(n);
  for(let i=0;i<n;i++){if(label[i]<0)continue;const v=x[i]+shift[label[i]];min=Math.min(min,v);max=Math.max(max,v);if(!Number.isFinite(v)||v< -1e-8||v>1+1e-8)rangeValid=false;result[i]=Math.max(0,Math.min(1,v));bytes[i]=Math.round(result[i]*255)}
  let energy=0,err=0,byteErr=0;
@@ -89,6 +108,6 @@ function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,
  });
  const reason=!converged?'iteration-budget-or-solver-residual':!rangeValid?'height-out-of-range':!passes(residual,rms)||componentChecks.some(c=>!c.passes)?'inconsistent-gradient-field':null;
  const byteReason=reason||(!passes(byteResidual,byteRms)||componentChecks.some(c=>!c.bytePasses)?'byte-quantization':null);
- return {...base,componentChecks,iterations,converged,equationResidual,min,max,rangeValid,residual,rms,byteResidual,byteRms,reason,byteReason,coverage,floatPreview:reason?null:result,bytePreview:byteReason?null:bytes};
+ return {...base,...(rangeAudit?{rangeAudit}:{}),componentChecks,iterations,converged,equationResidual,min,max,rangeValid,residual,rms,byteResidual,byteRms,reason,byteReason,coverage,floatPreview:reason?null:result,bytePreview:byteReason?null:bytes};
 }
 module.exports={reconstructHeight};
