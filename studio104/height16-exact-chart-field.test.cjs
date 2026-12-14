@@ -29,7 +29,24 @@ function suite(){
  const diffTarget=isolateChartField(a,b,{...geo,correspondence:{...geo.correspondence,sourceTriangle:new Int32Array(4)}},f);
  ok(diffTarget.report.crossTargetEdges===1&&diffTarget.report.crossSourceEdges===0,'target-only barrier');
  let refused=false;try{isolateChartField(source,target,ordinary,field)}catch(e){refused=e.message==='exact chart buffers'}ok(refused,'missing provenance refused');
- return {assertions,plane:out.report,isolated:isolated.report};
+ const {describeIslands}=require('./uv-island-correspondence-audit.cjs');
+ const labels=(s,t)=>({source:describeIslands(s).parts.map(p=>p.labels),target:describeIslands(t).parts.map(p=>p.labels)});
+ const consensusGeo=R.correspondence(source,target,plan,w,w,{...cfg,provenance:true,chartLabels:labels(source,target)}),cc=consensusGeo.correspondence;
+ ok(['coverage','confidence','status','pixels'].every(k=>eq(exact[k],consensusGeo[k]))&&['sourcePart','sourceTriangle','targetTriangle','basis','basisValid','uv','part'].every(k=>eq(c[k],cc[k])),'consensus keeps strict IDs and ordinary bake identical');
+ const restored=isolateChartField(source,target,consensusGeo,field,'chart-consensus');
+ ok(restored.report.resolvedGeometry===64&&restored.report.recoveredGeometry===16&&restored.report.retainedCenters===64&&restored.report.comparable===36,'compatible shared edges recovered');
+ ok(restored.report.retainedEdges===112&&restored.report.unresolvedEdges===0,'complete planar graph retained');
+ // Two copies of the same triangle in a single chart have coincident UV interiors,
+ // not an opposite-side shared edge. No consensus may be inferred.
+ const duplicate={...target,parts:[{...target.parts[0],idx:[0,1,4,0,1,4]}]};
+ const dg=R.correspondence(source,duplicate,plan,w,w,{...cfg,provenance:true,chartLabels:labels(source,duplicate)});
+ ok(dg.coverage.some(v=>v===1)&&dg.correspondence.targetChart.every(v=>v===-1),'coincident interior overlap refused');
+ // Two neighboring triangles with a UV seam remain separate even if they touch.
+ const broken={...geo,correspondence:{...geo.correspondence,sourceChart:Int32Array.of(0,0,1,1),targetChart:Int32Array.of(0,0,1,1)}};
+ const barrier=isolateChartField(a,b,broken,f,'chart-consensus');
+ ok(barrier.report.crossBothEdges===1&&barrier.report.retainedEdges===2,'chart consensus keeps cross-island barrier');
+ let invalid=false;try{R.correspondence(source,target,plan,w,w,{...cfg,chartLabels:labels(source,target)})}catch(e){invalid=e.message==='chart labels require provenance'}ok(invalid,'explicit provenance required');
+ return {assertions,plane:out.report,consensus:restored.report,isolated:isolated.report};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
