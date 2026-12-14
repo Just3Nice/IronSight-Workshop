@@ -22,6 +22,9 @@ function suite(){
  const chart=mapped.rows[0].chartExperiment;
  ok(chart.geometry===1024&&chart.centers===900&&chart.retainedCenters<=900&&chart.retainedEdges<=chart.edges,'integrated exact chart subset');
  ok(chart.reason===null&&chart.high16.allPassed&&chart.previewComparable<=784&&!chart.automaticApplication,'isolated reconstruction independently validated');
+ const consensus=mapped.rows[0].chartConsensusExperiment;
+ ok(consensus.reason===null&&consensus.high16.allPassed&&consensus.previewComparable===784&&consensus.recoveredCenters>0,'common-edge recovery restores original planar preview');
+ ok(consensus.retainedEdges===consensus.edges&&consensus.crossBothEdges===0&&!consensus.automaticApplication,'consensus preserves validated planar constraints');
  let failed=false;try{runAudit({meta:{uvDivisor:2048},source,target},[32])}catch(e){failed=true}ok(failed,'wrong fixture layout refused');
  const steep={id:'height-ramp',kind:'height',component:'r',width:2,height:2,data:Uint8Array.from([0,0,0,255,255,255,255,255,0,0,0,255,255,255,255,255])};
  const c=caseAudit(source,target,plan,64,steep);

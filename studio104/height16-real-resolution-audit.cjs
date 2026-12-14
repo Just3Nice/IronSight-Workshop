@@ -1,7 +1,7 @@
 'use strict';
 // Private catalog geometry; authored scalar/Normal controls only. No native writeback.
 const assert=require('node:assert/strict'),R=require('./surface-reprojection.cjs'),M=require('./material-transfer.cjs'),S=require('./semantic-transfer.cjs'),B=require('./height16-review-budget.cjs'),{auditPartGradients}=require('./part-height-gradient-audit.cjs'),{reconstructHeight}=require('./height-poisson-preview.cjs'),{auditQuantization}=require('./height-quantization-audit.cjs');
-const {auditIslands}=require('./uv-island-correspondence-audit.cjs'),{isolateChartField}=require('./height16-exact-chart-field.cjs');
+const {auditIslands,describeIslands}=require('./uv-island-correspondence-audit.cjs'),{isolateChartField}=require('./height16-exact-chart-field.cjs');
 const height={id:'height-ramp',kind:'height',component:'r',width:64,height:64,data:Uint8Array.from({length:64*64*4},(_,i)=>i%4===3?255:Math.floor((i>>2)%64*2+Math.floor(i/256)*2))};
 const normal={id:'normal-1',kind:'workshopNormal',convention:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,width:1,height:1,data:Uint8Array.of(160,144,230,255)};
 const ratio=(a,b)=>b?a/b:null;
@@ -13,7 +13,8 @@ function caseAudit(source,target,plan,size,input=height,withIslands=false){
  const stage=(name,fn)=>{const start=Date.now();try{return fn()}finally{times[name]=Date.now()-start}};
  try{
   const baked=stage('bakeMs',()=>M.bake(source,target,plan,[normal,input],size,size,{filter:'bilinear'})),h=baked.outputs[1],n=baked.outputs[0];
-  const geo=stage('correspondenceMs',()=>R.correspondence(source,target,plan,size,size,{mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,provenance:withIslands}));
+  const chartLabels=withIslands?stage('chartLabelsMs',()=>({source:describeIslands(source).parts.map(p=>p.labels),target:describeIslands(target).parts.map(p=>p.labels)})):null;
+  const geo=stage('correspondenceMs',()=>R.correspondence(source,target,plan,size,size,{mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,provenance:withIslands,...(withIslands?{chartLabels}:{})}));
   assert.deepEqual(geo.coverage,h.coverage,'same geometric coverage');
   const {field,parts}=stage('captureMs',()=>auditPartGradients(source,target,plan,geo,h,n,input,50,'bilinear','deformed','one-sided',true,{resolutionLimit:size>256?512:256,compact:true}));
   let accepted=0,candidates=0;const rejected={};
@@ -36,15 +37,15 @@ function caseAudit(source,target,plan,size,input=height,withIslands=false){
   }
   let islandAudit=null;
   if(withIslands)try{islandAudit=stage('islandAuditMs',()=>auditIslands(source,target,plan,geo,field));assert.equal(islandAudit.totalGeometry,geometry);assert.equal(islandAudit.totalCenters,accepted);assert.equal(islandAudit.totalStencils,comparable)}catch(e){if(!/^(island raster budget|source island raster count budget|source island raster work budget)$/.test(e.message))throw e;islandAudit={reason:e.message,automaticApplication:false}}
-  let chartExperiment=null;
-  if(withIslands)try{
-   const isolated=stage('exactChartMs',()=>isolateChartField(source,target,geo,field)),r=isolated.report;
+  const chartRun=(mode)=>{let result=null;try{
+   const isolated=stage(mode+'ChartMs',()=>isolateChartField(source,target,geo,field,mode)),r=isolated.report;
    assert.equal(r.geometry,geometry);assert.equal(r.centers,accepted);assert.equal(r.edges,solved.edges);
-   const attempt=stage('chartSolveMs',()=>reconstructHeight(isolated.field)),precision=stage('chartQuantizationMs',()=>auditQuantization(isolated.field,attempt,'height16-only')),passed=!!attempt.floatPreview&&precision.high16?.allPassed===true;
+   const attempt=stage(mode+'SolveMs',()=>reconstructHeight(isolated.field)),precision=stage(mode+'QuantizationMs',()=>auditQuantization(isolated.field,attempt,'height16-only')),passed=!!attempt.floatPreview&&precision.high16?.allPassed===true;
    if(attempt.coverage)assert(attempt.coverage.every((v,i)=>!v||field.owners[i]>=0),'isolated chart may not create coverage');
-   chartExperiment={...r,components:attempt.components,reason:attempt.reason||precision.reason||(!passed?'16-bit tolerance':!r.comparable?'no complete comparison stencils':null),high16:precision.high16??null,previewComparable:passed?r.comparable:0};
-  }catch(e){if(e.message!=='high-resolution component budget')throw e;chartExperiment={reason:e.message,automaticApplication:false,previewComparable:0}}
-  return {...row,rangeExperiment,...(withIslands?{islandAudit,chartExperiment}:{}),geometry,normalAccepted,candidates,accepted,rejected,edges:solved.edges,components:solved.components,iterations:solved.iterations,iterationLimit:solved.iterationLimit,floatResidual:solved.residual??null,high16:q.high16??null,high16Passed,comparable,previewComparable,acceptedOfGeometry:ratio(accepted,geometry),previewOfGeometry:ratio(previewComparable,geometry),previewOfAtlas:ratio(previewComparable,row.texels),reason:solved.reason||q.reason||(!high16Passed?'16-bit tolerance':!comparable?'no complete comparison stencils':null),parts:parts.map(p=>({targetPart:p.targetPart,candidates:p.candidates,accepted:p.accepted,rejected:p.rejected})),times,totalMs:Date.now()-t};
+   result={...r,components:attempt.components,reason:attempt.reason||precision.reason||(!passed?'16-bit tolerance':!r.comparable?'no complete comparison stencils':null),high16:precision.high16??null,previewComparable:passed?r.comparable:0};
+  }catch(e){if(e.message!=='high-resolution component budget')throw e;result={reason:e.message,automaticApplication:false,previewComparable:0}}return result};
+  const chartExperiment=withIslands?chartRun('strict-triangle'):null,chartConsensusExperiment=withIslands?chartRun('chart-consensus'):null;
+  return {...row,rangeExperiment,...(withIslands?{islandAudit,chartExperiment,chartConsensusExperiment}:{}),geometry,normalAccepted,candidates,accepted,rejected,edges:solved.edges,components:solved.components,iterations:solved.iterations,iterationLimit:solved.iterationLimit,floatResidual:solved.residual??null,high16:q.high16??null,high16Passed,comparable,previewComparable,acceptedOfGeometry:ratio(accepted,geometry),previewOfGeometry:ratio(previewComparable,geometry),previewOfAtlas:ratio(previewComparable,row.texels),reason:solved.reason||q.reason||(!high16Passed?'16-bit tolerance':!comparable?'no complete comparison stencils':null),parts:parts.map(p=>({targetPart:p.targetPart,candidates:p.candidates,accepted:p.accepted,rejected:p.rejected})),times,totalMs:Date.now()-t};
  }catch(e){
   // Expected bounded work refusal is reportable; unexpected defects still fail CI.
   const message=String(e.message||e);
