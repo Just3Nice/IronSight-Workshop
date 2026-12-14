@@ -23,6 +23,7 @@ jobs:
           node --check studio104/asset-cache-runtime.js
           node studio104/asset-cache.test.cjs
           python3 studio104/asset-cache-build.py
+          node studio104/asset-cache.test.cjs --native
           cd studio104
           npm install --ignore-scripts --no-audit --no-fund
           node smoke.cjs ../Workshop_104_cache_candidate.html

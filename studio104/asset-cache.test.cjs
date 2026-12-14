@@ -21,4 +21,23 @@ async function suite(A){
 }
 const src=fs.readFileSync(__dirname+'/asset-cache.js','utf8');
 const api=new Function(src+'\nreturn {createVerifiedReads104,createPending104,createGunLoader104}')();
-suite(api).then(n=>console.log('PASS '+n+' cache/loader assertions')).catch(e=>{console.error(e);process.exitCode=1});
+async function nativeChecks(){
+ const assert=require('node:assert/strict'),{createHash}=require('node:crypto');
+ const html=fs.readFileSync(__dirname+'/../Workshop_104_cache_candidate.html','utf8');
+ const start=html.indexOf('async function read94Uncached104(row,file){'),end=html.indexOf('// Extract only catalog entries',start);
+ assert(start>=0&&end>start);
+ const nativeReader=new Function(html.slice(start,end)+'\nreturn read94Uncached104')();
+ const contents='window.addModel({"name":"Test","parts":[{"n":1}],"pieces":[{}]});';
+ const good=new File([contents],'test.js'),bad=new File([contents.replace('Test','Fake')],'test.js');
+ const row={id:'test',hash:createHash('sha256').update(contents).digest('hex'),bytes:good.size};
+ const cache=api.createVerifiedReads104(nativeReader);
+ const [a,b]=await Promise.all([cache.get(row,good),cache.get(row,good)]);
+ assert.equal(cache.stats().reads,1);assert.equal(cache.stats().joins,1);
+ a.parts[0].n=7;assert.equal(b.parts[0].n,1);
+ assert.equal((await cache.get(row,good)).name,'Test');assert.equal(cache.stats().hits,1);
+ await assert.rejects(cache.get(row,bad),/hash/);
+ assert.equal(cache.stats().entries,0);assert.equal(cache.stats().pending,0);
+ assert.equal((await cache.get(row,good)).name,'Test');assert.equal(cache.stats().reads,3);
+ console.log('PASS native SHA-256, File replacement, shared read and mutation isolation');
+}
+suite(api).then(async n=>{console.log('PASS '+n+' cache/loader assertions');if(process.argv.includes('--native'))await nativeChecks()}).catch(e=>{console.error(e);process.exitCode=1});

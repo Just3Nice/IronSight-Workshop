@@ -3,7 +3,7 @@ async function read94(row,file){return verifiedReads104.get(row,file)}
 const remoteReads104=createPending104();
 function catalogSource104(id){
  const row=rows94.find(r=>r.id===id);
- return [importedModels.get(id)||null,files94.get(id)||null,row?.hash||null,row?.bytes||null,LB||null]
+ return [importedModels.get(id)||null,files94.get(id)||null,row?.hash||null,row?.bytes||null,LB||null,id]
 }
 async function readCatalog104(id,key){
  const [local,file,hash,bytes,bridge]=key;
