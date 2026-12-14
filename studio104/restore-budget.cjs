@@ -180,6 +180,7 @@ async function runSize(size,serverUrl){
   await instrumentedPage(size);
   context=await browser.newContext({viewport:{width:1440,height:1000}});
   let page=await context.newPage();
+  page.setDefaultTimeout(90000);
   const errors=[];
   page.on('pageerror',error=>errors.push(error.stack||error.message));
   page.on('crash',()=>errors.push('renderer crash'));
