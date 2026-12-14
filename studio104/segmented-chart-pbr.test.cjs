@@ -32,6 +32,10 @@ function integrationSuite(){
  ok(opt.pbr.sidecar.every((v,i)=>v===a.pbr.sidecar[i])&&opt.pbr.atlas.every((v,i)=>v===a.pbr.atlas[i]),'explicit mode clean PBR parity');
  ok(a.report.quantizationAudit.failedComponents===0&&a.report.quantizationAudit.components===a.report.components,'component quantization audit');
  let invalid=false;try{previewSegmentedChartHeight({...args,reliefMode:'automatic'})}catch(e){invalid=e.message.includes('segmented relief mode')}ok(invalid,'automatic mode refused');
+ const phase=previewSegmentedChartHeight({...args,includePbr:true,quantizationMode:'component-phase'});
+ ok(!phase.reason&&phase.report.quantizationAudit.phaseTrials===0,'already valid nearest packing retained');
+ ok(phase.pbr.sidecar.every((v,i)=>v===a.pbr.sidecar[i]),'opt-in phase preserves valid packed bytes');
+ let incompatible=false;try{previewSegmentedChartHeight({...args,reliefMode:'corrected-preview',quantizationMode:'component-phase'})}catch(e){incompatible=e.message.includes('segmented quantization mode')}ok(incompatible,'combined experimental modes refused');
  return {assertions,pbr:a.report.pbr};
 }
 function suite(){return {collector:collectorSuite(),integration:integrationSuite()}}
