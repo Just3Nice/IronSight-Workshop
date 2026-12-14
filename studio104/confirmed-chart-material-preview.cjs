@@ -47,8 +47,9 @@ function tapsBelong(labels,w,h,u,v,chart,filter){
  const x=u*w-.5,y=v*h-.5,ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy;
  return [[ix,iy,(1-a)*(1-b)],[ix+1,iy,a*(1-b)],[ix,iy+1,(1-a)*b],[ix+1,iy+1,a*b]].every(([x,y,k])=>k===0||at(x,y));
 }
-function previewChartMaterials(source,target,plan,channels,size,selection,filter='bilinear',withRelief=false,diagnoseSampling=false,sharedAtlas=null,localTile=false,diagnoseGradientConsensus=false,allowGradientCorrection=false,segment=null,geometryCache=null){
- const cacheBudget=geometryCache===null?0:chartCacheStats(geometryCache).maxBytes;
+function previewChartMaterials(source,target,plan,channels,size,selection,filter='bilinear',withRelief=false,diagnoseSampling=false,sharedAtlas=null,localTile=false,diagnoseGradientConsensus=false,allowGradientCorrection=false,segment=null,geometryCache=null,spatialWorkspace=null){
+ check(spatialWorkspace===null||localTile,'spatial workspace requires crop');
+ const cacheBudget=geometryCache===null?0:chartCacheStats(geometryCache).maxBytes,spatialBudget=spatialWorkspace===null?0:R.cropWorkspaceStats(spatialWorkspace).maxBytes;
  check(segment===null||(localTile&&withRelief&&!diagnoseGradientConsensus&&!allowGradientCorrection&&Number.isInteger(segment.index)&&[64,128,256].includes(segment.coreSize)),'segmented field options');
  check(typeof allowGradientCorrection==='boolean'&&(!allowGradientCorrection||(localTile&&withRelief&&diagnoseGradientConsensus)),'gradient correction preview options');
  check(typeof diagnoseGradientConsensus==='boolean'&&(!diagnoseGradientConsensus||(localTile&&withRelief)),'gradient consensus diagnostic options');
@@ -79,12 +80,12 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
  const width=tile?.crop.width??size,height=tile?.crop.height??size;
  const n=width*height,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0)+(diagnoseGradientConsensus?160:0)+(allowGradientCorrection?48:0))+sourceBytes+(diagnoseSampling?8*512*512:0)+n*new Set(cs.map(c=>c.width+'x'+c.height)).size;
  if(withRelief)check(cs.filter(c=>c.kind==='height').length===1&&cs.filter(c=>c.kind==='workshopNormal').length===1,'local relief requires one Height and one Workshop Normal');
- check(estimate+cacheBudget<=128*1048576,'chart material buffer budget');
+ check(estimate+cacheBudget+spatialBudget<=128*1048576,'chart material buffer budget');
  const cache=diagnoseSampling?null:prepareCache(geometryCache,source,target,p);
  const chartLabels={source:sd.parts.map(p=>p.labels),target:td.parts.map(p=>p.labels)};
  const config={mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,provenance:true,chartLabels};
  const cropKey=JSON.stringify([size,tile?.crop??null]);
- const rawGeo=cached(cache,'geometry:'+cropKey,()=>tile?R.correspondenceCrop(source,target,p,size,size,tile.crop,config):R.correspondence(source,target,p,size,size,config));
+ const rawGeo=cached(cache,'geometry:'+cropKey,()=>tile?R.correspondenceCrop(source,target,p,size,size,tile.crop,config,spatialWorkspace):R.correspondence(source,target,p,size,size,config));
  // The relief report exposes crop metadata; never expose cache-owned objects.
  const geo={...rawGeo,report:{...rawGeo.report,...(rawGeo.report.crop?{crop:{...rawGeo.report.crop}}:{})}};
  const c=geo.correspondence,allowed=new Uint8Array(n),targetRaster=cached(cache,'target:'+cropKey,()=>rasterIslands(target,td,size,size,null,null,tile?.crop??null)).labels;
@@ -120,6 +121,6 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
  }
  check(eligible+unresolved+unselected+targetConflict===geo.report.acceptedTexels,'chart geometry accounting');
  const relief=withRelief?require('./local-chart-height16.cjs').reviewLocalChartHeight({source,target,plan:p,geo,allowed,outputs,channels:cs,sourceRaster:rasters.get(cs.find(c=>c.kind==='height').width+'x'+cs.find(c=>c.kind==='height').height),sourceAliases:shared?.aliases??null,globalGrid:tile?size:null,diagnoseGradientConsensus,allowGradientCorrection,fieldOnly:segment!==null}):null;
- return {outputs,...(tile?{tile}:{}),...(withRelief?{relief}:{}),...(diagnoseSampling?{samplingAudit:[...samplingAudits.values()]}:{}),report:{...(tile?{tile}:{}),geometry:geo.report.acceptedTexels,eligible,unresolved,unselected,targetConflict,estimatedBytes:estimate+cacheBudget,...(geometryCache!==null?{geometryCache:chartCacheStats(geometryCache),samplingMasksBuilt:permittedBySize.size}:{}),...(shared?{sharedAtlas:{groups:shared.groups,scope:shared.normalConfirmed?'normal-relief-preview-only':'scalar-preview-only',automaticApplication:false}}:{}),selection:selection.map(e=>({...e})),channels:outputs.map(o=>({id:o.id,...o.report})),automaticApplication:false,warning:'Explicit chart pair preview only. Existing geometry mapping is unchanged. Every weighted source sample must belong to the selected chart or an explicitly confirmed exact shared domain. Height is scalar transfer, not reconstructed relief. No native export.'}};
+ return {outputs,...(tile?{tile}:{}),...(withRelief?{relief}:{}),...(diagnoseSampling?{samplingAudit:[...samplingAudits.values()]}:{}),report:{...(tile?{tile}:{}),geometry:geo.report.acceptedTexels,eligible,unresolved,unselected,targetConflict,estimatedBytes:estimate+cacheBudget+spatialBudget,...(geometryCache!==null?{geometryCache:chartCacheStats(geometryCache),samplingMasksBuilt:permittedBySize.size}:{}),...(shared?{sharedAtlas:{groups:shared.groups,scope:shared.normalConfirmed?'normal-relief-preview-only':'scalar-preview-only',automaticApplication:false}}:{}),selection:selection.map(e=>({...e})),channels:outputs.map(o=>({id:o.id,...o.report})),automaticApplication:false,warning:'Explicit chart pair preview only. Existing geometry mapping is unchanged. Every weighted source sample must belong to the selected chart or an explicitly confirmed exact shared domain. Height is scalar transfer, not reconstructed relief. No native export.'}};
 }
 module.exports={previewChartMaterials,tapsBelong,chartSelectionBinding,createChartGeometryCache,chartCacheStats,clearChartGeometryCache};
