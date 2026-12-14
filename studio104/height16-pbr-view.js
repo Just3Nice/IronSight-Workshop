@@ -48,7 +48,7 @@ const HeightPbrView104=(()=>{
  function draw(c,model,rgba,w,h,result,mode,angle,selected,visible,highlight,strength){
   const gl=c.getContext('webgl',{alpha:true,preserveDrawingBuffer:true}),size=result.height,columns=result.columns??1,pbr=result.pbr;
   if(!gl||!gl.getExtension('OES_standard_derivatives')||gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision<16)throw Error('PBR preview requires WebGL derivatives and highp');
-  if(![1,2].includes(columns)||!Number.isInteger(size)||size<1||size>256||w!==size*columns||h!==size||result.width!==w||!pbr||!pbr.pixels||pbr.atlas.length!==w*h*8||pbr.sidecar.length!==w*h*4||rgba.length!==w*h*4||gl.getParameter(gl.MAX_TEXTURE_SIZE)<Math.max(w*2,h))throw Error('PBR preview buffers unavailable');
+  if(![1,2].includes(columns)||!Number.isInteger(size)||size<1||size>512||w!==size*columns||h!==size||result.width!==w||!pbr||!pbr.pixels||pbr.atlas.length!==w*h*8||pbr.sidecar.length!==w*h*4||rgba.length!==w*h*4||gl.getParameter(gl.MAX_TEXTURE_SIZE)<Math.max(w*2,h))throw Error('PBR preview buffers unavailable');
   let s=c._pbrState;
   if(!s){
    const shaders=[],program=gl.createProgram();try{

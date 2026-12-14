@@ -148,6 +148,21 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',report={sha:process.env.GIT
  ok((await modelFrame()).mode==='restored','rotation preserves diagnostic mode');ok(await workerFrame.locator('#stageNative104').isDisabled(),'stack review cannot authorize staging');
  report.height16ModelReview={flatParity:true,offRestores:true,rotation:true};
  await workerFrame.locator('#outputSize').selectOption('256');ok(await workerFrame.locator('#normalAudit104').isDisabled()&&await workerFrame.locator('#normalAuditResult104').getAttribute('data-result')==='stale','resolution change invalidates audit');ok(await workerFrame.locator('#heightStackMode104').isDisabled()&&await workerFrame.locator('#target3d').getAttribute('data-relief')==='off','resolution invalidates model relief');
+// Higher resolution is explicit via rebake; no implicit resize or native application.
+await workerFrame.locator('#outputSize').selectOption('512');
+await workerFrame.locator('#bakeChannels').click();await workerChild.waitForFunction(()=>!document.getElementById('heightStackRun104').disabled,{},{timeout:120000});
+ok(await workerFrame.locator('#heightStackBudget104').getAttribute('data-admitted')==='true','512 stack admitted under estimate');
+const highOff=await modelFrame();
+await workerFrame.locator('#heightStackRun104').click();
+ok(await workerFrame.locator('#heightReviewRun104').isDisabled(),'parallel review blocked');
+await workerChild.waitForFunction(()=>['passed','refused','error'].includes(document.getElementById('heightStackStatus104').dataset.result),{},{timeout:120000});
+assert.equal(await workerFrame.locator('#heightStackStatus104').getAttribute('data-result'),'passed',await workerFrame.locator('#heightStackStatus104').textContent());
+const high=await workerChild.evaluate(()=>{const r=heightStackResult104;return {width:r.width,height:r.height,pixels:r.pbr?.pixels,budget:r.report.budget}});
+ok(high.width===512&&high.height===512&&high.pixels>0&&high.budget.admitted,'512 PBR payload');
+await workerFrame.locator('#heightStackMode104').selectOption('pbr16');const highPbr=await modelFrame();
+ok(highPbr.mode==='pbr16'&&highPbr.pixels.some((v,i)=>v!==highOff.pixels[i]),'512 PBR draws');
+await workerFrame.locator('#heightStackMode104').selectOption('off');assert.deepEqual((await modelFrame()).pixels,highOff.pixels,'512 off restores frame');
+ok(await workerFrame.locator('#stageNative104').isDisabled(),'512 preview never enables native staging');report.height16AdaptiveReview=high;
 // Mixed source/target layouts: review both columns without enabling native export.
 const dual={...structured,meta:{...structured.meta,target:{uvColumns:2}},channels:structured.channels.map(c=>c.kind==='workshopNormal'?{...c,targetColumns:2}:c)};
 await workerFrame.locator('#bundle').setInputFiles({name:'dual-structured-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(dual))});

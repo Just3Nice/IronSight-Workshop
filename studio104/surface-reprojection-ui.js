@@ -108,13 +108,19 @@ function resetHeightReview104(){
  const status=q('heightReviewStatus104');status.textContent='Требуется подходящее запекание / Bake required';status.dataset.result='stale';
  for(const id of ['heightReviewOld104','heightReviewNew104']){const c=q(id);c.width=c.height=1;c.getContext('2d').clearRect(0,0,1,1)}
 }
+function describeHeightBudget104(id,b){
+ const el=q(id);el.textContent=!b?'':('Оценка буферов / Estimate: '+(b.estimatedBytes/1048576).toFixed(1)+' / '+(b.limitBytes/1048576)+' MiB. '+(b.admitted?'Допустимо / Admitted.':'Недоступно / Refused. '+(b.recommended?'Повторите запекание '+(b.recommended*b.columns)+' × '+b.recommended+'.':'Уменьшите объём исходных карт.')));el.dataset.admitted=b?String(b.admitted):'';
+}
 function syncHeightReview104(){
  const layers=heightReviewLayers104(),sel=q('heightReviewLayer104'),previous=sel.value;
  q('heightReviewPanel104').hidden=!layers.length;
  if(JSON.stringify(Array.from(sel.options,o=>o.value))!==JSON.stringify(layers.map(l=>l.id))){sel.replaceChildren(...layers.map(l=>new Option(l.name,l.id)));if(layers.some(l=>l.id===previous))sel.value=previous}
  const layer=layers.find(l=>l.id===sel.value),height=materialResult?.outputs.find(o=>o.id===layer?.material.maps.Height),normal=materialResult?.outputs.find(o=>o.id===layer?.material.maps.Normal);
- const ready=!!(height&&normal&&[1,2].includes(sourceColumns104)&&[1,2].includes(targetColumns104)&&q('filter').value==='bilinear'&&+q('padding').value===0&&!q('seamBlend').checked&&height.width===height.height*targetColumns104&&height.height<=256);
- q('heightReviewRun104').disabled=!ready||heightReviewWorker104.busy();
+ let budget=null;const input=channels.find(c=>c.id===layer?.material.maps.Height);
+ const ready=!!(height&&normal&&input&&[1,2].includes(sourceColumns104)&&[1,2].includes(targetColumns104)&&q('filter').value==='bilinear'&&+q('padding').value===0&&!q('seamBlend').checked&&height.width===height.height*targetColumns104);
+ if(ready)try{budget=HeightReviewBudget104.estimate({requested:height.height,columns:targetColumns104,maps:2,sourceBytes:HeightReviewBudget104.sourceBytes([input]),mode:'raw'})}catch{}
+ describeHeightBudget104('heightReviewBudget104',budget);
+ q('heightReviewRun104').disabled=!budget?.admitted||heightReviewWorker104.busy()||heightStackWorker104.busy();
 }
 function drawHeightReview104(){
  const r=heightReviewResult104;if(!r||r.reason)return;
@@ -125,21 +131,21 @@ function drawHeightReview104(){
   image(id,data,r.width,r.height);
  }
 }
-q('heightReviewLayer104').onchange=()=>{resetHeightReview104();syncHeightReview104()};
+q('heightReviewLayer104').onchange=()=>{resetHeightReview104();syncHeightReview104();syncHeightStack104()};
 q('heightReviewStrength104').oninput=drawHeightReview104;
-q('heightReviewCancel104').onclick=()=>{resetHeightReview104();syncHeightReview104()};
+q('heightReviewCancel104').onclick=()=>{resetHeightReview104();syncHeightReview104();syncHeightStack104()};
 q('heightReviewRun104').onclick=async()=>{
  if(q('heightReviewRun104').disabled)return;
  resetHeightReview104();const ticket=heightReviewTicket104,status=q('heightReviewStatus104'),layer=heightReviewLayers104().find(l=>l.id===q('heightReviewLayer104').value),maps=layer.material.maps;
  const height=materialResult.outputs.find(o=>o.id===maps.Height),normal=materialResult.outputs.find(o=>o.id===maps.Normal),input=channels.find(c=>c.id===maps.Height);
- q('heightReviewCancel104').disabled=false;status.dataset.result='running';status.textContent='Вычисление / Computing…';
+ q('heightReviewCancel104').disabled=false;status.dataset.result='running';status.textContent='Вычисление / Computing…';q('heightReviewRun104').disabled=true;q('heightStackRun104').disabled=true;
  try{
   const r=await heightReviewWorker104.run([{source,target,plan:history.get(),height,normal,input,strength:layer.material.levels[4],columns:targetColumns104,sourceColumns:sourceColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
   if(ticket!==heightReviewTicket104)return;
   if(r.reason){status.dataset.result='refused';status.textContent='Предпросмотр отклонён: '+r.reason+'; accepted '+r.report.accepted;return}
   heightReviewResult104=r;q('heightReviewStrength104').disabled=false;drawHeightReview104();status.dataset.result='passed';status.textContent='Общие участки / Comparable: '+r.report.comparable+'; links '+r.report.edges+'; Height16 residual '+(r.report.high16Residual===null?'flat':(100*r.report.high16Residual).toFixed(3)+'%')+'. Только просмотр.';
  }catch(e){if(ticket===heightReviewTicket104){status.dataset.result='error';status.textContent='Height16: '+String(e.message||e).slice(0,300)}}
- finally{if(ticket===heightReviewTicket104){q('heightReviewCancel104').disabled=true;syncHeightReview104()}}
+ finally{if(ticket===heightReviewTicket104){q('heightReviewCancel104').disabled=true;syncHeightReview104();syncHeightStack104()}}
 };
 const heightStackWorker104=createBakeWorker104(HEIGHT_REVIEW_WORKER_SOURCE);
 let heightStackTicket104=0,heightStackResult104=null,heightStackTexture104=null;
@@ -151,7 +157,10 @@ function resetHeightStack104(){
 function syncHeightStack104(){
  const layers=heightReviewLayers104(),o=materialResult?.outputs[0];
  q('heightStackPanel104').hidden=!layers.length;
- q('heightStackRun104').disabled=!(layers.length&&o&&[1,2].includes(sourceColumns104)&&[1,2].includes(targetColumns104)&&o.width===o.height*targetColumns104&&o.height<=256&&q('filter').value==='bilinear'&&+q('padding').value===0&&!q('seamBlend').checked)||heightStackWorker104.busy();
+ let budget=null;
+ if(layers.length&&o&&[1,2].includes(sourceColumns104)&&[1,2].includes(targetColumns104)&&o.width===o.height*targetColumns104&&q('filter').value==='bilinear'&&+q('padding').value===0&&!q('seamBlend').checked)try{budget=HeightReviewBudget104.estimate({requested:o.height,columns:targetColumns104,layers:layerManifest104.length,maps:materialResult.outputs.length,sourceBytes:HeightReviewBudget104.sourceBytes(channels),mode:'stack'})}catch{}
+ describeHeightBudget104('heightStackBudget104',budget);
+ q('heightStackRun104').disabled=!budget?.admitted||heightStackWorker104.busy()||heightReviewWorker104.busy();
 }
 function drawHeightStack104(){
  const r=heightStackResult104,mode=q('heightStackMode104').value;
@@ -164,25 +173,25 @@ function drawHeightStack104(){
  q('heightStackStrength104').disabled=!heightStackTexture104&&!(r?.pbr?.pixels&&mode.startsWith('pbr'));refreshViews();
 }
 q('heightStackMode104').onchange=drawHeightStack104;q('heightStackStrength104').oninput=drawHeightStack104;
-q('heightStackCancel104').onclick=()=>{resetHeightStack104();syncHeightStack104();refreshViews()};
+q('heightStackCancel104').onclick=()=>{resetHeightStack104();syncHeightStack104();syncHeightReview104();refreshViews()};
 q('heightStackRun104').onclick=async()=>{
  if(q('heightStackRun104').disabled)return;
  resetHeightStack104();refreshViews();const ticket=heightStackTicket104,status=q('heightStackStatus104');
- q('heightStackCancel104').disabled=false;status.dataset.result='running';status.textContent='Вычисление / Computing…';
+ q('heightStackCancel104').disabled=false;status.dataset.result='running';status.textContent='Вычисление / Computing…';q('heightReviewRun104').disabled=true;q('heightStackRun104').disabled=true;
  try{
   const r=await heightStackWorker104.run([{stack:true,pbr:true,source,target,plan:history.get(),outputs:materialResult.outputs,channels,manifest:layerManifest104,columns:targetColumns104,sourceColumns:sourceColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
   if(ticket!==heightStackTicket104)return;
   if(r.reason){status.dataset.result='refused';status.textContent=r.reason;return}
   let colorNote='';
   if(r.pbr?.pixels)try{
-   const color=HeightColorReview104.compose(r.width,r.height,materialResult.outputs,layerManifest104,targetColumns104);
+   const color=HeightColorReview104.compose(r.width,r.height,materialResult.outputs,layerManifest104,targetColumns104,r.height>256?512:256);
    let count=0;for(let i=0;i<color.coverage.length;i++){const j=i*4;if(!color.coverage[i]||!color.data[j+3])r.pbr.sidecar[j+2]=0;if(r.pbr.sidecar[j+2])count++}
    r.pbr.color=color.data;r.pbr.pixels=count;r.report.pbrComparable=count;r.report.colorLayers=color.layers;r.report.colorPixels=color.pixels;
    colorNote=' Цветовые слои / Color layers: '+color.layers+'; PBR pixels: '+count+'.';
   }catch(e){r.pbr=null;colorNote=' PBR color unavailable: '+String(e.message||e).slice(0,180)}
   heightStackResult104=r;q('heightStackMode104').disabled=false;for(const o of q('heightStackMode104').options)if(o.value.startsWith('pbr'))o.disabled=!r.pbr?.pixels;status.dataset.result='passed';status.textContent='Слои / Layers: '+r.report.reconstructed+'; общие участки / Comparable: '+r.report.comparable+'. Только просмотр.'+colorNote;
  }catch(e){if(ticket===heightStackTicket104){status.dataset.result='error';status.textContent=String(e.message||e).slice(0,300)}}
- finally{if(ticket===heightStackTicket104){q('heightStackCancel104').disabled=true;syncHeightStack104()}}
+ finally{if(ticket===heightStackTicket104){q('heightStackCancel104').disabled=true;syncHeightStack104();syncHeightReview104()}}
 };
 function syncStage104(){q('stageNative104').disabled=layerManifest104?!batchOutputs104():!stageOutput104();syncNormalAudit104();syncHeightReview104();syncHeightStack104()}
 function batchOutputs104(){if(!layerManifest104||!bridgeCanStage104||source!==bridgeSource104||target!==bridgeTarget104||!materialResult)return null;const ids=layerManifest104.flatMap(x=>[x.id,...(x.maskId?[x.maskId]:[]),...Object.values(x.material?.maps||{})]),outputs=ids.map(id=>materialResult.outputs.find(o=>o.id===id));if(!outputs.every(o=>o&&o.height<=1024&&o.width===o.height*targetColumns104&&o.report.acceptedTexels>0))return null;const normals=outputs.filter(o=>o.kind==='workshopNormal');if(normals.length){const p=history.get(),g=materialResult.geometry;if(source.id!==target.id||sourceColumns104!==targetColumns104||!p.pairs.length||g.exactIdentityPairs!==p.pairs.length||normals.some(o=>o.report.invalidFrame||o.report.invalidNormal||o.coverage.length!==outputs[0].coverage.length||o.coverage.some((v,i)=>v!==outputs[0].coverage[i])))return null}return outputs}
