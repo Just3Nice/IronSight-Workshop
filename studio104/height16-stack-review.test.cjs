@@ -13,6 +13,16 @@ function suite(){
  const before=JSON.stringify(args),r=reviewHeightStack(args);
  ok(r.reason===null&&r.report.reconstructed===1&&r.report.accepted===1024&&r.report.comparable===900,'composed stack review');
  ok(r.report.automaticApplication===false&&JSON.stringify(args)===before,'read-only');
+ const pbr=reviewHeightStack({...args,pbr:true});
+ ok(pbr.reason===null&&pbr.pbr.pixels===900&&pbr.pbr.atlas.length===w*w*8&&pbr.pbr.sidecar.length===w*w*4,'PBR stack payload');
+ ok(pbr.pbr.sidecar.every((v,i)=>i%4!==2||v===255*r.mask[i>>2]),'PBR coverage matches reviewed stencils');
+ ok(pbr.original.every((v,i)=>v===r.original[i])&&pbr.restored.every((v,i)=>v===r.restored[i]),'PBR does not change diagnostic gradients');
+ const rough=rgba('rough','roughness',[100,0,0,255],{component:'r'}),ch=[...channels,rough],b3=M.bake(source,t,plan,ch,w,w,{filter:'bilinear'}),man=[{...manifest[0],material:{...manifest[0].material,maps:{...manifest[0].material.maps,Roughness:'rough'}}},manifest[1]];
+ const full=reviewHeightStack({...args,pbr:true,channels:ch,outputs:b3.outputs,manifest:man});
+ ok(full.pbr.pixels===900,'additional scalar valid');
+ const lost=reviewHeightStack({...args,pbr:true,channels:ch,outputs:b3.outputs.map(o=>o.id==='rough'?{...o,coverage:new Uint8Array(w*w)}:o),manifest:man});
+ ok(lost.report.comparable===900&&lost.pbr.pixels===0,'missing scalar disables PBR only');
+ ok(JSON.stringify(args)===before,'PBR inputs unchanged');
  const sample=r.mask.findIndex(Boolean);
  ok(sample>=0&&Math.abs(r.restored[sample*2])>1e-5,'restored gradient visible');
  const bottom=reviewHeightStack({...args,manifest:[manifest[0]]});
