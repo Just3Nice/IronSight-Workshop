@@ -10,7 +10,7 @@ function suite(R,S,M,fixture){
  const directx=M.bake(source,target,plan,[{...flat,data:new Uint8Array([128,255,128,255]),targetConvention:'directx'}],8,8);ok(directx.outputs[0].data[1]<=1,'normal Y convention');
  const deg={...source,parts:[{...source.parts[0],uv:source.parts[0].uv.map(()=>.5)}]};const dd=M.bake(deg,target,plan,[base,flat],8,8);eq(dd.outputs[0].report.acceptedTexels,64,'degenerate source UV color permitted');eq(dd.outputs[1].report.invalidFrame,64,'degenerate tangent rejected');
  const p={...plan,exclusions:[{targetPart:'t-main',bounds:[0,0,.5,.5]}]};const masked=M.bake(source,target,p,[base,flat],8,8);eq(masked.outputs.map(x=>x.report.acceptedTexels),[48,48],'shared exclusion');ok(masked.outputs.every(x=>x.data[3]===0),'unresolved transparent');
- bad(()=>M.bake(source,target,plan,[base,base],8,8),'duplicate channel');bad(()=>M.bake(source,target,plan,[{...flat,sourceConvention:null}],8,8),'explicit convention');bad(()=>M.bake(source,target,plan,[{...scalar,component:null}],8,8),'explicit scalar');bad(()=>M.bake(source,target,plan,[base],513,8),'correspondence cap');
+ bad(()=>M.bake(source,target,plan,[base,base],8,8),'duplicate channel');bad(()=>M.bake(source,target,plan,[{...flat,sourceConvention:null}],8,8),'explicit convention');bad(()=>M.bake(source,target,plan,[{...scalar,component:null}],8,8),'explicit scalar');bad(()=>M.bake(source,target,plan,[base],1025,8),'correspondence cap');
  const overlap={...target,parts:[...target.parts,{...target.parts[0],id:'other'}]},op={...plan,pairs:[...plan.pairs,{...plan.pairs[0],targetPart:'other'}]};eq(M.bake(source,overlap,op,[base],8,8).geometry.counts.overlap,64,'distinct target overlap rejected even same color');
  return n
 }

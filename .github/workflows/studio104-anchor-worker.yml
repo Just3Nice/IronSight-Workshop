@@ -1,0 +1,90 @@
+name: Studio 104 anchors and cancellable worker
+on:
+  pull_request:
+    branches: [feature/studio104-grouped-quality-transfer]
+    paths:
+      - 'studio104/anchor-*'
+      - 'studio104/bake-worker*'
+      - 'studio104/grouped-*'
+      - 'studio104/texture-quality.cjs'
+      - 'studio104/semantic-*'
+      - 'studio104/material-transfer.cjs'
+      - 'studio104/surface-reprojection*'
+      - '.github/workflows/studio104-anchor-worker.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          node studio104/skin-transfer.test.cjs
+          node studio104/surface-reprojection.test.cjs
+          node studio104/semantic-material.test.cjs
+          node studio104/grouped-quality.test.cjs
+          node studio104/anchor-transfer.test.cjs
+          node studio104/seam-quality.test.cjs
+          python3 -m pip install Pillow==12.0.0
+          python3 studio104/material-channel-pack.test.py
+          python3 studio104/surface-reprojection-build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anchor-worker-lab
+          path: studio104/surface-reprojection-lab.html
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          python3 studio104/surface-reprojection-build.py
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node surface-reprojection-browser.cjs
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anchor-worker-${{ matrix.browser }}
+          path: studio104/surface-lab-*.json
+          if-no-files-found: warn
+  real-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: private-catalog
+          persist-credentials: false
+      - run: python3 private-catalog/unpack_guns.py --verify-only
+      - run: |
+          python3 -m pip install Pillow==12.0.0
+          fixture="$(mktemp)"
+          trap 'rm -f "$fixture"' EXIT
+          python3 studio104/semantic-material-real.py private-catalog/guns.zip Workshop_104.html "$fixture"
+          node studio104/grouped-quality-real.cjs "$fixture"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anchor-worker-real-audit
+          path: studio104/grouped-quality-real.json
+          if-no-files-found: warn

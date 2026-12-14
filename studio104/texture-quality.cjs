@@ -1,7 +1,7 @@
 'use strict';
 function createTextureQuality104(){
  const check=(v,m)=>{if(!v)throw Error(m)},clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
- function options(o={}){const filter=o.filter??'nearest',padding=o.padding??0;check(['nearest','bilinear'].includes(filter)&&Number.isInteger(padding)&&padding>=0&&padding<=8,'quality options');return {filter,padding}}
+ function options(o={}){const filter=o.filter??'nearest',padding=o.padding??0;check(['nearest','bilinear'].includes(filter)&&Number.isInteger(padding)&&padding>=0&&padding<=8,'quality options');check(o.seamBlend===undefined||typeof o.seamBlend==='boolean','seam option');return {filter,padding,...(o.seamBlend===true?{seamBlend:true}:{})}}
  const lin=x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4},srgb=x=>Math.round(255*clamp(x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055,0,1));
  function sample(c,u,v,filter){const at=(x,y)=>c.data.subarray((clamp(y,0,c.height-1)*c.width+clamp(x,0,c.width-1))*4,(clamp(y,0,c.height-1)*c.width+clamp(x,0,c.width-1))*4+4);
   if(filter==='nearest'||c.kind==='auxiliary')return at(Math.floor(u*c.width),Math.floor(v*c.height));
@@ -14,7 +14,7 @@ function createTextureQuality104(){
  // Bounded multi-source dilation only into unoccupied atlas pixels. Equal-distance
  // conflicting owners/colors become barriers, not arbitrary winner pixels.
  function pad(data,coverage,occupied,owners,w,h,radius){
-  const n=w*h;check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=512&&h<=512&&data.length===4*n&&coverage.length===n&&occupied.length===n&&owners.length===n&&Number.isInteger(radius)&&radius>=0&&radius<=8,'padding dimensions');
+  const n=w*h;check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=1024&&h<=1024&&data.length===4*n&&coverage.length===n&&occupied.length===n&&owners.length===n&&Number.isInteger(radius)&&radius>=0&&radius<=8,'padding dimensions');
   const result=new Uint8Array(data),mask=new Uint8Array(n),seed=new Int32Array(n).fill(-1),blocked=new Uint8Array(n);let frontier=[];
   for(let i=0;i<n;i++)if(coverage[i]){check(occupied[i]===1,'coverage outside occupied');seed[i]=i;frontier.push(i)}
   let count=0,conflicts=0;
@@ -23,7 +23,18 @@ function createTextureQuality104(){
   }
   return {data:result,paddingMask:mask,paddedTexels:count,paddingConflicts:conflicts}
  }
- return {options,sample,pad}
+ // Only exact coincident position edges within one target part, two incident
+ // triangles, matched normals, and different UV. No geometric welding or hard-edge averaging.
+ function seamPairs(target,w,h,geo){const edges=new Map(),pairs=[],seen=new Set();let edgeCount=0,ambiguous=0,skipped=0;
+  const key=v=>v.map(x=>Object.is(x,-0)?0:x).join(','),get=(p,k,i,n)=>p[k].slice(i*n,i*n+n),same=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=1e-8);
+  for(const [owner,p] of target.parts.entries())for(let i=0;i<p.idx.length;i+=3){const tr=p.idx.slice(i,i+3);for(let j=0;j<3;j++){let a=tr[j],b=tr[(j+1)%3],c=tr[(j+2)%3];let ka=key(get(p,'pos',a,3)),kb=key(get(p,'pos',b,3));if(ka===kb)continue;if(ka>kb){[a,b]=[b,a];[ka,kb]=[kb,ka]}const k=owner+'|'+ka+'|'+kb,e={owner,a:get(p,'uv',a,2),b:get(p,'uv',b,2),c:get(p,'uv',c,2),na:get(p,'nrm',a,3),nb:get(p,'nrm',b,3)};let v=edges.get(k);if(!v){v=[];edges.set(k,v)}if(v.length<3)v.push(e);check(++edgeCount<=750000,'seam edge budget')}}
+  const at=(e,t)=>{const uv=e.a.map((v,k)=>v+(e.b[k]-v)*t),dx=(e.c[0]-uv[0])*w,dy=(e.c[1]-uv[1])*h,d=Math.hypot(dx,dy);if(d<1e-8)return -1;const step=Math.min(.9/d,.5),x=clamp(Math.floor(uv[0]*w+dx*step),0,w-1),y=clamp(Math.floor(uv[1]*h+dy*step),0,h-1),i=y*w+x;return geo.coverage[i]&&geo.correspondence.part[i]===e.owner?i:-1};
+  let seams=0;for(const es of edges.values()){if(es.length>2){ambiguous++;continue}if(es.length!==2)continue;const [a,b]=es;if(same(a.a,b.a)&&same(a.b,b.b))continue;if(!same(a.na,b.na)||!same(a.nb,b.nb)){skipped++;continue}seams++;const steps=Math.min(256,Math.max(1,Math.ceil(Math.max(Math.hypot((a.b[0]-a.a[0])*w,(a.b[1]-a.a[1])*h),Math.hypot((b.b[0]-b.a[0])*w,(b.b[1]-b.a[1])*h)))));for(let j=0;j<steps;j++){const t=(j+.5)/steps,x=at(a,t),y=at(b,t);if(x<0||y<0||x===y)continue;const lo=Math.min(x,y),hi=Math.max(x,y),k=lo+':'+hi;if(seen.has(k))continue;seen.add(k);pairs.push([lo,hi]);check(pairs.length<=262144,'seam sample budget')}}
+  const counts=new Map();for(const [a,b] of pairs){counts.set(a,(counts.get(a)||0)+1);counts.set(b,(counts.get(b)||0)+1)}
+  return {seams,ambiguous,skipped,pairs:pairs.filter(([a,b])=>counts.get(a)===1&&counts.get(b)===1),conflictingSamples:pairs.filter(([a,b])=>counts.get(a)!==1||counts.get(b)!==1).length}
+ }
+ function blendSeams(data,coverage,seams,kind){let count=0,before=0,after=0;const eligible=['baseColor','emissive','roughness','metallic','ao','mask'].includes(kind);if(!eligible)return {appliedPairs:0,meanBefore:null,meanAfter:null,skippedKind:true};for(const [a,b] of seams.pairs){if(!coverage[a]||!coverage[b]||data[a*4+3]!==255||data[b*4+3]!==255)continue;for(let k=0;k<3;k++){const x=data[a*4+k],y=data[b*4+k],v=['baseColor','emissive'].includes(kind)?srgb((lin(x)+lin(y))/2):Math.round((x+y)/2);before+=Math.abs(x-y);data[a*4+k]=data[b*4+k]=v;after+=Math.abs(data[a*4+k]-data[b*4+k])}count++}return {appliedPairs:count,meanBefore:count?before/(count*3):null,meanAfter:count?after/(count*3):null,skippedKind:false}}
+ return {options,sample,pad,seamPairs,blendSeams}
 }
 const TextureQuality104=createTextureQuality104();
 if(typeof module!=='undefined')module.exports=TextureQuality104;
