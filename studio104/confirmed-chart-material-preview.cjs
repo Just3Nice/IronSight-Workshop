@@ -18,7 +18,8 @@ function tapsBelong(labels,w,h,u,v,chart,filter){
  const x=u*w-.5,y=v*h-.5,ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy;
  return [[ix,iy,(1-a)*(1-b)],[ix+1,iy,a*(1-b)],[ix,iy+1,(1-a)*b],[ix+1,iy+1,a*b]].every(([x,y,k])=>k===0||at(x,y));
 }
-function previewChartMaterials(source,target,plan,channels,size,selection,filter='bilinear',withRelief=false,diagnoseSampling=false,sharedAtlas=null,localTile=false,diagnoseGradientConsensus=false,allowGradientCorrection=false){
+function previewChartMaterials(source,target,plan,channels,size,selection,filter='bilinear',withRelief=false,diagnoseSampling=false,sharedAtlas=null,localTile=false,diagnoseGradientConsensus=false,allowGradientCorrection=false,segment=null){
+ check(segment===null||(localTile&&withRelief&&!diagnoseGradientConsensus&&!allowGradientCorrection&&Number.isInteger(segment.index)&&[64,128,256].includes(segment.coreSize)),'segmented field options');
  check(typeof allowGradientCorrection==='boolean'&&(!allowGradientCorrection||(localTile&&withRelief&&diagnoseGradientConsensus)),'gradient correction preview options');
  check(typeof diagnoseGradientConsensus==='boolean'&&(!diagnoseGradientConsensus||(localTile&&withRelief)),'gradient consensus diagnostic options');
  check(typeof localTile==='boolean'&&(!localTile||(!diagnoseSampling&&selection?.length===1)),'local tile requires one selected chart');
@@ -41,7 +42,9 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
   choices.set(t.id,s.id);
  }
  const shared=sharedAtlas===null?null:require('./exact-shared-atlas.cjs').confirmedSharedRasterDescriptor(source,sd,binding,sharedAtlas,cs.some(c=>c.kind==='workshopNormal'));
- const tile=localTile?require('./local-adaptive-raster.cjs').planChartTile(target,selection[0].targetChart,size):null;
+ const raster=require('./local-adaptive-raster.cjs'),segments=segment?raster.planChartSegments(target,selection[0].targetChart,size,segment.coreSize):null;
+ if(segment)check(!segments.reason&&segment.index>=0&&segment.index<segments.segments.length,'segment plan budget/index');
+ const tile=segment?segments.segments[segment.index]:localTile?raster.planChartTile(target,selection[0].targetChart,size):null;
  if(tile)check(tile.admitted&&tile.crop.width>=3&&tile.crop.height>=3,'local chart tile budget');
  const width=tile?.crop.width??size,height=tile?.crop.height??size;
  const n=width*height,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0)+(diagnoseGradientConsensus?160:0)+(allowGradientCorrection?48:0))+sourceBytes+(diagnoseSampling?8*512*512:0);
@@ -78,7 +81,7 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
   outputs.push({id:input.id,kind:input.kind,width,height,data,coverage,metadata,report:{acceptedTexels:accepted,sampleRejected,channelRejected,invalidFrame,invalidNormal}});
  }
  check(eligible+unresolved+unselected+targetConflict===geo.report.acceptedTexels,'chart geometry accounting');
- const relief=withRelief?require('./local-chart-height16.cjs').reviewLocalChartHeight({source,target,plan:p,geo,allowed,outputs,channels:cs,sourceRaster:rasters.get(cs.find(c=>c.kind==='height').width+'x'+cs.find(c=>c.kind==='height').height),sourceAliases:shared?.aliases??null,globalGrid:tile?size:null,diagnoseGradientConsensus,allowGradientCorrection}):null;
+ const relief=withRelief?require('./local-chart-height16.cjs').reviewLocalChartHeight({source,target,plan:p,geo,allowed,outputs,channels:cs,sourceRaster:rasters.get(cs.find(c=>c.kind==='height').width+'x'+cs.find(c=>c.kind==='height').height),sourceAliases:shared?.aliases??null,globalGrid:tile?size:null,diagnoseGradientConsensus,allowGradientCorrection,fieldOnly:segment!==null}):null;
  return {outputs,...(tile?{tile}:{}),...(withRelief?{relief}:{}),...(diagnoseSampling?{samplingAudit:[...samplingAudits.values()]}:{}),report:{...(tile?{tile}:{}),geometry:geo.report.acceptedTexels,eligible,unresolved,unselected,targetConflict,estimatedBytes:estimate,...(shared?{sharedAtlas:{groups:shared.groups,scope:shared.normalConfirmed?'normal-relief-preview-only':'scalar-preview-only',automaticApplication:false}}:{}),selection:selection.map(e=>({...e})),channels:outputs.map(o=>({id:o.id,...o.report})),automaticApplication:false,warning:'Explicit chart pair preview only. Existing geometry mapping is unchanged. Every weighted source sample must belong to the selected chart or an explicitly confirmed exact shared domain. Height is scalar transfer, not reconstructed relief. No native export.'}};
 }
 module.exports={previewChartMaterials,tapsBelong,chartSelectionBinding};

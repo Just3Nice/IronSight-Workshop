@@ -53,12 +53,18 @@ function run(b,reference){
  }
  const tileCharts=[...new Set([candidate.targetChart,...(strictAlternative?[strictAlternative.targetChart]:[])])];
  const localAdaptiveRaster=tileCharts.flatMap(chart=>[1024,2048].map(atlasSize=>{try{return auditChartTile(b.source,b.target,plan,chart,atlasSize)}catch(e){if(!/^(raster budget|island raster budget|group BVH budget|BVH visit budget|triangle test budget|bounds check budget)$/.test(e.message))throw e;return {targetChart:chart,atlasSize,reason:e.message,automaticApplication:false}}}));
- const localAdaptiveRelief=[],adaptivePbrAudit=[];
+ const localAdaptiveRelief=[],adaptivePbrAudit=[],segmentedHeightAudit=[];
  for(const e of [selection[0],...(strictAlternative?[diagnosticSelection.find(c=>c.sourceChart===strictAlternative.sourceChart&&c.targetChart===strictAlternative.targetChart)]:[])]){
   const groups=shared.groups.find(g=>g.includes(e.sourceChart)),sharedAtlas=groups&&groups.length<=32?[{binding,confirmed:true,evidence:'synthetic high-resolution shared-domain experiment; not user approval',charts:groups,normalConfirmed:true,normalConvention:'workshop-cotangent-v1'}]:null;
   for(const atlasSize of [1024,2048]){
    const tile=localAdaptiveRaster.find(r=>r.targetChart===e.targetChart&&r.atlasSize===atlasSize);
-   if(!tile?.admitted||tile.reason){localAdaptiveRelief.push({sourceChart:e.sourceChart,targetChart:e.targetChart,atlasSize,reason:tile?.reason||'tile unavailable',automaticApplication:false});continue}
+   if(!tile?.admitted||tile.reason){localAdaptiveRelief.push({sourceChart:e.sourceChart,targetChart:e.targetChart,atlasSize,reason:tile?.reason||'tile unavailable',automaticApplication:false});
+    if(atlasSize===2048&&tile?.reason==='tile buffer budget')try{
+     const trial=require('./segmented-chart-height16.cjs').previewSegmentedChartHeight({source:b.source,target:b.target,plan,channels,size:atlasSize,selection:[e],sharedAtlas});
+     assert(!trial.report.automaticApplication);if(trial.reason)assert(!trial.packed&&!trial.mask);else assert(trial.report.assembly.conflicts===0&&trial.report.comparable>0&&trial.packed.data.length===trial.report.segmentation.pixels*4);
+     segmentedHeightAudit.push({sourceChart:e.sourceChart,targetChart:e.targetChart,atlasSize,reason:trial.reason,report:trial.report,automaticApplication:false});
+    }catch(err){if(!/^(segment plan budget\/index|chart material buffer budget|raster budget|island raster budget|group BVH budget|BVH visit budget|triangle test budget|bounds check budget|chart material source raster budget|high-resolution component budget)$/.test(err.message))throw err;segmentedHeightAudit.push({sourceChart:e.sourceChart,targetChart:e.targetChart,atlasSize,reason:err.message,automaticApplication:false})}
+    continue}
    try{
     const result=previewChartMaterials(b.source,b.target,plan,channels,atlasSize,[e],'bilinear',true,false,sharedAtlas,true,true);
     const r=result.relief;
@@ -73,7 +79,7 @@ function run(b,reference){
    }
   }
  }
- return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,resolutionExperiments,localAdaptiveRaster,localAdaptiveRelief,adaptivePbrAudit,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
+ return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,resolutionExperiments,localAdaptiveRaster,localAdaptiveRelief,adaptivePbrAudit,segmentedHeightAudit,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
 }
 if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),ref=JSON.parse(fs.readFileSync(process.argv[3],'utf8')),report=run(b,ref);fs.writeFileSync(__dirname+'/confirmed-chart-material-real-qa.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
 module.exports=run;
