@@ -1,0 +1,83 @@
+name: Studio 104 semantic and material transfer
+on:
+  pull_request:
+    branches: [feature/studio104-surface-reprojection, feature/studio-104]
+    paths:
+      - 'studio104/semantic-*'
+      - 'studio104/material-transfer.cjs'
+      - 'studio104/surface-reprojection*'
+      - '.github/workflows/studio104-semantic-material.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          node studio104/skin-transfer.test.cjs
+          node studio104/surface-reprojection.test.cjs
+          node studio104/semantic-material.test.cjs
+          python3 -m pip install Pillow==12.0.0
+          python3 studio104/material-channel-pack.test.py
+          python3 studio104/surface-reprojection-build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: semantic-material-lab
+          path: studio104/surface-reprojection-lab.html
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          python3 studio104/surface-reprojection-build.py
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node surface-reprojection-browser.cjs
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semantic-material-${{ matrix.browser }}
+          path: studio104/surface-lab-*.json
+          if-no-files-found: warn
+  real-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: private-catalog
+          persist-credentials: false
+      - run: python3 private-catalog/unpack_guns.py --verify-only
+      - run: |
+          python3 -m pip install Pillow==12.0.0
+          fixture="$(mktemp)"
+          trap 'rm -f "$fixture"' EXIT
+          python3 studio104/semantic-material-real.py private-catalog/guns.zip Workshop_104.html "$fixture"
+          node studio104/semantic-material-real.cjs "$fixture"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semantic-material-real-audit
+          path: studio104/semantic-material-real.json
+          if-no-files-found: warn

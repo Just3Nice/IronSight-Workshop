@@ -1,0 +1,26 @@
+'use strict';
+function createMaterialTransfer104(Reprojection){
+ const check=(v,m)=>{if(!v)throw Error(m)},clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const kinds=new Set(['baseColor','normal','roughness','metallic','ao','mask','emissive','decal','auxiliary']);
+ function validate(channels){check(Array.isArray(channels)&&channels.length>0&&channels.length<=12,'channel count');const seen=new Set();let bytes=0;return channels.map(c=>{check(c&&typeof c.id==='string'&&/^[A-Za-z0-9_-]{1,96}$/.test(c.id)&&!seen.has(c.id)&&kinds.has(c.kind),'channel ID/kind');seen.add(c.id);check(Number.isInteger(c.width)&&Number.isInteger(c.height)&&c.width>0&&c.height>0&&c.width<=4096&&c.height<=4096&&c.data instanceof Uint8Array&&c.data.length===c.width*c.height*4,'channel data');bytes+=c.data.byteLength;check(bytes<=128*1024*1024,'channel byte budget');
+  if(['roughness','metallic','ao','mask'].includes(c.kind))check(['r','g','b','a'].includes(c.component),'explicit scalar component required');
+  if(c.kind==='normal')check(['opengl','directx'].includes(c.sourceConvention)&&['opengl','directx'].includes(c.targetConvention),'explicit normal convention required');
+  if(c.kind==='decal')check(Number.isFinite(c.opacity)&&c.opacity>=0&&c.opacity<=1&&Number.isInteger(c.order)&&c.order>=0&&c.order<=127,'decal metadata');
+  return c
+ })}
+ function normal(rgb,m,sourceConvention,targetConvention){const v=Array.from(rgb.slice(0,3),x=>x/127.5-1);if(sourceConvention==='directx')v[1]*=-1;const l=Math.hypot(...v);if(l<.02)return null;const w=[0,1,2].map(i=>m[i*3]*v[0]+m[i*3+1]*v[1]+m[i*3+2]*v[2]),n=Math.hypot(...w);if(n<1e-6)return null;if(targetConvention==='directx')w[1]*=-1;return [...w.map(x=>Math.round(clamp(x/n*.5+.5,0,1)*255)),rgb[3]]}
+ function bake(source,target,plan,channels,width,height){const cs=validate(channels),geo=Reprojection.correspondence(source,target,plan,width,height),m=geo.correspondence,outputs=[];
+  for(const c of cs){const data=new Uint8Array(width*height*4),coverage=new Uint8Array(width*height);let accepted=0,invalidFrame=0,invalidNormal=0;
+   for(let i=0;i<coverage.length;i++){if(!geo.coverage[i])continue;const x=clamp(Math.floor(m.uv[i*2]*c.width),0,c.width-1),y=clamp(Math.floor(m.uv[i*2+1]*c.height),0,c.height-1),pixel=c.data.subarray((y*c.width+x)*4,(y*c.width+x)*4+4);let rgba=pixel;
+    if(c.kind==='normal'){if(!m.basisValid[i]){invalidFrame++;continue}rgba=normal(pixel,m.basis.subarray(i*9,i*9+9),c.sourceConvention,c.targetConvention);if(!rgba){invalidNormal++;continue}}
+    else if(['roughness','metallic','ao','mask'].includes(c.kind)){const v=pixel['rgba'.indexOf(c.component)];rgba=[v,v,v,255]}
+    data.set(rgba,i*4);coverage[i]=1;accepted++
+   }
+   outputs.push({id:c.id,kind:c.kind,width,height,data,coverage,metadata:c.kind==='decal'?{opacity:c.opacity,order:c.order}:c.kind==='normal'?{convention:c.targetConvention}:c.component?{component:c.component}:{},report:{acceptedTexels:accepted,invalidFrame,invalidNormal}})
+  }
+  return {outputs,geometry:geo.report,confidence:geo.confidence,status:geo.status,report:{method:'shared-correspondence-material-transfer-v1',geometry:geo.report,channels:outputs.map(x=>({id:x.id,kind:x.kind,...x.report})),warnings:['nearest sampling, no seam dilation or mipmaps','normal frame conversion uses triangle UV and interpolated normal; not verified game tangent basis','decal raster retained separately; no vector transform, blend or layer conversion','auxiliary maps have no inferred material meaning','no IRC or project export integration']}}
+ }
+ return {bake,normal,validate}
+}
+const MaterialTransfer104=createMaterialTransfer104(typeof module!=='undefined'?require('./surface-reprojection.cjs'):Reprojection104);
+if(typeof module!=='undefined')module.exports=MaterialTransfer104;

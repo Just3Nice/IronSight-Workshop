@@ -41,31 +41,39 @@ function createReprojection104(){
   visit(tree,false);if(!best)return {reason:near&&normalRejected?'normal':'distance'};
   visit(tree,true);if(ambiguous)return {reason:'ambiguous'};
   const uv=best.uv.map((v,i)=>v*q.uvScale[i]+q.uvOffset[i]);if(uv.some(v=>v< -1e-9||v>1+1e-9))return {reason:'uv'};
-  return {uv:uv.map(v=>clamp(v,0,1)),confidence:clamp((1-Math.sqrt(best.d)/max)*Math.max(0,best.agreement),0,1),distance:Math.sqrt(best.d)}
+  return {uv:uv.map(v=>clamp(v,0,1)),confidence:clamp((1-Math.sqrt(best.d)/max)*Math.max(0,best.agreement),0,1),distance:Math.sqrt(best.d),triangle:best.t,weights:best.w}
  }
  const area=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
- function bake(source,target,input,texture,width,height){
+ function tangentFrame(t,w){
+  const n=unit(mix(t.nrm,w))||t.normal,e1=sub(t.pos[1],t.pos[0]),e2=sub(t.pos[2],t.pos[0]),a=sub(t.uv[1],t.uv[0]),b=sub(t.uv[2],t.uv[0]),det=a[0]*b[1]-a[1]*b[0];if(Math.abs(det)<1e-12)return null;
+  const raw=mul(sub(mul(e1,b[1]),mul(e2,a[1])),1/det),bit=mul(sub(mul(e2,a[0]),mul(e1,b[0])),1/det),T=unit(sub(raw,mul(n,dot(n,raw))));if(!T)return null;const B=unit(cross(n,T));if(!B||Math.abs(dot(B,bit))<1e-12)return null;return [T,mul(B,dot(B,bit)<0?-1:1),n]
+ }
+ function frameMatrix(hit,t,w,q){const sf=tangentFrame(hit.triangle,hit.weights),tf=tangentFrame(t,w);if(!sf||!tf)return null;return tf.flatMap(v=>sf.map(s=>dot(transform(q,v,true),s)))}
+ function bake(source,target,input,texture,width,height,capture=false){
   const p=plan(source,target,input);assert(Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0&&width<=1024&&height<=1024,'output budget');assert(texture&&Number.isInteger(texture.width)&&Number.isInteger(texture.height)&&texture.width>0&&texture.height>0&&texture.width<=4096&&texture.height<=4096&&texture.data instanceof Uint8Array&&texture.data.length===texture.width*texture.height*4,'texture');
+  assert(!capture||width<=512&&height<=512,'correspondence budget');
   const size=width*height,pixels=new Uint8Array(size*4),coverage=new Uint8Array(size),confidence=new Uint8Array(size),status=new Uint8Array(size),occupied=new Uint8Array(size);
   // status 0 empty, 1 accepted, 2 distance, 3 normal, 4 ambiguous, 5 UV out, 6 excluded, 7 overlap, 8 unmatched.
+  const correspondence=capture?{uv:new Float32Array(size*2),basis:new Float32Array(size*9),basisValid:new Uint8Array(size),part:new Int32Array(size)}:null;
   const codes={distance:2,normal:3,ambiguous:4,uv:5},trees=new Map(),by=new Map(source.parts.map(x=>[x.id,x])),mapping=new Map(p.pairs.map(x=>[x.targetPart,x])),budget={visits:0,tests:0};let work=0,sourceDegenerate=0,targetDegenerate=0;
   function raster(t,fn){const q=t.uv,da=area(...q);if(Math.abs(da)<1e-12){targetDegenerate++;return}const loX=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[0]))*width-.5)),hiX=Math.min(width-1,Math.floor(Math.max(...q.map(v=>v[0]))*width-.5)),loY=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[1]))*height-.5)),hiY=Math.min(height-1,Math.floor(Math.max(...q.map(v=>v[1]))*height-.5));work+=Math.max(0,hiX-loX+1)*Math.max(0,hiY-loY+1);assert(work<=12000000,'raster budget');
    for(let y=loY;y<=hiY;y++)for(let x=loX;x<=hiX;x++){const uv=[(x+.5)/width,(y+.5)/height],a=area(uv,q[1],q[2])/da,b=area(q[0],uv,q[2])/da,w=[a,b,1-a-b];if(Math.min(...w)>=-1e-9)fn(y*width+x,uv,w)}}
-  for(const tp of target.parts){const e=mapping.get(tp.id),tt=tris(tp);targetDegenerate+=tt.degenerate;let tree=null;if(e){if(!trees.has(e.sourcePart)){const s=tris(by.get(e.sourcePart));sourceDegenerate+=s.degenerate;trees.set(e.sourcePart,bvh(s.out))}tree=trees.get(e.sourcePart)}
+  for(const [partIndex,tp] of target.parts.entries()){const e=mapping.get(tp.id),tt=tris(tp);targetDegenerate+=tt.degenerate;let tree=null;if(e){if(!trees.has(e.sourcePart)){const s=tris(by.get(e.sourcePart));sourceDegenerate+=s.degenerate;trees.set(e.sourcePart,bvh(s.out))}tree=trees.get(e.sourcePart)}
    const excludes=p.exclusions.filter(x=>x.targetPart===tp.id).map(x=>x.bounds);
-   for(const t of tt.out)raster(t,(at,uv,w)=>{occupied[at]=1;if(status[at]===7)return;let code=0,color=null,conf=0;
+   for(const t of tt.out)raster(t,(at,uv,w)=>{occupied[at]=1;if(status[at]===7)return;let code=0,color=null,conf=0,hitUV=null,basis=null;
     if(excludes.some(b=>uv[0]>=b[0]&&uv[1]>=b[1]&&uv[0]<=b[2]&&uv[1]<=b[3]))code=6;
     else if(!e)code=8;
-    else{const n=unit(transform(e.settings,mix(t.nrm,w),true))||unit(transform(e.settings,t.normal,true)),hit=query(tree,transform(e.settings,mix(t.pos,w)),n,e.settings,budget);if(hit.reason)code=codes[hit.reason];else{code=1;conf=Math.round(hit.confidence*255);const sx=clamp(Math.floor(hit.uv[0]*texture.width),0,texture.width-1),sy=clamp(Math.floor(hit.uv[1]*texture.height),0,texture.height-1);color=texture.data.subarray((sy*texture.width+sx)*4,(sy*texture.width+sx)*4+4)}}
-    if(status[at]!==0){if(status[at]!==code||(code===1&&color.some((v,k)=>v!==pixels[at*4+k]))){status[at]=7;coverage[at]=0;confidence[at]=0;pixels.fill(0,at*4,at*4+4)}else if(code===1)confidence[at]=Math.min(confidence[at],conf);return}
-    status[at]=code;if(code===1){coverage[at]=1;confidence[at]=conf;pixels.set(color,at*4)}
+    else{const n=unit(transform(e.settings,mix(t.nrm,w),true))||unit(transform(e.settings,t.normal,true)),hit=query(tree,transform(e.settings,mix(t.pos,w)),n,e.settings,budget);if(hit.reason)code=codes[hit.reason];else{code=1;conf=Math.round(hit.confidence*255);if(capture){hitUV=hit.uv;basis=frameMatrix(hit,t,w,e.settings)}const sx=clamp(Math.floor(hit.uv[0]*texture.width),0,texture.width-1),sy=clamp(Math.floor(hit.uv[1]*texture.height),0,texture.height-1);color=texture.data.subarray((sy*texture.width+sx)*4,(sy*texture.width+sx)*4+4)}}
+    if(status[at]!==0){if(status[at]!==code||(code===1&&(color.some((v,k)=>v!==pixels[at*4+k])||(capture&&(correspondence.part[at]!==partIndex||hitUV.some((v,k)=>Math.abs(v-correspondence.uv[at*2+k])>1e-5)||!!basis!==!!correspondence.basisValid[at]||(basis&&basis.some((v,k)=>Math.abs(v-correspondence.basis[at*9+k])>1e-3))))))){status[at]=7;coverage[at]=0;confidence[at]=0;pixels.fill(0,at*4,at*4+4);if(capture){correspondence.basisValid[at]=0;correspondence.uv.fill(0,at*2,at*2+2);correspondence.basis.fill(0,at*9,at*9+9)}}else if(code===1)confidence[at]=Math.min(confidence[at],conf);return}
+    status[at]=code;if(code===1){coverage[at]=1;confidence[at]=conf;pixels.set(color,at*4);if(capture){correspondence.uv.set(hitUV,at*2);correspondence.part[at]=partIndex;if(basis){correspondence.basis.set(basis,at*9);correspondence.basisValid[at]=1}}}
    })
   }
   const counts=Array(9).fill(0);let sum=0,used=0;for(let i=0;i<size;i++){counts[status[i]]++;used+=occupied[i];sum+=confidence[i]}
-  return {pixels,coverage,confidence,status,occupied,report:{method:'nearest-surface-BVH',width,height,occupiedTexels:used,acceptedTexels:counts[1],coverageOfOccupied:used?counts[1]/used:0,meanConfidence:counts[1]?sum/(255*counts[1]):0,counts:{empty:counts[0],accepted:counts[1],distance:counts[2],normal:counts[3],ambiguous:counts[4],uv:counts[5],excluded:counts[6],overlap:counts[7],unmatched:counts[8]},sourceDegenerate,targetDegenerate,visits:budget.visits,triangleTests:budget.tests,rasterWork:work,unmatchedTarget:target.parts.filter(x=>!mapping.has(x.id)).map(x=>x.id),warnings:['confidence is a geometric heuristic, not visual quality','nearest RGBA only; no normal-map tangent conversion, seam padding or decal/layer bake','overlapping differing results cleared']}}
+  return {pixels,coverage,confidence,status,occupied,...(capture?{correspondence}:{}),report:{method:'nearest-surface-BVH',width,height,occupiedTexels:used,acceptedTexels:counts[1],coverageOfOccupied:used?counts[1]/used:0,meanConfidence:counts[1]?sum/(255*counts[1]):0,counts:{empty:counts[0],accepted:counts[1],distance:counts[2],normal:counts[3],ambiguous:counts[4],uv:counts[5],excluded:counts[6],overlap:counts[7],unmatched:counts[8]},sourceDegenerate,targetDegenerate,visits:budget.visits,triangleTests:budget.tests,rasterWork:work,unmatchedTarget:target.parts.filter(x=>!mapping.has(x.id)).map(x=>x.id),warnings:['confidence is a geometric heuristic, not visual quality','nearest RGBA only; no normal-map tangent conversion, seam padding or decal/layer bake','overlapping differing results cleared']}}
  }
  function history(source,target,initial){let current=plan(source,target,initial),past=[],future=[];const clone=x=>JSON.parse(JSON.stringify(x));return {get:()=>clone(current),commit(v){const next=plan(source,target,v);if(JSON.stringify(next)===JSON.stringify(current))return false;past.push(current);if(past.length>32)past.shift();current=next;future=[];return true},undo(){if(!past.length)return false;future.push(current);current=past.pop();return true},redo(){if(!future.length)return false;past.push(current);current=future.pop();return true},state:()=>({undo:past.length,redo:future.length})}}
- return {defaults,plan,parse,bake,history};
+ function correspondence(source,target,input,width,height){return bake(source,target,input,{width:1,height:1,data:new Uint8Array([255,255,255,255])},width,height,true)}
+ return {defaults,plan,parse,bake,history,correspondence};
 }
 const Reprojection104=createReprojection104();
 if(typeof module!=='undefined')module.exports=Reprojection104;
