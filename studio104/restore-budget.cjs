@@ -239,7 +239,7 @@ async function runSize(size,serverUrl){
   await page.waitForFunction(()=>!document.querySelector('#desk104').inert&&
    document.querySelectorAll('#desk104 [role="tab"]').length===TAB_COUNT+1&&
    window.__restoreDocs104.filter(doc=>/^qa-restore-\d+$/.test(doc.title)).length===TAB_COUNT,
-   {timeout:180000});
+   null,{timeout:180000});
   sampling=false;
   await sampleLoop;
   await pageCdp.send('HeapProfiler.collectGarbage');
@@ -320,7 +320,7 @@ async function runSize(size,serverUrl){
    ciHeadSha:process.env.QA_HEAD_SHA||'',
    ciBaseSha:process.env.QA_BASE_SHA||'',
    browser:'Chrome headless / SwiftShader',
-   mode:'native IndexedDB; page closed and recreated inside same BrowserContext',
+   mode:'native IndexedDB; page.reload() within the same BrowserContext',
    tabs:TAB_COUNT,
    sizes:SIZES,
    results,
