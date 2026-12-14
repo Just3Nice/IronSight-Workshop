@@ -82,8 +82,8 @@ async function runSize(size){
         await page.waitForSelector('#desk104:not([inert])');
         assert.equal(await page.locator('#desk104 [role="tab"]').count(),n);
       }
-      const canvasWidth=await page.evaluate(({n,size})=>{
-        memoryQA104.startPaint();
+      const canvasWidth=await page.evaluate(async ({n,size})=>{
+        await memoryQA104.startPaint();
         const canvas=memoryQA104.activeInk().canvas;
         if(canvas.width!==size||canvas.height!==size)
           throw Error('Unexpected active texture size '+canvas.width+'x'+canvas.height);
@@ -108,7 +108,6 @@ async function runSize(size){
         context.fillStyle=context.createPattern(tile,'repeat');
         context.fillRect(0,0,size,size);
         context.globalCompositeOperation='source-over';
-        memoryQA104.stopPaint();
         memoryQA104.markProject();
         return canvas.width;
       },{n,size});
