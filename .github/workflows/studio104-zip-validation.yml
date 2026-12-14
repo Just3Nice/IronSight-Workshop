@@ -1,0 +1,29 @@
+name: Studio 104 ZIP validation candidate
+on:
+  pull_request:
+    branches: [feature/studio-104]
+    paths:
+      - 'studio104/zip-validation*'
+      - '.github/workflows/studio104-zip-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          node --check studio104/zip-validation.js
+          node studio104/zip-validation.test.cjs
+          python3 studio104/zip-validation-build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Workshop_104_zip_candidate-${{ github.sha }}
+          path: Workshop_104_zip_candidate.html
+          retention-days: 14
