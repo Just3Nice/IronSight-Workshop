@@ -1,6 +1,7 @@
 'use strict';
 // Diagnostic fixture only: a candidate from the numeric audit is NOT user approval.
 const assert=require('node:assert/strict'),R=require('./surface-reprojection.cjs'),S=require('./semantic-transfer.cjs'),{describeIslands}=require('./uv-island-correspondence-audit.cjs'),{previewChartMaterials,chartSelectionBinding}=require('./confirmed-chart-material-preview.cjs');
+const {previewLocalChartPbr}=require('./local-chart-pbr.cjs');
 function run(b,reference){
  assert.equal(b.meta.uvDivisor,1024);assert.deepEqual(reference.models,[b.source.id,b.target.id]);
  const size=256,row=reference.rows.find(r=>r.size===size),pairs=row?.chartConsensusExperiment?.pairs;
@@ -16,7 +17,12 @@ function run(b,reference){
  assert(report.eligible>0,'observed chart pair eligible');
  assert(result.outputs.every(o=>o.report.acceptedTexels<=report.eligible&&o.coverage.every((v,i)=>v||o.data.subarray(i*4,i*4+4).every(x=>x===0))),'masked output remains empty outside coverage');
  assert.equal(report.automaticApplication,false);assert.equal(relief.report.automaticApplication,false);assert(relief.report.accepted<=relief.report.materialOverlap&&relief.report.materialOverlap<=report.eligible,'local relief coverage accounting');if(relief.mask)assert(relief.mask.every((v,i)=>!v||result.outputs.filter(o=>o.kind==='height'||o.kind==='workshopNormal').every(o=>o.coverage[i]===1)),'relief stays in admitted material coverage');
- return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
+ const scalar=(kind,value)=>make(kind,kind,(i,k)=>k===3?255:value,{component:'r'});
+ const baseline={width:size,height:size,rgba:new Uint8Array(size*size*4),atlas:new Uint8Array(size*size*8)};
+ const pbr=previewLocalChartPbr({source:b.source,target:b.target,plan,channels:[...channels,scalar('roughness',187),scalar('metallic',149),scalar('ao',173)],size,selection,baseline});
+ assert.equal(pbr.report.automaticApplication,false);if(pbr.reason)assert(!pbr.pbr&&!pbr.rgba,'refusal exposes no material payload');else assert(pbr.pbr.pixels>0&&pbr.pbr.pixels<=relief.report.comparable,'PBR subset');
+ assert(baseline.rgba.every(v=>v===0)&&baseline.atlas.every(v=>v===0),'baseline immutable');
+ return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
 }
 if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),ref=JSON.parse(fs.readFileSync(process.argv[3],'utf8')),report=run(b,ref);fs.writeFileSync(__dirname+'/confirmed-chart-material-real-qa.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
 module.exports=run;
