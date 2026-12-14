@@ -206,15 +206,9 @@ async function runSize(size,serverUrl){
   await page.waitForFunction(()=>document.querySelector('#projectStatus').textContent.includes('Вкладки сохранены'));
   await page.waitForFunction(()=>!document.querySelector('#desk104 [data-act="restore"]').hidden);
 
-  // Close the document-bearing page. A new page in the same BrowserContext must
-  // read the real IndexedDB checkpoint after a navigation/reload boundary.
-  await page.close();
-  page=await context.newPage();
-  page.on('pageerror',error=>errors.push(error.stack||error.message));
-  page.on('crash',()=>errors.push('renderer crash'));
-  page.on('console',message=>{if(message.type()==='error')errors.push(message.text().slice(0,400))});
-  page.on('requestfailed',request=>errors.push('requestfailed '+request.url()+' '+request.failure()?.errorText));
-  await page.goto(serverUrl);
+  // Force a true page reload in the same BrowserContext. The native IndexedDB
+  // checkpoint must survive destruction and recreation of the page JS context.
+  await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#desk104:not([inert])');
   await page.waitForFunction(()=>!document.querySelector('#desk104 [data-act="restore"]').hidden);
 
