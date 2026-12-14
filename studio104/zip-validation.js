@@ -2,7 +2,7 @@
 async function guns103(file){
  const fail=(code,name='')=>{throw Error('ZIP_'+code+(name?': '+name:''))};
  const limit=1024**3;
- if(!Number.isSafeInteger(file.size)||file.size<22||file.size>2*limit)fail('SIZE');
+ if(!Number.isSafeInteger(file.size)||file.size<22||file.size>limit)fail('SIZE');
  const read=async(p,n)=>{
   if(!Number.isSafeInteger(p)||!Number.isSafeInteger(n)||p<0||n<0||p+n>file.size)fail('BOUNDS');
   return new DataView(await file.slice(p,p+n).arrayBuffer());
