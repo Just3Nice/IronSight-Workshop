@@ -6,14 +6,16 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
  check(['aligned','rotated','deformed'].includes(frameMode),'gradient audit frame mode');
  check(['central','one-sided'].includes(stencilMode),'gradient audit stencil mode');
  check(typeof captureField==='boolean'&&(!captureField||(frameMode==='deformed'&&filter==='bilinear')),'gradient capture requires deformed bilinear diagnostic');
- const {resolutionLimit=256,compact=false,chartGuard=null}=options;
+ const {resolutionLimit=256,compact=false,chartGuard=null,globalGrid=null}=options;
  check(chartGuard===null||(captureField&&typeof chartGuard.same==='function'&&typeof chartGuard.sample==='function'),'gradient chart guard');
  check([256,512].includes(resolutionLimit)&&typeof compact==='boolean'&&(!compact||captureField),'gradient review options');
  check(resolutionLimit===256||compact,'large gradient audit requires compact capture');
  const sourceColumns=normal.metadata?.sourceColumns??1,targetColumns=normal.metadata?.targetColumns??1,dual=sourceColumns===2||targetColumns===2;
  check([1,2].includes(sourceColumns)&&[1,2].includes(targetColumns),'gradient audit UV columns');
  check(Number.isInteger(w)&&Number.isInteger(h)&&w>=3&&h>=3&&h<=resolutionLimit&&(dual?w===h*targetColumns:w<=resolutionLimit),'gradient audit dimensions');
- const sw=dual?h*sourceColumns:w,colWidth=targetColumns===2?h:w;
+ // A crop retains original UV pixel spacing. Its dimensions only index buffers.
+ if(globalGrid!==null){const q=geo.report?.crop;check(captureField&&compact&&chartGuard&&!dual&&q&&q.width===w&&q.height===h&&Number.isInteger(globalGrid)&&globalGrid>=Math.max(w,h)&&globalGrid<=2048&&geo.report.width===globalGrid&&geo.report.height===globalGrid&&q.x>=0&&q.y>=0&&q.x+w<=globalGrid&&q.y+h<=globalGrid,'gradient global grid');}
+ const sw=globalGrid??(dual?h*sourceColumns:w),sh=globalGrid??h,colWidth=targetColumns===2?h:w;
  check(height.kind==='height'&&normal.kind==='workshopNormal'&&normal.width===w&&normal.height===h&&input.kind==='height'&&['r','g','b','a'].includes(input.component)&&['nearest','bilinear'].includes(filter),'gradient audit channels');
  check(Number.isInteger(input.width)&&input.width>=1&&input.width<=4096&&Number.isInteger(input.height)&&input.height>=1&&input.height<=4096&&input.data instanceof Uint8Array&&input.data.length===input.width*input.height*4,'gradient source texture');
  check(height.data instanceof Uint8Array&&height.data.length===4*n&&geo.coverage instanceof Uint8Array&&geo.coverage.length===n&&geo.confidence instanceof Uint8Array&&geo.confidence.length===n&&c?.uv instanceof Float32Array&&c.uv.length===2*n&&c.part instanceof Int32Array&&c.part.length===n&&[height,normal].every(o=>o.coverage instanceof Uint8Array&&o.coverage.length===n),'gradient audit buffers');
@@ -62,7 +64,7 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
    return clamp(a)>=lo&&clamp(a)<hi&&(b===0||(clamp(a+1)>=lo&&clamp(a+1)<hi));
   };
   if(!uv.every(v=>sourceLocal(...v))){reject('boundary');continue}
-  const vector=(s)=>[0,1].map(k=>s.indices.reduce((v,j,a)=>v+s.weights[a]*getUV(j)[k],0)*(k?h:sw)/2);
+  const vector=(s)=>[0,1].map(k=>s.indices.reduce((v,j,a)=>v+s.weights[a]*getUV(j)[k],0)*(k?sh:sw)/2);
   // The optional rotated frame compares directional finite differences in a
   // proper orthonormal pixel-space frame. A scalar cannot repair shear or reflection.
   const dx=vector(xs),dy=vector(ys);
@@ -84,10 +86,10 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
   }
   const continuity=s=>{
    const [a,b]=s.indices.slice(-2).map(getUV);
-   return Math.hypot(((s.edge?2*a[0]-b[0]:(a[0]+b[0])/2)-p[0])*sw,((s.edge?2*a[1]-b[1]:(a[1]+b[1])/2)-p[1])*h);
+   return Math.hypot(((s.edge?2*a[0]-b[0]:(a[0]+b[0])/2)-p[0])*sw,((s.edge?2*a[1]-b[1]:(a[1]+b[1])/2)-p[1])*sh);
   };
   if(continuity(xs)>step*.15||continuity(ys)>step*.15){reject('discontinuity');continue}
-  const referenceUV=(s,v)=>s.offsets.map(o=>[p[0]+o*v[0]/sw,p[1]+o*v[1]/h]),rx=referenceUV(xs,ex),ry=referenceUV(ys,ey),refUV=[...rx,...ry];
+  const referenceUV=(s,v)=>s.offsets.map(o=>[p[0]+o*v[0]/sw,p[1]+o*v[1]/sh]),rx=referenceUV(xs,ex),ry=referenceUV(ys,ey),refUV=[...rx,...ry];
   if(!refUV.every(v=>sourceLocal(...v))){reject('boundary');continue}
   // Refuse output that does not match the declared source sampler at the exact hits.
   if(!at.every((j,k)=>height.data[j*4+3]===255&&height.data[j*4]===height.data[j*4+1]&&height.data[j*4]===height.data[j*4+2]&&height.data[j*4]===sample(...uv[k]))){reject('provenance');continue}
