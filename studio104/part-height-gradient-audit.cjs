@@ -6,7 +6,8 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
  check(['aligned','rotated','deformed'].includes(frameMode),'gradient audit frame mode');
  check(['central','one-sided'].includes(stencilMode),'gradient audit stencil mode');
  check(typeof captureField==='boolean'&&(!captureField||(frameMode==='deformed'&&filter==='bilinear')),'gradient capture requires deformed bilinear diagnostic');
- const {resolutionLimit=256,compact=false}=options;
+ const {resolutionLimit=256,compact=false,chartGuard=null}=options;
+ check(chartGuard===null||(captureField&&typeof chartGuard.same==='function'&&typeof chartGuard.sample==='function'),'gradient chart guard');
  check([256,512].includes(resolutionLimit)&&typeof compact==='boolean'&&(!compact||captureField),'gradient review options');
  check(resolutionLimit===256||compact,'large gradient audit requires compact capture');
  const sourceColumns=normal.metadata?.sourceColumns??1,targetColumns=normal.metadata?.targetColumns??1,dual=sourceColumns===2||targetColumns===2;
@@ -33,7 +34,7 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
  };
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
   const i=y*w+x;if(!geo.coverage[i])continue;const row=mapped[c.part[i]];if(!row)continue;row.candidates++;
-  const reject=k=>row.rejected[k]++,covered=j=>geo.coverage[j]===1&&height.coverage[j]===1&&normal.coverage[j]===1&&c.part[j]===c.part[i];
+  const reject=k=>row.rejected[k]++,covered=j=>geo.coverage[j]===1&&height.coverage[j]===1&&normal.coverage[j]===1&&c.part[j]===c.part[i]&&(!chartGuard||chartGuard.same(i,j));
   // Select by coverage only. Never choose an alternative to hide a failed
   // confidence, provenance, or continuity check. Do not cross a missing texel.
   const stencil=(stride,k,length)=>{
@@ -52,7 +53,7 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
   // A source stencil and all its contributing bilinear taps must stay in
   // one source column. This does not modify the original bake sampler.
   const sc=p[0]<.5?0:1,sourceLocal=(u,v)=>{
-   if(!valid(u,v))return false;
+   if(!valid(u,v)||chartGuard&&!chartGuard.sample(i,u,v))return false;
    if(sourceColumns!==2)return true;
    const lo=sc*input.width/2,hi=lo+input.width/2;
    if((u<.5?0:1)!==sc)return false;
@@ -118,8 +119,8 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
  if(field)for(let i=0;i<n;i++){
   if(field.owners[i]<0)continue;
   // Require mutual stencil adjacency and same owner. No padding or extrapolation.
-  if(i%colWidth<colWidth-1&&field.owners[i+1]===field.owners[i]&&(links[i]&2)&&(links[i+1]&1)){field.validX[i]=1;field.gx[i]=(desired[2*i]+desired[2*(i+1)])/2}
-  if(i+w<n&&field.owners[i+w]===field.owners[i]&&(links[i]&8)&&(links[i+w]&4)){field.validY[i]=1;field.gy[i]=(desired[2*i+1]+desired[2*(i+w)+1])/2}
+  if(i%colWidth<colWidth-1&&(!chartGuard||chartGuard.same(i,i+1))&&field.owners[i+1]===field.owners[i]&&(links[i]&2)&&(links[i+1]&1)){field.validX[i]=1;field.gx[i]=(desired[2*i]+desired[2*(i+1)])/2}
+  if(i+w<n&&(!chartGuard||chartGuard.same(i,i+w))&&field.owners[i+w]===field.owners[i]&&(links[i]&8)&&(links[i+w]&4)){field.validY[i]=1;field.gy[i]=(desired[2*i+1]+desired[2*(i+w)+1])/2}
  }
  return {...(field?{field}:{}),strength,filter,frameMode,stencilMode,width:w,height:h,method:'same-resolution UV '+(stencilMode==='central'?'central':'central or second-order one-sided')+' differences at matched source positions; '+(frameMode==='deformed'?'proper bounded deformation':frameMode==='rotated'?'proper rotated near-isotropic':'axis-aligned near-isotropic')+' neighborhoods only',automaticApplication:false,parts:Array.from(rows.values(),({reference,observed,deformationStats:s,...r})=>{
   const accepted=compact?r.centralAccepted+r.oneSidedAccepted:reference.length;
