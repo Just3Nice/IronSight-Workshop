@@ -1,9 +1,9 @@
 'use strict';
 // Preview-only scalar quantization. Never change native material encoding.
 function auditQuantization(field,preview){
- const {width:w,height:h,owners,gx,gy,validX,validY,columns=1}=field,n=w*h;
+ const {width:w,height:h,owners,gx,gy,validX,validY,columns=1,resolutionLimit=256}=field,n=w*h;
  const check=(v,m)=>{if(!v)throw Error(m)};
- check(Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&h<=256&&(columns===1?w<=256:columns===2&&w===2*h),'dimensions');
+ check([256,512,1024].includes(resolutionLimit)&&Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&h<=resolutionLimit&&(columns===1?w<=resolutionLimit:columns===2&&w===2*h)&&w*h<=1048576,'dimensions');
  if(!preview?.floatPreview||preview.reason!==null)return {reason:'float-preview-unavailable',automaticApplication:false};
  const f=preview.floatPreview;
  check(f instanceof Float64Array&&f.length===n&&owners instanceof Int32Array&&owners.length===n&&gx instanceof Float64Array&&gx.length===n&&gy instanceof Float64Array&&gy.length===n&&validX instanceof Uint8Array&&validX.length===n&&validY instanceof Uint8Array&&validY.length===n,'buffers');
@@ -18,6 +18,7 @@ function auditQuantization(field,preview){
   let start=0,end=1;const id=groups.length;queue[0]=i;labels[i]=id;
   const visit=j=>{if(labels[j]<0){labels[j]=id;queue[end++]=j}};
   while(start<end){const j=queue[start++];if(validX[j])visit(j+1);if(j%w&&validX[j-1])visit(j-1);if(validY[j])visit(j+w);if(j>=w&&validY[j-w])visit(j-w)}
+  check(resolutionLimit===256||groups.length<4096,'high-resolution component budget');
   groups.push(queue.slice(0,end));
  }
  const phases=[0,-.125,.125,-.25,.25,-.375,.375,-.5,.5];
