@@ -9,7 +9,9 @@ const compose=new Function('MS','channels','ImageData','sampleMap',slice('functi
 const tile=slice('vec4 tile(vec2 uv,float side){','vec3 ggx(');
 const normal=adaptNormalExcerpt(slice('vec3 n = normalize(vN), v = normalize(-vP);','vec3 L1 = normalize'));
 const light=slice('vec3 L1 = normalize','float shin = mix');
-const atlas=(scale,N,H,opacity)=>{const h=new Uint8Array(MS*MS*4),n=new Uint8Array(h.length);for(let y=0;y<MS;y++)for(let x=0;x<MS;x++){const i=(y*MS+x)*4,k=Math.max(0,Math.min(255,128+(x-512)*scale));h.set([k,k,k,255],i);n.set([160,144,230,255],i)}return compose({layers:[{visible:true,opacity,mat:{enabled:true,clip:false,levels:[70,10,100,N,H],maps:{Normal:n,Height:h}}}]}).data};
+const scalar=v=>{const a=new Uint8Array(MS*MS*4);for(let i=0;i<a.length;i+=4)a.set([v,v,v,255],i);return a};
+const maps={Roughness:scalar(187),Metallic:scalar(149),AO:scalar(173)};
+const atlas=(scale,N,H,opacity)=>{const h=new Uint8Array(MS*MS*4),n=new Uint8Array(h.length);for(let y=0;y<MS;y++)for(let x=0;x<MS;x++){const i=(y*MS+x)*4,k=Math.max(0,Math.min(255,128+(x-512)*scale));h.set([k,k,k,255],i);n.set([160,144,230,255],i)}return compose({layers:[{visible:true,opacity,mat:{enabled:true,clip:false,levels:[70,10,100,N,H],maps:{...maps,Normal:n,Height:h}}}]}).data};
 const W=256,values=Float64Array.from({length:W*W},(_,i)=>.5+.003*(i%W-127.5)+.0003*(Math.floor(i/W)-127.5)),mask=new Uint8Array(W*W).fill(1),full=packHeight16(W,W,values,mask);
 mask[128*W+128]=0;const hole=packHeight16(W,W,values,mask);
 const flat=packHeight16(W,W,new Float64Array(W*W).fill(.5),new Uint8Array(W*W).fill(1));
