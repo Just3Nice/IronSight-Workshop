@@ -39,7 +39,8 @@ function assembleSegmentFields(plan,capture){
  }
  return {reason:null,report,field};
 }
-function previewSegmentedChartHeight({source,target,plan,channels,size,selection,sharedAtlas=null,coreSize=256,includePbr=false,reliefMode='strict',quantizationMode='nearest',geometryCache=null,spatialBytes=8*1048576}){
+function previewSegmentedChartHeight({source,target,plan,channels,size,selection,sharedAtlas=null,coreSize=256,includePbr=false,reliefMode='strict',quantizationMode='nearest',geometryCache=null,spatialBytes=8*1048576,additionalRetainedBytes=0}){
+ if(!Number.isInteger(additionalRetainedBytes)||additionalRetainedBytes<0||additionalRetainedBytes>16*1048576+1048576)throw Error('additional retained budget');
  if(!Number.isInteger(spatialBytes)||spatialBytes<0||spatialBytes>16*1048576)throw Error('segmented spatial budget');
  if(!['nearest','component-phase','hybrid24'].includes(quantizationMode))throw Error('segmented quantization mode');
  if(!['strict','corrected-preview'].includes(reliefMode))throw Error('segmented relief mode');
@@ -52,7 +53,7 @@ function previewSegmentedChartHeight({source,target,plan,channels,size,selection
  if(segmentation.reason)return refuse(segmentation.reason);
  const maxTile=Math.max(...segmentation.segments.map(t=>t.pixels)),sourceBytes=channels.reduce((a,c)=>a+(c.data?.byteLength??0),0);
  const cacheModule=require('./confirmed-chart-material-preview.cjs'),cacheBudget=geometryCache===null?0:cacheModule.chartCacheStats(geometryCache).maxBytes;
- report.estimatedBytes=cacheBudget+32*1048576+segmentation.pixels*(128+(includePbr?24:0)+(reliefMode==='corrected-preview'?208:0)+(quantizationMode==='hybrid24'?64:quantizationMode==='component-phase'?32:0))+maxTile*(96+12*channels.length+112)+sourceBytes;
+ report.estimatedBytes=additionalRetainedBytes+cacheBudget+32*1048576+segmentation.pixels*(128+(includePbr?24:0)+(reliefMode==='corrected-preview'?208:0)+(quantizationMode==='hybrid24'?64:quantizationMode==='component-phase'?32:0))+maxTile*(96+12*channels.length+112)+sourceBytes;
  if(report.estimatedBytes>128*1048576)return refuse('assembled memory budget');
  const spatial=require('./surface-reprojection.cjs'),reserve=report.estimatedBytes+spatialBytes<=128*1048576?spatialBytes:0,workspace=reserve?spatial.createCropWorkspace(reserve):null;
  report.estimatedBytes+=reserve;
