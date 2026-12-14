@@ -39,7 +39,7 @@ function assembleSegmentFields(plan,capture){
  }
  return {reason:null,report,field};
 }
-function previewSegmentedChartHeight({source,target,plan,channels,size,selection,sharedAtlas=null,coreSize=256,includePbr=false,reliefMode='strict',quantizationMode='nearest'}){
+function previewSegmentedChartHeight({source,target,plan,channels,size,selection,sharedAtlas=null,coreSize=256,includePbr=false,reliefMode='strict',quantizationMode='nearest',geometryCache=null}){
  if(!['nearest','component-phase','hybrid24'].includes(quantizationMode))throw Error('segmented quantization mode');
  if(!['strict','corrected-preview'].includes(reliefMode))throw Error('segmented relief mode');
  if(typeof includePbr!=='boolean')throw Error('segmented PBR option');
@@ -50,15 +50,16 @@ function previewSegmentedChartHeight({source,target,plan,channels,size,selection
  const refuse=reason=>({reason,report,packed:null,mask:null});
  if(segmentation.reason)return refuse(segmentation.reason);
  const maxTile=Math.max(...segmentation.segments.map(t=>t.pixels)),sourceBytes=channels.reduce((a,c)=>a+(c.data?.byteLength??0),0);
- report.estimatedBytes=32*1048576+segmentation.pixels*(128+(includePbr?24:0)+(reliefMode==='corrected-preview'?208:0)+(quantizationMode==='hybrid24'?64:quantizationMode==='component-phase'?32:0))+maxTile*(96+12*channels.length+112)+sourceBytes;
+ const cacheModule=require('./confirmed-chart-material-preview.cjs'),cacheBudget=geometryCache===null?0:cacheModule.chartCacheStats(geometryCache).maxBytes;
+ report.estimatedBytes=cacheBudget+32*1048576+segmentation.pixels*(128+(includePbr?24:0)+(reliefMode==='corrected-preview'?208:0)+(quantizationMode==='hybrid24'?64:quantizationMode==='component-phase'?32:0))+maxTile*(96+12*channels.length+112)+sourceBytes;
  if(report.estimatedBytes>128*1048576)return refuse('assembled memory budget');
  const collector=includePbr?require('./segmented-chart-pbr.cjs').createSegmentMaterialCollector(segmentation):null,material=[];
  const assembly=assembleSegmentFields(segmentation,t=>{
-  const r=previewChartMaterials(source,target,plan,channels,size,selection,'bilinear',true,false,sharedAtlas,true,false,false,{index:t.segmentIndex,coreSize});
+  const r=previewChartMaterials(source,target,plan,channels,size,selection,'bilinear',true,false,sharedAtlas,true,false,false,{index:t.segmentIndex,coreSize},geometryCache);
   if(collector)collector.capture(t,r.outputs);
   material.push({index:t.segmentIndex,eligible:r.report.eligible,diagnostics:r.relief.report.diagnostics});return r.relief.field;
  });
- report.assembly=assembly.report;report.material=material;
+ report.assembly=assembly.report;report.material=material;if(geometryCache!==null)report.geometryCache=cacheModule.chartCacheStats(geometryCache);
  if(assembly.reason)return refuse(assembly.reason);
  if(collector){report.pbr=collector.report;if(collector.report.conflicts)return refuse('segmented material overlap disagreement');}
  const field=assembly.field,selectionResult=selectReliefPreview(field,{diagnose:reliefMode==='corrected-preview',allowCorrection:reliefMode==='corrected-preview',phase:quantizationMode!=='nearest'}),{solved,q}=selectionResult;

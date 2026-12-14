@@ -1,12 +1,12 @@
 'use strict';
 const {previewChartMaterials}=require('./confirmed-chart-material-preview.cjs');
-function previewAdaptiveTilePbr({source,target,plan,channels,size,selection,sharedAtlas=null,reliefMode='strict'}){
+function previewAdaptiveTilePbr({source,target,plan,channels,size,selection,sharedAtlas=null,reliefMode='strict',geometryCache=null}){
  const check=(v,m)=>{if(!v)throw Error(m)};
  check(['strict','corrected-preview'].includes(reliefMode),'adaptive PBR relief mode');
  const kinds=['baseColor','workshopNormal','height','roughness','metallic','ao'];
  check(Number.isInteger(size)&&size>=16&&size<=2048&&selection?.length===1,'adaptive PBR dimensions/selection');
  check(Array.isArray(channels)&&channels.length===6&&kinds.every(k=>channels.filter(c=>c.kind===k).length===1),'adaptive PBR requires six explicit channels');
- const local=previewChartMaterials(source,target,plan,channels,size,selection,'bilinear',true,false,sharedAtlas,true,reliefMode==='corrected-preview',reliefMode==='corrected-preview'),r=local.relief,tile=local.tile,{width:w,height:h}=tile.crop,n=w*h;
+ const local=previewChartMaterials(source,target,plan,channels,size,selection,'bilinear',true,false,sharedAtlas,true,reliefMode==='corrected-preview',reliefMode==='corrected-preview',null,geometryCache),r=local.relief,tile=local.tile,{width:w,height:h}=tile.crop,n=w*h;
  const estimatedBytes=local.report.estimatedBytes+n*24;
  check(estimatedBytes<=128*1048576,'adaptive PBR buffer budget');
  const report={estimatedBytes,globalGrid:size,tilePixels:n,allocationRatio:tile.allocationRatio,complete:0,supportPixels:0,pbrComparable:0,reliefMode,reliefSelection:r.report.reliefSelection??{selected:'strict'},automaticApplication:false,warning:'Explicit preview only; rectangular crop, global UV derivatives; no writeback or native export.'};

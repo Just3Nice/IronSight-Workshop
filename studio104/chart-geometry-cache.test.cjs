@@ -1,0 +1,33 @@
+'use strict';
+const {performance}=require('node:perf_hooks'),{fixture}=require('./adaptive-tile-pbr.test.cjs'),{previewSegmentedChartHeight}=require('./segmented-chart-height16.cjs'),{previewAdaptiveTilePbr}=require('./adaptive-tile-pbr.cjs'),{createChartGeometryCache,chartCacheStats,clearChartGeometryCache,chartSelectionBinding}=require('./confirmed-chart-material-preview.cjs');
+function suite(){
+ let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++};
+ const f=fixture(),args={...f,size:1024,coreSize:64,includePbr:true},token=createChartGeometryCache();
+ const timed=fn=>{const start=performance.now(),value=fn();return {value,ms:performance.now()-start}};
+ const a=timed(()=>previewSegmentedChartHeight(args)),b=timed(()=>previewSegmentedChartHeight({...args,geometryCache:token})),cold=chartCacheStats(token),c=timed(()=>previewSegmentedChartHeight({...args,geometryCache:token})),warm=chartCacheStats(token);
+ const same=(x,y)=>x.length===y.length&&x.every((v,i)=>v===y[i]),parity=(x,y)=>!x.reason&&!y.reason&&same(x.rgba,y.rgba)&&same(x.pbr.atlas,y.pbr.atlas)&&same(x.pbr.sidecar,y.pbr.sidecar)&&same(x.mask,y.mask)&&same(x.support,y.support);
+ ok(parity(a.value,b.value)&&parity(b.value,c.value),'uncached/cold/warm exact parity');
+ const segments=b.value.report.segmentation.segments.length;
+ ok(cold.misses===segments*2+1&&cold.hits===segments-1,'one source raster shared across segments');
+ ok(warm.misses===cold.misses&&warm.hits-cold.hits===segments*3,'all warm geometry/ownership lookups hit');
+ ok(warm.retainedBytes<=warm.maxBytes&&warm.entries===cold.entries,'bounded cache');
+ const recolored=f.channels.map(m=>m.kind==='baseColor'?{...m,data:Uint8Array.from(m.data,(v,i)=>i%4===0?v^255:v)}:m);
+ const d=previewSegmentedChartHeight({...args,channels:recolored,geometryCache:token}),fresh=previewSegmentedChartHeight({...args,channels:recolored});
+ ok(parity(d,fresh)&&!same(d.rgba,a.value.rgba)&&same(d.pbr.sidecar,a.value.pbr.sidecar),'material edit re-renders without stale pixels');
+ const editedStats=chartCacheStats(token);ok(editedStats.misses===warm.misses,'material change keeps geometry cache');
+ d.rgba.fill(0);d.pbr.sidecar.fill(0);
+ ok(parity(previewSegmentedChartHeight({...args,channels:recolored,geometryCache:token}),fresh),'returned buffers never poison cache');
+ const target={...f.target,parts:f.target.parts.map(p=>({...p,pos:p.pos.map((v,i)=>i%3===2?v+.0001:v)}))},selection=f.selection.map(e=>({...e,binding:chartSelectionBinding(f.source,target,f.plan)}));
+ const before=chartCacheStats(token);let rejected=false;try{previewSegmentedChartHeight({...args,target,geometryCache:token})}catch(e){rejected=e.message.includes('explicit chart confirmation')}ok(rejected,'stale selection refused on cache path');
+ const revised=previewSegmentedChartHeight({...args,target,selection,geometryCache:token}),reference=previewSegmentedChartHeight({...args,target,selection});
+ const after=chartCacheStats(token);ok(parity(revised,reference)&&after.invalidations===before.invalidations+1&&after.misses>before.misses,'revision invalidates exact snapshot');
+ const singleToken=createChartGeometryCache(),single=previewAdaptiveTilePbr({...args,geometryCache:singleToken}),singleWarm=previewAdaptiveTilePbr({...args,geometryCache:singleToken});
+ ok(!single.reason&&!singleWarm.reason&&same(single.pbr.sidecar,singleWarm.pbr.sidecar)&&chartCacheStats(singleToken).hits===3,'single tile cache');
+ const zero=createChartGeometryCache(0),uncached=previewSegmentedChartHeight({...args,geometryCache:zero});
+ ok(parity(uncached,a.value)&&chartCacheStats(zero).retainedBytes===0&&chartCacheStats(zero).bypasses>0,'zero-budget bypass');
+ clearChartGeometryCache(token);ok(chartCacheStats(token).retainedBytes===0&&chartCacheStats(token).entries===0,'explicit disposal');
+ let bad=false;try{previewAdaptiveTilePbr({...args,geometryCache:{}})}catch(e){bad=e.message.includes('invalid chart cache token')}ok(bad,'untrusted token refused');
+ return {assertions,segments,cold,warm,editedStats,after,ms:{uncached:a.ms,cold:b.ms,warm:c.ms},warning:'Single-run timing; includes all material and relief work; no FPS or peak-RSS claim'};
+}
+if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
+module.exports=suite;
