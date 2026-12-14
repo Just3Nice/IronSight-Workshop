@@ -39,7 +39,7 @@ q('bundle').onchange=async()=>{const ticket=++bundleTicket;try{
  const s=b.source,t=b.target,x=b.texture;if(!x||!Number.isInteger(x.width)||!Number.isInteger(x.height)||x.width<1||x.height<1||x.width>512||x.height>512||typeof x.base64!=='string'||x.base64.length>1400000)throw Error('bundle texture');
  const raw=atob(x.base64),tex={width:x.width,height:x.height,data:Uint8Array.from(raw,c=>c.charCodeAt(0))};if(tex.data.length!==x.width*x.height*4)throw Error('bundle texture length');
  const p={format:'workshop-reprojection',version:1,sourceId:s.id,targetId:t.id,pairs:[],exclusions:[]},next=A.history(s,t,p),prepared=A.bake(s,t,p,tex,size,size);
- source=s;target=t;texture=tex;history=next;ranked=null;channels=[];channelTicket++;showCandidates();menus();render(prepared);q('error').textContent='';q('bundleStatus').textContent='Local bundle loaded; confirm each mapping manually.'
+ source=s;target=t;texture=tex;history=next;ranked=null;channels=[];channelTicket++;menus();showCandidates();render(prepared);q('error').textContent='';q('bundleStatus').textContent='Local bundle loaded; confirm each mapping manually.'
  }catch(e){q('error').textContent=e.message}finally{if(ticket===bundleTicket)q('bundle').value=''}};
 
 

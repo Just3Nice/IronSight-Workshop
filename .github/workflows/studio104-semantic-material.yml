@@ -22,6 +22,8 @@ jobs:
           node studio104/skin-transfer.test.cjs
           node studio104/surface-reprojection.test.cjs
           node studio104/semantic-material.test.cjs
+          python3 -m pip install Pillow==12.0.0
+          python3 studio104/material-channel-pack.test.py
           python3 studio104/surface-reprojection-build.py
       - uses: actions/upload-artifact@v4
         with:
