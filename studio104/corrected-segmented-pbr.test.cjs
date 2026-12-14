@@ -16,13 +16,15 @@ function suite(){
    return a;
   };
   delete require.cache[localPath];
-  const strict=previewSegmentedChartHeight(args),fixed=previewSegmentedChartHeight({...args,reliefMode:'corrected-preview'});
+  const strict=previewSegmentedChartHeight(args),fixed=previewSegmentedChartHeight({...args,reliefMode:'corrected-preview'}),combined=previewSegmentedChartHeight({...args,reliefMode:'corrected-preview',quantizationMode:'component-phase'});
   ok(injected>=4,'fault reproduced in overlapping captures');
   ok(strict.reason==='inconsistent-gradient-field'&&!strict.pbr&&!strict.packed,'strict rejects corrupted global graph: '+strict.reason);
   ok(fixed.reason===null&&fixed.report.reliefSelection.selected==='sparse','explicit corrected global graph admitted: '+fixed.reason);
   ok(fixed.report.reliefSelection.correctionCount===1&&fixed.report.assembly.conflicts===0,'single global correction, no duplicate seam correction');
   ok(fixed.report.pbr.seamCenters>0&&fixed.report.quantizationAudit.failedComponents===0,'corrected PBR seam and component gates');
   ok(!fixed.report.automaticApplication&&fixed.report.high16Residual<=.10,'read-only corrected output');
+  ok(!combined.reason&&combined.report.reliefSelection.selected==='sparse'&&combined.report.quantizationAudit.failedComponents===0,'combined correction and phase PBR');
+  ok(combined.pbr.sidecar.every((v,i)=>v===fixed.pbr.sidecar[i]),'passing corrected nearest codes preserved');
   return {assertions,selection:fixed.report.reliefSelection,pbr:fixed.report.pbr,injected};
  }finally{auditModule.auditPartGradients=original;delete require.cache[localPath];if(savedLocal)require.cache[localPath]=savedLocal}
 }
