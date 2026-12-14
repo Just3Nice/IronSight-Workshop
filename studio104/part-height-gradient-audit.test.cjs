@@ -19,7 +19,15 @@ function suite(){
  const seam=run(target,g=>{const i=32*size+32;g.correspondence.uv[i*2]+=.03});ok(seam.rejected.discontinuity+seam.rejected.axes>0,'UV discontinuity excluded');
  const wrong=run(target,g=>{const i=32*size+32;g.correspondence.part[i]=99});ok(wrong.rejected.coverage>0,'owner discontinuity excluded');
  for(const r of [baseline,c,m,a,missing,low,tampered,seam,wrong])ok(r.candidates===r.accepted+Object.values(r.rejected).reduce((x,y)=>x+y,0),'every candidate accounted for');
- return {assertions,baseline:baseline.fit,compressed:c.fit};
+ const shifted=(p,id,uv)=>({...p,id,pos:p.pos.map((v,i)=>i%3===0?v+2:v),uv});
+ const twoSource={...source,parts:[source.parts[0],shifted(source.parts[0],'s-second',source.parts[0].uv.slice())]};
+ const twoTarget={...target,parts:[{...target.parts[0],uv:target.parts[0].uv.map(v=>v*.5)},shifted(target.parts[0],'t-second',target.parts[0].uv.map(v=>.625+.25*v))]};
+ const twoPlan={...plan,pairs:[plan.pairs[0],{...plan.pairs[0],sourcePart:'s-second',targetPart:'t-second'}]};
+ const geo=R.correspondence(twoSource,twoTarget,twoPlan,size,size,config),b=M.bake(twoSource,twoTarget,twoPlan,[height,normal],size,size,{filter:'bilinear'});
+ const rows=auditPartGradients(twoSource,twoTarget,twoPlan,geo,b.outputs[0],b.outputs[1],height,50,'bilinear').parts;
+ ok(rows.length===2&&rows[0].fit.suggestion===25&&rows[1].fit.suggestion===13,'independent part recommendations, not global average');
+ ok(rows.every(r=>r.accepted>=8&&r.fit.residual<=.10),'each local fit meets experimental error bound');
+ return {assertions,baseline:baseline.fit,compressed:c.fit,multipart:rows.map(r=>({part:r.targetPart,accepted:r.accepted,suggestion:r.fit.suggestion,residual:r.fit.residual}))};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
