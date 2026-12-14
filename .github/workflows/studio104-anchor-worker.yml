@@ -28,6 +28,7 @@ jobs:
           node studio104/semantic-material.test.cjs
           node studio104/grouped-quality.test.cjs
           node studio104/anchor-transfer.test.cjs
+          node studio104/seam-quality.test.cjs
           python3 -m pip install Pillow==12.0.0
           python3 studio104/material-channel-pack.test.py
           python3 studio104/surface-reprojection-build.py
