@@ -131,7 +131,7 @@ function drawHeightReview104(){
   image(id,data,r.width,r.height);
  }
 }
-q('heightReviewLayer104').onchange=()=>{resetHeightReview104();syncHeightReview104()};
+q('heightReviewLayer104').onchange=()=>{resetHeightReview104();syncHeightReview104();syncHeightStack104()};
 q('heightReviewStrength104').oninput=drawHeightReview104;
 q('heightReviewCancel104').onclick=()=>{resetHeightReview104();syncHeightReview104();syncHeightStack104()};
 q('heightReviewRun104').onclick=async()=>{
