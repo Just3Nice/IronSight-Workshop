@@ -173,7 +173,14 @@ q('heightStackRun104').onclick=async()=>{
   const r=await heightStackWorker104.run([{stack:true,pbr:true,source,target,plan:history.get(),outputs:materialResult.outputs,channels,manifest:layerManifest104,columns:targetColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
   if(ticket!==heightStackTicket104)return;
   if(r.reason){status.dataset.result='refused';status.textContent=r.reason;return}
-  heightStackResult104=r;q('heightStackMode104').disabled=false;for(const o of q('heightStackMode104').options)if(o.value.startsWith('pbr'))o.disabled=!r.pbr?.pixels;status.dataset.result='passed';status.textContent='Слои / Layers: '+r.report.reconstructed+'; общие участки / Comparable: '+r.report.comparable+'. Только просмотр.';
+  let colorNote='';
+  if(r.pbr?.pixels)try{
+   const color=HeightColorReview104.compose(r.width,r.height,materialResult.outputs,layerManifest104);
+   let count=0;for(let i=0;i<color.coverage.length;i++){const j=i*4;if(!color.coverage[i]||!color.data[j+3])r.pbr.sidecar[j+2]=0;if(r.pbr.sidecar[j+2])count++}
+   r.pbr.color=color.data;r.pbr.pixels=count;r.report.pbrComparable=count;r.report.colorLayers=color.layers;r.report.colorPixels=color.pixels;
+   colorNote=' Цветовые слои / Color layers: '+color.layers+'; PBR pixels: '+count+'.';
+  }catch(e){r.pbr=null;colorNote=' PBR color unavailable: '+String(e.message||e).slice(0,180)}
+  heightStackResult104=r;q('heightStackMode104').disabled=false;for(const o of q('heightStackMode104').options)if(o.value.startsWith('pbr'))o.disabled=!r.pbr?.pixels;status.dataset.result='passed';status.textContent='Слои / Layers: '+r.report.reconstructed+'; общие участки / Comparable: '+r.report.comparable+'. Только просмотр.'+colorNote;
  }catch(e){if(ticket===heightStackTicket104){status.dataset.result='error';status.textContent=String(e.message||e).slice(0,300)}}
  finally{if(ticket===heightStackTicket104){q('heightStackCancel104').disabled=true;syncHeightStack104()}}
 };
@@ -188,7 +195,7 @@ function draftPairs(){const raw=q('anchors').value.trim();if(!raw)return [];cons
 function drawMarkers(){let pairs=[];try{pairs=draftPairs()}catch{}const ns='http://www.w3.org/2000/svg';for(const side of ['source','target']){const overlay=q(side+'Markers');overlay.replaceChildren();const s=pickScenes[side+'3d'];if(!s)continue;const add=(id,index,label)=>{const v=AnchorPicker104.marker(s,id,index);if(!v)return;const x=v.x*400,y=v.y*240,c=document.createElementNS(ns,'circle'),t=document.createElementNS(ns,'text');for(const [k,val] of Object.entries({cx:x,cy:y,r:5,fill:v.hidden?'none':'#f8b84b',stroke:'#ffffff','stroke-width':1.5,'stroke-dasharray':v.hidden?'2 2':'none'}))c.setAttribute(k,val);for(const [k,val] of Object.entries({x:x+7,y:y-6,fill:'#ffffff','font-size':12,'paint-order':'stroke',stroke:'#17202d','stroke-width':2}))t.setAttribute(k,val);t.textContent=label;overlay.append(c,t)};pairs.forEach((p,i)=>{if(!p)return;add(side==='source'?p.sourcePart:q('targetPart').value,side==='source'?p.sourceVertex:p.targetVertex,String(i+1))});if(side==='source'&&pendingAnchor)add(pendingAnchor.part,pendingAnchor.vertex,'?')}}
 function refreshViews(){if(!last)return;preview('source3d',source,texture.data,texture.width,texture.height);const c=q('target3d'),mode=q('heightStackMode104').value,p=q('mip3d').checked&&channelPreview,r=heightStackTexture104||p;
  if(mode.startsWith('pbr')&&heightStackResult104?.pbr?.pixels){
-  try{const selected=[q('targetPart').value],visible=q('isolateParts').checked?selected:null;HeightPbrView104.draw(c,target,last.pixels,last.report.width,last.report.height,heightStackResult104,mode,+q('angle').value,selected,visible,q('highlightParts').checked,+q('heightStackStrength104').value);pickScenes.target3d=AnchorPicker104.scene(target,+q('angle').value,visible);c.dataset.mip='';c.dataset.relief=mode;drawMarkers();return}
+  try{const selected=[q('targetPart').value],visible=q('isolateParts').checked?selected:null;HeightPbrView104.draw(c,target,heightStackResult104.pbr.color,heightStackResult104.width,heightStackResult104.height,heightStackResult104,mode,+q('angle').value,selected,visible,q('highlightParts').checked,+q('heightStackStrength104').value);pickScenes.target3d=AnchorPicker104.scene(target,+q('angle').value,visible);c.dataset.mip='';c.dataset.relief=mode;drawMarkers();return}
   catch(e){HeightPbrView104.dispose(c);q('heightStackMode104').value='off';for(const o of q('heightStackMode104').options)if(o.value.startsWith('pbr'))o.disabled=true;q('heightStackStrength104').disabled=true;q('heightStackStatus104').textContent='PBR unavailable: '+String(e.message||e).slice(0,200)}
  }
  preview('target3d',target,r?r.data:last.pixels,r?r.width:last.report.width,r?r.height:last.report.height);c.dataset.mip=!heightStackTexture104&&p?String(p.level):'';c.dataset.relief=heightStackTexture104?q('heightStackMode104').value:'off';drawMarkers()}
