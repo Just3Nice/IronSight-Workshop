@@ -22,10 +22,10 @@ const HeightPbrView104=(()=>{
  void main(){
  vec4 c=texture2D(t,v),b=c.a>0.?c:vec4(.12,.14,.18,1.);
  vec3 rgb=b.rgb;vec2 i=floor(v*size);
- if(c.a>0.&&all(greaterThanEqual(i,vec2(1.)))&&all(lessThan(i,vec2(size-1.)))&&heightAt(i).b>.5){
+ vec3 dp1=dFdx(vP),dp2=dFdy(vP);vec2 du1=dFdx(v),du2=dFdy(v);
+ if(c.a>0.&&dot(vN,vN)>1e-12&&all(greaterThanEqual(i,vec2(1.)))&&all(lessThan(i,vec2(size-1.)))&&heightAt(i).b>.5){
  vec4 rm=matAt(i,0.),nh=matAt(i,1.);vec3 N=normalize(vN),V=vec3(0.,0.,1.);
  if(dot(N,V)<0.)N=-N;
- vec3 dp1=dFdx(vP),dp2=dFdy(vP);vec2 du1=dFdx(v),du2=dFdy(v);
  vec3 T=cross(dp2,N)*du1.x+cross(N,dp1)*du2.x,B=cross(dp2,N)*du1.y+cross(N,dp1)*du2.y;
  float frame=max(dot(T,T),dot(B,B));
  if(frame>1e-20&&abs(du1.x*du2.y-du1.y*du2.x)>1e-12){
