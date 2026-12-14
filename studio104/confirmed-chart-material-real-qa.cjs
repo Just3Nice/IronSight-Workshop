@@ -9,10 +9,11 @@ function run(b,reference){
  const rank=S.rank(b.source,b.target,{strategy:'surface'}),plan={format:'workshop-reprojection',version:1,sourceId:b.source.id,targetId:b.target.id,pairs:rank.results.filter(x=>x.status!=='unmatched').map(x=>{const c=x.candidates[0];return {sourcePart:c.sourcePart,targetPart:x.targetPart,confirmed:true,crossRoleConfirmed:true,evidence:'unapproved numeric experiment',settings:{...R.defaults(),maxDistance:.06,minNormalDot:.55,ambiguityDistance:.002,scale:c.suggestedScale,translation:c.suggestedTranslation}}}),exclusions:[]};
  const sd=describeIslands(b.source).parts.flatMap(p=>p.islands),td=describeIslands(b.target).parts.flatMap(p=>p.islands),candidate=pairs.slice().sort((a,b)=>b.centers-a.centers||a.targetChart-b.targetChart||a.sourceChart-b.sourceChart)[0],s=sd[candidate.sourceChart],t=td[candidate.targetChart];
  assert(s&&t&&candidate.centers>0,'valid observed chart pair');
- const selection=[{sourcePart:s.part,targetPart:t.part,sourceChart:s.id,targetChart:t.id,sourceFirstTriangle:s.firstTriangle,targetFirstTriangle:t.firstTriangle,binding:chartSelectionBinding(b.source,b.target,plan),confirmed:true,evidence:'synthetic diagnostic fixture, no user approval'}];
+ const binding=chartSelectionBinding(b.source,b.target,plan),select=p=>{const s=sd[p.sourceChart],t=td[p.targetChart];assert(s&&t&&p.centers>0,'observed candidate');return {sourcePart:s.part,targetPart:t.part,sourceChart:s.id,targetChart:t.id,sourceFirstTriangle:s.firstTriangle,targetFirstTriangle:t.firstTriangle,binding,confirmed:true,evidence:'synthetic diagnostic fixture, no user approval'}};
+ const selection=[select(candidate)];
  const w=512,make=(id,kind,fn,extra={})=>({id,kind,width:w,height:w,data:Uint8Array.from({length:w*w*4},(_,i)=>fn(i>>2,i%4)),...extra});
  const channels=[make('color','baseColor',(i,k)=>k===3?255:k===0?Math.floor(i%w/2):k===1?Math.floor(i/w/2):100),make('normal','workshopNormal',(i,k)=>[160,144,230,255][k],{convention:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1}),make('height','height',(i,k)=>k===3?255:Math.floor(i%w/2),{component:'r'})];
- const result=previewChartMaterials(b.source,b.target,plan,channels,size,selection,'bilinear',true),report=result.report,relief=result.relief;
+ const result=previewChartMaterials(b.source,b.target,plan,channels,size,selection,'bilinear',true,true),report=result.report,relief=result.relief;
  assert.equal(report.geometry,row.geometry,'same underlying geometry');
  assert(report.eligible>0,'observed chart pair eligible');
  assert(result.outputs.every(o=>o.report.acceptedTexels<=report.eligible&&o.coverage.every((v,i)=>v||o.data.subarray(i*4,i*4+4).every(x=>x===0))),'masked output remains empty outside coverage');
@@ -22,7 +23,11 @@ function run(b,reference){
  const pbr=previewLocalChartPbr({source:b.source,target:b.target,plan,channels:[...channels,scalar('roughness',187),scalar('metallic',149),scalar('ao',173)],size,selection,baseline});
  assert.equal(pbr.report.automaticApplication,false);if(pbr.reason)assert(!pbr.pbr&&!pbr.rgba,'refusal exposes no material payload');else assert(pbr.pbr.pixels>0&&pbr.pbr.pixels<=relief.report.comparable,'PBR subset');
  assert(baseline.rgba.every(v=>v===0)&&baseline.atlas.every(v=>v===0),'baseline immutable');
- return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
+ const distinct=new Set(),candidates=pairs.slice().sort((a,b)=>b.centers-a.centers||a.targetChart-b.targetChart||a.sourceChart-b.sourceChart).filter(p=>{if(!p.centers||distinct.has(p.targetChart))return false;distinct.add(p.targetChart);return true}).slice(0,3);
+ const diagnosticSelection=candidates.map(select),diagnosticChannels=[256,512].map(q=>({id:'diagnostic-'+q,kind:'baseColor',width:q,height:q,data:new Uint8Array(q*q*4).fill(255)}));
+ const screening=previewChartMaterials(b.source,b.target,plan,diagnosticChannels,size,diagnosticSelection,'bilinear',false,true);
+ assert.equal(screening.report.geometry,row.geometry,'screening geometry parity');assert.equal(screening.report.automaticApplication,false);
+ return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
 }
 if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),ref=JSON.parse(fs.readFileSync(process.argv[3],'utf8')),report=run(b,ref);fs.writeFileSync(__dirname+'/confirmed-chart-material-real-qa.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
 module.exports=run;
