@@ -23,5 +23,16 @@ with tempfile.TemporaryDirectory() as tmp:
  check(p.pack({'channels':[{**c,'kind':'roughness','component':'g'}]},d)['channels'][0]['component']=='g')
  bad(lambda:p.pack({'channels':[{**c,'kind':'decal','opacity':2,'order':0}]},d))
  check(p.pack({'channels':[{**c,'kind':'decal','opacity':.5,'order':2}]},d)['channels'][0]['opacity']==.5)
+ nmap={'id':'native','kind':'workshopNormal','file':'map.png','convention':'workshop-cotangent-v1','sourceColumns':1,'targetColumns':2}
+ native=p.pack({'channels':[nmap]},d)['channels'][0]
+ check(native['convention']=='workshop-cotangent-v1')
+ check((native['sourceColumns'],native['targetColumns'])==(1,2))
+ check(base64.b64decode(native['base64'])==bytes([128,64,255,192])*4)
+ for key,value in [('convention','directx'),('sourceColumns',True),('targetColumns',0),('sourceColumns',3),('targetColumns',1.0)]:
+  bad(lambda:p.pack({'channels':[{**nmap,key:value}]},d))
+ bad(lambda:p.pack({'channels':[nmap,c]},d))
+ bad(lambda:p.pack({'channels':[nmap,{**nmap,'id':'other','targetColumns':1}]},d))
+ bad(lambda:p.pack({'channels':[{**c,'kind':'height'}]},d))
+ check(p.pack({'channels':[{**c,'kind':'height','component':'r'}]},d)['channels'][0]['component']=='r')
  check((d/'map.png').exists())
 print('PASS',n,'local channel pack assertions')
