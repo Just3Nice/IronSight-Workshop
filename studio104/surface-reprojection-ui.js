@@ -113,7 +113,7 @@ function syncHeightReview104(){
  q('heightReviewPanel104').hidden=!layers.length;
  if(JSON.stringify(Array.from(sel.options,o=>o.value))!==JSON.stringify(layers.map(l=>l.id))){sel.replaceChildren(...layers.map(l=>new Option(l.name,l.id)));if(layers.some(l=>l.id===previous))sel.value=previous}
  const layer=layers.find(l=>l.id===sel.value),height=materialResult?.outputs.find(o=>o.id===layer?.material.maps.Height),normal=materialResult?.outputs.find(o=>o.id===layer?.material.maps.Normal);
- const ready=!!(height&&normal&&sourceColumns104===1&&targetColumns104===1&&q('filter').value==='bilinear'&&+q('padding').value===0&&!q('seamBlend').checked&&height.width===height.height&&height.width<=256);
+ const ready=!!(height&&normal&&[1,2].includes(sourceColumns104)&&[1,2].includes(targetColumns104)&&q('filter').value==='bilinear'&&+q('padding').value===0&&!q('seamBlend').checked&&height.width===height.height*targetColumns104&&height.height<=256);
  q('heightReviewRun104').disabled=!ready||heightReviewWorker104.busy();
 }
 function drawHeightReview104(){
@@ -134,7 +134,7 @@ q('heightReviewRun104').onclick=async()=>{
  const height=materialResult.outputs.find(o=>o.id===maps.Height),normal=materialResult.outputs.find(o=>o.id===maps.Normal),input=channels.find(c=>c.id===maps.Height);
  q('heightReviewCancel104').disabled=false;status.dataset.result='running';status.textContent='Вычисление / Computing…';
  try{
-  const r=await heightReviewWorker104.run([{source,target,plan:history.get(),height,normal,input,strength:layer.material.levels[4],columns:targetColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
+  const r=await heightReviewWorker104.run([{source,target,plan:history.get(),height,normal,input,strength:layer.material.levels[4],columns:targetColumns104,sourceColumns:sourceColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
   if(ticket!==heightReviewTicket104)return;
   if(r.reason){status.dataset.result='refused';status.textContent='Предпросмотр отклонён: '+r.reason+'; accepted '+r.report.accepted;return}
   heightReviewResult104=r;q('heightReviewStrength104').disabled=false;drawHeightReview104();status.dataset.result='passed';status.textContent='Общие участки / Comparable: '+r.report.comparable+'; links '+r.report.edges+'; Height16 residual '+(r.report.high16Residual===null?'flat':(100*r.report.high16Residual).toFixed(3)+'%')+'. Только просмотр.';
