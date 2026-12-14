@@ -1,0 +1,71 @@
+name: Studio 104 resource pipeline
+on:
+  pull_request:
+    branches: [feature/studio104-lru-benchmark]
+    paths:
+      - 'studio104/asset-cache*'
+      - '.github/workflows/studio104-cache-pipeline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          node --check studio104/asset-cache.js
+          node --check studio104/asset-cache-runtime.js
+          node studio104/asset-cache.test.cjs
+          node studio104/asset-cache-lru.test.cjs
+          node studio104/asset-cache-pipeline.test.cjs
+          python3 studio104/asset-cache-build.py
+          node studio104/asset-cache.test.cjs --native
+          cd studio104
+          npm install --ignore-scripts --no-audit --no-fund
+          node smoke.cjs ../Workshop_104_cache_candidate.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resource-pipeline-candidate
+          path: Workshop_104_cache_candidate.html
+          retention-days: 14
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: private-catalog
+          persist-credentials: false
+      - run: python3 private-catalog/unpack_guns.py --verify-only
+      - run: |
+          python3 studio104/asset-cache-build.py
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node asset-cache-browser-benchmark.cjs ../private-catalog/guns.zip
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+          WORKSHOP_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipeline-catalog-${{ matrix.browser }}
+          path: studio104/cache-benchmark-*.json
+          if-no-files-found: warn
+          retention-days: 14
