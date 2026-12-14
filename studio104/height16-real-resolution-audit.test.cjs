@@ -1,5 +1,5 @@
 'use strict';
-const R=require('./surface-reprojection.cjs'),F=require('./surface-reprojection-fixture.cjs'),{caseAudit,runAudit}=require('./height16-real-resolution-audit.cjs');
+const R=require('./surface-reprojection.cjs'),F=require('./surface-reprojection-fixture.cjs'),{caseAudit,runAudit,comparePrevious}=require('./height16-real-resolution-audit.cjs');
 function suite(){
  let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++};
  const {source,target,plan}=F(R),snapshot=JSON.stringify({source,target,plan});
@@ -20,7 +20,12 @@ function suite(){
  const steep={id:'height-ramp',kind:'height',component:'r',width:2,height:2,data:Uint8Array.from([0,0,0,255,255,255,255,255,0,0,0,255,255,255,255,255])};
  const c=caseAudit(source,target,plan,64,steep);
  ok(c.previewComparable===(c.high16Passed?c.comparable:0)&&c.automaticApplication===false,'quality failure cannot authorize preview or writeback');
- return {assertions,controls:[a,b].map(({size,geometry,accepted,previewComparable,high16})=>({size,geometry,accepted,previewComparable,high16})),steep:{reason:c.reason,high16Passed:c.high16Passed,previewComparable:c.previewComparable}};
+ const tiny={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map(v=>.02+.01*v)}))},d=caseAudit(source,tiny,plan,64);
+ ok(d.previewComparable===0&&!!d.reason,'insufficient validated domain refuses preview');
+ const sample={models:[source.id,target.id],rows:[{...b,size:256}]},previous={models:sample.models,rows:[{name:'cross',size:256,geometry:b.geometry,bilinearPrecision:{parts:b.parts},reconstruction:{edges:b.edges,components:b.components,quantization:{high16:b.high16}}}]};
+ ok(comparePrevious(sample,previous),'reference parity');
+ let mismatch=false;try{comparePrevious(sample,{...previous,rows:[{...previous.rows[0],geometry:b.geometry+1}]})}catch{mismatch=true}ok(mismatch,'reference mismatch fails');
+ return {assertions,tiny:{reason:d.reason,previewComparable:d.previewComparable},controls:[a,b].map(({size,geometry,accepted,previewComparable,high16})=>({size,geometry,accepted,previewComparable,high16})),steep:{reason:c.reason,high16Passed:c.high16Passed,previewComparable:c.previewComparable}};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
