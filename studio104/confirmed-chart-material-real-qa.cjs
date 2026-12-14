@@ -60,7 +60,9 @@ function run(b,reference){
    const tile=localAdaptiveRaster.find(r=>r.targetChart===e.targetChart&&r.atlasSize===atlasSize);
    if(!tile?.admitted||tile.reason){localAdaptiveRelief.push({sourceChart:e.sourceChart,targetChart:e.targetChart,atlasSize,reason:tile?.reason||'tile unavailable',automaticApplication:false});
     if(atlasSize===2048&&tile?.reason==='tile buffer budget')try{
-     const trial=require('./segmented-chart-height16.cjs').previewSegmentedChartHeight({source:b.source,target:b.target,plan,channels:allChannels,size:atlasSize,selection:[e],sharedAtlas,includePbr:true,reliefMode:'corrected-preview',quantizationMode:'hybrid24'});
+     const cache=require('./confirmed-chart-material-preview.cjs').createChartGeometryCache(16*1048576);
+     const trial=require('./segmented-chart-height16.cjs').previewSegmentedChartHeight({source:b.source,target:b.target,plan,channels:allChannels,size:atlasSize,selection:[e],sharedAtlas,includePbr:true,reliefMode:'corrected-preview',quantizationMode:'hybrid24',geometryCache:cache});
+     require('./confirmed-chart-material-preview.cjs').clearChartGeometryCache(cache);
      assert(!trial.report.automaticApplication);if(trial.reason)assert(!trial.packed&&!trial.mask&&!trial.pbr&&!trial.rgba);else assert(trial.report.assembly.conflicts===0&&trial.report.pbr.conflicts===0&&trial.report.comparable>0&&trial.pbr.pixels>0&&trial.pbr.pixels<=trial.report.comparable&&trial.packed.data.length===trial.report.segmentation.pixels*4);
      segmentedHeightAudit.push({sourceChart:e.sourceChart,targetChart:e.targetChart,atlasSize,reason:trial.reason,report:trial.report,automaticApplication:false});
     }catch(err){if(!/^(segment plan budget\/index|chart material buffer budget|raster budget|island raster budget|group BVH budget|BVH visit budget|triangle test budget|bounds check budget|chart material source raster budget|high-resolution component budget)$/.test(err.message))throw err;segmentedHeightAudit.push({sourceChart:e.sourceChart,targetChart:e.targetChart,atlasSize,reason:err.message,automaticApplication:false})}
