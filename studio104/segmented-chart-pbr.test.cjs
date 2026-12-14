@@ -27,6 +27,11 @@ function integrationSuite(){
  ok(a.pbr.pixels===b.pbr.pixels&&a.report.pbr.supportPixels===b.report.supportPixels,'PBR center parity');
  ok(['rgba','support'].every(k=>a[k].length===b[k].length&&a[k].every((v,i)=>v===b[k][i]))&&['atlas','sidecar'].every(k=>a.pbr[k].length===b.pbr[k].length&&a.pbr[k].every((v,i)=>v===b.pbr[k][i])),'all six channels and Height16 exact parity');
  ok(!a.report.automaticApplication&&!a.report.pbr.automaticApplication&&a.tile.segmented===true,'read-only segmented payload');
+ const opt=previewSegmentedChartHeight({...args,includePbr:true,reliefMode:'corrected-preview'});
+ ok(!opt.reason&&opt.report.reliefSelection.selected==='strict','valid strict field remains preferred');
+ ok(opt.pbr.sidecar.every((v,i)=>v===a.pbr.sidecar[i])&&opt.pbr.atlas.every((v,i)=>v===a.pbr.atlas[i]),'explicit mode clean PBR parity');
+ ok(a.report.quantizationAudit.failedComponents===0&&a.report.quantizationAudit.components===a.report.components,'component quantization audit');
+ let invalid=false;try{previewSegmentedChartHeight({...args,reliefMode:'automatic'})}catch(e){invalid=e.message.includes('segmented relief mode')}ok(invalid,'automatic mode refused');
  return {assertions,pbr:a.report.pbr};
 }
 function suite(){return {collector:collectorSuite(),integration:integrationSuite()}}
