@@ -1,0 +1,34 @@
+'use strict';
+const {describeIslands,rasterIslands,auditIslands}=require('./uv-island-correspondence-audit.cjs');
+function suite(){
+ let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++};
+ const model=(id,pos,uv,idx)=>({id,parts:[{id:'part',role:'main',pos,uv,idx}]});
+ const a=model('a',[0,0,0,1,0,0,1,1,0,0,1,0],[0,0,1,0,1,1,0,1],[0,1,2,0,2,3]),d=describeIslands(a);
+ ok(d.islands===1&&d.parts[0].islands[0].triangles===2,'connected edge');
+ ok(rasterIslands(a,d,8,8).labels.every(v=>v===0),'shared diagonal is not overlap');
+ const split=model('split',[0,0,0,1,0,0,1,1,0,0,0,0,1,1,0,0,1,0],[0,0,1,0,1,1,0,0,1,1,0,1],[0,1,2,3,4,5]);
+ ok(describeIslands(split).islands===1,'duplicate vertices welded only on exact position plus UV edge');
+ const seam={...split,parts:[{...split.parts[0],uv:[0,0,.5,0,.5,1,.5,0,1,1,.5,1]}]};
+ ok(describeIslands(seam).islands===2,'UV seam separates geometric neighbors');
+ const overlap=model('overlap',[0,0,0,1,0,0,0,1,0,0,0,1,1,0,1,0,1,1],[0,0,1,0,0,1,0,0,1,0,0,1],[0,1,2,3,4,5]);
+ const od=describeIslands(overlap),or=rasterIslands(overlap,od,8,8);
+ ok(od.islands===2&&or.labels.some(v=>v===-2)&&or.labels.every(v=>v===-1||v===-2),'overlapping different charts unresolved');
+ const corner=model('corner',[0,0,0,1,0,0,0,1,0,-1,0,0,0,-1,0],[.5,.5,1,.5,.5,1,0,.5,.5,0],[0,1,2,0,3,4]);
+ ok(describeIslands(corner).islands===2,'corner adjacency insufficient');
+ const nm=model('nm',[0,0,0,1,0,0,0,1,0,0,-1,0,0,0,1],[0,.5,1,.5,0,1,0,0,.5,1],[0,1,2,1,0,3,0,1,4]);
+ const nd=describeIslands(nm);ok(nd.parts[0].nonManifoldEdges===1&&nd.islands===3,'nonmanifold edge not joined');
+ const deg={...a,parts:[{...a.parts[0],idx:[0,0,1,0,1,2]}]};ok(describeIslands(deg).parts[0].degenerate===1,'degenerate triangle skipped');
+ const w=8,h=8,n=w*h,owners=new Int32Array(n),validX=Uint8Array.from({length:n},(_,i)=>i%w<w-1?1:0),validY=Uint8Array.from({length:n},(_,i)=>i+w<n?1:0),coverage=new Uint8Array(n).fill(1),uv=Float32Array.from({length:2*n},(_,i)=>i%2?(Math.floor((i>>1)/w)+.5)/h:((i>>1)%w+.5)/w);
+ const field={width:w,height:h,owners,validX,validY},geo={coverage,correspondence:{part:new Int32Array(n),uv}},plan={pairs:[{targetPart:'part',sourcePart:'part'}]},snapshot=JSON.stringify({a,field,geo,plan}),r=auditIslands(a,a,plan,geo,field);
+ ok(r.totalGeometry===64&&r.totalCenters===64&&r.totalStencils===36,'audit denominators');
+ ok(r.rows[0].geometry===64&&r.rows[0].sourceCharts[0].pixels===64&&r.rows[0].dominantShare===1,'same chart coverage');
+ ok(r.crossChartEdges===0&&r.unresolvedGeometry===0&&r.ambiguousTargetPixels===0,'no artificial boundaries');
+ ok(!r.automaticApplication&&JSON.stringify({a,field,geo,plan})===snapshot,'read only');
+ const grouped=auditIslands(a,a,{pairs:[{targetPart:'part',sourceParts:['part','other']}]},geo,field);
+ ok(grouped.rows[0].sourceUnresolved===64&&grouped.rows[0].dominantShare===null,'grouped mapping not guessed');
+ const ambiguous=auditIslands(a,overlap,plan,geo,field);ok(ambiguous.unresolvedGeometry===64&&ambiguous.ambiguousTargetPixels>0,'ambiguous target not attributed');
+ let invalid=false;try{rasterIslands(a,d,2048,512)}catch{invalid=true}ok(invalid,'raster bound');
+ return {assertions,identity:{geometry:r.totalGeometry,stencils:r.totalStencils,dominant:r.rows[0].dominantShare},overlap:ambiguous.ambiguousTargetPixels};
+}
+if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
+module.exports=suite;
