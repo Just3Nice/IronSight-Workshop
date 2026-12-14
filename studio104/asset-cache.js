@@ -34,26 +34,60 @@ function estimateAssetFootprint104(root){
  return Number.isSafeInteger(bytes)?bytes:Number.MAX_SAFE_INTEGER;
 }
 
-function createImportedShapeSnapshot104(){
- const snapshots=new WeakMap();let hits=0,misses=0;
- const get=source=>{
+function hasMutableBinaryAsset104(root){
+ const seen=new WeakSet(),stack=[root];
+ while(stack.length){
+  const value=stack.pop();
+  if(!value||typeof value!=='object')continue;
+  if(value instanceof ArrayBuffer||ArrayBuffer.isView(value))return true;
+  if(seen.has(value))continue;
+  seen.add(value);
+  for(const key of Object.keys(value))stack.push(value[key]);
+ }
+ return false;
+}
+
+function createImportedShapeSnapshot104({maxEntries=16,maxEstimatedBytes=32*1024**2}={}){
+ if(!Number.isSafeInteger(maxEntries)||maxEntries<0||!Number.isSafeInteger(maxEstimatedBytes)||maxEstimatedBytes<0)throw new RangeError('invalid imported geometry cache limits');
+ const completed=new Map();let hits=0,misses=0,evictions=0,bypasses=0,estimatedBytes=0,peakEstimatedBytes=0,peakEntries=0;
+ function dropOldest(){
+  const first=completed.keys().next().value,e=completed.get(first);
+  if(!e)return;
+  estimatedBytes-=e.estimatedSize;completed.delete(first);evictions++;
+ }
+ function get(source){
   if(!source||typeof source!=='object'||!Array.isArray(source.parts)||!Array.isArray(source.pieces))throw Error('invalid imported geometry source');
-  let snapshot=snapshots.get(source);
-  if(!snapshot){
-   snapshot=freezeAsset104(copyAsset104({parts:source.parts,pieces:source.pieces,edge:source.edge}));
-   snapshots.set(source,snapshot);misses++;
-  }else hits++;
+  if(hasMutableBinaryAsset104(source))throw Error('imported geometry snapshot requires serialized immutable payloads');
+  const old=completed.get(source);
+  if(old){
+   hits++;completed.delete(source);completed.set(source,old);return old.value;
+  }
+  misses++;
+  const snapshot=freezeAsset104(copyAsset104({parts:source.parts,pieces:source.pieces,edge:source.edge}));
+  // Count both the retained source identity and the additional frozen snapshot copy.
+  const estimatedSize=estimateAssetFootprint104(source)+estimateAssetFootprint104(snapshot);
+  if(maxEntries>0&&estimatedSize<=maxEstimatedBytes){
+   while(completed.size&&(completed.size>=maxEntries||estimatedBytes+estimatedSize>maxEstimatedBytes))dropOldest();
+   completed.set(source,{value:snapshot,estimatedSize});estimatedBytes+=estimatedSize;
+   peakEstimatedBytes=Math.max(peakEstimatedBytes,estimatedBytes);peakEntries=Math.max(peakEntries,completed.size);
+  }else bypasses++;
   return snapshot;
- };
- get.stats=()=>({hits,misses});
+ }
+ get.clear=()=>{completed.clear();estimatedBytes=0};
+ get.stats=()=>({hits,misses,evictions,bypasses,entries:completed.size,estimatedBytes,peakEstimatedBytes,peakEntries,maxEntries,maxEstimatedBytes});
  return get;
 }
 
 function createGeometryView104(shape){
  if(!shape||!Array.isArray(shape.parts)||!Array.isArray(shape.pieces))throw Error('invalid shared geometry');
- // Raw part descriptors and nested piece data are immutable/shared.
- // Piece records themselves remain private because the editor adds per-model zone state.
- return {parts:shape.parts,pieces:shape.pieces.map(piece=>({...piece})),edge:shape.edge};
+ // Serialized JSON descriptors and nested piece vectors are immutable/shared.
+ // If a caller supplies binary views, copy them so separate models never alias mutable buffers.
+ const binary=hasMutableBinaryAsset104(shape);
+ return {
+  parts:binary?copyAsset104(shape.parts):shape.parts,
+  pieces:shape.pieces.map(piece=>binary?copyAsset104(piece):({...piece})),
+  edge:binary?copyAsset104(shape.edge):shape.edge
+ };
 }
 
 function createIdentityToken104(namespace='source'){
