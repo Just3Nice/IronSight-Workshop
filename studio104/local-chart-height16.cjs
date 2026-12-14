@@ -20,6 +20,6 @@ function reviewLocalChartHeight({source,target,plan,geo,allowed,outputs,channels
   mask[i]=1;report.comparable++;
   for(const [a,read] of [[original,old],[restored,next]]){a[i*2]=read(i+1)-read(i-1);a[i*2+1]=read(i+w)-read(i-w)}
  }
- return {width:w,height:h,report,reason:report.comparable?null:'no complete comparison stencils',original,restored,mask};
+ return {width:w,height:h,report,reason:report.comparable?null:'no complete comparison stencils',original,restored,mask,packed};
 }
 module.exports={reviewLocalChartHeight};
