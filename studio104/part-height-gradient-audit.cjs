@@ -88,7 +88,7 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
    const err=(u,v)=>(u[0]-v[0])**2+(u[1]-v[1])**2;
    stat.floatEnergy+=dot(fr,fr);stat.floatRawError+=err(fo,fr);stat.floatCorrectedError+=err(fc,fr);stat.roundingError+=err(fo,obs);
    if(field){
-    field.owners[i]=c.part[i];field.initial[i]=height.data[i*4]/255;
+    field.owners[i]=geo.correspondence.part[i];field.initial[i]=height.data[i*4]/255;
     // Desired gradient is the unrounded reference in the proper rotated target
     // frame, not the observed field after inverse stretch (a diagnostic only).
     desired[2*i]=fr[0];desired[2*i+1]=fr[1];
