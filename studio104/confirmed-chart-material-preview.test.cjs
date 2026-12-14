@@ -33,7 +33,22 @@ function suite(){
  ok(extra.outputs.every((o,i)=>o.report.acceptedTexels===1024&&eq(o.data,baseline.outputs[i].data)),'scalar channel parity');
  const invalid={...nn,data:Uint8Array.from({length:256},(_,i)=>[128,128,127,255][i%4])},badNormal=previewChartMaterials(a,b,p,[invalid],32,s).outputs[0];
  ok(badNormal.report.acceptedTexels===0&&badNormal.report.invalidNormal===448&&badNormal.report.sampleRejected===64&&badNormal.data.every(v=>v===0),'invalid coefficients refused after sampling guard');
- return {assertions,full:full.report.channels,local:local.report.channels,nearest:nearest.report.channels};
+ const relief=previewChartMaterials(source,target,plan,channels,32,selection,'bilinear',true);
+ const legacy=require('./height16-review.cjs').reviewHeight16({source,target,plan,height:ordinary.outputs[1],normal:ordinary.outputs[2],input:channels[1],strength:50,columns:1,filter:'bilinear',padding:0,seamBlend:false});
+ ok(relief.relief.reason===null&&legacy.reason===null&&eq(relief.relief.mask,legacy.mask)&&eq(relief.relief.original,legacy.original)&&eq(relief.relief.restored,legacy.restored),'whole chart relief parity');
+ ok(relief.outputs.every((o,i)=>eq(o.data,full.outputs[i].data)&&eq(o.coverage,full.outputs[i].coverage)),'scalar material outputs unchanged');
+ const hh={...c,id:'height',kind:'height',component:'r',data:Uint8Array.from({length:256},(_,i)=>i%4===3?255:((i>>2)%8<4?60+(i>>2)%8*20:240))};
+ const lr=previewChartMaterials(a,b,p,[hh,nn],32,s,'bilinear',true),localRelief=lr.relief;
+ ok(localRelief.reason===null&&localRelief.report.comparable>0&&localRelief.report.materialOverlap===448,'selected chart relief reconstructed');
+ ok(localRelief.mask.every((v,i)=>!v||i%32<16&&lr.outputs.every(o=>o.coverage[i]===1)),'relief never crosses unselected chart');
+ const all=previewChartMaterials(a,b,p,[hh,nn],32,[...s,{...s[0],sourceChart:1,targetChart:1,sourceFirstTriangle:2,targetFirstTriangle:2}],'bilinear',true).relief;
+ ok(all.reason===null&&all.report.components>=2&&all.mask.every((v,i)=>!v||i%32<14||i%32>17),'independent selected islands do not share stencils');
+ const bad=previewChartMaterials(a,b,p,[hh,invalid],32,s,'bilinear',true).relief;
+ ok(bad.reason==='no-constraints'&&bad.report.materialOverlap===0&&!bad.mask,'no Normal coverage refuses relief');
+ let refused=false;try{previewChartMaterials(source,target,plan,channels,32,selection,'nearest',true)}catch(e){refused=e.message==='local relief options'}ok(refused,'nearest relief refused');
+ refused=false;try{previewChartMaterials(source,target,plan,[channels[1]],32,selection,'bilinear',true)}catch(e){refused=e.message.includes('requires one Height')}ok(refused,'missing Normal refused');
+ ok(!localRelief.report.automaticApplication&&JSON.stringify({source,target,plan,channels,selection})===snap,'relief remains read only');
+ return {assertions,full:full.report.channels,local:local.report.channels,nearest:nearest.report.channels,relief:relief.relief.report,localRelief:localRelief.report,allRelief:all.report};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
