@@ -1,0 +1,125 @@
+name: Workshop 0.104
+on:
+  push:
+    branches: [main, feature/studio-104]
+  pull_request:
+    branches: [main, feature/studio-103, feature/studio-104]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          cd studio104
+          python3 -m py_compile build.py
+          for f in *.js *.cjs; do node --check "$f"; done
+          npm install --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run stress
+          node parameters.cjs
+          node journal.cjs
+          NATIVE_BOUNDARY=1 node smoke.cjs ../Workshop_104.html
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libegl1 libgl1 libgl1-mesa-dri
+          cd studio104
+          bash gpu.sh
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts playwright-core@1.55.0 pngjs@7.0.0
+          node browser.cjs
+          node recovery.cjs
+          node verify.cjs
+          node memory.cjs
+          if command -v microsoft-edge >/dev/null; then
+            microsoft-edge --version
+            WORKSHOP_BROWSER=msedge node verify.cjs
+          else
+            echo "Edge NOT RUN"
+          fi
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/studio-104'
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: private-catalog
+          persist-credentials: false
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/feature/studio-104'
+        run: |
+          python3 private-catalog/unpack_guns.py --verify-only
+          cd studio104
+          node cards.cjs ../private-catalog/guns.zip
+      - name: Package verified offline build
+        run: |
+          mkdir workshop
+          cp Workshop_104.html gallery90.js opt90.js README_RU.txt workshop/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Workshop_104-${{ github.sha }}
+          path: workshop/
+          retention-days: 14
+  layers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          WORKSHOP_BROWSER=${{ matrix.browser }} node layers.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node storage-failure.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storage-${{ matrix.browser }}-${{ github.sha }}
+          path: studio104/storage-failure-results-*.json
+  texture-memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node memory-budget.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: memory-budget-${{ github.sha }}
+          path: studio104/memory-budget-results.json
+  decals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          WORKSHOP_BROWSER=${{ matrix.browser }} node decals.cjs

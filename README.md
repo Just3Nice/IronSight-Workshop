@@ -1,39 +1,9 @@
-# IronSight Workshop
+# IronSight Workshop 0.104
 
-A development workspace for organizing and improving the IronSight Workshop 0.92 editor and its asset library.
+Development branch for the local editor. Run `python3 prepare.py` from the repository root, then open `Workshop_104.html` in Chrome or Edge. The packaged download already contains the gallery. See [README_RU.txt](README_RU.txt) for controls and [regression checks](studio104/TESTS_RU.md) for validation.
 
-> Status: repository initialized. The original editor source and asset files have not yet been added.
+Each tab has its own project, camera and in-session history. Save tabs stores a local checkpoint. Export individual .workshop v6 files for portable backups. Browser checkpoints do not include undo history.
 
-## Goals
+Export checks the 64 MiB size limit and resource budgets before starting a download. Import limits are defined in studio104/import-limits.js. Keep original files if an import exceeds these limits. Do not commit private projects, game archives or credentials. Keep work on feature branches. Before merging, check both PR checks and the full catalog job on the feature branch. Record manual hardware testing separately.
 
-- Preserve the existing Workshop 0.92 editor as the baseline.
-- Add a searchable asset library for weapons, skins, textures, stickers, effects, and models.
-- Keep editor changes separate from original source/assets where practical.
-- Document import formats, asset metadata, and compatibility.
-- Avoid committing large binary asset collections until storage and licensing are reviewed.
-
-## Planned structure
-
-```text
-editor/             Existing editor source and later editor changes
-asset-library/      Asset catalog, metadata, and organized assets
-importers/          Import and conversion utilities
-projects/           Example or test projects
-documentation/      Setup, formats, workflows, and technical notes
-```
-
-## Current baseline
-
-The intended starting point is Workshop 0.92. No editor files are present in this repository yet. Add the original editor source before making code changes so it can be inspected and preserved.
-
-## Working principles
-
-1. Keep an untouched copy of the original editor.
-2. Make changes on a separate feature branch.
-3. Test each change against the original workflow.
-4. Store large binary files outside normal Git history when appropriate (for example, Git LFS or separate asset storage).
-5. Record asset origin and usage permissions where known.
-
-## Next step
-
-Add the original Workshop 0.92 editor source (for example, `Workshop_092.html`) so the project structure and integration plan can be based on the actual code.
+Press Escape during a brush stroke or opacity adjustment to discard the preview and keep redo available. Switching tabs also discards an unfinished gesture. Undoing the first mask stroke removes the mask. Redo restores it.

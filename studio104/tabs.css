@@ -1,0 +1,16 @@
+#desk104{margin:0 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+#desk104 .tabs104{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;flex:1 1 260px;min-width:0}
+#desk104 button,#compare104 button,#compare104 select{font:inherit;font-size:13px;border-radius:7px;color:#d1dfeb;background:#16212b;border:1px solid #334450;padding:9px 12px;white-space:nowrap;cursor:pointer}
+#desk104 button:hover,#compare104 button:hover{border-color:#86a4be;color:white}
+#desk104 .tabs104 button{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+#desk104 [aria-selected=true]{background:#2e281e;border-color:#ae8549;color:#ffcc77;box-shadow:inset 0 -2px #ffbd56}
+#desk104 button:disabled{opacity:.45;cursor:default}
+#desk104 .actions104{display:flex;gap:5px;flex-wrap:wrap}
+#desk104 [data-act=new]{font-weight:bold;color:#ffd28b}
+#compare104{background:#101720;color:#e8f1fa;border:1px solid #41505f;padding:16px;width:min(1120px,94vw);border-radius:14px}
+#compare104::backdrop{background:#000b}
+#compare104 section{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+#compare104 figure{margin:0;min-width:0}
+#compare104 select{width:100%;margin-bottom:8px}
+#compare104 img{width:100%;display:block;border-radius:9px;background:radial-gradient(#374454,#161f28)}
+@media(max-width:760px){#compare104 section{grid-template-columns:1fr}#desk104 .tabs104{flex-basis:100%}#desk104 button{padding:8px;font-size:12px}}
