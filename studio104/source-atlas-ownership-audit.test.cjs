@@ -1,0 +1,31 @@
+'use strict';
+const {weightedTaps,classifyTap,auditSourceSampling}=require('./source-atlas-ownership-audit.cjs'),{describeIslands,rasterIslands}=require('./uv-island-correspondence-audit.cjs');
+const {fixture}=require('./local-chart-pbr.test.cjs'),{previewChartMaterials}=require('./confirmed-chart-material-preview.cjs');
+function suite(){
+ let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ ok(eq(weightedTaps(2,2,.25,.25,'bilinear'),[0]),'zero weight ignored');
+ ok(eq(weightedTaps(2,2,0,0,'bilinear'),[0]),'duplicate clamped taps deduplicated');
+ ok(eq(weightedTaps(2,2,.5,.5,'bilinear'),[0,1,2,3]),'four tap boundary');
+ ok(classifyTap(0,0,0,0)==='valid','valid');
+ ok(classifyTap(-1,-1,-1,0)==='emptyAtlas','empty');
+ ok(classifyTap(-2,-2,-1,0)==='ambiguousOutsideChart','outside ambiguity');
+ ok(classifyTap(1,1,-1,0)==='otherChart','other chart');
+ ok(classifyTap(-2,-2,0,0)==='samePartOverlap','same part');
+ ok(classifyTap(-2,0,0,0)==='crossPartOverlap','cross part');
+ const f=fixture(),base=previewChartMaterials(f.source,f.target,f.plan,f.channels,f.size,f.selection,'bilinear',true),r=previewChartMaterials(f.source,f.target,f.plan,f.channels,f.size,f.selection,'bilinear',true,true);
+ ok(r.samplingAudit.length===1&&r.samplingAudit[0].rows[0].eligible===512,'one diagnostic per resolution');
+ const row=r.samplingAudit[0].rows[0];
+ ok(row.fullNearest===512&&row.fullBilinear===448&&row.partBilinear===448&&row.chartBilinear===448&&row.reasons.otherChart===64,'adjacent chart boundary classification');
+ ok(row.selectedPixels===32&&row.globallyUniquePixels===32,'unique source area');
+ ok(eq(base.outputs,r.outputs)&&eq(base.relief,r.relief)&&!r.samplingAudit[0].automaticApplication,'audit does not alter transfer or relief');
+ const part=f.source.parts[0],clone={...part,id:'other',pos:part.pos.map((v,i)=>i%3===2?v+4:v)},cross={...f.source,parts:[part,clone]};
+ const run=(source)=>{const desc=describeIslands(source),full=rasterIslands(source,desc,8,8).labels;return auditSourceSampling({source,desc,width:8,height:8,full,allowed:Uint8Array.of(1),correspondence:{sourceChart:Int32Array.of(0),targetChart:Int32Array.of(0),uv:Float32Array.of(.25,.5)},selection:f.selection,filter:'bilinear'}).rows[0]};
+ const a=run(cross);
+ ok(a.reasons.crossPartOverlap===1&&a.fullBilinear===0&&a.partBilinear===1&&a.chartBilinear===1,'cross-part counterfactual not accepted');
+ const merged={...part,pos:[...part.pos,...clone.pos],uv:[...part.uv,...clone.uv],idx:[...part.idx,...clone.idx.map(i=>i+part.pos.length/3)]},b=run({...f.source,parts:[merged]});
+ ok(b.reasons.samePartOverlap===1&&b.fullBilinear===0&&b.partBilinear===0&&b.chartBilinear===1,'intra-part overlap stays rejected');
+ ok(a.globallyUniquePixels===0&&b.globallyUniquePixels===0,'stacked chart has no unique source pixels');
+ return {assertions,adjacent:row,crossPart:a,samePart:b};
+}
+if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
+module.exports=suite;
