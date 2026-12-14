@@ -60,11 +60,17 @@ function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,
  let min=Infinity,max=-Infinity,rangeValid=true;const result=initial.slice(),bytes=new Uint8Array(n);
  for(let i=0;i<n;i++){if(label[i]<0)continue;const v=x[i]+shift[label[i]];min=Math.min(min,v);max=Math.max(max,v);if(!Number.isFinite(v)||v< -1e-8||v>1+1e-8)rangeValid=false;result[i]=Math.max(0,Math.min(1,v));bytes[i]=Math.round(result[i]*255)}
  let energy=0,err=0,byteErr=0;
- for(let k=0;k<from.length;k++){const a=from[k],b=to[k],g=grad[k];energy+=g*g;err+=(result[b]-result[a]-g)**2;byteErr+=((bytes[b]-bytes[a])/255-g)**2}
+ const stats=components.map(c=>({owner:c.owner,count:c.count,edges:0,energy:0,error:0,byteError:0}));
+ for(let k=0;k<from.length;k++){const a=from[k],b=to[k],g=grad[k],e=(result[b]-result[a]-g)**2,be=((bytes[b]-bytes[a])/255-g)**2,t=stats[label[a]];energy+=g*g;err+=e;byteErr+=be;t.edges++;t.energy+=g*g;t.error+=e;t.byteError+=be}
  const rms=Math.sqrt(err/from.length),byteRms=Math.sqrt(byteErr/from.length),residual=energy>1e-20?Math.sqrt(err/energy):null,byteResidual=energy>1e-20?Math.sqrt(byteErr/energy):null;
  const passes=(relative,absolute)=>relative===null?absolute<=1e-8:relative<=.10;
- const reason=!converged?'iteration-budget-or-solver-residual':!rangeValid?'height-out-of-range':!passes(residual,rms)?'inconsistent-gradient-field':null;
- const byteReason=reason||(!passes(byteResidual,byteRms)?'byte-quantization':null);
- return {...base,iterations,converged,equationResidual,min,max,rangeValid,residual,rms,byteResidual,byteRms,reason,byteReason,coverage,floatPreview:reason?null:result,bytePreview:byteReason?null:bytes};
+ const componentChecks=stats.map(({energy,error,byteError,...s})=>{
+  const relative=energy>1e-20?Math.sqrt(error/energy):null,byteRelative=energy>1e-20?Math.sqrt(byteError/energy):null;
+  const rms=s.edges?Math.sqrt(error/s.edges):0,byteRms=s.edges?Math.sqrt(byteError/s.edges):0;
+  return {...s,residual:relative,rms,byteResidual:byteRelative,byteRms,passes:passes(relative,rms),bytePasses:passes(byteRelative,byteRms)};
+ });
+ const reason=!converged?'iteration-budget-or-solver-residual':!rangeValid?'height-out-of-range':!passes(residual,rms)||componentChecks.some(c=>!c.passes)?'inconsistent-gradient-field':null;
+ const byteReason=reason||(!passes(byteResidual,byteRms)||componentChecks.some(c=>!c.bytePasses)?'byte-quantization':null);
+ return {...base,componentChecks,iterations,converged,equationResidual,min,max,rangeValid,residual,rms,byteResidual,byteRms,reason,byteReason,coverage,floatPreview:reason?null:result,bytePreview:byteReason?null:bytes};
 }
 module.exports={reconstructHeight};
