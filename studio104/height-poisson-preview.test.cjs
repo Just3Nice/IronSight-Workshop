@@ -35,7 +35,7 @@ function suite(){
  ok(quantized.byteReason==='byte-quantization'&&quantized.bytePreview===null&&quantized.byteResidual>.1,'sub-byte ramp cannot pass byte gate');
  const range=field(8,8,()=>0,(x,y)=>.1*x+.1*y,()=>.5);
  const outside=reconstructHeight(range);ok(outside.reason==='height-out-of-range'&&!outside.floatPreview,'range violation not silently clipped');
- const limited=reconstructHeight({...f,maxIterations:1});ok(!limited.converged&&limited.reason==='iteration-budget-or-solver-residual'&&!limited.floatPreview,'iteration bound enforced');
+ const limited=reconstructHeight({...c,maxIterations:1});ok(!limited.converged&&limited.reason==='iteration-budget-or-solver-residual'&&!limited.floatPreview,'iteration bound enforced');
  const flat=field(4,4,()=>0,()=>.4,()=>.4),zero=reconstructHeight(flat);ok(zero.reason===null&&zero.byteReason===null&&zero.residual===null&&zero.rms<1e-10,'flat field uses absolute error');
  const empty=field(3,3,()=>-1,()=>0,()=>0);ok(reconstructHeight(empty).reason==='no-constraints','empty field refused');
  const isolated=field(3,3,(x,y)=>x===0&&y===0?0:x===2&&y===2?1:-1,()=>.5,()=>.5);ok(reconstructHeight(isolated).reason==='no-constraints','isolated pixels not synthesized');
@@ -50,6 +50,17 @@ function suite(){
  // non-integrable circulation. Global edge error must refuse it.
  const ring=field(3,3,(x,y)=>x===1&&y===1?-1:0,()=>.5,()=>.5);ring.gx[0]=.1;
  const ri=reconstructHeight(ring);ok(ri.plaquettes===0&&ri.reason==='inconsistent-gradient-field','global cycle residual catches nonlocal curl');
+ const dense=field(256,256,()=>0,(x,y)=>.2+.6*(x+y)/510,()=>.5);
+ const denseResult=reconstructHeight(dense);
+ ok(denseResult.converged&&denseResult.reason===null&&denseResult.iterations===0,'integrable dense field solved by verified seed');
+ ok(denseResult.floatPreview.every((v,i)=>Math.abs(v-dense.truth[i])<1e-7),'dense float oracle');
+ const perturbed={...dense,gx:dense.gx.slice()};perturbed.gx[12*256+12]+=.001;
+ const noisy=reconstructHeight(perturbed);
+ ok(noisy.converged&&noisy.iterations>0&&noisy.iterations<=512&&noisy.reason===null,'dense nonintegrable control converges within budget');
+ ok(noisy.residual<.002&&noisy.equationResidual<1e-8,'all edges still validated after tree seed');
+ ok(noisy.byteReason==='byte-quantization'&&noisy.bytePreview===null,'dense byte gate still refuses quantization');
+ const stopped=reconstructHeight({...perturbed,maxIterations:1});
+ ok(!stopped.converged&&!stopped.floatPreview,'dense nonintegrable field enforces iteration limit');
  const R=require('./surface-reprojection.cjs'),M=require('./material-transfer.cjs'),F=require('./surface-reprojection-fixture.cjs'),{auditPartGradients}=require('./part-height-gradient-audit.cjs');
  const {source,target,plan}=F(R),size=64,config={mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1};
  const t={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map(v=>.25+.5*v)}))};
@@ -63,7 +74,7 @@ function suite(){
  ok(preview.coverage.every((v,i)=>!v||bake.outputs[0].coverage[i]===1&&bake.outputs[1].coverage[i]===1),'no synthesized coverage');
  ok(preview.floatPreview.every((v,i)=>!preview.coverage[i]||Math.abs(v-(.5*captured.initial[i]+.5*126/255))<1e-6),'compressed ramp restored around original mean');
  bad(()=>auditPartGradients(source,t,plan,geo,bake.outputs[0],bake.outputs[1],height,50,'nearest','deformed','one-sided',true),'gradient capture');
- return {assertions,captured:{accepted:audit.parts[0].accepted,edges:preview.edges,components:preview.components,residual:preview.residual,byteResidual:preview.byteResidual},plane:{edges:a.edges,iterations:a.iterations,residual:a.residual,byteResidual:a.byteResidual},islands:{components:b.components,edges:b.edges,residual:b.residual},inconsistent:{residual:inconsistent.residual,maxCurl:inconsistent.maxCurl},subByte:{residual:quantized.residual,byteResidual:quantized.byteResidual},ring:{residual:ri.residual}};
+ return {assertions,dense:{iterations:denseResult.iterations,edges:denseResult.edges,residual:denseResult.residual,noisyIterations:noisy.iterations,noisyResidual:noisy.residual,noisyByteResidual:noisy.byteResidual},captured:{accepted:audit.parts[0].accepted,edges:preview.edges,components:preview.components,residual:preview.residual,byteResidual:preview.byteResidual},plane:{edges:a.edges,iterations:a.iterations,residual:a.residual,byteResidual:a.byteResidual},islands:{components:b.components,edges:b.edges,residual:b.residual},inconsistent:{residual:inconsistent.residual,maxCurl:inconsistent.maxCurl},subByte:{residual:quantized.residual,byteResidual:quantized.byteResidual},ring:{residual:ri.residual}};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
