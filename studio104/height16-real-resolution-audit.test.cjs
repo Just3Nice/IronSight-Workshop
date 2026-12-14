@@ -19,6 +19,9 @@ function suite(){
  const island=mapped.rows[0].islandAudit;
  ok(island.targetCharts===1&&island.sourceCharts===1&&island.totalGeometry===1024&&island.totalCenters===900&&island.totalStencils===784,'integrated chart accounting');
  ok(island.unresolvedGeometry===0&&island.crossChartEdges===0&&island.rows[0].dominantShare===1&&!island.automaticApplication,'integrated chart identity');
+ const chart=mapped.rows[0].chartExperiment;
+ ok(chart.geometry===1024&&chart.centers===900&&chart.retainedCenters<=900&&chart.retainedEdges<=chart.edges,'integrated exact chart subset');
+ ok(chart.reason===null&&chart.high16.allPassed&&chart.previewComparable<=784&&!chart.automaticApplication,'isolated reconstruction independently validated');
  let failed=false;try{runAudit({meta:{uvDivisor:2048},source,target},[32])}catch(e){failed=true}ok(failed,'wrong fixture layout refused');
  const steep={id:'height-ramp',kind:'height',component:'r',width:2,height:2,data:Uint8Array.from([0,0,0,255,255,255,255,255,0,0,0,255,255,255,255,255])};
  const c=caseAudit(source,target,plan,64,steep);
