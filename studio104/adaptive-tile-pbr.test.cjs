@@ -24,6 +24,10 @@ function suite(){
  ok(parity,'crop exact six-channel and Height16 parity');ok(empty,'no payload outside support');
  ok(JSON.stringify(f)===snap&&!a.report.automaticApplication,'input immutable');
  ok(a.support.every((v,i)=>!a.pbr.sidecar[i*4+2]||[i,i-1,i+1,i-w,i+w].every(j=>a.support[j]===1)),'complete shader stencils');
+ const opt=previewAdaptiveTilePbr({...f,reliefMode:'corrected-preview'});
+ ok(opt.reason===null&&opt.report.reliefSelection.selected==='strict','explicit correction preserves valid strict result');
+ ok(['rgba','support'].every(k=>opt[k].every((v,i)=>v===a[k][i]))&&['atlas','sidecar'].every(k=>opt.pbr[k].every((v,i)=>v===a.pbr[k][i])),'strict/opt-in material byte parity');
+ let invalidMode=false;try{previewAdaptiveTilePbr({...f,reliefMode:'automatic'})}catch(e){invalidMode=e.message.includes('relief mode')}ok(invalidMode,'automatic mode refused');
  const hi=previewAdaptiveTilePbr({...f,size:2048,baseline:undefined});
  ok(hi.reason===null&&hi.pbr.pixels>0,'2048 strict tile '+hi.reason);
  ok(hi.tile.allocationRatio<.02&&hi.pbr.atlas.length===hi.width*hi.height*8&&hi.pbr.sidecar.length===hi.width*hi.height*4,'no full virtual atlas payload');
