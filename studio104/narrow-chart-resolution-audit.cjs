@@ -22,6 +22,12 @@ function compareLocalChartResolution({source,target,plan,channels,selection,shar
  check(Number.isInteger(size)&&size>=3&&larger===size*2&&larger<=512,'resolution comparison dimensions');
  const args={source,target,plan,channels,selection,sharedAtlas};
  const a=summarize(size,previewLocalChartPbr({...args,size,baseline}));
+ return compareLargerResolution(args,a,largerBaseline);
+}
+// Reuse a measured lower-resolution summary only within the same diagnostic fixture.
+// The caller must keep the source, mapping, channels and selection identical.
+function compareLargerResolution(args,a,largerBaseline){
+ const larger=largerBaseline?.width;check(Number.isInteger(a?.size)&&larger===a.size*2&&larger<=512,'resolution comparison dimensions');
  let b;
  try{b=summarize(larger,previewLocalChartPbr({...args,size:larger,baseline:largerBaseline}))}catch(e){
   if(!/^(local PBR buffer budget|chart material buffer budget|island raster budget|chart material source raster budget|high-resolution component budget)$/.test(e.message))throw e;
@@ -29,4 +35,4 @@ function compareLocalChartResolution({source,target,plan,channels,selection,shar
  }
  return compareRows([a,b]);
 }
-module.exports={summarize,compareRows,compareLocalChartResolution};
+module.exports={summarize,compareRows,compareLocalChartResolution,compareLargerResolution};
