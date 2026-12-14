@@ -116,7 +116,23 @@ function createTransferSnapshot104(){
    return {...result,mask,materialMaps,meta:{...x,...layerProperties(x),...(material?{material}:{})}}
   })
  }
- function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',...(source.textureMode==='layer'?{sourceLayer:source.layerMeta}:{}),...(source.textureMode==='structured'?{layerManifest:source.layerManifest}:{}),warnings:['Selected raster mode is flattened; structured mode retains validated layer and scalar material properties','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};if(source.textureMode==='structured')b.channels=source.channels.map(c=>c.kind==='workshopNormal'?{...c,sourceColumns:source.meta.uvColumns,targetColumns:target.meta.uvColumns}:c);const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
+ function bundleObject(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const b={source:source.model,target:target.model,texture:source.texture,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',...(source.textureMode==='layer'?{sourceLayer:source.layerMeta}:{}),...(source.textureMode==='structured'?{layerManifest:source.layerManifest}:{}),warnings:['Selected raster mode is flattened; structured mode retains validated layer and scalar material properties','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};if(source.textureMode==='structured')b.channels=source.channels.map(c=>c.kind==='workshopNormal'?{...c,sourceColumns:source.meta.uvColumns,targetColumns:target.meta.uvColumns}:c);return b}
+ function bundle(source,target){const b=bundleObject(source,target),t=b.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
+ // The stored snapshot remains owned by the parent. Transfer only fresh,
+ // tightly sized copies of its binary maps; reopening never detaches it.
+ function binaryBundle(source,target){
+  const b=bundleObject(source,target),channels=b.channels||[];
+  check(Array.isArray(channels)&&channels.length<=8,'binary channel count');
+  let bytes=0,encoded=0;const buffers=[];
+  const header=c=>{check(c&&Number.isInteger(c.width)&&Number.isInteger(c.height)&&c.width>=1&&c.height>=1&&c.width<=512&&c.height<=512&&c.data instanceof Uint8Array&&c.data.length===c.width*c.height*4,'binary texture dimensions');bytes+=c.data.byteLength;encoded+=4*Math.ceil(c.data.byteLength/3);const {data,...meta}=c;return meta};
+  const texture=header(b.texture),maps=channels.map(header);
+  const meta={...b,texture,...(b.channels?{channels:maps}:{})},json=JSON.stringify(meta);
+  // Reserve the former Base64 payload size (including its field overhead)
+  // so the new path does not relax the legacy 32 MiB admission.
+  check(json.length+encoded+12*(1+maps.length)<=LIMIT,'bundle size');
+  const copy=(c,h)=>{const data=c.data.slice();buffers.push(data.buffer);return {...h,data}};
+  return {bundle:{...meta,texture:copy(b.texture,texture),...(b.channels?{channels:channels.map((c,i)=>copy(c,maps[i]))}:{})},buffers,bytes,legacyMapBytes:encoded}
+ }
  // Native Paint stores one repeated square texture. Two columns can be
  // represented only when their complete accepted RGBA overlays are identical.
  // Coverage holes and padding are transparent; never infer missing pixels.
@@ -137,7 +153,7 @@ function createTransferSnapshot104(){
   check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');
   check(allowEmpty||visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
  }
- return {model,bundle,layerPayload,selectedRaster,stackSources,batchPayload,layerProperties,materialProperties,channelIds,scalarKinds,mapKinds,nativeIdentityPlan}
+ return {model,bundle,binaryBundle,layerPayload,selectedRaster,stackSources,batchPayload,layerProperties,materialProperties,channelIds,scalarKinds,mapKinds,nativeIdentityPlan}
 }
 const TransferSnapshot104=createTransferSnapshot104();
 if(typeof module!=='undefined')module.exports=TransferSnapshot104;
