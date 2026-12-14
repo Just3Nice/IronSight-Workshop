@@ -26,7 +26,14 @@ function caseAudit(source,target,plan,size,input=height){
   if(solved.coverage)assert(solved.coverage.every((v,i)=>!v||h.coverage[i]===1&&n.coverage[i]===1),'no fabricated coverage');
   const high16Passed=!!solved.floatPreview&&q.high16?.allPassed===true;
   const previewComparable=high16Passed?comparable:0;
-  return {...row,geometry,normalAccepted,candidates,accepted,rejected,edges:solved.edges,components:solved.components,iterations:solved.iterations,iterationLimit:solved.iterationLimit,floatResidual:solved.residual??null,high16:q.high16??null,high16Passed,comparable,previewComparable,acceptedOfGeometry:ratio(accepted,geometry),previewOfGeometry:ratio(previewComparable,geometry),previewOfAtlas:ratio(previewComparable,row.texels),reason:solved.reason||q.reason||(!high16Passed?'16-bit tolerance':!comparable?'no complete comparison stencils':null),parts:parts.map(p=>({targetPart:p.targetPart,candidates:p.candidates,accepted:p.accepted,rejected:p.rejected})),times,totalMs:Date.now()-t};
+  let rangeExperiment=null;
+  if(solved.reason==='height-out-of-range'){
+   const shifted=stage('rangeSolveMs',()=>reconstructHeight({...field,rangeMode:'bounded-shift-preview'})),shiftedQ=stage('rangeQuantizationMs',()=>auditQuantization(field,shifted,'height16-only'));
+   const passed=!!shifted.floatPreview&&shiftedQ.high16?.allPassed===true;
+   rangeExperiment={strictMin:solved.min,strictMax:solved.max,rangeAudit:shifted.rangeAudit??null,min:shifted.min,max:shifted.max,reason:shifted.reason||shiftedQ.reason||(!passed?'16-bit tolerance':!comparable?'no complete comparison stencils':null),floatResidual:shifted.residual??null,high16:shiftedQ.high16??null,high16Passed:passed,previewComparable:passed?comparable:0,automaticApplication:false};
+   if(shifted.coverage)assert.deepEqual(shifted.coverage,solved.coverage,'range experiment cannot invent coverage');
+  }
+  return {...row,rangeExperiment,geometry,normalAccepted,candidates,accepted,rejected,edges:solved.edges,components:solved.components,iterations:solved.iterations,iterationLimit:solved.iterationLimit,floatResidual:solved.residual??null,high16:q.high16??null,high16Passed,comparable,previewComparable,acceptedOfGeometry:ratio(accepted,geometry),previewOfGeometry:ratio(previewComparable,geometry),previewOfAtlas:ratio(previewComparable,row.texels),reason:solved.reason||q.reason||(!high16Passed?'16-bit tolerance':!comparable?'no complete comparison stencils':null),parts:parts.map(p=>({targetPart:p.targetPart,candidates:p.candidates,accepted:p.accepted,rejected:p.rejected})),times,totalMs:Date.now()-t};
  }catch(e){
   // Expected bounded work refusal is reportable; unexpected defects still fail CI.
   const message=String(e.message||e);
