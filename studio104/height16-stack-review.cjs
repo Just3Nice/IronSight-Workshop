@@ -16,7 +16,9 @@ function reviewHeightStack({source,target,plan,outputs,channels,manifest,columns
   const color=get(l.id,'baseColor'),mask=l.maskId&&!l.bypass?get(l.maskId,'mask'):null,height=m.maps?.Height?get(m.maps.Height,'height'):null;
   // Conservative shared domain: never interpret missing baked values as valid.
   for(let i=0;i<n;i++)if(!color.coverage[i]||(mask&&!mask.coverage[i])||(height&&!height.coverage[i]))valid[i]=0;
-  const entry={visible,opacity,canvas:color.data,mask:mask?.data,inverted:!!l.inverted,bypass:!!l.bypass,mat:{enabled:true,clip:m.clip,levels:m.levels,maps:height?{Height:height.data}:{}}};
+  // Baked mask is grayscale RGB + opaque validity, whereas native mask uses alpha.
+  let nativeMask=null;if(mask){nativeMask=new Uint8Array(n*4);for(let i=0;i<n;i++){const j=i*4;if(mask.coverage[i]){check(mask.data[j]===mask.data[j+1]&&mask.data[j]===mask.data[j+2]&&mask.data[j+3]===255,'invalid scalar mask');nativeMask[j+3]=mask.data[j]}}}
+  const entry={visible,opacity,canvas:color.data,mask:nativeMask,inverted:!!l.inverted,bypass:!!l.bypass,mat:{enabled:true,clip:m.clip,levels:m.levels,maps:height?{Height:height.data}:{}}};
   if(height&&m.maps.Normal&&m.levels[4]>0){
    const normal=get(m.maps.Normal,'workshopNormal'),input=channels.find(c=>c.id===m.maps.Height);
    check(normal.metadata?.convention==='workshop-cotangent-v1'&&normal.metadata.sourceColumns===1&&normal.metadata.targetColumns===1,'Normal convention');
