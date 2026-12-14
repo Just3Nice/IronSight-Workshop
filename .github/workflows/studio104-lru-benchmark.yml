@@ -1,0 +1,66 @@
+name: Studio 104 LRU and catalog benchmark
+on:
+  pull_request:
+    branches: [feature/studio104-resource-cache, feature/studio-104]
+    paths:
+      - 'studio104/asset-cache*'
+      - '.github/workflows/studio104-lru-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          git_status_before="$(git status --porcelain -- Workshop_104.html)"
+          node studio104/asset-cache.test.cjs
+          node studio104/asset-cache-lru.test.cjs
+          python3 studio104/asset-cache-build.py
+          node studio104/asset-cache.test.cjs --native
+          node studio104/asset-cache-benchmark.cjs
+          test "$git_status_before" = "$(git status --porcelain -- Workshop_104.html)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lru-native-${{ github.sha }}
+          path: studio104/cache-benchmark-node.json
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: private-catalog
+          persist-credentials: false
+      - run: python3 private-catalog/unpack_guns.py --verify-only
+      - run: |
+          python3 studio104/asset-cache-build.py
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node asset-cache-browser-benchmark.cjs ../private-catalog/guns.zip
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+          WORKSHOP_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lru-catalog-${{ matrix.browser }}-${{ github.sha }}
+          path: studio104/cache-benchmark-*.json
+          if-no-files-found: warn
