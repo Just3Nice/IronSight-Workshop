@@ -17,6 +17,27 @@ def patch(a,b):
  source=source.replace(a,b,1)
 patch('s.selected=item.selected;editInk();','s.selected=item.selected;trimInk();editInk();')
 patch('ctx.putImageData(img,x,y);\n  projectImages.delete(layer[target]);','ctx.putImageData(img,x,y);\n  trimInk();\n  projectImages.delete(layer[target]);')
+# Stage 25: guard only the opt-in editor's original recipe encoder.
+guard=(here/'irc2-export-guard.cjs').read_text(encoding='utf-8')
+live="""
+var irc2Last104=[];
+function irc2LiveAudit104(){
+ return irc2Audit104({stacks,design,surfaces,bank:bank101,model:WS.guns[state.gun],canZip,
+ points:maskPoints(),pointLimit:MASK_PTS,layerLimit:MAX_LAYERS,recipeObject:designObj,parseDesign,
+ finish:['sName','sCredit','sNote'].some(id=>document.getElementById(id)?.value)});
+}
+"""
+patch('async function currentCode() {\n  const o = designObj();\n  if (!o || !canZip) return "";\n  return "IRC2-" + await deflate(JSON.stringify(o));\n}',guard+'\n'+live+"""
+async function currentCode(){
+ const result=await irc2EncodeChecked104(irc2LiveAudit104,deflate);
+ irc2Last104=result.blockers;
+ return result.code;
+}
+""")
+patch('function codeBlockers() {\n  const bad = [];','function codeBlockers() {\n  const bad = [...new Set([...irc2LiveAudit104().blockers,...irc2Last104])];')
+patch('function markProject() {\n  if (!projectEnabled) return;','function markProject() {\n  ++codeGen;irc2Last104=[];$("#code").value="";$("#copyCode").disabled=true;clearTimeout(codeTimer);codeTimer=setTimeout(showCode,140);\n  if (!projectEnabled) return;')
+patch('const el = $("#code"); el.focus(); el.select(); say(st, "Selected:', 'const el = $("#code"); el.value=v; el.focus(); el.select(); say(st, "Selected:')
+patch('l.label101=value;renderLayerList()','l.label101=value;renderLayerList();queueCode()')
 assert re.search(r'aUv\s*/\s*1024(?:\.0+)?\b',source),'Verify renderer UV convention'
 subprocess.run([sys.executable,str(here/'surface-reprojection-build.py')],check=True)
 lab=(here/'surface-reprojection-lab.html').read_text(encoding='utf-8')
