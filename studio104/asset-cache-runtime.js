@@ -16,7 +16,17 @@ async function readCatalog104(id,key,{signal}={}){
   const response=await fetch('guns/'+encodeURIComponent(id)+'.json',{signal:requestSignal});return response.ok?response.json():null
  },{signal})
 }
-const loadGun104=createGunLoader104({slots:()=>WS.guns,source:catalogSource104,read:readCatalog104,shape:readCatalog104,
+async function readSharedShape104(id,key,{signal}={}){
+ const [local,file,hash,bytes]=key;
+ if(local)return createGeometryView104(freezeAsset104(copyAsset104(local)));
+ if(file){
+  const row=rows94.find(r=>r.id===id);
+  if(!row||row.hash!==hash||row.bytes!==bytes)throw Error('stale resource');
+  return createGeometryView104(await verifiedReads104.getShared(row,file,{signal}));
+ }
+ return createGeometryView104(freezeAsset104(await readCatalog104(id,key,{signal})));
+}
+const loadGun104=createGunLoader104({slots:()=>WS.guns,source:catalogSource104,read:readCatalog104,shape:readSharedShape104,
  valid:(g,data)=>!!data&&Array.isArray(data.parts)&&Array.isArray(data.pieces)&&data.name===(g.sourceName||g.name),
  commit:(g,data)=>Object.assign(g,data,{name:g.name,lazy:false})});
 function loadGun(i){return loadGun104(i)}

@@ -1,6 +1,46 @@
 function copyAsset104(v){return typeof structuredClone==='function'?structuredClone(v):JSON.parse(JSON.stringify(v))}
 function abortError104(){const e=new Error('The operation was aborted.');e.name='AbortError';return e}
 
+function freezeAsset104(value,seen=new WeakSet()){
+ if(!value||typeof value!=='object'||seen.has(value))return value;
+ if(ArrayBuffer.isView(value)||value instanceof ArrayBuffer)return value;
+ seen.add(value);
+ for(const key of Object.keys(value))freezeAsset104(value[key],seen);
+ return Object.freeze(value);
+}
+
+function estimateAssetFootprint104(root){
+ const seen=new WeakSet(),stack=[root];let bytes=0;
+ while(stack.length){
+  const value=stack.pop();
+  if(value===null){bytes+=4;continue}
+  const type=typeof value;
+  if(type==='string'){bytes+=24+value.length*2;continue}
+  if(type==='number'){bytes+=8;continue}
+  if(type==='boolean'){bytes+=4;continue}
+  if(type!=='object')continue;
+  if(seen.has(value))continue;
+  seen.add(value);
+  if(ArrayBuffer.isView(value)){bytes+=64+value.byteLength;continue}
+  if(value instanceof ArrayBuffer){bytes+=64+value.byteLength;continue}
+  if(Array.isArray(value)){
+   bytes+=24+value.length*8;
+   for(let i=0;i<value.length;i++)stack.push(value[i]);
+  }else{
+   const keys=Object.keys(value);bytes+=48+keys.length*8;
+   for(const key of keys){bytes+=16+key.length*2;stack.push(value[key])}
+  }
+ }
+ return Number.isSafeInteger(bytes)?bytes:Number.MAX_SAFE_INTEGER;
+}
+
+function createGeometryView104(shape){
+ if(!shape||!Array.isArray(shape.parts)||!Array.isArray(shape.pieces))throw Error('invalid shared geometry');
+ // Raw part descriptors and nested piece data are immutable/shared.
+ // Piece records themselves remain private because the editor adds per-model zone state.
+ return {parts:shape.parts,pieces:shape.pieces.map(piece=>({...piece})),edge:shape.edge};
+}
+
 function createIdentityToken104(namespace='source'){
  const objects=new WeakMap();let next=0;
  return value=>{
@@ -43,7 +83,7 @@ function createLimiter104(maxActive=4){
  return {run,stats:()=>({limit:maxActive,active,queued:queue.length,peakActive,completed,cancelled})};
 }
 
-function subscribe104(entry,signal,copy){
+function subscribe104(entry,signal,deliver){
  if(signal?.aborted)return Promise.reject(abortError104());
  entry.waiters++;
  return new Promise((resolve,reject)=>{
@@ -60,44 +100,76 @@ function subscribe104(entry,signal,copy){
   signal?.addEventListener('abort',onAbort,{once:true});
   entry.promise.then(value=>{
    if(!release())return;
-   try{resolve(copy(value))}catch(error){reject(error)}
+   try{resolve(deliver(value))}catch(error){reject(error)}
   },error=>{if(release())reject(error)});
  });
 }
 
-function createVerifiedReads104(read,copy=copyAsset104,{maxEntries=16,maxBytes=16*1024**2,gate=null,maxConcurrent=4}={}){
- if(!Number.isSafeInteger(maxEntries)||maxEntries<0||!Number.isSafeInteger(maxBytes)||maxBytes<0)throw new RangeError('invalid cache limits');
+function createVerifiedReads104(read,copy=copyAsset104,{maxEntries=16,maxBytes=16*1024**2,maxEstimatedBytes=64*1024**2,gate=null,maxConcurrent=4}={}){
+ if(!Number.isSafeInteger(maxEntries)||maxEntries<0||
+    !Number.isSafeInteger(maxBytes)||maxBytes<0||
+    !Number.isSafeInteger(maxEstimatedBytes)||maxEstimatedBytes<0)throw new RangeError('invalid cache limits');
  const scheduler=gate||createLimiter104(maxConcurrent);
- const pending=new Map(),completed=new Map();let bytes=0,peakBytes=0,peakEntries=0;
- const stats={reads:0,joins:0,hits:0,invalidations:0,evictions:0,bypasses:0};
+ const pending=new Map(),completed=new Map();
+ let bytes=0,estimatedBytes=0,peakBytes=0,peakEstimatedBytes=0,peakEntries=0;
+ const stats={reads:0,joins:0,hits:0,sharedHits:0,sharedJoins:0,sharedReads:0,invalidations:0,evictions:0,bypasses:0};
  const matches=(e,row,file)=>e&&e.file===file&&e.hash===row.hash&&e.size===row.bytes;
- function drop(id){const e=completed.get(id);if(e){bytes-=e.size;completed.delete(id)}}
- function invalidate(id){const e=pending.get(id);if(e){pending.delete(id);e.controller.abort()}drop(id);stats.invalidations++}
- async function get(row,file,{signal}={}){
+ function drop(id){
+  const e=completed.get(id);
+  if(e){bytes-=e.size;estimatedBytes-=e.estimatedSize;completed.delete(id)}
+ }
+ function invalidate(id){
+  const e=pending.get(id);
+  if(e){pending.delete(id);e.controller.abort()}
+  drop(id);stats.invalidations++;
+ }
+ async function getValue(row,file,{signal}={},shared=false){
   if(signal?.aborted)throw abortError104();
-  if(!row||typeof row.id!=='string'||!/^[a-f0-9]{64}$/i.test(row.hash)||!Number.isSafeInteger(row.bytes)||row.bytes<=0||!file||file.size!==row.bytes)throw Error('hash');
+  if(!row||typeof row.id!=='string'||!/^[a-f0-9]{64}$/i.test(row.hash)||
+     !Number.isSafeInteger(row.bytes)||row.bytes<=0||!file||file.size!==row.bytes)throw Error('hash');
+  const deliver=shared?(value=>value):copy;
   const id=row.id,old=completed.get(id),active=pending.get(id);
-  if(matches(old,row,file)){stats.hits++;completed.delete(id);completed.set(id,old);return copy(old.value)}
-  if(matches(active,row,file)){stats.joins++;return subscribe104(active,signal,copy)}
+  if(matches(old,row,file)){
+   if(shared)stats.sharedHits++;else stats.hits++;
+   completed.delete(id);completed.set(id,old);
+   return deliver(old.value);
+  }
+  if(matches(active,row,file)){
+   if(shared)stats.sharedJoins++;else stats.joins++;
+   return subscribe104(active,signal,deliver);
+  }
   if(old||active)invalidate(id);
   const snapshot={...row},controller=new AbortController();
-  const entry={file,hash:snapshot.hash,size:snapshot.bytes,controller,waiters:0,promise:null,onUnused:null};
-  pending.set(id,entry);entry.onUnused=()=>{if(pending.get(id)===entry){pending.delete(id);controller.abort()}};
-  stats.reads++;
+  const entry={file,hash:snapshot.hash,size:snapshot.bytes,estimatedSize:0,controller,waiters:0,promise:null,onUnused:null};
+  pending.set(id,entry);
+  entry.onUnused=()=>{if(pending.get(id)===entry){pending.delete(id);controller.abort()}};
+  stats.reads++;if(shared)stats.sharedReads++;
   entry.promise=scheduler.run(s=>read(snapshot,file,s),{signal:controller.signal}).then(value=>{
    if(controller.signal.aborted)throw abortError104();
    if(pending.get(id)!==entry||row.id!==id||row.hash!==entry.hash||row.bytes!==entry.size)throw Error('stale resource');
-   if(entry.size<=maxBytes&&maxEntries>0){
-    while(completed.size&&(completed.size>=maxEntries||bytes+entry.size>maxBytes)){drop(completed.keys().next().value);stats.evictions++}
-    completed.set(id,{file,hash:entry.hash,size:entry.size,value});bytes+=entry.size;
-    peakBytes=Math.max(peakBytes,bytes);peakEntries=Math.max(peakEntries,completed.size);
+   value=freezeAsset104(value);
+   entry.estimatedSize=estimateAssetFootprint104(value);
+   if(entry.size<=maxBytes&&entry.estimatedSize<=maxEstimatedBytes&&maxEntries>0){
+    while(completed.size&&(completed.size>=maxEntries||bytes+entry.size>maxBytes||estimatedBytes+entry.estimatedSize>maxEstimatedBytes)){
+     drop(completed.keys().next().value);stats.evictions++;
+    }
+    completed.set(id,{file,hash:entry.hash,size:entry.size,estimatedSize:entry.estimatedSize,value});
+    bytes+=entry.size;estimatedBytes+=entry.estimatedSize;
+    peakBytes=Math.max(peakBytes,bytes);peakEstimatedBytes=Math.max(peakEstimatedBytes,estimatedBytes);
+    peakEntries=Math.max(peakEntries,completed.size);
    }else stats.bypasses++;
    return value;
   }).finally(()=>{if(pending.get(id)===entry)pending.delete(id)});
   entry.promise.catch(()=>{});
-  return subscribe104(entry,signal,copy);
+  return subscribe104(entry,signal,deliver);
  }
- return {get,invalidate,clear(){for(const [id,e] of pending){pending.delete(id);e.controller.abort()}completed.clear();bytes=0},stats:()=>({...stats,entries:completed.size,pending:pending.size,sourceBytes:bytes,peakSourceBytes:peakBytes,peakEntries,concurrency:scheduler.stats()})};
+ return {
+  get:(row,file,options)=>getValue(row,file,options,false),
+  getShared:(row,file,options)=>getValue(row,file,options,true),
+  invalidate,
+  clear(){for(const [id,e] of pending){pending.delete(id);e.controller.abort()}completed.clear();bytes=0;estimatedBytes=0},
+  stats:()=>({...stats,entries:completed.size,pending:pending.size,sourceBytes:bytes,estimatedBytes,peakSourceBytes:peakBytes,peakEstimatedBytes,peakEntries,maxEntries,maxSourceBytes:maxBytes,maxEstimatedBytes,concurrency:scheduler.stats()})
+ };
 }
 
 function createPending104(copy=copyAsset104,gate=null){

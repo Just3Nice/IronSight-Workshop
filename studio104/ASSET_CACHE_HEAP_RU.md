@@ -1,22 +1,30 @@
-# Stage 3 — retained heap probe
+# Stage 3 — immutable geometry sharing, estimated cache budget and catalog stress
 
-Stacked on the resource concurrency candidate. This is a measurement-only follow-up; it does not alter the editor runtime, cache policy, project formats or the LRU source-byte admission cap.
+Stacked on the source-identity/concurrency and retained-heap QA candidates. This branch remains isolated from main and feature/studio-104.
 
-## Measurement design
+## 1. Reduce repeated deep copies safely
 
-For both unchanged baseline and LRU candidate, the 369-entry local catalog scenario records:
-- CDP V8 heap used/total bytes immediately before forced GC;
-- CDP V8 heap used/total bytes after two HeapProfiler.collectGarbage requests;
-- a 75 ms best-effort heap sampler covering catalog import, preview switching and controlled cold/warm reads;
-- browser, version, scenario and cache counters.
+- Verified local geometry files can be read through `getShared`: the parsed object graph is deeply frozen and returned by stable reference while it remains in the LRU.
+- `createGeometryView104` shares immutable raw `parts` descriptors and nested piece vectors, but shallow-copies each top-level piece record. The editor can still write per-model `piece.z` and replace `piece.ln` without crossing into another skin.
+- Ordinary `get` continues to return a deep mutable copy. Unverified remote sources and externally mutable imported models do not gain cross-request persistent sharing.
+- Regression tests cover stable identity, deep freezing, per-model zone/link isolation and ordinary mutable-read isolation.
 
-This separates transient/uncollected allocation from memory still reachable after GC. The sampled maximum is an observed peak at 75 ms resolution, not a guaranteed instantaneous maximum. Heap values do not include full browser RSS or GPU VRAM.
+## 2. Separate source bytes from an estimated object-graph budget
 
-## Interpretation rules
+The LRU tracks both:
+- `sourceBytes`: exact manifest/file byte sizes;
+- `estimatedBytes`: deterministic object-graph estimate based on strings, arrays, object/key overhead, primitive payloads and unique object references.
 
-- Compare baseline and candidate in the same CI browser/browser version.
-- Use post-GC used bytes as retained-heap evidence; do not infer an exact object-by-object breakdown from it.
-- A high pre-GC / lower post-GC gap indicates transient allocations or delayed collection.
-- A high post-GC delta indicates retained objects, including cache entries and materialized catalog state.
-- The cache source-byte counter remains a separate metric, not an estimate of heap.
-- Keep the Stage 3 memory gate open until repeated runs and a controlled explanation of any persistent delta exist.
+Default admission limits are 16 MiB source bytes and 64 MiB estimated object graph, plus 16 entries. The estimator is conservative bookkeeping, **not a V8 heap measurement or hard RAM guarantee**. Browser GC/heap and OS process RSS probes remain the calibration evidence. Bypassed entries are still returned to callers but are not retained in the LRU.
+
+## 3. Repeatable large-library stress
+
+Both baseline and candidate process every imported catalog entry in three repeated rounds, with deterministic batches of four assets. Candidate rounds resolve referenced geometry through the shared immutable path. Each pass checks that cache entry count, source bytes, estimated bytes, queue depth and concurrency stay within limits.
+
+The browser report includes:
+- 75 ms sampled V8 heap peak and before/after-GC heap;
+- best-effort aggregate Chrome process RSS from CDP process IDs and Linux `/proc/<pid>/status`;
+- per-round catalog count, referenced geometry count, elapsed time and cache counters;
+- exact browser build and pinned 369-resource archive metadata.
+
+Process RSS is a process-list snapshot and can miss very short spikes; it does not include GPU VRAM. If browser-level CDP process enumeration is unavailable, the report marks RSS sampling unsupported rather than substituting a fabricated value.

@@ -1,7 +1,7 @@
 name: Studio 104 resource pipeline
 on:
   pull_request:
-    branches: [feature/studio104-lru-benchmark, qa/studio104-resource-cache-pipeline-734555, qa/studio104-resource-heap-probe-797de]
+    branches: [feature/studio104-lru-benchmark, qa/studio104-resource-cache-pipeline-734555, qa/studio104-resource-heap-probe-797de, qa/studio104-resource-sharing-budget-da4f]
     paths:
       - 'studio104/asset-cache*'
       - '.github/workflows/studio104-cache-pipeline.yml'
@@ -21,8 +21,10 @@ jobs:
       - run: |
           node --check studio104/asset-cache.js
           node --check studio104/asset-cache-runtime.js
+          node --check studio104/asset-cache-geometry.js
           node studio104/asset-cache.test.cjs
           node studio104/asset-cache-lru.test.cjs
+          node studio104/asset-cache-sharing.test.cjs
           node studio104/asset-cache-pipeline.test.cjs
           python3 studio104/asset-cache-build.py
           node studio104/asset-cache.test.cjs --native
@@ -37,7 +39,7 @@ jobs:
           retention-days: 14
   catalog:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
