@@ -1,26 +1,40 @@
 'use strict';
 // Diagnostic in comparable UV axes only; never writes materials or establishes physical relief.
 const {fitHeightStrength}=require('./relief-strength-fit.cjs'),Q=require('./texture-quality.cjs');
-function auditPartGradients(source,target,plan,geo,height,normal,input,strength,filter='nearest',frameMode='aligned'){
+function auditPartGradients(source,target,plan,geo,height,normal,input,strength,filter='nearest',frameMode='aligned',stencilMode='central'){
  const check=(v,m)=>{if(!v)throw Error(m)},w=height.width,h=height.height,n=w*h,c=geo.correspondence;
  check(['aligned','rotated'].includes(frameMode),'gradient audit frame mode');
+ check(['central','one-sided'].includes(stencilMode),'gradient audit stencil mode');
  check(Number.isInteger(w)&&Number.isInteger(h)&&w>=3&&h>=3&&w<=256&&h<=256,'gradient audit dimensions');
  check(height.kind==='height'&&normal.kind==='workshopNormal'&&normal.width===w&&normal.height===h&&input.kind==='height'&&['r','g','b','a'].includes(input.component)&&['nearest','bilinear'].includes(filter),'gradient audit channels');
  check(Number.isInteger(input.width)&&input.width>=1&&input.width<=4096&&Number.isInteger(input.height)&&input.height>=1&&input.height<=4096&&input.data instanceof Uint8Array&&input.data.length===input.width*input.height*4,'gradient source texture');
  check(height.data instanceof Uint8Array&&height.data.length===4*n&&geo.coverage instanceof Uint8Array&&geo.coverage.length===n&&geo.confidence instanceof Uint8Array&&geo.confidence.length===n&&c?.uv instanceof Float32Array&&c.uv.length===2*n&&c.part instanceof Int32Array&&c.part.length===n&&[height,normal].every(o=>o.coverage instanceof Uint8Array&&o.coverage.length===n),'gradient audit buffers');
  const rows=new Map(),component='rgba'.indexOf(input.component);
- for(const p of plan.pairs)rows.set(p.targetPart,{targetPart:p.targetPart,sourceParts:p.sourceParts||[p.sourcePart],candidates:0,rejected:{coverage:0,confidence:0,discontinuity:0,axes:0,boundary:0,provenance:0},reference:[],observed:[]});
+ for(const p of plan.pairs)rows.set(p.targetPart,{targetPart:p.targetPart,sourceParts:p.sourceParts||[p.sourcePart],candidates:0,centralAccepted:0,oneSidedAccepted:0,rejected:{coverage:0,confidence:0,discontinuity:0,axes:0,boundary:0,provenance:0},reference:[],observed:[]});
  const mapped=target.parts.map(p=>rows.get(p.id)),sample=(u,v)=>Q.sample(input,u,v,filter)[component],valid=(u,v)=>Number.isFinite(u)&&Number.isFinite(v)&&u>=0&&v>=0&&u<=1&&v<=1;
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
   const i=y*w+x;if(!geo.coverage[i])continue;const row=mapped[c.part[i]];if(!row)continue;row.candidates++;
-  const at=[i,i-1,i+1,i-w,i+w],reject=k=>row.rejected[k]++;
-  if(!at.every(j=>geo.coverage[j]===1&&height.coverage[j]===1&&normal.coverage[j]===1&&c.part[j]===c.part[i])){reject('coverage');continue}
+  const reject=k=>row.rejected[k]++,covered=j=>geo.coverage[j]===1&&height.coverage[j]===1&&normal.coverage[j]===1&&c.part[j]===c.part[i];
+  // Select by coverage only. Never choose an alternative to hide a failed
+  // confidence, provenance, or continuity check. Do not cross a missing texel.
+  const stencil=(stride,k,length)=>{
+   const at=o=>i+o*stride,ok=o=>k+o>=0&&k+o<length&&covered(at(o));
+   if(ok(-1)&&ok(1))return {offsets:[-1,1],weights:[-1,1],indices:[at(-1),at(1)],edge:false};
+   if(stencilMode==='central')return null;
+   if(!ok(-1)&&ok(1)&&ok(2))return {offsets:[0,1,2],weights:[-3,4,-1],indices:[i,at(1),at(2)],edge:true};
+   if(!ok(1)&&ok(-1)&&ok(-2))return {offsets:[0,-1,-2],weights:[3,-4,1],indices:[i,at(-1),at(-2)],edge:true};
+   return null;
+  };
+  const xs=stencil(1,x,w),ys=stencil(w,y,h);
+  if(!covered(i)||!xs||!ys){reject('coverage');continue}
+  const at=[...new Set([i,...xs.indices,...ys.indices])];
   if(!at.every(j=>geo.confidence[j]>=128)){reject('confidence');continue}
-  const uv=at.map(j=>[c.uv[2*j],c.uv[2*j+1]]),[p,l,r,t,b]=uv;
+  const getUV=j=>[c.uv[2*j],c.uv[2*j+1]],uv=at.map(getUV),p=getUV(i);
   if(!uv.every(v=>valid(...v))){reject('boundary');continue}
+  const vector=(s)=>[0,1].map(k=>s.indices.reduce((v,j,a)=>v+s.weights[a]*getUV(j)[k],0)*(k?h:w)/2);
   // The optional rotated frame compares directional finite differences in a
   // proper orthonormal pixel-space frame. A scalar cannot repair shear or reflection.
-  const dx=[(r[0]-l[0])*w/2,(r[1]-l[1])*h/2],dy=[(b[0]-t[0])*w/2,(b[1]-t[1])*h/2];
+  const dx=vector(xs),dy=vector(ys);
   let step,ex=[1,0],ey=[0,1];
   if(frameMode==='aligned'){
    step=Math.min(dx[0],dy[1]);const max=Math.max(dx[0],dy[1]);
@@ -30,14 +44,19 @@ function auditPartGradients(source,target,plan,geo,height,normal,input,strength,
    if(step<.25||Math.max(sx,sy)>4||Math.max(sx,sy)>step*1.10||det<=0||Math.abs(dx[0]*dy[0]+dx[1]*dy[1])>sx*sy*.10){reject('axes');continue}
    const angle=Math.atan2(dx[1]-dy[0],dx[0]+dy[1]);ex=[Math.cos(angle),Math.sin(angle)];ey=[-ex[1],ex[0]];
   }
-  const midpoint=(a,b)=>Math.hypot(((a[0]+b[0])/2-p[0])*w,((a[1]+b[1])/2-p[1])*h);
-  if(midpoint(l,r)>step*.15||midpoint(t,b)>step*.15){reject('discontinuity');continue}
-  const refUV=[ex,ey].flatMap(v=>[-1,1].map(sign=>[p[0]+sign*v[0]/w,p[1]+sign*v[1]/h]));
+  const continuity=s=>{
+   const [a,b]=s.indices.slice(-2).map(getUV);
+   return Math.hypot(((s.edge?2*a[0]-b[0]:(a[0]+b[0])/2)-p[0])*w,((s.edge?2*a[1]-b[1]:(a[1]+b[1])/2)-p[1])*h);
+  };
+  if(continuity(xs)>step*.15||continuity(ys)>step*.15){reject('discontinuity');continue}
+  const referenceUV=(s,v)=>s.offsets.map(o=>[p[0]+o*v[0]/w,p[1]+o*v[1]/h]),rx=referenceUV(xs,ex),ry=referenceUV(ys,ey),refUV=[...rx,...ry];
   if(!refUV.every(v=>valid(...v))){reject('boundary');continue}
   // Refuse output that does not match the declared source sampler at the exact hits.
   if(!at.every((j,k)=>height.data[j*4+3]===255&&height.data[j*4]===height.data[j*4+1]&&height.data[j*4]===height.data[j*4+2]&&height.data[j*4]===sample(...uv[k]))){reject('provenance');continue}
-  const a=refUV.map(v=>sample(...v)),v=at.slice(1).map(j=>height.data[j*4]);row.reference.push([(a[1]-a[0])/510,(a[3]-a[2])/510]);row.observed.push([(v[1]-v[0])/510,(v[3]-v[2])/510]);
+  const diff=(s,values)=>values.reduce((sum,v,k)=>sum+s.weights[k]*v,0)/510;
+  row.reference.push([diff(xs,rx.map(v=>sample(...v))),diff(ys,ry.map(v=>sample(...v)))]);row.observed.push([diff(xs,xs.indices.map(j=>height.data[j*4])),diff(ys,ys.indices.map(j=>height.data[j*4]))]);
+  if(xs.edge||ys.edge)row.oneSidedAccepted++;else row.centralAccepted++;
  }
- return {strength,filter,frameMode,width:w,height:h,method:'same-resolution UV central differences at matched source positions; '+(frameMode==='rotated'?'proper rotated near-isotropic':'axis-aligned near-isotropic')+' neighborhoods only',automaticApplication:false,parts:Array.from(rows.values(),({reference,observed,...r})=>({...r,accepted:reference.length,fit:fitHeightStrength(reference,observed,strength)}))};
+ return {strength,filter,frameMode,stencilMode,width:w,height:h,method:'same-resolution UV '+(stencilMode==='central'?'central':'central or second-order one-sided')+' differences at matched source positions; '+(frameMode==='rotated'?'proper rotated near-isotropic':'axis-aligned near-isotropic')+' neighborhoods only',automaticApplication:false,parts:Array.from(rows.values(),({reference,observed,...r})=>({...r,accepted:reference.length,fit:fitHeightStrength(reference,observed,strength)}))};
 }
 module.exports={auditPartGradients};
