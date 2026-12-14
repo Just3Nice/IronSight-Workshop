@@ -19,7 +19,16 @@ function createTransferSnapshot104(){
   const span=Math.max(...hi.map((v,k)=>v-lo[k])),center=hi.map((v,k)=>(v+lo[k])/2);check(Number.isFinite(span)&&span>0,'degenerate geometry');for(const p of result)for(let i=0;i<p.pos.length;i++)p.pos[i]=(p.pos[i]-center[i%3])/span;
   return {model:{id,parts:result},meta:{uvColumns:columns,uvDivisor:div,triangles,parts:result.length,mixedPieceTriangles:mixed,unclassifiedTriangles:unclassified,normalization:{center,maxExtent:span}}}
  }
- function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',warnings:['Color atlas only; no separate PBR maps or editable source layers','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
+ // Capture one explicitly selected native raster layer, never the composite.
+ // Active masks require an independently verified renderer and are rejected.
+ function selectedRaster(surface){
+  check(surface&&Array.isArray(surface.layers)&&Number.isInteger(surface.selected)&&surface.selected>=0&&surface.selected<surface.layers.length,'Select an existing raster layer');
+  const l=surface.layers[surface.selected],c=l?.canvas;check(c&&Number.isInteger(c.width)&&c.width===c.height&&c.width>0&&c.width<=4096,'Unsupported source raster dimensions');
+  check(l.visible===true&&Number.isFinite(l.opacity)&&l.opacity>0&&l.opacity<=100,'Selected source layer must be visible with positive opacity');
+  check(!l.mask||l.bypass===true,'Active layer mask unsupported; use composed color or bypass the mask explicitly');
+  return {canvas:c,meta:{name:String(l.name||'Layer').slice(0,96),opacity:l.opacity,maskBypassed:!!l.mask&&l.bypass===true,sourceSize:c.width,selectedIndex:surface.selected}}
+ }
+ function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',...(source.textureMode==='layer'?{sourceLayer:source.layerMeta}:{}),warnings:['Color atlas only; selected layer is a flattened raster snapshot, not an editable source stack','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
  // Native Paint stores one repeated square texture. Two columns can be
  // represented only when their complete accepted RGBA overlays are identical.
  // Coverage holes and padding are transparent; never infer missing pixels.
@@ -40,7 +49,7 @@ function createTransferSnapshot104(){
   check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');
   check(visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
  }
- return {model,bundle,layerPayload}
+ return {model,bundle,layerPayload,selectedRaster}
 }
 const TransferSnapshot104=createTransferSnapshot104();
 if(typeof module!=='undefined')module.exports=TransferSnapshot104;
