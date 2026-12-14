@@ -35,7 +35,21 @@ function createMaterialTransfer104(Reprojection,Quality){
     data.set(rgba,i*4);coverage[i]=1;accepted++
    }
 return {data,coverage,accepted,invalidFrame,invalidNormal}}
- function bake(source,target,plan,channels,width,height,options={},progress=()=>{}){if(width===2048&&(height===2048||height===1024))return bakeBanded(source,target,plan,channels,width,height,options,progress);const settings=Quality.options(options),cs=validate(channels);check(Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0&&width<=1024&&height<=1024,'output dimensions');const estimatedBytes=width*height*(57+6*cs.length+(settings.padding?24:0))+cs.reduce((n,c)=>n+c.data.byteLength,0);check(estimatedBytes<=128*1024*1024,'estimated bake buffer budget');progress({stage:'geometry',done:0,total:cs.length+1});const geo=Reprojection.correspondence(source,target,plan,width,height,basisConfig(cs,plan)),m=geo.correspondence,outputs=[],seams=settings.seamBlend?Quality.seamPairs(target,width,height,geo):null;progress({stage:'geometry',done:1,total:cs.length+1});
+
+ const HARD_BYTES=128*1024*1024,SOFT_BYTES=96*1024*1024;
+ function fullBytes(width,height,cs,settings){return width*height*(57+6*cs.length+(settings.padding?24:0))+cs.reduce((n,c)=>n+c.data.byteLength,0)}
+ function bandBytes(width,height,cs,settings,rows){const size=width*height,ownerBytes=settings.padding||settings.seamBlend?size*2:0,paddingBytes=settings.padding?ownerBytes+width*Math.min(rows+2*settings.padding,height)*24:0,seamBytes=settings.seamBlend?262144*16+(settings.padding?0:ownerBytes):0;return {estimate:size*(2+6*cs.length)+width*Math.min(rows,height)*(64+6)+paddingBytes+seamBytes+cs.reduce((n,c)=>n+c.data.byteLength,0),paddingBytes,seamBytes}}
+ function admit(width,height,cs,settings){
+  const small=Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0&&width<=1024&&height<=1024,large=width===2048&&(height===2048||height===1024);
+  check(small||large,'output dimensions');
+  const full=fullBytes(width,height,cs,settings);
+  if(small&&full<=SOFT_BYTES)return {mode:'full',estimatedBytes:full,fullEstimateBytes:full,rows:null,reason:'ordinary'};
+  for(let rows=Math.min(height,128);rows>=1;rows--){const {estimate}=bandBytes(width,height,cs,settings,rows);if(estimate<=HARD_BYTES&&(!small||full>HARD_BYTES||estimate<full))return {mode:'banded',estimatedBytes:estimate,fullEstimateBytes:full,rows,reason:large?'large atlas':full>HARD_BYTES?'full buffer exceeds hard budget':'reduce estimated working buffers'}}
+  if(small&&full<=HARD_BYTES)return {mode:'full',estimatedBytes:full,fullEstimateBytes:full,rows:null,reason:'no smaller banded estimate'};
+  throw Error('estimated '+(large?'banded':'bake')+' buffer budget: no admissible row band')
+ }
+ function planBake(channels,width,height,options={}){return admit(width,height,validate(channels),Quality.options(options))}
+ function bake(source,target,plan,channels,width,height,options={},progress=()=>{}){const settings=Quality.options(options),cs=validate(channels),admission=admit(width,height,cs,settings);if(admission.mode==='banded'){const out=bakeBanded(source,target,plan,cs,width,height,settings,progress,admission.rows);out.report.admission=admission;return out}const estimatedBytes=admission.estimatedBytes;progress({stage:'geometry',done:0,total:cs.length+1});const geo=Reprojection.correspondence(source,target,plan,width,height,basisConfig(cs,plan)),m=geo.correspondence,outputs=[],seams=settings.seamBlend?Quality.seamPairs(target,width,height,geo):null;progress({stage:'geometry',done:1,total:cs.length+1});
   for(const c of cs){progress({stage:c.id,done:outputs.length+1,total:cs.length+1});const {data,coverage,accepted,invalidFrame,invalidNormal}=renderChannel(c,geo,settings);
    const seamReport=seams?Quality.blendSeams(data,coverage,seams,c.kind):null;
    const padded=settings.padding?Quality.pad(data,coverage,geo.occupied,m.part,width,height,settings.padding):{data,paddingMask:new Uint8Array(width*height),paddedTexels:0,paddingConflicts:0};
@@ -48,7 +62,7 @@ return {data,coverage,accepted,invalidFrame,invalidNormal}}
  // Same global UV centers, triangle order and overlap rules as ordinary correspondence.
  function bakeBanded(source,target,plan,channels,width,height,options={},progress=()=>{},rows=128){
   const settings=Quality.options(options),cs=validate(channels);check(Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0&&width<=2048&&height<=2048&&Number.isInteger(rows)&&rows>=1&&rows<=128,'banded dimensions');
-  const size=width*height,ownerBytes=settings.padding||settings.seamBlend?size*2:0,paddingBytes=settings.padding?ownerBytes+width*Math.min(rows+2*settings.padding,height)*24:0,seamBytes=settings.seamBlend?262144*16+(settings.padding?0:ownerBytes):0,estimate=size*(2+6*cs.length)+width*Math.min(rows,height)*(64+6)+paddingBytes+seamBytes+cs.reduce((n,c)=>n+c.data.byteLength,0);check(estimate<=128*1024*1024,'estimated banded buffer budget');
+  const size=width*height,{estimate,paddingBytes,seamBytes}=bandBytes(width,height,cs,settings,rows);check(estimate<=HARD_BYTES,'estimated banded buffer budget');
   const session=Reprojection.prepareBands(source,target,plan,width,height,rows,basisConfig(cs,plan));
   const status=new Uint8Array(size),confidence=new Uint8Array(size),owners=settings.padding||settings.seamBlend?new Uint16Array(size):null,outputs=cs.map(c=>({id:c.id,kind:c.kind,width,height,data:new Uint8Array(size*4),coverage:new Uint8Array(size),paddingMask:new Uint8Array(size),metadata:c.kind==='decal'?{opacity:c.opacity,order:c.order}:c.kind==='normal'?{convention:c.targetConvention}:c.kind==='workshopNormal'?{convention:c.convention,sourceColumns:c.sourceColumns,targetColumns:c.targetColumns,experimental:true}:c.component?{component:c.component}:{},report:{acceptedTexels:0,invalidFrame:0,invalidNormal:0,paddedTexels:0,paddingConflicts:0}}));
   const limits={maxVisits:12000000,maxTests:20000000,maxWork:12000000},counts={empty:0,accepted:0,distance:0,normal:0,ambiguous:0,uv:0,excluded:0,overlap:0,unmatched:0};let geometry=null,sum=0,occupied=0,pruned=0,queries=0,cachedQueries=0,fallbackQueries=0,regionBuilds=0,regionRefusals=0,regionQueries=0,emptyRegionQueries=0,prefilterVisits=0,boundsChecks=0,workspace;const bands=Math.ceil(height/rows),total=bands+(settings.seamBlend?cs.length+1:0)+(settings.padding?cs.length:0);
@@ -62,7 +76,7 @@ return {data,coverage,accepted,invalidFrame,invalidNormal}}
   progress({stage:'complete',done:total,total});return {outputs,geometry,confidence,status,report:{method:'banded-material-transfer-v1',quality:settings,estimatedBakeBufferBytes:estimate,bandRows:rows,bands,paddingBufferEstimateBytes:paddingBytes,seamBufferEstimateBytes:seamBytes,...(seams?{seamDiagnostics:{seams:seams.seams,ambiguous:seams.ambiguous,hardEdgesSkipped:seams.skipped,pairedSamples:seams.pairs.length,conflictingSamples:seams.conflictingSamples}}:{}),workspace,geometry,channels:outputs.map(x=>({id:x.id,kind:x.kind,...(x.kind==='workshopNormal'?{metadata:x.metadata}:{}),...x.report})),warnings:['experimental row bands, halo padding and exact-edge seam correction before padding; normal/decal/auxiliary seams unchanged','original cumulative compute limits retained; complex models may refuse','estimated typed-array budget excludes JS heap, BVH, structured clone and browser overhead','no IRC or project export integration']}}
  }
 
- return {bake,bakeBanded,normal,workshopNormal,validate,create:createMaterialTransfer104}
+ return {bake,bakeBanded,planBake,normal,workshopNormal,validate,create:createMaterialTransfer104}
 }
 const MaterialTransfer104=createMaterialTransfer104(typeof module!=='undefined'?require('./surface-reprojection.cjs'):Reprojection104,typeof module!=='undefined'?require('./texture-quality.cjs'):TextureQuality104);
 if(typeof module!=='undefined')module.exports=MaterialTransfer104;

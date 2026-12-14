@@ -1,0 +1,10 @@
+'use strict';
+function suite(M){let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++},bad=(fn,msg)=>{let e;try{fn()}catch(x){e=x}ok(e&&e.message.includes(msg),'guard '+msg+': '+e?.message)},MiB=1024*1024,cs=n=>Array.from({length:n},(_,i)=>({id:'c'+i,kind:'baseColor',width:1,height:1,data:Uint8Array.from([41,81,121,255])})),plan=(n,w,h,o)=>M.planBake(cs(n),w,h,o);
+const small=plan(3,512,512,{padding:4});ok(small.mode==='full'&&small.rows===null,'small jobs unchanged');ok(small.estimatedBytes===512*512*(57+18+24)+12,'full estimate');
+const near=plan(6,1024,1024,{padding:4});ok(near.mode==='banded'&&near.reason==='reduce estimated working buffers','soft budget dispatch');ok(near.fullEstimateBytes<128*MiB&&near.estimatedBytes<near.fullEstimateBytes,'lower estimated memory');ok(near.rows===128,'prefer maximal row band');ok(near.estimatedBytes<=128*MiB,'hard cap preserved');
+const oldRefusal=plan(9,1024,1024,{padding:4});ok(oldRefusal.fullEstimateBytes>128*MiB&&oldRefusal.mode==='banded','recover formerly refused full request');ok(oldRefusal.estimatedBytes<=128*MiB,'fallback within cap');
+const two=plan(2,2048,1024,{});ok(two.mode==='banded'&&two.rows===128,'large rectangle unchanged');
+const reduced=plan(4,2048,2048,{padding:8,seamBlend:true});ok(reduced.mode==='banded'&&reduced.rows<128&&reduced.rows>=1,'smaller band when needed');ok(reduced.estimatedBytes<=128*MiB,'adaptive cap');const h=reduced.rows+1;ok(2048*2048*(2+24)+2048*h*70+2048*2048*2+2048*Math.min(h+16,2048)*24+262144*16+16>128*MiB,'largest admissible band selected');
+bad(()=>plan(5,2048,2048,{}),'buffer budget');bad(()=>plan(12,2048,2048,{padding:8}),'buffer budget');bad(()=>plan(1,1025,1024,{}),'output dimensions');bad(()=>plan(1,2048,512,{}),'output dimensions');bad(()=>plan(1,0,0,{}),'output dimensions');bad(()=>plan(1,1024.5,1024,{}),'output dimensions');bad(()=>plan(13,64,64,{}),'channel count');bad(()=>plan(1,64,64,{padding:9}),'quality options');
+return n}
+console.log('PASS '+suite(require('./material-transfer.cjs'))+' adaptive admission assertions');
