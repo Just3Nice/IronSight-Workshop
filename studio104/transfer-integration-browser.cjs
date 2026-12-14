@@ -148,18 +148,29 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',report={sha:process.env.GIT
  ok((await modelFrame()).mode==='restored','rotation preserves diagnostic mode');ok(await workerFrame.locator('#stageNative104').isDisabled(),'stack review cannot authorize staging');
  report.height16ModelReview={flatParity:true,offRestores:true,rotation:true};
  await workerFrame.locator('#outputSize').selectOption('256');ok(await workerFrame.locator('#normalAudit104').isDisabled()&&await workerFrame.locator('#normalAuditResult104').getAttribute('data-result')==='stale','resolution change invalidates audit');ok(await workerFrame.locator('#heightStackMode104').isDisabled()&&await workerFrame.locator('#target3d').getAttribute('data-relief')==='off','resolution invalidates model relief');
-// Mixed source/target layouts: do not enable two-column PBR or native export.
+// Mixed source/target layouts: review both columns without enabling native export.
 const dual={...structured,meta:{...structured.meta,target:{uvColumns:2}},channels:structured.channels.map(c=>c.kind==='workshopNormal'?{...c,targetColumns:2}:c)};
 await workerFrame.locator('#bundle').setInputFiles({name:'dual-structured-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(dual))});
 await workerChild.waitForFunction(()=>targetColumns104===2&&layerManifest104?.length===2);
 await workerFrame.locator('#sourcePart').selectOption('s-main');await workerFrame.locator('#evidence').fill('mixed atlas control');await workerFrame.locator('#crossRole').check();await workerFrame.locator('#confirm').check();await workerFrame.locator('#apply').click();await workerChild.waitForFunction(()=>last.report.acceptedTexels>0);
 await workerFrame.locator('#outputSize').selectOption('128');await workerFrame.locator('#filter').selectOption('bilinear');await workerFrame.locator('#bakeChannels').click();await workerChild.waitForFunction(()=>!document.getElementById('heightReviewRun104').disabled,{},{timeout:60000});
-ok(await workerFrame.locator('#heightStackRun104').isDisabled(),'two-column PBR stack not authorized');
+ok(!(await workerFrame.locator('#heightStackRun104').isDisabled()),'two-column experimental PBR stack eligible');
 await workerFrame.locator('#heightReviewRun104').click();await workerChild.waitForFunction(()=>['passed','refused','error'].includes(document.getElementById('heightReviewStatus104').dataset.result),{},{timeout:60000});
 assert.equal(await workerFrame.locator('#heightReviewStatus104').getAttribute('data-result'),'passed',await workerFrame.locator('#heightReviewStatus104').textContent());
 const dualFrame=await workerChild.evaluate(()=>{const a=document.getElementById('heightReviewOld104'),b=document.getElementById('heightReviewNew104'),x=a.getContext('2d').getImageData(0,0,a.width,a.height).data,y=b.getContext('2d').getImageData(0,0,b.width,b.height).data;let left=0,right=0,seam=0;for(let i=0;i<a.width*a.height;i++)if(x[4*i+3]){const c=i%a.width;if(c===a.width/2-1||c===a.width/2)seam++;if(c<a.width/2)left++;else right++}return {width:a.width,height:a.height,left,right,seam,equal:x.length===y.length&&x.every((v,i)=>v===y[i])}});
 ok(dualFrame.width===256&&dualFrame.height===128&&dualFrame.left>0&&dualFrame.right>0&&dualFrame.seam===0&&dualFrame.equal,'mixed layout review has separate flat columns');
 ok(await workerFrame.locator('#stageNative104').isDisabled(),'dual review never enables native staging');report.height16DualReview=dualFrame;
+const dualOff=await modelFrame();
+await workerFrame.locator('#heightStackRun104').click();await workerChild.waitForFunction(()=>['passed','refused','error'].includes(document.getElementById('heightStackStatus104').dataset.result),{},{timeout:60000});
+assert.equal(await workerFrame.locator('#heightStackStatus104').getAttribute('data-result'),'passed',await workerFrame.locator('#heightStackStatus104').textContent());
+const dualPbr=await workerChild.evaluate(()=>{const r=heightStackResult104;return {w:r.width,h:r.height,columns:r.columns,pixels:r.pbr.pixels,atlas:r.pbr.atlas.length,sidecar:r.pbr.sidecar.length,color:r.pbr.color.length,seam:r.mask.reduce((s,v,i)=>s+((i%r.width===r.width/2-1||i%r.width===r.width/2)?v:0),0)}});
+ok(dualPbr.w===256&&dualPbr.h===128&&dualPbr.columns===2&&dualPbr.pixels>0&&dualPbr.atlas===256*128*8&&dualPbr.sidecar===256*128*4&&dualPbr.color===256*128*4&&dualPbr.seam===0,'rectangular PBR payload');
+await workerFrame.locator('#heightStackMode104').selectOption('pbr8');const d8=await modelFrame();
+await workerFrame.locator('#heightStackMode104').selectOption('pbr16');const d16=await modelFrame();
+ok(d8.mode==='pbr8'&&d16.mode==='pbr16'&&d8.pixels.some((v,i)=>v!==dualOff.pixels[i]),'dual PBR shader actually draws');
+assert.deepEqual(d8.pixels,d16.pixels,'flat dual PBR parity');
+await workerFrame.locator('#heightStackMode104').selectOption('off');assert.deepEqual((await modelFrame()).pixels,dualOff.pixels,'dual PBR off restores framebuffer');
+ok(await workerFrame.locator('#stageNative104').isDisabled(),'dual PBR cannot enable native staging');report.height16DualPbr=dualPbr;
 await page.locator('#transferDialog104 > button').click();await page.locator('#transferClear104').click();report.structuredWorker=baked;
  // Capture a three-layer range from a larger native stack. Source pixels
  // are synthetic; the model and append/Undo/Redo path are actual Workshop.

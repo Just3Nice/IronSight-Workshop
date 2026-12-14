@@ -1,9 +1,9 @@
 'use strict';
 // Experimental native byte composition on the common diagnostic UV grid.
 // Exact recurrence from composeMat; no native mutation and no color blending.
-function composeReviewMaterial(w,h,layers){
+function composeReviewMaterial(w,h,layers,columns=1){
  const n=w*h,d=new Uint8ClampedArray(n*8);
- if(!Number.isInteger(w)||w<1||w!==h||w>256||!Array.isArray(layers)||layers.length>32)throw Error('review material dimensions');
+ if(![1,2].includes(columns)||!Number.isInteger(h)||h<1||h>256||w!==h*columns||!Array.isArray(layers)||layers.length>32)throw Error('review material dimensions');
  for(const l of layers){
   const m=l.mat;if(!l.visible||!l.opacity||!m?.enabled)continue;
   const a=m.clip?l.canvas:null,b=l.mask&&!l.bypass?l.mask:null,[r,t,o,z,Ht]=['Roughness','Metallic','AO','Normal','Height'].map(k=>m.maps[k]||null),[R,T,O,N,H]=m.levels.map(v=>v/100);

@@ -151,7 +151,7 @@ function resetHeightStack104(){
 function syncHeightStack104(){
  const layers=heightReviewLayers104(),o=materialResult?.outputs[0];
  q('heightStackPanel104').hidden=!layers.length;
- q('heightStackRun104').disabled=!(layers.length&&o&&sourceColumns104===1&&targetColumns104===1&&o.width===o.height&&o.width<=256&&q('filter').value==='bilinear'&&+q('padding').value===0&&!q('seamBlend').checked)||heightStackWorker104.busy();
+ q('heightStackRun104').disabled=!(layers.length&&o&&[1,2].includes(sourceColumns104)&&[1,2].includes(targetColumns104)&&o.width===o.height*targetColumns104&&o.height<=256&&q('filter').value==='bilinear'&&+q('padding').value===0&&!q('seamBlend').checked)||heightStackWorker104.busy();
 }
 function drawHeightStack104(){
  const r=heightStackResult104,mode=q('heightStackMode104').value;
@@ -170,12 +170,12 @@ q('heightStackRun104').onclick=async()=>{
  resetHeightStack104();refreshViews();const ticket=heightStackTicket104,status=q('heightStackStatus104');
  q('heightStackCancel104').disabled=false;status.dataset.result='running';status.textContent='Вычисление / Computing…';
  try{
-  const r=await heightStackWorker104.run([{stack:true,pbr:true,source,target,plan:history.get(),outputs:materialResult.outputs,channels,manifest:layerManifest104,columns:targetColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
+  const r=await heightStackWorker104.run([{stack:true,pbr:true,source,target,plan:history.get(),outputs:materialResult.outputs,channels,manifest:layerManifest104,columns:targetColumns104,sourceColumns:sourceColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
   if(ticket!==heightStackTicket104)return;
   if(r.reason){status.dataset.result='refused';status.textContent=r.reason;return}
   let colorNote='';
   if(r.pbr?.pixels)try{
-   const color=HeightColorReview104.compose(r.width,r.height,materialResult.outputs,layerManifest104);
+   const color=HeightColorReview104.compose(r.width,r.height,materialResult.outputs,layerManifest104,targetColumns104);
    let count=0;for(let i=0;i<color.coverage.length;i++){const j=i*4;if(!color.coverage[i]||!color.data[j+3])r.pbr.sidecar[j+2]=0;if(r.pbr.sidecar[j+2])count++}
    r.pbr.color=color.data;r.pbr.pixels=count;r.report.pbrComparable=count;r.report.colorLayers=color.layers;r.report.colorPixels=color.pixels;
    colorNote=' Цветовые слои / Color layers: '+color.layers+'; PBR pixels: '+count+'.';
