@@ -1,9 +1,9 @@
 'use strict';
 function createMaterialTransfer104(Reprojection,Quality){
  const check=(v,m)=>{if(!v)throw Error(m)},clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
- const kinds=new Set(['baseColor','normal','roughness','metallic','ao','mask','emissive','decal','auxiliary']);
+ const kinds=new Set(['baseColor','normal','roughness','metallic','ao','height','mask','emissive','decal','auxiliary']);
  function validate(channels){check(Array.isArray(channels)&&channels.length>0&&channels.length<=12,'channel count');const seen=new Set();let bytes=0;return channels.map(c=>{check(c&&typeof c.id==='string'&&/^[A-Za-z0-9_-]{1,96}$/.test(c.id)&&!seen.has(c.id)&&kinds.has(c.kind),'channel ID/kind');seen.add(c.id);check(Number.isInteger(c.width)&&Number.isInteger(c.height)&&c.width>0&&c.height>0&&c.width<=4096&&c.height<=4096&&c.data instanceof Uint8Array&&c.data.length===c.width*c.height*4,'channel data');bytes+=c.data.byteLength;check(bytes<=128*1024*1024,'channel byte budget');
-  if(['roughness','metallic','ao','mask'].includes(c.kind))check(['r','g','b','a'].includes(c.component),'explicit scalar component required');
+  if(['roughness','metallic','ao','height','mask'].includes(c.kind))check(['r','g','b','a'].includes(c.component),'explicit scalar component required');
   if(c.kind==='normal')check(['opengl','directx'].includes(c.sourceConvention)&&['opengl','directx'].includes(c.targetConvention),'explicit normal convention required');
   if(c.kind==='decal')check(Number.isFinite(c.opacity)&&c.opacity>=0&&c.opacity<=1&&Number.isInteger(c.order)&&c.order>=0&&c.order<=127,'decal metadata');
   return c
@@ -12,7 +12,7 @@ function createMaterialTransfer104(Reprojection,Quality){
  function renderChannel(c,geo,settings,destination=null){const m=geo.correspondence;const data=destination?.data||new Uint8Array(geo.coverage.length*4),coverage=destination?.coverage||new Uint8Array(geo.coverage.length);let accepted=0,invalidFrame=0,invalidNormal=0;
    for(let i=0;i<coverage.length;i++){if(!geo.coverage[i])continue;const pixel=Quality.sample(c,m.uv[i*2],m.uv[i*2+1],settings.filter);let rgba=pixel;
     if(c.kind==='normal'){if(!m.basisValid[i]){invalidFrame++;continue}rgba=normal(pixel,m.basis.subarray(i*9,i*9+9),c.sourceConvention,c.targetConvention);if(!rgba){invalidNormal++;continue}}
-    else if(['roughness','metallic','ao','mask'].includes(c.kind)){const v=pixel['rgba'.indexOf(c.component)];rgba=[v,v,v,255]}
+    else if(['roughness','metallic','ao','height','mask'].includes(c.kind)){const v=pixel['rgba'.indexOf(c.component)];rgba=[v,v,v,255]}
     data.set(rgba,i*4);coverage[i]=1;accepted++
    }
 return {data,coverage,accepted,invalidFrame,invalidNormal}}
