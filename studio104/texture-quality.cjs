@@ -6,6 +6,9 @@ function createTextureQuality104(){
  function sample(c,u,v,filter){const at=(x,y)=>c.data.subarray((clamp(y,0,c.height-1)*c.width+clamp(x,0,c.width-1))*4,(clamp(y,0,c.height-1)*c.width+clamp(x,0,c.width-1))*4+4);
   if(filter==='nearest'||c.kind==='auxiliary')return at(Math.floor(u*c.width),Math.floor(v*c.height));
   const x=u*c.width-.5,y=v*c.height-.5,ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy,ps=[at(ix,iy),at(ix+1,iy),at(ix,iy+1),at(ix+1,iy+1)],ws=[(1-a)*(1-b),a*(1-b),(1-a)*b,a*b];
+  // A Workshop coefficient is admissible only when every contributing sample
+  // is opaque and above the shader Z floor. Rounding must not hide invalid input.
+  if(c.kind==='workshopNormal'&&ps.some((p,i)=>ws[i]>0&&(p[3]!==255||p[2]<153)))return Uint8Array.of(0,0,0,0);
   const sum=f=>ps.reduce((s,p,i)=>s+f(p)*ws[i],0),alpha=sum(p=>p[3]/255);
   // Color/emissive/decal: linear-light premultiplied interpolation, not sRGB byte mixing.
   if(['baseColor','emissive','decal'].includes(c.kind))return Uint8Array.from([0,1,2].map(k=>alpha>1e-9?srgb(sum(p=>lin(p[k])*p[3]/255)/alpha):0).concat(Math.round(alpha*255)));
