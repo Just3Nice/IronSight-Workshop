@@ -1,0 +1,78 @@
+'use strict';
+// Opt-in preview program; the ordinary mesh program remains untouched.
+const HeightPbrView104=(()=>{
+ const vertex=`attribute vec3 p,n;attribute vec2 uv;uniform float a;varying vec2 v;varying vec3 vP,vN;
+ vec3 rotate(vec3 d){float c=cos(a),s=sin(a);return vec3(c*d.x+s*d.z,d.y,-s*d.x+c*d.z);}
+ vec3 camera(vec3 d){return vec3(d.x,(.83*d.y+.32*d.z)/.88955,(-.32*d.y+.83*d.z)/.88955);}
+ void main(){vec3 d=rotate(p-vec3(.5,.5,0.));gl_Position=vec4(d.x*1.5,(.83*d.y+.32*d.z)*1.5,d.z*.8,1.);v=uv;vP=camera(d);vN=camera(rotate(n));}`;
+ const fragment=`#extension GL_OES_standard_derivatives : enable
+ precision highp float;varying vec2 v;varying vec3 vP,vN;
+ uniform sampler2D t,uMaterial,uSidecar;uniform float size,restored,strength,highlight;
+ vec4 matAt(vec2 i,float side){return texture2D(uMaterial,vec2((i.x+.5+side*size)/(2.*size),(i.y+.5)/size));}
+ vec4 heightAt(vec2 i){return texture2D(uSidecar,(i+.5)/size);}
+ float elev(vec2 i){vec4 rm=matAt(i,0.),nh=matAt(i,1.),h=heightAt(i);
+ float hi=dot(floor(h.rg*255.+.5),vec2(256.,1.))/65535.;
+ return mix(.5,mix(nh.a,hi,restored),rm.a);}
+ vec3 brdf(vec3 N,vec3 V,vec3 L,vec3 base,float rough,float metal){
+ vec3 H=normalize(L+V);float nl=max(dot(N,L),0.),nv=max(dot(N,V),.001),nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);
+ float a=rough*rough,a2=a*a,d=nh*nh*(a2-1.)+1.,D=a2/(3.14159265*d*d);
+ float k=(rough+1.)*(rough+1.)/8.,G=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);
+ vec3 F0=mix(vec3(.04),base,metal),F=F0+(1.-F0)*pow(1.-vh,5.);
+ return ((1.-F)*(1.-metal)*base/3.14159265+D*G*F/max(4.*nv*nl,.001))*nl;}
+ void main(){
+ vec4 c=texture2D(t,v),b=c.a>0.?c:vec4(.12,.14,.18,1.);
+ vec3 rgb=b.rgb;vec2 i=floor(v*size);
+ vec3 dp1=dFdx(vP),dp2=dFdy(vP);vec2 du1=dFdx(v),du2=dFdy(v);
+ if(c.a>0.&&dot(vN,vN)>1e-12&&all(greaterThanEqual(i,vec2(1.)))&&all(lessThan(i,vec2(size-1.)))&&heightAt(i).b>.5){
+ vec4 rm=matAt(i,0.),nh=matAt(i,1.);vec3 N=normalize(vN),V=vec3(0.,0.,1.);
+ if(dot(N,V)<0.)N=-N;
+ vec3 T=cross(dp2,N)*du1.x+cross(N,dp1)*du2.x,B=cross(dp2,N)*du1.y+cross(N,dp1)*du2.y;
+ float frame=max(dot(T,T),dot(B,B));
+ if(frame>1e-20&&abs(du1.x*du2.y-du1.y*du2.x)>1e-12){
+ vec2 x=vec2(1.,0.),y=vec2(0.,1.);
+ vec2 slope=vec2(elev(i-x)-elev(i+x),elev(i-y)-elev(i+y))*size/1024.*strength;
+ vec2 tn=rm.a*(nh.xy*255.-128.)/127.+2.*slope;
+ float z=max(mix(1.,nh.z*2.-1.,rm.a),.2);
+ N=normalize((T*tn.x+B*tn.y)*inversesqrt(frame)+N*z);
+ float rough=clamp(mix(.4,1.-rm.r,rm.a),.08,1.),metal=mix(.2,rm.g,rm.a),ao=mix(1.,rm.b,rm.a);
+ vec3 base=pow(max(b.rgb,vec3(0.)),vec3(2.2));
+ vec3 lit=base*.12*ao+brdf(N,V,normalize(vec3(-.45,.75,.55)),base,rough,metal)*1.6+brdf(N,V,normalize(vec3(.7,-.35,.45)),base,rough,metal)*.75;
+ rgb=pow(clamp(lit,0.,1.),vec3(1./2.2));
+ }
+ }
+ gl_FragColor=vec4(mix(rgb,vec3(.16,.85,.95),highlight*.55),b.a);
+ }`;
+ function dispose(c){
+  const s=c._pbrState;if(!s)return;const gl=c.getContext('webgl');if(gl){gl.deleteProgram(s.program);gl.deleteBuffer(s.buffer);for(const t of s.textures)gl.deleteTexture(t)}delete c._pbrState;
+ }
+ function draw(c,model,rgba,w,h,result,mode,angle,selected,visible,highlight,strength){
+  const gl=c.getContext('webgl',{alpha:true,preserveDrawingBuffer:true}),size=result.width,pbr=result.pbr;
+  if(!gl||!gl.getExtension('OES_standard_derivatives')||gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision<16)throw Error('PBR preview requires WebGL derivatives and highp');
+  if(!pbr||!pbr.pixels||pbr.atlas.length!==size*size*8||pbr.sidecar.length!==size*size*4||gl.getParameter(gl.MAX_TEXTURE_SIZE)<Math.max(size*2,w,h))throw Error('PBR preview buffers unavailable');
+  let s=c._pbrState;
+  if(!s){
+   const shaders=[],program=gl.createProgram();try{
+    for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){const sh=gl.createShader(type);shaders.push(sh);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
+    gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+    s=c._pbrState={program,buffer:gl.createBuffer(),textures:[gl.createTexture(),gl.createTexture(),gl.createTexture()]};
+   }catch(e){gl.deleteProgram(program);throw e}finally{for(const sh of shaders)gl.deleteShader(sh)}
+  }
+  const {span,mid}=AnchorPicker104.frame(model),verts=[],ranges=[];
+  for(const p of model.parts){if(visible&&!visible.includes(p.id))continue;const start=verts.length/8;
+   for(const i of p.idx)verts.push(...p.pos.slice(i*3,i*3+3).map((v,k)=>(v-mid[k])/span+(k<2?.5:0)),...p.uv.slice(i*2,i*2+2),...p.nrm.slice(i*3,i*3+3));
+   ranges.push({start,count:verts.length/8-start,selected:selected.includes(p.id)});
+  }
+  gl.useProgram(s.program);gl.bindBuffer(gl.ARRAY_BUFFER,s.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+  const attrs=[];for(const [name,n,offset] of [['p',3,0],['uv',2,12],['n',3,20]]){const i=gl.getAttribLocation(s.program,name);attrs.push(i);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,offset)}
+  try{
+   const bind=(unit,name,tw,th,data)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,s.textures[unit]);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,tw,th,0,gl.RGBA,gl.UNSIGNED_BYTE,data);gl.uniform1i(gl.getUniformLocation(s.program,name),unit)};
+   bind(0,'t',w,h,rgba);bind(1,'uMaterial',size*2,size,pbr.atlas);bind(2,'uSidecar',size,size,pbr.sidecar);
+   for(const [name,value] of [['size',size],['a',angle],['restored',mode==='pbr16'?1:0],['strength',strength/128]])gl.uniform1f(gl.getUniformLocation(s.program,name),value);
+   gl.viewport(0,0,c.width,c.height);gl.clearColor(.08,.1,.13,1);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   for(const r of ranges){gl.uniform1f(gl.getUniformLocation(s.program,'highlight'),highlight&&r.selected?1:0);gl.drawArrays(gl.TRIANGLES,r.start,r.count)}
+   if(gl.getError())throw Error('PBR preview GL error');
+  }finally{for(const i of attrs)gl.disableVertexAttribArray(i);gl.activeTexture(gl.TEXTURE0)}
+ }
+ return {draw,dispose,vertex,fragment};
+})();
+if(typeof module!=='undefined')module.exports=HeightPbrView104;
