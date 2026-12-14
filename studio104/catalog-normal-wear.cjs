@@ -33,7 +33,7 @@ function diagnosticMetadata(channel){
 }
 function projectEvidence(html){
  check(typeof html==='string'&&html.length<64*1048576,'project source budget');
- const tests={version6:/format:'Workshop',version:6/.test(html),surfaces:/surfaces:captureSurfaces\(\)/.test(html),layers:/pixels:projectPNG\(layer.canvas\)/.test(html)&&/mask:projectPNG\(layer.mask\)/.test(html)&&/mat:packMat\(layer.mat\)/.test(html),restoreLayers:/mat:await readMat\(layer.mat\)/.test(html)&&/canvas:await projectCanvas\(layer.pixels,GT\)/.test(html),prepare:/async function prepareProject\(data\)/.test(html),restore:/surfaces = full;/.test(html),download:/id \+ '\.workshop', JSON\.stringify\(project\)/.test(html)};
+ const tests={version6:/format:'Workshop',version:6/.test(html),surfaces:/surfaces:captureSurfaces\(\)/.test(html),layers:/pixels:projectPNG\(layer.canvas\)/.test(html)&&/mask:projectPNG\(layer.mask\)/.test(html)&&/mat:packMat\(layer.mat\)/.test(html),restoreLayers:/mat:await readMat\(layer.mat\)/.test(html)&&/canvas:await projectCanvas\(layer.pixels,GT\)/.test(html),prepare:/async function prepareProject\(data\)/.test(html),restore:/surfaces = full;/.test(html),download:/id \+ '\.workshop', JSON\.stringify\(project\)/.test(html)||(/const payload=JSON\.stringify\(project\);[\s\S]{0,4000}validateProjectLimits104\(project\);\s*saveWorkshopFile\(WS\.guns\[state\.gun\]\.id\+'\.workshop',payload,'application\/octet-stream'\)/.test(html)&&/new Blob\(\[payload\]\)\.size>PROJECT_LIMITS104\.maxFileBytes/.test(html))};
  return {tests,allPassed:Object.values(tests).every(Boolean),projectEncoded:false,roundTripVerified:false,automaticApplication:false};
 }
 module.exports={catalogNormalChannel,catalogWearChannel,diagnosticDomain,diagnosticMetadata,projectEvidence};
