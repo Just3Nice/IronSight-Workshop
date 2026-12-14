@@ -37,10 +37,10 @@
   get('Jobs').textContent=jobs.map(j=>j.id+' · '+j.selection[0].sourceChart+' → '+j.selection[0].targetChart+' · '+j.size+' · '+j.quantizationMode).join('\n');
   for(const id of ['Source','Target','Size','Relief','Precision','Confirm','Evidence'])get(id).disabled=!open;
  }
- function clearView(){previewResult=null;HeightPbrView104.dispose(get('Canvas'));const gl=get('Canvas').getContext('webgl',{alpha:true,preserveDrawingBuffer:true});if(gl){gl.clearColor(.08,.1,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}get('Report').textContent=''}
+ function clearView(){previewResult=null;const canvas=get('Canvas'),had=!!canvas._pbrState;HeightPbrView104.dispose(canvas);const gl=had?canvas.getContext('webgl',{alpha:true,preserveDrawingBuffer:true}):null;if(gl){gl.clearColor(.08,.1,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}get('Report').textContent=''}
  function reset(){generation++;dispose();busy=started=false;inspected=null;jobs=[];current=status=null;get('Source').replaceChildren();get('Target').replaceChildren();get('Confirm').checked=false;get('Evidence').value='';clearView();fillMaps();setStatus('Выберите подтверждённую деталь и UV-острова.','idle');sync()}
  globalThis.resetChartPreview104=reset;
- async function task(fn){if(busy)return;const g=generation;busy=true;sync();try{await fn(()=>g===generation)}catch(e){if(g===generation)setStatus(String(e.message||e),'error')}finally{if(g===generation){busy=false;sync()}}}
+ async function task(fn){if(busy)return;const g=generation;busy=true;setStatus('Вычисление…','running');sync();try{await fn(()=>g===generation)}catch(e){if(g===generation)setStatus(String(e.message||e),'error')}finally{if(g===generation){busy=false;sync()}}}
  get('Inspect').onclick=()=>task(async valid=>{
   if(sourceColumns104!==1||targetColumns104!==1)throw Error('Поддерживается только один UV-столбец');
   const result=await request('inspect',{source,target,plan:history.get(),targetPart:q('targetPart').value});if(!valid())return;
