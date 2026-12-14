@@ -50,14 +50,15 @@ function runAudit(b,R,M,S){
   const relief={heightAccepted,normalAndHeightAccepted:common,interior,nonzero,meanUvPixelSlope:interior?sumSlope/interior:null,rmsUvPixelSlope:interior?Math.sqrt(sumSlopeSq/interior):null,maxUvPixelSlope:interior?maxSlope:null,method:'central difference of authored scalar ramp on common covered five-pixel neighborhoods; not physical surface slope or lighting'};
   // Recompute the same correspondence in a separate bounded diagnostic, using the
   // native basis mode to keep coverage decisions identical to the material bake.
-  let partGradients=null,rotatedPartGradients=null,edgePartGradients=null;
+  let partGradients=null,rotatedPartGradients=null,edgePartGradients=null,deformedPartGradients=null;
   if(name==='cross'){
    const geo=R.correspondence(source,target,plan,size,size,{mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1});
    assert.deepEqual(geo.coverage,h.coverage,'diagnostic geometry matches Height bake');
    partGradients=auditPartGradients(source,target,plan,geo,h,n,height,50,'nearest');
    rotatedPartGradients=auditPartGradients(source,target,plan,geo,h,n,height,50,'nearest','rotated');
    edgePartGradients=auditPartGradients(source,target,plan,geo,h,n,height,50,'nearest','rotated','one-sided');
-   for(const audit of [partGradients,rotatedPartGradients,edgePartGradients])for(const row of audit.parts)assert.equal(row.candidates,row.accepted+Object.values(row.rejected).reduce((a,b)=>a+b,0),'all per-part candidates accounted for');
+   deformedPartGradients=auditPartGradients(source,target,plan,geo,h,n,height,50,'nearest','deformed','one-sided');
+   for(const audit of [partGradients,rotatedPartGradients,edgePartGradients,deformedPartGradients])for(const row of audit.parts)assert.equal(row.candidates,row.accepted+Object.values(row.rejected).reduce((a,b)=>a+b,0),'all per-part candidates accounted for');
    assert.equal(rotatedPartGradients.parts.reduce((s,r)=>s+r.candidates,0),partGradients.parts.reduce((s,r)=>s+r.candidates,0),'aligned and rotated compare same candidates');
    assert.equal(edgePartGradients.parts.length,rotatedPartGradients.parts.length);
    for(let k=0;k<edgePartGradients.parts.length;k++){
@@ -65,10 +66,11 @@ function runAudit(b,R,M,S){
     assert.equal(e.targetPart,c.targetPart);assert.equal(e.candidates,c.candidates);
     assert.equal(e.centralAccepted,c.accepted,'one-sided mode preserves central accepted set size');
     assert.equal(e.accepted,e.centralAccepted+e.oneSidedAccepted);
+    const d=deformedPartGradients.parts[k];assert.equal(d.targetPart,e.targetPart);assert.equal(d.candidates,e.candidates);assert.equal(d.deformation.samples,d.accepted);if(d.deformation.anisotropic)assert.equal(d.fit.suggestion,null);
    }
   }
   const legacy=M.bake(source,target,plan,[base],size,size);let statusChanges=0,lost=0,gained=0;for(let i=0;i<full.status.length;i++){if(full.status[i]!==legacy.status[i])statusChanges++;if(legacy.status[i]===1&&full.status[i]!==1)lost++;if(legacy.status[i]!==1&&full.status[i]===1)gained++}
-  rows.push({name,size,pairs:plan.pairs.length,geometry:geom,exactIdentityPairs:full.geometry.exactIdentityPairs,legacyGeometry:legacy.geometry.acceptedTexels,statusChanges,lost,gained,normal,relief,partGradients,rotatedPartGradients,edgePartGradients,fullBandedParity:true})
+  rows.push({name,size,pairs:plan.pairs.length,geometry:geom,exactIdentityPairs:full.geometry.exactIdentityPairs,legacyGeometry:legacy.geometry.acceptedTexels,statusChanges,lost,gained,normal,relief,partGradients,rotatedPartGradients,edgePartGradients,deformedPartGradients,fullBandedParity:true})
  }
  return {models:[b.source.id,b.target.id],kind:'real geometry; synthetic authored normal coefficients and Height ramp; no game map inference, lighting equivalence or artistic approval',rows}
 }
