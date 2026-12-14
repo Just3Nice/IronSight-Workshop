@@ -118,8 +118,13 @@ async function run(browser,label,name,browserSession){
    const cold=delta(x.before,x.middle),warm=delta(x.middle,x.after);
    assert(cold.reads>=1,'cold read observed');assert(warm.hits>=1,'warm hit observed');assert.equal(x.after.sourceBytes<=16*1024**2,true);assert(x.after.entries<=16)
   }
-  record.stress=await page.evaluate(()=>window.__cacheBench104.stress(3,4));
-  record.heapAfterStress=await heap(session);
+  record.stress=[];record.heapAfterStressRounds=[];
+  for(let round=0;round<3;round++){
+   const result=await page.evaluate(()=>window.__cacheBench104.stress(1,4));
+   record.stress.push(...result);
+   record.heapAfterStressRounds.push(await heap(session));
+  }
+  record.heapAfterStress=record.heapAfterStressRounds.at(-1)||await heap(session);
   record.heapAfterReads=await heap(session);record.heapSampler=await heapSampler.stop();heapSampler=null;record.cache=await page.evaluate(()=>window.__cacheBench104.stats());
   record.processRss=await rssSampler.stop();rssSampler=null;
   assert.deepEqual(record.errors,[]);record.status='PASS'
@@ -135,4 +140,4 @@ async function run(browser,label,name,browserSession){
   await run(browser,'lru','Workshop_104_cache_candidate.html',browserSession);
   report.status='PASS'
  }finally{await browserSession?.detach().catch(()=>{});await browser.close()}
-})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,stress:x.stress,heapAfterImport:x.heapAfterImport,heapAfterReads:x.heapAfterReads,heapAfterStress:x.heapAfterStress,heapSampler:x.heapSampler,processRss:x.processRss,cache:x.cache}))))});
+})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,stress:x.stress,heapAfterImport:x.heapAfterImport,heapAfterReads:x.heapAfterReads,heapAfterStress:x.heapAfterStress,heapAfterStressRounds:x.heapAfterStressRounds,heapSampler:x.heapSampler,processRss:x.processRss,cache:x.cache}))))});
