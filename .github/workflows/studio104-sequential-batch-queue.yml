@@ -1,7 +1,7 @@
 name: Studio 104 sequential batch queue
 on:
   pull_request:
-    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling, feature/studio104-relief-strength-audit, feature/studio104-relief-shader-audit, feature/studio104-normal-staging-preflight, feature/studio104-normal-preflight-ui, feature/studio104-real-relief-audit, feature/studio104-height-strength-fit]
+    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling, feature/studio104-relief-strength-audit, feature/studio104-relief-shader-audit, feature/studio104-normal-staging-preflight, feature/studio104-normal-preflight-ui, feature/studio104-real-relief-audit, feature/studio104-height-strength-fit, feature/studio104-part-height-gradient-audit]
     paths:
       - 'studio104/bvh-*'
       - 'studio104/banded-*'
@@ -75,6 +75,7 @@ jobs:
           node studio104/transfer-native-normal.test.cjs
           node studio104/transfer-relief-strength.test.cjs
           node studio104/part-height-gradient-audit.test.cjs
+          node studio104/part-height-segmentation.test.cjs
           node studio104/transfer-layer-range.test.cjs
           node studio104/adaptive-bake.test.cjs
           node studio104/padding-reuse.test.cjs
