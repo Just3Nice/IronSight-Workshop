@@ -42,5 +42,16 @@ function runAudit(b,sizes=[256,512]){
  const rows=sizes.map(size=>caseAudit(b.source,b.target,plan,size));
  return {models:[b.source.id,b.target.id],kind:'actual catalog geometry, synthetic ramp and Normal; not artistic adaptation or native export',rows};
 }
-if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),report=runAudit(b);fs.writeFileSync(__dirname+'/height16-real-resolution-audit.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
-module.exports={caseAudit,runAudit};
+function comparePrevious(report,previous){
+ const a=report.rows.find(x=>x.size===256),b=previous.rows.find(x=>x.name==='cross'&&x.size===256);
+ assert(a&&b,'required 256px cross reference');
+ assert.deepEqual(report.models,previous.models,'same real fixture');
+ assert.equal(a.geometry,b.geometry,'geometry parity');
+ assert.equal(a.accepted,b.bilinearPrecision.parts.reduce((sum,p)=>sum+p.accepted,0),'compact capture parity');
+ assert.equal(a.edges,b.reconstruction.edges,'edge parity');
+ assert.equal(a.components,b.reconstruction.components,'component parity');
+ assert.deepEqual(a.high16,b.reconstruction.quantization.high16,'Height16-only gate parity');
+ return true;
+}
+if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),report=runAudit(b);if(process.argv[3])report.previous256Parity=comparePrevious(report,JSON.parse(fs.readFileSync(process.argv[3],'utf8')));fs.writeFileSync(__dirname+'/height16-real-resolution-audit.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
+module.exports={caseAudit,runAudit,comparePrevious};
