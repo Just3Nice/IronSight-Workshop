@@ -19,17 +19,26 @@ function createTransferSnapshot104(){
   const span=Math.max(...hi.map((v,k)=>v-lo[k])),center=hi.map((v,k)=>(v+lo[k])/2);check(Number.isFinite(span)&&span>0,'degenerate geometry');for(const p of result)for(let i=0;i<p.pos.length;i++)p.pos[i]=(p.pos[i]-center[i%3])/span;
   return {model:{id,parts:result},meta:{uvColumns:columns,uvDivisor:div,triangles,parts:result.length,mixedPieceTriangles:mixed,unclassifiedTriangles:unclassified,normalization:{center,maxExtent:span}}}
  }
- function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',warnings:['Color atlas only; no separate PBR maps or editable source layers','Two-column atlas keeps repeated U domains distinct; do not directly import it as a square native texture','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
- // Only a single native square U domain can be written back losslessly.
- // Preserve source alpha, discard all rejected and padding-only pixels.
+ function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',warnings:['Color atlas only; no separate PBR maps or editable source layers','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
+ // Native Paint stores one repeated square texture. Two columns can be
+ // represented only when their complete accepted RGBA overlays are identical.
+ // Coverage holes and padding are transparent; never infer missing pixels.
  function layerPayload(p,target){
-  check(target?.meta?.uvColumns===1,'Native layer requires single-column target UVs');
+  const columns=target?.meta?.uvColumns;
+  check(columns===1||columns===2,'Unsupported native UV columns');
   check(p?.targetId===target.model.id&&p.kind==='baseColor','Wrong target or channel');
-  const {width:w,height:h,data,coverage}=p;check(Number.isInteger(w)&&w===h&&w>=1&&w<=1024,'Native layer resolution must be square, at most 1024');
+  const {width:w,height:h,data,coverage}=p;check(Number.isInteger(h)&&h>=1&&h<=1024&&w===h*columns,'Native layer resolution must match UV columns, at most 1024 per column');
   const n=w*h;check(data instanceof Uint8Array&&data.length===n*4&&coverage instanceof Uint8Array&&coverage.length===n,'Invalid layer buffers');
-  const pixels=new Uint8ClampedArray(n*4);let accepted=0,visible=0;
-  for(let i=0;i<n;i++){check(coverage[i]===0||coverage[i]===1,'Invalid coverage');if(!coverage[i])continue;accepted++;if(data[i*4+3]){visible++;pixels.set(data.subarray(i*4,i*4+4),i*4)}}
-  check(visible>0,'No visible accepted pixels');return {width:w,height:h,pixels,accepted,visible,targetId:p.targetId}
+  for(const v of coverage)check(v===0||v===1,'Invalid coverage');
+  const pixels=new Uint8ClampedArray(h*h*4);let accepted=0,visible=0,conflicts=0;
+  for(let y=0;y<h;y++)for(let x=0;x<h;x++){
+   const a=y*w+x,b=a+h,j=(y*h+x)*4,va=coverage[a]===1&&data[a*4+3]!==0,vb=columns===2&&coverage[b]===1&&data[b*4+3]!==0;
+   accepted+=coverage[a]+(columns===2?coverage[b]:0);
+   if(columns===2&&(va!==vb||(va&&[0,1,2,3].some(k=>data[a*4+k]!==data[b*4+k])))){conflicts++;continue}
+   if(va){visible++;pixels.set(data.subarray(a*4,a*4+4),j)}
+  }
+  check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');
+  check(visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
  }
  return {model,bundle,layerPayload}
 }
