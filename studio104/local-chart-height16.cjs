@@ -12,7 +12,19 @@ function reviewLocalChartHeight({source,target,plan,geo,allowed,outputs,channels
  const sample=(i,u,v)=>allowed[i]===1&&tapsBelong(sourceRaster,input.width,input.height,u,v,sourceAliases?.get(c.sourceChart[i])??c.sourceChart[i],'bilinear');
  const resolutionLimit=w>256?512:256,coverage=Uint8Array.from(allowed,(v,i)=>v&&height.coverage[i]&&normal.coverage[i]?1:0);
  const audit=auditPartGradients(source,target,plan,{...geo,coverage},height,normal,input,50,'bilinear','deformed','one-sided',true,{resolutionLimit,compact:true,chartGuard:{same,sample}}),field=audit.field;
- const solved=reconstructHeight(field),q=auditQuantization(field,solved,'height16-only'),report={materialOverlap:coverage.reduce((a,b)=>a+b,0),accepted:field.owners.reduce((s,v)=>s+(v>=0?1:0),0),edges:solved.edges,components:solved.components,residual:solved.residual??null,high16Residual:q.high16?.residual??null,comparable:0,automaticApplication:false,warning:'Local raw Height16 gradient comparison only. No material composition, absolute-height shift or native writeback.'};
+ // Count each failure stage without changing the admitted gradient graph.
+ const rejected={coverage:0,confidence:0,discontinuity:0,axes:0,boundary:0,provenance:0},diagnostics={candidates:0,centralAccepted:0,oneSidedAccepted:0,rejected,outerBorder:0,isolatedCenters:0,completeGraphStencils:0};
+ for(const p of audit.parts){diagnostics.candidates+=p.candidates;diagnostics.centralAccepted+=p.centralAccepted;diagnostics.oneSidedAccepted+=p.oneSidedAccepted;for(const k of Object.keys(rejected))rejected[k]+=p.rejected[k]}
+ for(let i=0;i<n;i++){
+  if(coverage[i]&&(i%w===0||i%w===w-1||i<w||i>=n-w))diagnostics.outerBorder++;
+  if(field.owners[i]<0)continue;
+  const left=i%w>0&&field.validX[i-1],right=field.validX[i],up=i>=w&&field.validY[i-w],down=field.validY[i];
+  if(!left&&!right&&!up&&!down)diagnostics.isolatedCenters++;
+  if(left&&right&&up&&down)diagnostics.completeGraphStencils++;
+ }
+ check(diagnostics.candidates===diagnostics.centralAccepted+diagnostics.oneSidedAccepted+Object.values(rejected).reduce((s,v)=>s+v,0),'local gradient rejection accounting');
+ const solved=reconstructHeight(field),q=auditQuantization(field,solved,'height16-only'),report={diagnostics,materialOverlap:coverage.reduce((a,b)=>a+b,0),accepted:field.owners.reduce((s,v)=>s+(v>=0?1:0),0),edges:solved.edges,components:solved.components,residual:solved.residual??null,high16Residual:q.high16?.residual??null,comparable:0,automaticApplication:false,warning:'Local raw Height16 gradient comparison only. No material composition, absolute-height shift or native writeback.'};
+ check(report.materialOverlap===diagnostics.candidates+diagnostics.outerBorder,'local gradient candidate accounting');
  if(!solved.floatPreview||!q.high16?.allPassed)return {width:w,height:h,report,reason:solved.reason||q.reason||'16-bit gradient tolerance not met'};
  check(solved.coverage.every((v,i)=>!v||coverage[i]===1),'local height coverage');
  const packed=packHeight16(w,h,solved.floatPreview,solved.coverage,1,resolutionLimit),original=new Float32Array(n*2),restored=new Float32Array(n*2),mask=new Uint8Array(n);
