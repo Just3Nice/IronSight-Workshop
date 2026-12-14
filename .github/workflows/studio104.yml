@@ -56,6 +56,15 @@ jobs:
           python3 private-catalog/unpack_guns.py --verify-only
           cd studio104
           node cards.cjs ../private-catalog/guns.zip
+      - name: Package verified offline build
+        run: |
+          mkdir workshop
+          cp Workshop_104.html gallery90.js opt90.js README_RU.txt workshop/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Workshop_104-${{ github.sha }}
+          path: workshop/
+          retention-days: 14
   layers:
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -73,3 +82,27 @@ jobs:
           cd studio104
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
           WORKSHOP_BROWSER=${{ matrix.browser }} node layers.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node storage-failure.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storage-${{ matrix.browser }}-${{ github.sha }}
+          path: studio104/storage-failure-results-*.json
+  texture-memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node memory-budget.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: memory-budget-${{ github.sha }}
+          path: studio104/memory-budget-results.json

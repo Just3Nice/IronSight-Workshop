@@ -231,12 +231,13 @@ function install104(){
   const panel=$('main'),proj=$('#projects'),prev=[panel.inert,proj.inert,projectEnabled];
   projectEnabled=false;panel.inert=proj.inert=bar.inert=true;
   clearTimeout(projectTimer);projectRevision++;
+  let operationFailed=false;
   try{await fn();return true}
-  catch(e){projectStatus.textContent=t('error')+' · '+e.message;if(external)throw e;return false}
+  catch(e){operationFailed=true;const message=e&&typeof e.message==='string'&&e.message?e.message:String(e??'Unknown error');projectStatus.textContent=t('error')+' · '+message;if(external)throw e&&(typeof e==='object'||typeof e==='function')?e:new Error(message);return false}
   finally{
    [panel.inert,proj.inert,projectEnabled]=prev;bar.inert=busy=false;refresh();
    nodes.get(current.id)?.scrollIntoView({block:'nearest',inline:'nearest'});
-   if(projectEnabled&&projectDirty)markProject()
+   if(projectEnabled&&projectDirty&&!operationFailed)markProject()
   }
  }
  function compare(){
