@@ -27,11 +27,13 @@ function createSegmentMaterialCollector(segmentation){
   if(report.conflicts)return refuse('segmented material overlap disagreement');
   if(seen.some(v=>!v))return refuse('incomplete segmented material');
   if(packed.width!==w||packed.height!==h||packed.data.length!==4*n||mask.length!==n)throw Error('segmented relief dimensions');
-  const support=new Uint8Array(n),centers=new Uint8Array(n);let count=0,seamCenters=0,supportPixels=0;
+  const hybrid=packed.encoding==='height16-24-hybrid-preview-v1',support=new Uint8Array(n),centers=new Uint8Array(n);let count=0,seamCenters=0,supportPixels=0,high24Centers=0,high24Support=0;
+  const covered=j=>packed.data[4*j+3]===255||(hybrid&&packed.data[4*j+3]===128);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
    const i=y*w+x;if(!mask[i])continue;
-   const stencil=[i,i-1,i+1,i-w,i+w];if(!stencil.every(j=>complete[j]&&packed.data[4*j+3]===255))continue;
-   centers[i]=1;count++;if(x%segmentation.coreSize===0||(x+1)%segmentation.coreSize===0||y%segmentation.coreSize===0||(y+1)%segmentation.coreSize===0)seamCenters++;
+   const stencil=[i,i-1,i+1,i-w,i+w];if(!stencil.every(j=>complete[j]&&covered(j)))continue;
+   if(hybrid&&!stencil.every(j=>packed.data[4*j+3]===packed.data[4*i+3]))return refuse('hybrid stencil crosses precision component');
+   centers[i]=1;count++;if(packed.data[4*i+3]===128)high24Centers++;if(x%segmentation.coreSize===0||(x+1)%segmentation.coreSize===0||y%segmentation.coreSize===0||(y+1)%segmentation.coreSize===0)seamCenters++;
    for(const j of stencil)support[j]=1;
   }
   if(!count)return refuse('no complete segmented PBR stencils');
@@ -39,10 +41,10 @@ function createSegmentMaterialCollector(segmentation){
   for(let i=0;i<n;i++){
    const j=i*4,a=(Math.floor(i/w)*2*w+i%w)*4,d=a+w*4;
    if(!support[i]){color.fill(0,j,j+4);atlas.fill(0,a,a+4);atlas.fill(0,d,d+4);continue}
-   supportPixels++;sidecar.set(packed.data.subarray(j,j+4),j);sidecar[j+2]=centers[i]?255:0;
+   supportPixels++;sidecar.set(packed.data.subarray(j,j+4),j);if(hybrid&&sidecar[j+3]===128){high24Support++;sidecar[j+3]=centers[i]?129:128}else sidecar[j+2]=centers[i]?255:0;
   }
-  Object.assign(report,{pbrComparable:count,seamCenters,supportPixels});
-  return {reason:null,report,rgba:color,pbr:{atlas,sidecar,pixels:count},support};
+  Object.assign(report,{pbrComparable:count,seamCenters,supportPixels,high24Centers,high24Support});
+  return {reason:null,report,rgba:color,pbr:{atlas,sidecar,pixels:count,...(hybrid?{encoding:packed.encoding}:{})},support};
  }
  return {capture,compose,report};
 }
