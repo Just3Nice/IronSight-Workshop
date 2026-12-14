@@ -1,0 +1,65 @@
+'use strict';
+function createReprojection104(){
+ const assert=(v,m)=>{if(!v)throw Error(m)},clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),unit=a=>{const l=len(a);return l>1e-12?mul(a,1/l):null},mix=(a,w)=>a[0].map((_,i)=>a.reduce((s,v,j)=>s+v[i]*w[j],0)),d2=(a,b)=>dot(sub(a,b),sub(a,b));
+ const id=x=>{assert(typeof x==='string'&&/^[A-Za-z0-9_-]{1,96}$/.test(x),'invalid ID');return x},num=(x,a,b)=>{assert(typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b,'invalid number');return x},vec=(x,n,a,b)=>{assert(Array.isArray(x)&&x.length===n,'invalid vector');return Array.from(x,v=>num(v,a,b))};
+ function mesh(m){id(m.id);assert(Array.isArray(m.parts)&&m.parts.length&&m.parts.length<=512,'part limit');let count=0;const seen=new Set();for(const p of m.parts){id(p.id);assert(!seen.has(p.id),'duplicate part');seen.add(p.id);assert(['main','accent','detail','extra','unknown'].includes(p.role),'role');const n=p.pos?.length/3;assert(Number.isInteger(n)&&n>0&&n<=65536,'vertices');for(const [k,l,a,b] of [['pos',n*3,-1e4,1e4],['nrm',n*3,-1e4,1e4],['uv',n*2,0,1]]){assert(Array.isArray(p[k])&&p[k].length===l,'channel '+k);for(const v of p[k])num(v,a,b)}assert(Array.isArray(p.idx)&&p.idx.length&&p.idx.length%3===0,'indices');for(const v of p.idx)assert(Number.isInteger(v)&&v>=0&&v<n,'index');count+=p.idx.length/3;assert(count<=250000,'triangle budget')}return m}
+ const defaults=()=>({scale:1,translation:[0,0,0],rotation:[0,0,0],maxDistance:.08,minNormalDot:.5,ambiguityDistance:.003,uvOffset:[0,0],uvScale:[1,1]});
+ function settings(v){const d=defaults();assert(v&&Object.keys(v).length===Object.keys(d).length&&Object.keys(d).every(k=>Object.hasOwn(v,k)),'settings fields');return {scale:num(v.scale,.01,100),translation:vec(v.translation,3,-100,100),rotation:vec(v.rotation,3,-Math.PI,Math.PI),maxDistance:num(v.maxDistance,.000001,100),minNormalDot:num(v.minNormalDot,0,1),ambiguityDistance:num(v.ambiguityDistance,0,v.maxDistance),uvOffset:vec(v.uvOffset,2,-1,1),uvScale:vec(v.uvScale,2,.01,4)}}
+ function plan(source,target,input){mesh(source);mesh(target);assert(input&&input.format==='workshop-reprojection'&&input.version===1&&input.sourceId===source.id&&input.targetId===target.id,'sidecar identity');assert(Array.isArray(input.pairs)&&input.pairs.length<=512&&Array.isArray(input.exclusions)&&input.exclusions.length<=128,'plan limits');const sm=new Map(source.parts.map(p=>[p.id,p])),tm=new Map(target.parts.map(p=>[p.id,p])),used=new Set();
+ const pairs=input.pairs.map(e=>{const s=sm.get(e.sourcePart),t=tm.get(e.targetPart);assert(s&&t&&!used.has(t.id),'part mapping');used.add(t.id);assert(e.confirmed===true&&typeof e.evidence==='string'&&e.evidence.trim().length>0&&e.evidence.length<=512,'explicit mapping evidence');assert(s.role===t.role&&s.role!=='unknown'||e.crossRoleConfirmed===true,'role confirmation');return {sourcePart:s.id,targetPart:t.id,confirmed:true,crossRoleConfirmed:e.crossRoleConfirmed===true,evidence:e.evidence,settings:settings(e.settings)}});
+ const exclusions=input.exclusions.map(e=>{assert(e&&tm.has(e.targetPart),'exclusion part');const bounds=vec(e.bounds,4,0,1);assert(bounds[0]<bounds[2]&&bounds[1]<bounds[3],'empty exclusion');return {targetPart:e.targetPart,bounds}});
+ return {format:'workshop-reprojection',version:1,sourceId:source.id,targetId:target.id,pairs,exclusions}}
+ function parse(source,target,s){assert(typeof s==='string'&&s.length<=1048576,'sidecar size');return plan(source,target,JSON.parse(s))}
+ function transform(q,p,isNormal=false){let [x,y,z]=p;for(const [axis,a] of q.rotation.entries()){const c=Math.cos(a),s=Math.sin(a);if(axis===0)[y,z]=[c*y-s*z,s*y+c*z];if(axis===1)[x,z]=[c*x+s*z,-s*x+c*z];if(axis===2)[x,y]=[c*x-s*y,s*x+c*y]}const v=[x,y,z];return isNormal?v:add(mul(v,q.scale),q.translation)}
+ function closest(p,a,b,c){ // Ericson triangle regions; barycentric weights.
+  const ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),d1=dot(ab,ap),d2a=dot(ac,ap);
+  if(d1<=0&&d2a<=0)return [1,0,0];
+  const bp=sub(p,b),d3=dot(ab,bp),d4=dot(ac,bp);if(d3>=0&&d4<=d3)return [0,1,0];
+  const vc=d1*d4-d3*d2a;if(vc<=0&&d1>=0&&d3<=0){const v=d1/(d1-d3);return [1-v,v,0]}
+  const cp=sub(p,c),d5=dot(ab,cp),d6=dot(ac,cp);if(d6>=0&&d5<=d6)return [0,0,1];
+  const vb=d5*d2a-d1*d6;if(vb<=0&&d2a>=0&&d6<=0){const w=d2a/(d2a-d6);return [1-w,0,w]}
+  const va=d3*d6-d5*d4;if(va<=0&&(d4-d3)>=0&&(d5-d6)>=0){const w=(d4-d3)/((d4-d3)+(d5-d6));return [0,1-w,w]}
+  const v=vb/(va+vb+vc),w=vc/(va+vb+vc);return [1-v-w,v,w]
+ }
+ const get=(p,k,i,n)=>p[k].slice(i*n,i*n+n);
+ function tris(p){const out=[];let degenerate=0;for(let i=0;i<p.idx.length;i+=3){const ix=p.idx.slice(i,i+3),pos=ix.map(j=>get(p,'pos',j,3)),nrm=ix.map(j=>get(p,'nrm',j,3)),uv=ix.map(j=>get(p,'uv',j,2)),normal=unit(cross(sub(pos[1],pos[0]),sub(pos[2],pos[0])));if(!normal){degenerate++;continue}const lo=[0,1,2].map(k=>Math.min(...pos.map(v=>v[k]))),hi=[0,1,2].map(k=>Math.max(...pos.map(v=>v[k])));out.push({pos,nrm,uv,normal,lo,hi,center:lo.map((v,k)=>(v+hi[k])/2),id:i/3})}return {out,degenerate}}
+ function bvh(ts){if(!ts.length)return null;const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const t of ts)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],t.lo[k]);hi[k]=Math.max(hi[k],t.hi[k])}if(ts.length<=8)return {lo,hi,ts};const span=sub(hi,lo),axis=span.indexOf(Math.max(...span));ts.sort((a,b)=>a.center[axis]-b.center[axis]||a.id-b.id);const mid=ts.length>>1;return {lo,hi,left:bvh(ts.slice(0,mid)),right:bvh(ts.slice(mid))}}
+ const boxDist=(p,node)=>p.reduce((s,v,k)=>s+Math.max(node.lo[k]-v,0,v-node.hi[k])**2,0);
+ function query(tree,p,n,q,budget){let best=null,second=null;const max=q.maxDistance,ambiguity=q.ambiguityDistance;let near=false,normalRejected=false;
+  function visit(node){if(!node)return;const limit=best?Math.min(max,Math.sqrt(best.d)+ambiguity):max;if(boxDist(p,node)>limit*limit)return;if(++budget.visits>12000000)throw Error('BVH visit budget');
+   if(node.ts){for(const t of node.ts){if(++budget.tests>20000000)throw Error('triangle test budget');const w=closest(p,...t.pos),d=d2(p,mix(t.pos,w));if(d>max*max)continue;near=true;const sn=unit(mix(t.nrm,w))||t.normal,agreement=dot(n,sn);if(agreement<q.minNormalDot){normalRejected=true;continue}const uv=mix(t.uv,w),c={d,uv,agreement,id:t.id};
+    if(!best||d<best.d||(d===best.d&&t.id<best.id)){if(best&&d2(best.uv,c.uv)>1e-6)second=best;best=c}
+    else if(d2(best.uv,c.uv)>1e-6&&(!second||d<second.d))second=c;
+   }return}const a=boxDist(p,node.left),b=boxDist(p,node.right);if(a<=b){visit(node.left);visit(node.right)}else{visit(node.right);visit(node.left)}
+  }
+  visit(tree);if(!best)return {reason:near&&normalRejected?'normal':'distance'};
+  if(second&&d2(best.uv,second.uv)>1e-6&&Math.sqrt(second.d)-Math.sqrt(best.d)<=ambiguity)return {reason:'ambiguous'};
+  const uv=best.uv.map((v,i)=>v*q.uvScale[i]+q.uvOffset[i]);if(uv.some(v=>v<0||v>1))return {reason:'uv'};
+  return {uv,confidence:clamp((1-Math.sqrt(best.d)/max)*Math.max(0,best.agreement),0,1),distance:Math.sqrt(best.d)}
+ }
+ const area=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ function bake(source,target,input,texture,width,height){
+  const p=plan(source,target,input);assert(Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0&&width<=1024&&height<=1024,'output budget');assert(texture&&Number.isInteger(texture.width)&&Number.isInteger(texture.height)&&texture.width>0&&texture.height>0&&texture.width<=4096&&texture.height<=4096&&texture.data instanceof Uint8Array&&texture.data.length===texture.width*texture.height*4,'texture');
+  const size=width*height,pixels=new Uint8Array(size*4),coverage=new Uint8Array(size),confidence=new Uint8Array(size),status=new Uint8Array(size),occupied=new Uint8Array(size);
+  // status 0 empty, 1 accepted, 2 distance, 3 normal, 4 ambiguous, 5 UV out, 6 excluded, 7 overlap, 8 unmatched.
+  const codes={distance:2,normal:3,ambiguous:4,uv:5},trees=new Map(),by=new Map(source.parts.map(x=>[x.id,x])),mapping=new Map(p.pairs.map(x=>[x.targetPart,x])),budget={visits:0,tests:0};let work=0,sourceDegenerate=0,targetDegenerate=0;
+  function raster(t,fn){const q=t.uv,da=area(...q);if(Math.abs(da)<1e-12){targetDegenerate++;return}const loX=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[0]))*width-.5)),hiX=Math.min(width-1,Math.floor(Math.max(...q.map(v=>v[0]))*width-.5)),loY=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[1]))*height-.5)),hiY=Math.min(height-1,Math.floor(Math.max(...q.map(v=>v[1]))*height-.5));work+=Math.max(0,hiX-loX+1)*Math.max(0,hiY-loY+1);assert(work<=12000000,'raster budget');
+   for(let y=loY;y<=hiY;y++)for(let x=loX;x<=hiX;x++){const uv=[(x+.5)/width,(y+.5)/height],a=area(uv,q[1],q[2])/da,b=area(q[0],uv,q[2])/da,w=[a,b,1-a-b];if(Math.min(...w)>=-1e-9)fn(y*width+x,uv,w)}}
+  for(const tp of target.parts){const e=mapping.get(tp.id),tt=tris(tp);targetDegenerate+=tt.degenerate;let tree=null;if(e){if(!trees.has(e.sourcePart)){const s=tris(by.get(e.sourcePart));sourceDegenerate+=s.degenerate;trees.set(e.sourcePart,bvh(s.out))}tree=trees.get(e.sourcePart)}
+   const excludes=p.exclusions.filter(x=>x.targetPart===tp.id).map(x=>x.bounds);
+   for(const t of tt.out)raster(t,(at,uv,w)=>{occupied[at]=1;if(status[at]===7)return;let code=0,color=null,conf=0;
+    if(excludes.some(b=>uv[0]>=b[0]&&uv[1]>=b[1]&&uv[0]<=b[2]&&uv[1]<=b[3]))code=6;
+    else if(!e)code=8;
+    else{const n=unit(transform(e.settings,mix(t.nrm,w),true))||unit(transform(e.settings,t.normal,true)),hit=query(tree,transform(e.settings,mix(t.pos,w)),n,e.settings,budget);if(hit.reason)code=codes[hit.reason];else{code=1;conf=Math.round(hit.confidence*255);const sx=clamp(Math.floor(hit.uv[0]*texture.width),0,texture.width-1),sy=clamp(Math.floor(hit.uv[1]*texture.height),0,texture.height-1);color=texture.data.subarray((sy*texture.width+sx)*4,(sy*texture.width+sx)*4+4)}}
+    if(status[at]!==0){if(status[at]!==code||(code===1&&color.some((v,k)=>v!==pixels[at*4+k]))){status[at]=7;coverage[at]=0;confidence[at]=0;pixels.fill(0,at*4,at*4+4)}else if(code===1)confidence[at]=Math.min(confidence[at],conf);return}
+    status[at]=code;if(code===1){coverage[at]=1;confidence[at]=conf;pixels.set(color,at*4)}
+   })
+  }
+  const counts=Array(9).fill(0);let sum=0,used=0;for(let i=0;i<size;i++){counts[status[i]]++;used+=occupied[i];sum+=confidence[i]}
+  return {pixels,coverage,confidence,status,occupied,report:{method:'nearest-surface-BVH',width,height,occupiedTexels:used,acceptedTexels:counts[1],coverageOfOccupied:used?counts[1]/used:0,meanConfidence:counts[1]?sum/(255*counts[1]):0,counts:{empty:counts[0],accepted:counts[1],distance:counts[2],normal:counts[3],ambiguous:counts[4],uv:counts[5],excluded:counts[6],overlap:counts[7],unmatched:counts[8]},sourceDegenerate,targetDegenerate,visits:budget.visits,triangleTests:budget.tests,rasterWork:work,unmatchedTarget:target.parts.filter(x=>!mapping.has(x.id)).map(x=>x.id),warnings:['confidence is a geometric heuristic, not visual quality','nearest RGBA only; no normal-map tangent conversion, seam padding or decal/layer bake','overlapping differing results cleared']}}
+ }
+ function history(source,target,initial){let current=plan(source,target,initial),past=[],future=[];const clone=x=>JSON.parse(JSON.stringify(x));return {get:()=>clone(current),commit(v){const next=plan(source,target,v);if(JSON.stringify(next)===JSON.stringify(current))return false;past.push(current);if(past.length>32)past.shift();current=next;future=[];return true},undo(){if(!past.length)return false;future.push(current);current=past.pop();return true},redo(){if(!future.length)return false;past.push(current);current=future.pop();return true},state:()=>({undo:past.length,redo:future.length})}}
+ return {defaults,plan,parse,bake,history};
+}
+const Reprojection104=createReprojection104();
+if(typeof module!=='undefined')module.exports=Reprojection104;
