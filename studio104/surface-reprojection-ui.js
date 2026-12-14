@@ -33,14 +33,19 @@ function download(name,data,type){const url=URL.createObjectURL(new Blob([data],
 q('save').onclick=()=>download('reprojection-plan.json',JSON.stringify(history.get(),null,2),'application/json');q('saveReport').onclick=()=>download('reprojection-report.json',JSON.stringify(last.report,null,2),'application/json');q('savePNG').onclick=()=>{const a=document.createElement('a');a.href=q('targetAtlas').toDataURL('image/png');a.download='reprojection.png';a.click()};
 q('load').onchange=async()=>{try{const file=q('load').files[0];if(!file)return;if(file.size>1048576)throw Error('sidecar size');const p=A.parse(source,target,await file.text());const prepared=commit(p);render(prepared);q('error').textContent=''}catch(e){q('error').textContent=e.message}finally{q('load').value=''}};
 
-// A user-selected normalized geometry bundle. No network requests or auto-confirmed mapping.
-q('bundle').onchange=async()=>{const ticket=++bundleTicket;try{
- const f=q('bundle').files[0];if(!f)return;if(f.size>32*1024*1024)throw Error('bundle size');const b=JSON.parse(await f.text());if(ticket!==bundleTicket)return;
+// Validate a local file or a single explicitly opened embedded transfer session.
+function loadTransferBundle104(b){
  const s=b.source,t=b.target,x=b.texture;if(!x||!Number.isInteger(x.width)||!Number.isInteger(x.height)||x.width<1||x.height<1||x.width>512||x.height>512||typeof x.base64!=='string'||x.base64.length>1400000)throw Error('bundle texture');
  const raw=atob(x.base64),tex={width:x.width,height:x.height,data:Uint8Array.from(raw,c=>c.charCodeAt(0))};if(tex.data.length!==x.width*x.height*4)throw Error('bundle texture length');
  const p={format:'workshop-reprojection',version:1,sourceId:s.id,targetId:t.id,pairs:[],exclusions:[]},next=A.history(s,t,p),prepared=A.bake(s,t,p,tex,size,size);
  source=s;target=t;texture=tex;history=next;ranked=null;grouped=null;channels=[];channelTicket++;menus();showCandidates();showGroups();render(prepared);q('error').textContent='';q('bundleStatus').textContent='Local bundle loaded; confirm each mapping manually.'
- }catch(e){q('error').textContent=e.message}finally{if(ticket===bundleTicket)q('bundle').value=''}};
+}
+q('bundle').onchange=async()=>{const ticket=++bundleTicket;try{const f=q('bundle').files[0];if(!f)return;if(f.size>32*1024*1024)throw Error('bundle size');const b=JSON.parse(await f.text());if(ticket!==bundleTicket)return;loadTransferBundle104(b)}catch(e){q('error').textContent=e.message}finally{if(ticket===bundleTicket)q('bundle').value=''}};
+const bridgeToken104=document.querySelector('meta[name="workshop-transfer-token"]')?.content;
+if(bridgeToken104&&window.parent!==window){
+ let received=false;window.addEventListener('message',e=>{if(received||e.source!==window.parent||e.data?.type!=='workshop-transfer-bundle-v1'||e.data.token!==bridgeToken104)return;received=true;bundleTicket++;try{if(typeof e.data.json!=='string'||e.data.json.length>32*1024*1024)throw Error('bundle size');loadTransferBundle104(JSON.parse(e.data.json));window.parent.postMessage({type:'workshop-transfer-status-v1',token:bridgeToken104,message:'Transfer snapshot loaded; project unchanged'},'*')}catch(err){q('error').textContent=err.message;window.parent.postMessage({type:'workshop-transfer-status-v1',token:bridgeToken104,message:err.message},'*')}});
+ window.parent.postMessage({type:'workshop-transfer-ready-v1',token:bridgeToken104},'*')
+}
 
 
 function showCandidates(){
