@@ -67,6 +67,11 @@ function previewSegmentedChartHeight({source,target,plan,channels,size,selection
  const checks=q.componentChecks??[];
  report.quantizationAudit={mode:q.mode??'unavailable',phaseTrials:q.phaseTrials??0,changedComponents:q.changedComponents??0,nearestFailedComponents:q.nearest16?q.components-q.nearest16.passedComponents:checks.filter(c=>!c.high.passes).length,nearestResidual:q.nearest16?.residual??q.high16?.residual??null,components:checks.length,failedComponents:checks.filter(c=>!c.high.passes).length,worst:checks.map((c,index)=>({index,owner:c.owner,pixels:c.pixels,phase:c.phase??0,nearestResidual:c.nearest?.relative??null,edges:c.high.edges,residual:c.high.relative,rms:c.high.rms,meanError:c.high.meanError,passed:c.high.passes})).filter(c=>!c.passed).sort((a,b)=>(b.residual??0)-(a.residual??0)||a.index-b.index).slice(0,16),automaticApplication:false};
  Object.assign(report,{edges:solved.edges,components:solved.components,high16Residual:q.high16?.residual??null,strictReason:selectionResult.report.strictReason,selectedReason:solved.reason,comparable:0,seamComparable:0});
+ if(solved.reason===null&&!q.high16?.allPassed&&quantizationMode==='component-phase'){
+  const audit=require('./height-quantization-audit.cjs').auditQuantization;
+  const p24=audit(selectionResult.usedField,solved,'height24-only'),p32=audit(selectionResult.usedField,solved,'height32-only');
+  report.precisionReference={height24:p24.highPrecision,height32:p32.highPrecision,automaticApplication:false,warning:'CPU-only; no high-precision PBR payload'};
+ }
  if(solved.reason||!q.high16?.allPassed)return refuse(solved.reason||'16-bit gradient tolerance not met');
  const w=field.width,h=field.height,encoded=q.codes?Float64Array.from(q.codes,v=>v/65535):solved.floatPreview,packed=packHeight16(w,h,encoded,solved.coverage,1,1024),mask=new Uint8Array(w*h);
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
