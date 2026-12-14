@@ -40,7 +40,7 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',result={sha:process.env.GIT
  await snap('source',1);await snap('target',1);await snap('source',3);await snap('target',3);
  ok(JSON.parse(await page.locator('#anchors').inputValue()).length===3,'three pointer pairs');
  const draft=await page.locator('#anchors').inputValue(),beforeAngle=await page.locator('#sourceMarkers circle').first().getAttribute('cx');
- await page.locator('#angle').fill('0.75');ok(await page.locator('#anchors').inputValue()===draft,'rotation preserves draft');ok(await page.locator('#sourceMarkers circle').first().getAttribute('cx')!==beforeAngle,'marker follows rotation');
+ await page.locator('#angle').fill('0.76');ok(await page.locator('#anchors').inputValue()===draft,'rotation preserves draft');ok(await page.locator('#sourceMarkers circle').first().getAttribute('cx')!==beforeAngle,'marker follows rotation');
  const plain=await page.locator('#source3d').evaluate(c=>c.toDataURL());await page.locator('#highlightParts').check();ok(await page.locator('#source3d').evaluate(c=>c.toDataURL())!==plain,'highlight changes rendered pixels');await page.locator('#isolateParts').check();ok(await page.locator('#anchors').inputValue()===draft,'isolation preserves pairs');
  await page.click('#removeAnchor');ok(JSON.parse(await page.locator('#anchors').inputValue()).length===2,'remove last pair');await snap('source',3);await snap('target',3);
  await page.click('#fitAnchors');ok(!(await page.locator('#confirm').isChecked()),'visual fit not auto confirmed');await page.locator('#evidence').fill('synthetic pointer pairs');await page.locator('#confirm').check();await page.click('#apply');ok(await count()===96*96,'visual anchors committed');
