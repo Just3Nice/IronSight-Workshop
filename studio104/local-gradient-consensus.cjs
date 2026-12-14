@@ -1,7 +1,7 @@
 'use strict';
 // Experimental sparse curl consensus. No writeback, no graph changes.
 const {reconstructHeight}=require('./height-poisson-preview.cjs'),{auditQuantization}=require('./height-quantization-audit.cjs');
-function reviewGradientConsensus(field,reconstructHeight,auditQuantization){
+function reviewGradientConsensus(field,reconstructHeight,auditQuantization,phase=false){
  const baseline=reconstructHeight(field);
  const {width:w,height:h,owners,gx,gy,validX,validY}=field,n=w*h;
  const minCurl=1e-5,maxDelta=.05,maxFraction=.02;
@@ -39,14 +39,15 @@ function reviewGradientConsensus(field,reconstructHeight,auditQuantization){
  const corrected={...field,gx:x,gy:y},solved=reconstructHeight(corrected);
  report.correctedReason=solved.reason;report.correctedResidual=solved.residual??null;report.correctedCurlRms=solved.curlRms;
  if(solved.reason!==null||!solved.floatPreview||solved.edges!==baseline.edges||solved.components!==baseline.components||!(solved.curlRms<baseline.curlRms))return reject('strict-corrected-gate');
- const q=auditQuantization(corrected,solved,'height16-only');
+ const q=auditQuantization(corrected,solved,phase?'height16-phase':'height16-only');
  report.high16Residual=q.high16?.residual??null;
  if(!q.high16?.allPassed)return reject('corrected-height16-gate');
  // Audit the accepted result against the original field, separately from the corrected field.
  let energy=0,error=0,unchangedEnergy=0,unchangedError=0,unchangedEdges=0;
  const f=solved.floatPreview;
  const measure=(i,j,old,next)=>{
-  const e=(Math.round(f[j]*65535)/65535-Math.round(f[i]*65535)/65535-old)**2;
+  const Q=k=>(q.codes?q.codes[k]:Math.round(f[k]*65535))/65535;
+  const e=(Q(j)-Q(i)-old)**2;
   energy+=old*old;error+=e;
   if(old===next){unchangedEdges++;unchangedEnergy+=old*old;unchangedError+=e}
  };
@@ -57,4 +58,4 @@ function reviewGradientConsensus(field,reconstructHeight,auditQuantization){
  if(!unchangedEdges||(report.unchangedHeight16Residual===null?report.unchangedHeight16Rms>1e-8:report.unchangedHeight16Residual>.10))return reject('unchanged-edge-height16-gate');
  return {reason:null,report,preview:solved,correctedField:corrected};
 }
-module.exports={reviewGradientConsensus:field=>reviewGradientConsensus(field,reconstructHeight,auditQuantization)};
+module.exports={reviewGradientConsensus:(field,phase=false)=>reviewGradientConsensus(field,reconstructHeight,auditQuantization,phase)};
