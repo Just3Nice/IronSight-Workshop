@@ -1,10 +1,11 @@
 'use strict';
 // Private catalog geometry; authored scalar/Normal controls only. No native writeback.
 const assert=require('node:assert/strict'),R=require('./surface-reprojection.cjs'),M=require('./material-transfer.cjs'),S=require('./semantic-transfer.cjs'),B=require('./height16-review-budget.cjs'),{auditPartGradients}=require('./part-height-gradient-audit.cjs'),{reconstructHeight}=require('./height-poisson-preview.cjs'),{auditQuantization}=require('./height-quantization-audit.cjs');
+const {auditIslands}=require('./uv-island-correspondence-audit.cjs');
 const height={id:'height-ramp',kind:'height',component:'r',width:64,height:64,data:Uint8Array.from({length:64*64*4},(_,i)=>i%4===3?255:Math.floor((i>>2)%64*2+Math.floor(i/256)*2))};
 const normal={id:'normal-1',kind:'workshopNormal',convention:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,width:1,height:1,data:Uint8Array.of(160,144,230,255)};
 const ratio=(a,b)=>b?a/b:null;
-function caseAudit(source,target,plan,size,input=height){
+function caseAudit(source,target,plan,size,input=height,withIslands=false){
  const budget=B.estimate({requested:size,columns:1,maps:2,sourceBytes:B.sourceBytes([input]),mode:'raw'});
  const row={size,budget,automaticApplication:false,pairs:plan.pairs.length,texels:size*size};
  if(!budget.admitted)return {...row,reason:budget.reason};
@@ -33,7 +34,9 @@ function caseAudit(source,target,plan,size,input=height){
    rangeExperiment={strictMin:solved.min,strictMax:solved.max,rangeAudit:shifted.rangeAudit??null,min:shifted.min,max:shifted.max,reason:shifted.reason||shiftedQ.reason||(!passed?'16-bit tolerance':!comparable?'no complete comparison stencils':null),floatResidual:shifted.residual??null,high16:shiftedQ.high16??null,high16Passed:passed,previewComparable:passed?comparable:0,automaticApplication:false};
    if(shifted.coverage)assert.deepEqual(shifted.coverage,solved.coverage,'range experiment cannot invent coverage');
   }
-  return {...row,rangeExperiment,geometry,normalAccepted,candidates,accepted,rejected,edges:solved.edges,components:solved.components,iterations:solved.iterations,iterationLimit:solved.iterationLimit,floatResidual:solved.residual??null,high16:q.high16??null,high16Passed,comparable,previewComparable,acceptedOfGeometry:ratio(accepted,geometry),previewOfGeometry:ratio(previewComparable,geometry),previewOfAtlas:ratio(previewComparable,row.texels),reason:solved.reason||q.reason||(!high16Passed?'16-bit tolerance':!comparable?'no complete comparison stencils':null),parts:parts.map(p=>({targetPart:p.targetPart,candidates:p.candidates,accepted:p.accepted,rejected:p.rejected})),times,totalMs:Date.now()-t};
+  let islandAudit=null;
+  if(withIslands)try{islandAudit=stage('islandAuditMs',()=>auditIslands(source,target,plan,geo,field));assert.equal(islandAudit.totalGeometry,geometry);assert.equal(islandAudit.totalCenters,accepted);assert.equal(islandAudit.totalStencils,comparable)}catch(e){if(!/^(island raster budget|source island raster count budget|source island raster work budget)$/.test(e.message))throw e;islandAudit={reason:e.message,automaticApplication:false}}
+  return {...row,rangeExperiment,...(withIslands?{islandAudit}:{}),geometry,normalAccepted,candidates,accepted,rejected,edges:solved.edges,components:solved.components,iterations:solved.iterations,iterationLimit:solved.iterationLimit,floatResidual:solved.residual??null,high16:q.high16??null,high16Passed,comparable,previewComparable,acceptedOfGeometry:ratio(accepted,geometry),previewOfGeometry:ratio(previewComparable,geometry),previewOfAtlas:ratio(previewComparable,row.texels),reason:solved.reason||q.reason||(!high16Passed?'16-bit tolerance':!comparable?'no complete comparison stencils':null),parts:parts.map(p=>({targetPart:p.targetPart,candidates:p.candidates,accepted:p.accepted,rejected:p.rejected})),times,totalMs:Date.now()-t};
  }catch(e){
   // Expected bounded work refusal is reportable; unexpected defects still fail CI.
   const message=String(e.message||e);
@@ -46,7 +49,7 @@ function runAudit(b,sizes=[256,512]){
  for(const model of [b.source,b.target])for(const p of model.parts)assert(p.uv.every(v=>Number.isFinite(v)&&v>=0&&v<=1),'normalized UV');
  const mapping=(source,target,pairs)=>({format:'workshop-reprojection',version:1,sourceId:source.id,targetId:target.id,pairs,exclusions:[]});
  const rank=S.rank(b.source,b.target,{strategy:'surface'}),plan=mapping(b.source,b.target,rank.results.filter(x=>x.status!=='unmatched').map(x=>{const c=x.candidates[0];return {sourcePart:c.sourcePart,targetPart:x.targetPart,confirmed:true,crossRoleConfirmed:true,evidence:'unapproved numeric experiment',settings:{...R.defaults(),maxDistance:.06,minNormalDot:.55,ambiguityDistance:.002,scale:c.suggestedScale,translation:c.suggestedTranslation}}}));
- const rows=sizes.map(size=>caseAudit(b.source,b.target,plan,size));
+ const rows=sizes.map(size=>caseAudit(b.source,b.target,plan,size,height,true));
  return {models:[b.source.id,b.target.id],kind:'actual catalog geometry, synthetic ramp and Normal; not artistic adaptation or native export',rows};
 }
 function comparePrevious(report,previous){
