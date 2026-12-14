@@ -18,5 +18,24 @@ bad(()=>M.bake(source,target,plan,[map,{...map,id:'n2',targetColumns:2}],16,16),
 const warped={...plan,pairs:plan.pairs.map(p=>({...p,settings:{...p.settings,uvOffset:[.1,0]}}))};bad(()=>M.bake(source,target,warped,[map],16,16),'unmodified sampling UV');
 eq(Array.from(Q.mipPreview(identity.outputs[1],2).data.slice(0,4)),[160,144,230,255],'mip does not renormalize coefficient');
 const legacy={...map,kind:'normal',sourceConvention:'opengl',targetConvention:'opengl'},l=M.bake(source,target,plan,[legacy],16,16);ok(l.outputs[0].data[2]!==230,'legacy normalized path distinct');
+// A different mesh ID, different triangulation, actual position transform and mirrored UV.
+const rotatedTarget={...target,parts:target.parts.map(p=>({...p,pos:p.pos.flatMap((x,i,v)=>i%3?[]:[v[i+1]/2,-x/2,v[i+2]/2]),uv:p.uv.map((v,i)=>i%2?v:1-v)}))};
+const rotatedPlan={...plan,pairs:plan.pairs.map(p=>({...p,settings:{...p.settings,scale:2,rotation:[0,0,Math.PI/2]}}))};
+const cross=M.bake(source,rotatedTarget,rotatedPlan,[base,map],16,16),crossBand=M.bakeBanded(source,rotatedTarget,rotatedPlan,[base,map],16,16,{},()=>{},5),cn=cross.outputs[1];
+ok(cross.geometry.exactIdentityPairs===0&&cn.report.acceptedTexels>0,'genuine nonidentity transform exercised');
+ok(cn.coverage.every((v,i)=>!v||cn.data.subarray(i*4,i*4+4).every((x,k)=>x===[96,144,230,255][k])),'rotated scaled mesh with mirrored UV preserves expected direction');
+eq(crossBand.outputs[1].data,cn.data,'transformed cross-model band pixel parity');eq(crossBand.outputs[1].coverage,cn.coverage,'transformed cross-model band coverage parity');
+// A tiny invalid contributor used to round back to valid alpha or Z.
+const mixed={...map,width:2,height:1,data:Uint8Array.from([160,144,230,255,160,144,230,254])};
+eq(Array.from(Q.sample(mixed,.25,.5,'bilinear')),[160,144,230,255],'zero-weight invalid neighbor does not contaminate');
+eq(Array.from(Q.sample(mixed,.251,.5,'bilinear')),[0,0,0,0],'rounded alpha cannot hide invalid contributor');
+const lowNeighbor={...mixed,data:Uint8Array.from([160,144,153,255,160,144,152,255])};
+eq(Array.from(Q.sample(lowNeighbor,.251,.5,'bilinear')),[0,0,0,0],'rounded Z cannot hide invalid contributor');
+const validNeighbor={...mixed,data:Uint8Array.from([160,144,230,255,128,128,230,255])};
+eq(Array.from(Q.sample(validNeighbor,.5,.5,'bilinear')),[144,136,230,255],'valid coefficients still interpolate');
+const mixedBake=M.bake(source,target,plan,[base,mixed],16,16,{filter:'bilinear'}),mixedBand=M.bakeBanded(source,target,plan,[base,mixed],16,16,{filter:'bilinear'},()=>{},5);
+ok(mixedBake.outputs[1].report.invalidNormal>0&&mixedBake.outputs[1].report.acceptedTexels>0,'invalid normal samples refused independently');
+ok(mixedBake.outputs[0].report.acceptedTexels===mixedBake.geometry.acceptedTexels,'normal refusal preserves color coverage');
+eq(mixedBand.outputs[1].data,mixedBake.outputs[1].data,'invalid sample band parity');eq(mixedBand.outputs[1].report,mixedBake.outputs[1].report,'invalid sample band report parity');
 return n}
 console.log('PASS '+suite(require('./surface-reprojection.cjs'),require('./material-transfer.cjs'),require('./texture-quality.cjs'),require('./surface-reprojection-fixture.cjs'))+' Workshop normal frame assertions');
