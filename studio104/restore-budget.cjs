@@ -87,11 +87,11 @@ async function instrumentedPage(size){
  assert.equal((raw.match(/const GT = 4096;/g)||[]).length,1,'Texture-size anchor is not unique');
  let html=raw.replace(
   init,
-  init+'window.restoreQA104={startPaint,stopPaint,activeInk,markProject,projectImages,get desk(){return desk104},setTitle(value){current.title=value}};'
+  init+'window.restoreQA104={startPaint,stopPaint,activeInk,markProject,projectImages,get desk(){return desk104},setTitle(value){window.__restoreSetTitle104(value)}};'
  );
  html=html.replace(
   retained,
-  'window.__restoreDocs104=docs;window.__restoreCurrent104=()=>current;'+retained
+  'window.__restoreDocs104=docs;window.__restoreCurrent104=()=>current;window.__restoreSetTitle104=value=>{current.title=value};'+retained
  );
  html=html.replace('const GT = 4096;','const GT = '+size+';');
  assert.notEqual(html,raw,'Test page instrumentation did not apply');
