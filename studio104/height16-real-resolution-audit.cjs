@@ -37,13 +37,13 @@ function caseAudit(source,target,plan,size,input=height,withIslands=false){
   let islandAudit=null;
   if(withIslands)try{islandAudit=stage('islandAuditMs',()=>auditIslands(source,target,plan,geo,field));assert.equal(islandAudit.totalGeometry,geometry);assert.equal(islandAudit.totalCenters,accepted);assert.equal(islandAudit.totalStencils,comparable)}catch(e){if(!/^(island raster budget|source island raster count budget|source island raster work budget)$/.test(e.message))throw e;islandAudit={reason:e.message,automaticApplication:false}}
   let chartExperiment=null;
-  if(withIslands){
+  if(withIslands)try{
    const isolated=stage('exactChartMs',()=>isolateChartField(source,target,geo,field)),r=isolated.report;
    assert.equal(r.geometry,geometry);assert.equal(r.centers,accepted);assert.equal(r.edges,solved.edges);
    const attempt=stage('chartSolveMs',()=>reconstructHeight(isolated.field)),precision=stage('chartQuantizationMs',()=>auditQuantization(isolated.field,attempt,'height16-only')),passed=!!attempt.floatPreview&&precision.high16?.allPassed===true;
    if(attempt.coverage)assert(attempt.coverage.every((v,i)=>!v||field.owners[i]>=0),'isolated chart may not create coverage');
    chartExperiment={...r,components:attempt.components,reason:attempt.reason||precision.reason||(!passed?'16-bit tolerance':!r.comparable?'no complete comparison stencils':null),high16:precision.high16??null,previewComparable:passed?r.comparable:0};
-  }
+  }catch(e){if(e.message!=='high-resolution component budget')throw e;chartExperiment={reason:e.message,automaticApplication:false,previewComparable:0}}
   return {...row,rangeExperiment,...(withIslands?{islandAudit,chartExperiment}:{}),geometry,normalAccepted,candidates,accepted,rejected,edges:solved.edges,components:solved.components,iterations:solved.iterations,iterationLimit:solved.iterationLimit,floatResidual:solved.residual??null,high16:q.high16??null,high16Passed,comparable,previewComparable,acceptedOfGeometry:ratio(accepted,geometry),previewOfGeometry:ratio(previewComparable,geometry),previewOfAtlas:ratio(previewComparable,row.texels),reason:solved.reason||q.reason||(!high16Passed?'16-bit tolerance':!comparable?'no complete comparison stencils':null),parts:parts.map(p=>({targetPart:p.targetPart,candidates:p.candidates,accepted:p.accepted,rejected:p.rejected})),times,totalMs:Date.now()-t};
  }catch(e){
   // Expected bounded work refusal is reportable; unexpected defects still fail CI.
