@@ -141,6 +141,23 @@ async function run(browser,label,name,browserSession){
   report.browserVersion=browser.version();
   await run(browser,'baseline','Workshop_104.html',browserSession);
   await run(browser,'lru','Workshop_104_cache_candidate.html',browserSession);
+  const baseline=report.runs[0],candidate=report.runs[1];
+  const baselineRetained=baseline.heapAfterStressRounds?.at(-1)?.afterGcBytes;
+  const candidateRetained=candidate.heapAfterStressRounds?.at(-1)?.afterGcBytes;
+  const baselinePeak=baseline.heapSampler?.peakObservedUsedBytes,candidatePeak=candidate.heapSampler?.peakObservedUsedBytes;
+  const baselineRss=baseline.processRss?.peakTotalBytes,candidateRss=candidate.processRss?.peakTotalBytes;
+  report.memoryBudget={
+   retainedHeapDeltaBytes:Number.isFinite(baselineRetained)&&Number.isFinite(candidateRetained)?candidateRetained-baselineRetained:null,
+   retainedHeapDeltaLimitBytes:16*1024**2,
+   retainedHeapWithinLimit:Number.isFinite(baselineRetained)&&Number.isFinite(candidateRetained)?candidateRetained-baselineRetained<=16*1024**2:null,
+   sampledPeakHeapDeltaBytes:Number.isFinite(baselinePeak)&&Number.isFinite(candidatePeak)?candidatePeak-baselinePeak:null,
+   sampledPeakInvestigationThresholdBytes:80*1024**2,
+   sampledPeakWithinInvestigationThreshold:Number.isFinite(baselinePeak)&&Number.isFinite(candidatePeak)?candidatePeak-baselinePeak<=80*1024**2:null,
+   processRssDeltaBytes:Number.isFinite(baselineRss)&&Number.isFinite(candidateRss)?candidateRss-baselineRss:null,
+   processRssIsObservational:true,
+   gpuVramMeasured:false
+  };
+  assert(report.memoryBudget.retainedHeapWithinLimit!==false,'retained heap delta exceeded provisional 16 MiB budget');
   report.status='PASS'
  }finally{await browserSession?.detach().catch(()=>{});await browser.close()}
-})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,stress:x.stress,heapAfterImport:x.heapAfterImport,heapAfterReads:x.heapAfterReads,heapAfterStress:x.heapAfterStress,heapAfterStressRounds:x.heapAfterStressRounds,heapSampler:x.heapSampler,processRss:x.processRss,cache:x.cache}))))});
+})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({memoryBudget:report.memoryBudget,runs:report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,stress:x.stress,heapAfterImport:x.heapAfterImport,heapAfterReads:x.heapAfterReads,heapAfterStress:x.heapAfterStress,heapAfterStressRounds:x.heapAfterStressRounds,heapSampler:x.heapSampler,processRss:x.processRss,cache:x.cache}))}))});
