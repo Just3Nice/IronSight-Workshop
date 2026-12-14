@@ -16,8 +16,24 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',report={browser:channel,sha
   const changed=diff(draw(noPbr,'pbr16',0),draw(b,'pbr16',0));
   // A synthetic wide buffer exercises the larger GPU texture contract separately.
   const wideW=600,wideH=8,wide={width:wideW,height:wideH,columns:1,reason:null,tile:{atlasSize:2048,crop:{x:0,y:0,width:wideW,height:wideH},admitted:true,segmented:true},rgba:new Uint8Array(wideW*wideH*4),pbr:{atlas:new Uint8Array(wideW*wideH*8),sidecar:new Uint8Array(wideW*wideH*4),pixels:1}};
-  draw(wide,'pbr16',0);HeightPbrView104.dispose(c);return {cases,changed,wideTextureAccepted:true};
+  draw(wide,'pbr16',0);
+  HeightPbrView104.dispose(c);
+  const cold=draw(b,'pbr16',0),coldStats=HeightPbrView104.stats(c);
+  const warm=draw(b,'pbr16',0),warmStats=HeightPbrView104.stats(c);
+  const rotating=draw(b,'pbr16',.35),rotationStats=HeightPbrView104.stats(c);
+  const center=b.pbr.sidecar.findIndex((v,i)=>i%4===2&&v===255);
+  if(center<0)throw Error('missing center for cache mutation');
+  const j=center-2;b.rgba[j]^=255;
+  const edited=draw(b,'pbr16',0),editStats=HeightPbrView104.stats(c);
+  b.rgba[j]^=255;
+  const restored=draw(b,'pbr16',0),restoreStats=HeightPbrView104.stats(c);
+  HeightPbrView104.dispose(c);
+  const disposed=HeightPbrView104.stats(c)===null;
+  const reloaded=draw(b,'pbr16',0),reloadStats=HeightPbrView104.stats(c);
+  HeightPbrView104.dispose(c);
+  return {cases,changed,wideTextureAccepted:true,cache:{coldStats,warmStats,rotationStats,editStats,restoreStats,reloadStats,disposed,warmDifference:diff(cold,warm),rotatedDifference:diff(cold,rotating),restoredDifference:diff(cold,restored),reloadedDifference:diff(cold,reloaded),editedDifference:diff(cold,edited)}};
  },{model:f.target,base:{width:f.baseline.width,height:f.baseline.height,rgba:Array.from(f.baseline.rgba)},single:serialize(single),segmented:serialize(segmented)});
- assert(report.actual.changed>0,'nonempty visual PBR result');assert(report.actual.cases.every(c=>c.differentPixels===0),'single/segmented framebuffer parity');assert(report.actual.wideTextureAccepted);report.status='PASS';report.pbr=segmented.report.pbr;
+ assert(report.actual.changed>0,'nonempty visual PBR result');assert(report.actual.cases.every(c=>c.differentPixels===0),'single/segmented framebuffer parity');assert(report.actual.wideTextureAccepted);
+ const k=report.actual.cache;assert.equal(k.coldStats.uploads,4);assert.equal(k.warmStats.uploads,4);assert.equal(k.rotationStats.uploads,4);assert.equal(k.warmStats.hits,4);assert.equal(k.rotationStats.hits,8);assert.equal(k.editStats.uploads,5);assert.equal(k.restoreStats.uploads,6);assert.equal(k.reloadStats.uploads,4);assert(k.disposed);assert.equal(k.warmDifference,0);assert.equal(k.restoredDifference,0);assert.equal(k.reloadedDifference,0);assert(k.coldStats.retainedBytes>0);report.status='PASS';report.pbr=segmented.report.pbr;
  }finally{await browser.close()}
 })().catch(e=>{report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(path.join(__dirname,'segmented-chart-pbr-gpu-'+channel+'.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))});
