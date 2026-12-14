@@ -77,14 +77,16 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
  const tile=segment?segments.segments[segment.index]:localTile?raster.planChartTile(target,selection[0].targetChart,size):null;
  if(tile)check(tile.admitted&&tile.crop.width>=3&&tile.crop.height>=3,'local chart tile budget');
  const width=tile?.crop.width??size,height=tile?.crop.height??size;
- const n=width*height,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0)+(diagnoseGradientConsensus?160:0)+(allowGradientCorrection?48:0))+sourceBytes+(diagnoseSampling?8*512*512:0);
+ const n=width*height,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0)+(diagnoseGradientConsensus?160:0)+(allowGradientCorrection?48:0))+sourceBytes+(diagnoseSampling?8*512*512:0)+n*new Set(cs.map(c=>c.width+'x'+c.height)).size;
  if(withRelief)check(cs.filter(c=>c.kind==='height').length===1&&cs.filter(c=>c.kind==='workshopNormal').length===1,'local relief requires one Height and one Workshop Normal');
  check(estimate+cacheBudget<=128*1048576,'chart material buffer budget');
  const cache=diagnoseSampling?null:prepareCache(geometryCache,source,target,p);
  const chartLabels={source:sd.parts.map(p=>p.labels),target:td.parts.map(p=>p.labels)};
  const config={mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,provenance:true,chartLabels};
  const cropKey=JSON.stringify([size,tile?.crop??null]);
- const geo=cached(cache,'geometry:'+cropKey,()=>tile?R.correspondenceCrop(source,target,p,size,size,tile.crop,config):R.correspondence(source,target,p,size,size,config));
+ const rawGeo=cached(cache,'geometry:'+cropKey,()=>tile?R.correspondenceCrop(source,target,p,size,size,tile.crop,config):R.correspondence(source,target,p,size,size,config));
+ // The relief report exposes crop metadata; never expose cache-owned objects.
+ const geo={...rawGeo,report:{...rawGeo.report,...(rawGeo.report.crop?{crop:{...rawGeo.report.crop}}:{})}};
  const c=geo.correspondence,allowed=new Uint8Array(n),targetRaster=cached(cache,'target:'+cropKey,()=>rasterIslands(target,td,size,size,null,null,tile?.crop??null)).labels;
  let eligible=0,unresolved=0,unselected=0,targetConflict=0,work=0;
  for(let i=0;i<n;i++){if(!geo.coverage[i])continue;
