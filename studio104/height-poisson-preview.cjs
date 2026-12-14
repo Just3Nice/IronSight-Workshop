@@ -2,9 +2,9 @@
 // Experimental preview only. Forward edge differences in normalized Height units.
 // Solve min sum_edges (H[b]-H[a]-g)^2 on the zero-mean subspace of each connected component.
 // Preserve each component's input mean; never connect different owners or fill holes.
-function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,maxIterations=512}){
+function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,maxIterations=512,columns=1}){
  const check=(v,m)=>{if(!v)throw Error(m)};
- check(Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&w<=256&&h<=256,'preview dimensions');
+ check(Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&h<=256&&(columns===1?w<=256:columns===2&&w===2*h),'preview dimensions');
  const n=w*h;
  check(Number.isInteger(maxIterations)&&maxIterations>=1&&maxIterations<=512,'iteration budget');
  check(owners instanceof Int32Array&&owners.length===n&&initial instanceof Float64Array&&initial.length===n&&gx instanceof Float64Array&&gx.length===n&&gy instanceof Float64Array&&gy.length===n&&validX instanceof Uint8Array&&validX.length===n&&validY instanceof Uint8Array&&validY.length===n,'preview buffers');
@@ -14,7 +14,7 @@ function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,
  let curlCount=0,curlEnergy=0,maxCurl=0;
  for(let i=0;i<n;i++){
   check(validX[i]<=1&&validY[i]<=1,'binary edge masks');
-  if(validX[i]){check(i%w<w-1,'horizontal wrap');add(i,i+1,gx[i])}
+  if(validX[i]){check(i%w<w-1,'horizontal wrap');check(columns!==2||i%h<h-1,'cross-column edge');add(i,i+1,gx[i])}
   if(validY[i]){check(i+w<n,'vertical wrap');add(i,i+w,gy[i])}
   if(i%w<w-1&&i+w<n&&validX[i]===1&&validY[i]===1&&validX[i+w]===1&&validY[i+1]===1){
    const curl=gx[i]+gy[i+1]-gx[i+w]-gy[i];curlCount++;curlEnergy+=curl*curl;maxCurl=Math.max(maxCurl,Math.abs(curl));

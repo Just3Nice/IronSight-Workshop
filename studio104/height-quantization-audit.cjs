@@ -1,16 +1,16 @@
 'use strict';
 // Preview-only scalar quantization. Never change native material encoding.
 function auditQuantization(field,preview){
- const {width:w,height:h,owners,gx,gy,validX,validY}=field,n=w*h;
+ const {width:w,height:h,owners,gx,gy,validX,validY,columns=1}=field,n=w*h;
  const check=(v,m)=>{if(!v)throw Error(m)};
- check(Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&w<=256&&h<=256,'dimensions');
+ check(Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&h<=256&&(columns===1?w<=256:columns===2&&w===2*h),'dimensions');
  if(!preview?.floatPreview||preview.reason!==null)return {reason:'float-preview-unavailable',automaticApplication:false};
  const f=preview.floatPreview;
  check(f instanceof Float64Array&&f.length===n&&owners instanceof Int32Array&&owners.length===n&&gx instanceof Float64Array&&gx.length===n&&gy instanceof Float64Array&&gy.length===n&&validX instanceof Uint8Array&&validX.length===n&&validY instanceof Uint8Array&&validY.length===n,'buffers');
  const labels=new Int32Array(n).fill(-1),queue=new Int32Array(n),groups=[];
  for(let i=0;i<n;i++){
   check(Number.isFinite(f[i])&&f[i]>=0&&f[i]<=1&&owners[i]>=-1&&validX[i]<=1&&validY[i]<=1,'invalid pixel');
-  if(validX[i])check(i%w<w-1&&owners[i]>=0&&owners[i]===owners[i+1]&&Number.isFinite(gx[i])&&Math.abs(gx[i])<=1,'invalid x edge');
+  if(validX[i])check(i%w<w-1&&(columns!==2||i%h<h-1)&&owners[i]>=0&&owners[i]===owners[i+1]&&Number.isFinite(gx[i])&&Math.abs(gx[i])<=1,'invalid x edge');
   if(validY[i])check(i+w<n&&owners[i]>=0&&owners[i]===owners[i+w]&&Number.isFinite(gy[i])&&Math.abs(gy[i])<=1,'invalid y edge');
  }
  for(let i=0;i<n;i++){

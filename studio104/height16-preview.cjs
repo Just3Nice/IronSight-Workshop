@@ -1,24 +1,25 @@
 'use strict';
 // Standalone diagnostic RGBA8 transport: high byte R, low byte G, B=0,
 // A=binary coverage. Not an IRC2 or native material map.
-function packHeight16(width,height,values,coverage){
+function packHeight16(width,height,values,coverage,columns=1){
  const n=width*height;
- if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>256||height>256||!(values instanceof Float64Array)||values.length!==n||!(coverage instanceof Uint8Array)||coverage.length!==n)throw Error('height16 dimensions or buffers');
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||height>256||!(columns===1?width<=256:columns===2&&width===2*height)||!(values instanceof Float64Array)||values.length!==n||!(coverage instanceof Uint8Array)||coverage.length!==n)throw Error('height16 dimensions or buffers');
  const data=new Uint8Array(n*4);
  for(let i=0;i<n;i++){
   if(coverage[i]>1||!Number.isFinite(values[i])||values[i]<0||values[i]>1)throw Error('height16 pixel');
   if(!coverage[i])continue;
   const q=Math.round(values[i]*65535),j=4*i;data[j]=q>>>8;data[j+1]=q&255;data[j+3]=255;
  }
- return {width,height,data,encoding:'height16-rg8-preview-v1',automaticApplication:false};
+ return {width,height,...(columns===2?{columns:2}:{}),data,encoding:'height16-rg8-preview-v1',automaticApplication:false};
 }
 function sampleHeight16(texture,u,v){
- const {width:w,height:h,data}=texture;
+ const {width:w,height:h,data,columns=1}=texture;
  if(!Number.isFinite(u)||!Number.isFinite(v)||u<0||u>1||v<0||v>1)throw Error('sample UV');
  const x=u*w-.5,y=v*h-.5,ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy;
+ const lo=columns===2&&u>=.5?h:0,hi=columns===2?lo+h-1:w-1;
  let total=0,weight=0;
  for(let dy=0;dy<=1;dy++)for(let dx=0;dx<=1;dx++){
-  const k=4*(Math.max(0,Math.min(h-1,iy+dy))*w+Math.max(0,Math.min(w-1,ix+dx))),q=(dx?a:1-a)*(dy?b:1-b);
+  const k=4*(Math.max(0,Math.min(h-1,iy+dy))*w+Math.max(lo,Math.min(hi,ix+dx))),q=(dx?a:1-a)*(dy?b:1-b);
   if(data[k+3]===255){total+=q*(data[k]*256+data[k+1])/65535;weight+=q}
  }
  // Invalid neighbors cannot be treated as zero-height material.
