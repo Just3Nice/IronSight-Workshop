@@ -50,10 +50,10 @@ if(bridgeToken104&&window.parent!==window){
 
 
 function showCandidates(){
- const r=ranked?.results.find(x=>x.targetPart===q('targetPart').value);q('candidate').replaceChildren(...(r?.candidates||[]).map((x,i)=>new Option(x.sourcePart+' · '+(x.score*100).toFixed(1)+' / 100',String(i))));
+ const r=ranked?.results.find(x=>x.targetPart===q('targetPart').value);q('candidate').replaceChildren(...(r?.candidates||[]).map((x,i)=>new Option(x.sourcePart+' · '+(x.score*100).toFixed(1)+' / 100'+(x.reciprocalUnique===true?' · mutual':x.reciprocalUnique===false?' · non-mutual':''),String(i))));
  q('useCandidate').disabled=!r?.candidates.length;q('rankStatus').textContent=r?r.status+' · gap '+(r.gap*100).toFixed(1)+' · '+(r.sharedTopCandidate?'shared candidate; ':'')+'review only':'No suggestions';
 }
-q('rank').onclick=()=>{try{ranked=SemanticTransfer104.rank(source,target);showCandidates();q('error').textContent=''}catch(e){q('error').textContent=e.message}};
+q('rank').onclick=()=>{try{ranked=SemanticTransfer104.rank(source,target,{strategy:q('rankStrategy104').value});showCandidates();q('error').textContent=''}catch(e){q('error').textContent=e.message}};
 q('useCandidate').onclick=()=>{const r=ranked?.results.find(x=>x.targetPart===q('targetPart').value),c=r?.candidates[+q('candidate').value];if(!c)return;resetAnchors();q('sourcePart').value=c.sourcePart;for(const o of q('extraParts').options)o.selected=false;q('scale').value=c.suggestedScale;for(const [i,k] of ['tx','ty','tz'].entries())q(k).value=c.suggestedTranslation[i];q('evidence').value='geometry candidate '+c.sourcePart+'; review required';q('confirm').checked=false;q('crossRole').checked=false;q('rankStatus').textContent='Candidate filled; NOT confirmed or applied.';refreshViews()};
 
 function selectedIds(){return [q('sourcePart').value,...Array.from(q('extraParts').selectedOptions,o=>o.value).filter(id=>id!==q('sourcePart').value)]}
