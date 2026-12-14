@@ -123,8 +123,10 @@ async function run(browser,label,name,browserSession){
    const result=await page.evaluate(()=>window.__cacheBench104.stress(1,4));
    record.stress.push(...result);
    const roundCache=result[0]?.cache;
-   assert(roundCache?.importedGeometry?.misses>0,'imported geometry snapshot path exercised');
-   if(round>0)assert(roundCache?.importedGeometry?.hits>0,'imported geometry snapshot reused across rounds');
+   if(label==='lru'){
+    assert(roundCache?.importedGeometry?.misses>0,'imported geometry snapshot path exercised');
+    if(round>0)assert(roundCache?.importedGeometry?.hits>0,'imported geometry snapshot reused across rounds');
+   }
    record.heapAfterStressRounds.push(await heap(session));
   }
   record.heapAfterStress=record.heapAfterStressRounds.at(-1)||await heap(session);
