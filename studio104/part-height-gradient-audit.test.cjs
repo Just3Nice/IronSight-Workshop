@@ -5,7 +5,7 @@ function suite(){
  const {source,target,plan}=F(R),size=64,config={mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1};
  const height={id:'height',kind:'height',component:'r',width:64,height:64,data:Uint8Array.from({length:64*64*4},(_,i)=>i%4===3?255:2*((i>>2)%64+Math.floor(i/256)))};
  const normal={id:'normal',kind:'workshopNormal',convention:config.mode,sourceColumns:1,targetColumns:1,width:1,height:1,data:Uint8Array.of(160,144,230,255)};
- const run=(t,mutate=()=>{},frameMode='aligned')=>{const geo=R.correspondence(source,t,plan,size,size,config),b=M.bake(source,t,plan,[height,normal],size,size,{filter:'bilinear'});mutate(geo,b);return auditPartGradients(source,t,plan,geo,b.outputs[0],b.outputs[1],height,50,'bilinear',frameMode).parts[0]};
+ const run=(t,mutate=()=>{},frameMode='aligned',stencilMode='central')=>{const geo=R.correspondence(source,t,plan,size,size,config),b=M.bake(source,t,plan,[height,normal],size,size,{filter:'bilinear'});mutate(geo,b);return auditPartGradients(source,t,plan,geo,b.outputs[0],b.outputs[1],height,50,'bilinear',frameMode,stencilMode).parts[0]};
  const baseline=run(target);ok(baseline.accepted>3000&&baseline.fit.suggestion===50,'aligned reference retains strength');
  const compressed={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map(v=>.25+.5*v)}))};
  const c=run(compressed);ok(c.accepted>800&&c.fit.suggestion===25&&c.fit.residual<.01,'2x compression recommends half strength');
@@ -32,6 +32,24 @@ function suite(){
  const shearFit=run(shear,noChange,'rotated');ok(shearFit.accepted===0&&shearFit.rejected.axes>0,'rotation mode refuses shear');
  const rotatedBaseline=run(target,noChange,'rotated');ok(rotatedBaseline.accepted===baseline.accepted&&rotatedBaseline.fit.suggestion===baseline.fit.suggestion,'aligned control parity');
  for(const r of [old,newFit,oblique,rotatedMirror,rotatedAniso,shearFit,rotatedBaseline])ok(r.candidates===r.accepted+Object.values(r.rejected).reduce((x,y)=>x+y,0),'rotated candidates accounted for');
+ const edge=run(compressed,noChange,'aligned','one-sided');
+ ok(edge.accepted===1024&&edge.centralAccepted===900&&edge.oneSidedAccepted===124,'recover all 124 inner-island boundary samples');
+ ok(edge.fit.suggestion===25&&edge.fit.residual<.01,'edge stencil preserves known compensation');
+ const turnedEdge=run(turned,noChange,'rotated','one-sided');
+ ok(turnedEdge.accepted===1024&&turnedEdge.fit.suggestion===25&&turnedEdge.fit.residual<.01,'rotated edges preserve compensation');
+ const hole=run(compressed,(g,b)=>{const i=32*size+32;b.outputs[1].coverage[i]=0},'aligned','one-sided');
+ ok(hole.accepted===1023&&hole.oneSidedAccepted>edge.oneSidedAccepted,'missing center never recovered; valid neighbors use same-side stencil');
+ const lowEdge=run(compressed,g=>g.confidence[32*size+16]=127,'aligned','one-sided');
+ ok(lowEdge.accepted<edge.accepted&&lowEdge.rejected.confidence>0,'edge stencil cannot bypass confidence');
+ const wrongEdge=run(compressed,(g,b)=>{b.outputs[0].data[(32*size+16)*4]=0},'aligned','one-sided');
+ ok(wrongEdge.accepted<edge.accepted&&wrongEdge.rejected.provenance>0,'edge stencil cannot bypass source byte check');
+ const jump=run(compressed,g=>{g.correspondence.uv[(32*size+17)*2]+=.03},'aligned','one-sided');
+ ok(jump.rejected.discontinuity+jump.rejected.axes>0,'nonlinear one-sided correspondence refused');
+ const thin=run(compressed,(g,b)=>{for(let i=0;i<g.coverage.length;i++)if(i%size!==31)b.outputs[1].coverage[i]=0},'aligned','one-sided');
+ ok(thin.accepted===0&&thin.fit.suggestion===null,'thin isolated strip cannot invent horizontal gradient');
+ const mirrorEdge=run(mirrored,noChange,'rotated','one-sided');
+ ok(mirrorEdge.accepted===0,'edge stencil does not permit reflection');
+ for(const r of [edge,turnedEdge,hole,lowEdge,wrongEdge,jump,thin,mirrorEdge])ok(r.candidates===r.accepted+Object.values(r.rejected).reduce((x,y)=>x+y,0)&&r.accepted===r.centralAccepted+r.oneSidedAccepted,'edge candidates and accepted stencils accounted for');
  const shifted=(p,id,uv)=>({...p,id,pos:p.pos.map((v,i)=>i%3===0?v+2:v),uv});
  const twoSource={...source,parts:[source.parts[0],shifted(source.parts[0],'s-second',source.parts[0].uv.slice())]};
  const twoTarget={...target,parts:[{...target.parts[0],uv:target.parts[0].uv.map(v=>v*.5)},shifted(target.parts[0],'t-second',target.parts[0].uv.map(v=>.625+.25*v))]};
@@ -40,7 +58,7 @@ function suite(){
  const rows=auditPartGradients(twoSource,twoTarget,twoPlan,geo,b.outputs[0],b.outputs[1],height,50,'bilinear').parts;
  ok(rows.length===2&&rows[0].fit.suggestion===25&&rows[1].fit.suggestion===13,'independent part recommendations, not global average');
  ok(rows.every(r=>r.accepted>=8&&r.fit.residual<=.10),'each local fit meets experimental error bound');
- return {assertions,baseline:baseline.fit,compressed:c.fit,rotated:[{angle:90,accepted:newFit.accepted,fit:newFit.fit},{angle:45,accepted:oblique.accepted,fit:oblique.fit}],multipart:rows.map(r=>({part:r.targetPart,accepted:r.accepted,suggestion:r.fit.suggestion,residual:r.fit.residual}))};
+ return {assertions,edge:{accepted:edge.accepted,central:edge.centralAccepted,oneSided:edge.oneSidedAccepted,fit:edge.fit},baseline:baseline.fit,compressed:c.fit,rotated:[{angle:90,accepted:newFit.accepted,fit:newFit.fit},{angle:45,accepted:oblique.accepted,fit:oblique.fit}],multipart:rows.map(r=>({part:r.targetPart,accepted:r.accepted,suggestion:r.fit.suggestion,residual:r.fit.residual}))};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
