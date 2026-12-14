@@ -1,6 +1,6 @@
 const resourceLoadGate104=createLimiter104(4);
 const verifiedReads104=createVerifiedReads104(read94Uncached104,copyAsset104,{gate:resourceLoadGate104});
-async function read94(row,file,options){return verifiedReads104.get(row,file,options)}
+async function read94(row,file){return verifiedReads104.get(row,file,arguments[2])}
 const remoteReads104=createPending104(copyAsset104,resourceLoadGate104);
 const bridgeIdentity104=createIdentityToken104('bridge');
 function catalogSource104(id){
