@@ -58,7 +58,8 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
  check(typeof diagnoseSampling==='boolean'&&(!diagnoseSampling||selection?.length<=4),'sampling audit options');
  check(typeof withRelief==='boolean'&&(!withRelief||filter==='bilinear'),'local relief options');
  check(Number.isInteger(size)&&size>=3&&size<=(localTile?2048:512)&&['nearest','bilinear'].includes(filter),'chart material dimensions/filter');
- const p=R.plan(source,target,plan),cs=M.validate(channels);
+ const p=R.plan(source,target,plan),cs=M.validate(channels),catalog=cs.some(c=>c.catalogDiagnostic!==undefined)?require('./catalog-normal-wear.cjs'):null;
+ if(catalog)check(!withRelief&&!diagnoseSampling&&cs.every(c=>c.catalogDiagnostic===undefined||c.catalogDiagnostic==='derivedNormal'&&c.kind==='workshopNormal'||c.catalogDiagnostic==='wearPriority'&&c.kind==='mask'&&c.component==='r'),'catalog diagnostic options');
  check(cs.length<=9&&cs.every(c=>['baseColor','workshopNormal','roughness','metallic','ao','height','mask'].includes(c.kind)&&c.width<=512&&c.height<=512),'chart material channels');
  check(cs.every(c=>c.kind!=='workshopNormal'||c.sourceColumns===1&&c.targetColumns===1),'single-column normal only');
  check(p.pairs.every(e=>e.settings.uvScale.every(v=>v===1)&&e.settings.uvOffset.every(v=>v===0)),'chart material requires unmodified UV');
@@ -78,7 +79,7 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
  const tile=segment?segments.segments[segment.index]:localTile?raster.planChartTile(target,selection[0].targetChart,size):null;
  if(tile)check(tile.admitted&&tile.crop.width>=3&&tile.crop.height>=3,'local chart tile budget');
  const width=tile?.crop.width??size,height=tile?.crop.height??size;
- const n=width*height,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0)+(diagnoseGradientConsensus?160:0)+(allowGradientCorrection?48:0))+sourceBytes+(diagnoseSampling?8*512*512:0)+n*new Set(cs.map(c=>c.width+'x'+c.height)).size;
+ const n=width*height,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0)+(diagnoseGradientConsensus?160:0)+(allowGradientCorrection?48:0))+sourceBytes+(diagnoseSampling?8*512*512:0)+n*new Set(cs.map(c=>c.width+'x'+c.height+':'+(c.catalogDiagnostic??'ordinary'))).size;
  if(withRelief)check(cs.filter(c=>c.kind==='height').length===1&&cs.filter(c=>c.kind==='workshopNormal').length===1,'local relief requires one Height and one Workshop Normal');
  check(estimate+cacheBudget+spatialBudget<=128*1048576,'chart material buffer budget');
  const cache=diagnoseSampling?null:prepareCache(geometryCache,source,target,p);
@@ -105,10 +106,11 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
   const key=input.width+'x'+input.height;let raster=rasters.get(key);
   if(!raster){const r=cached(cache,'source:'+key+':'+sharedKey,()=>rasterIslands(source,shared?.rasterDescriptor??sd,input.width,input.height));work+=r.work;check(work<=24000000,'chart material source raster budget');raster=r.labels;rasters.set(key,raster)}
   if(diagnoseSampling&&!samplingAudits.has(key))try{samplingAudits.set(key,require('./source-atlas-ownership-audit.cjs').auditSourceSampling({source,desc:sd,width:input.width,height:input.height,full:raster,allowed,correspondence:c,selection,filter}))}catch(e){if(!['island raster budget','sampling audit raster budget'].includes(e.message))throw e;samplingAudits.set(key,{width:input.width,height:input.height,reason:e.message,automaticApplication:false})}
-  let admission=permittedBySize.get(key);
+  const admissionKey=key+':'+(input.catalogDiagnostic??'ordinary');
+  let admission=permittedBySize.get(admissionKey);
   if(!admission){const permitted=new Uint8Array(n);let sampleRejected=0;
-   for(let i=0;i<n;i++){if(!allowed[i])continue;if(!tapsBelong(raster,input.width,input.height,c.uv[2*i],c.uv[2*i+1],shared?.aliases.get(c.sourceChart[i])??c.sourceChart[i],filter)){sampleRejected++;continue}permitted[i]=1}
-   admission={permitted,sampleRejected};permittedBySize.set(key,admission);
+   for(let i=0;i<n;i++){if(!allowed[i])continue;if((catalog&&!catalog.diagnosticDomain(input,c.uv[2*i],c.uv[2*i+1],filter))||!tapsBelong(raster,input.width,input.height,c.uv[2*i],c.uv[2*i+1],shared?.aliases.get(c.sourceChart[i])??c.sourceChart[i],filter)){sampleRejected++;continue}permitted[i]=1}
+   admission={permitted,sampleRejected};permittedBySize.set(admissionKey,admission);
   }const {permitted,sampleRejected}=admission;
   // Use the exact correspondence that supplied the chart IDs. Never sample
   // a channel outside the permitted mask or run an independent second bake.
@@ -117,7 +119,7 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
   check(accepted+sampleRejected+channelRejected===eligible,'chart channel accounting');
   if(diagnoseSampling&&samplingAudits.get(key).rows)check(samplingAudits.get(key).rows.reduce((s,r)=>s+r.eligible-r.reasons.valid,0)===sampleRejected,'diagnostic sampling parity');
   const metadata=input.kind==='workshopNormal'?{convention:input.convention,sourceColumns:1,targetColumns:1,experimental:true}:input.component?{component:input.component}:{};
-  outputs.push({id:input.id,kind:input.kind,width,height,data,coverage,metadata,report:{acceptedTexels:accepted,sampleRejected,channelRejected,invalidFrame,invalidNormal}});
+  outputs.push({id:input.id,kind:input.kind,width,height,data,coverage,metadata,...(input.catalogDiagnostic?catalog.diagnosticMetadata(input):{}),report:{acceptedTexels:accepted,sampleRejected,channelRejected,invalidFrame,invalidNormal}});
  }
  check(eligible+unresolved+unselected+targetConflict===geo.report.acceptedTexels,'chart geometry accounting');
  const relief=withRelief?require('./local-chart-height16.cjs').reviewLocalChartHeight({source,target,plan:p,geo,allowed,outputs,channels:cs,sourceRaster:rasters.get(cs.find(c=>c.kind==='height').width+'x'+cs.find(c=>c.kind==='height').height),sourceAliases:shared?.aliases??null,globalGrid:tile?size:null,diagnoseGradientConsensus,allowGradientCorrection,fieldOnly:segment!==null}):null;

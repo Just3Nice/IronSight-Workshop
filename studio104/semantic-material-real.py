@@ -17,7 +17,10 @@ with zipfile.ZipFile(archive) as z:
    inventory.append({'key':key,'present':False});continue
   image=Image.open(io.BytesIO(base64.b64decode(g[key].split(',')[1],validate=True)))
   if image.width*image.height>4096*4096:raise ValueError('image budget')
-  original=list(image.size);image=image.convert('RGBA');image.thumbnail((512,512))
+  original=list(image.size);image=image.convert('RGBA')
+  if key=='edge' and image.width<=1024 and image.width%2==0 and image.height<=512:
+   b['catalogEdge']={'width':image.width,'height':image.height,'base64':base64.b64encode(image.tobytes()).decode()}
+  image.thumbnail((512,512))
   inventory.append({'key':key,'present':True,'size':original,'sampleSize':list(image.size)})
   if key!='d':channels.append({'id':key,'kind':'auxiliary','width':image.width,'height':image.height,'base64':base64.b64encode(image.tobytes()).decode()})
  b['channels']=channels;b['inventory']=inventory
