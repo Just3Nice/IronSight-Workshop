@@ -24,6 +24,12 @@ function suite(){
  c.gx[3+3*8]+=.4;
  const inconsistent=reconstructHeight(c);ok(inconsistent.converged&&inconsistent.reason==='inconsistent-gradient-field'&&!inconsistent.floatPreview&&!inconsistent.bytePreview,'inconsistent cycle refused');
  ok(inconsistent.maxCurl>.39,'curl detects inconsistent field');
+ // A small inconsistent island is hidden by a much stronger large island.
+ const local=field(24,24,(x,y)=>x<20?0:x>=22&&y<2?1:-1,(x,y)=>x<20?.2+.025*x+.01*y:.5,(x,y)=>x<20?.2+.025*x+.01*y:.5);
+ local.gx[22]=.02;
+ const localResult=reconstructHeight(local);ok(localResult.converged&&localResult.residual<.10&&localResult.componentChecks.some(c=>!c.passes)&&localResult.reason==='inconsistent-gradient-field','local error cannot hide in global residual');
+ const localByte=field(24,24,(x,y)=>x<20?0:x>=22&&y<2?1:-1,(x,y)=>x<20?(20+3*x+2*y)/255:.5+.0003*(x+y-23),(x,y)=>x<20?(20+3*x+2*y)/255:.5);
+ const localQuantized=reconstructHeight(localByte);ok(localQuantized.reason===null&&localQuantized.byteResidual<.10&&localQuantized.componentChecks.some(c=>!c.bytePasses)&&localQuantized.byteReason==='byte-quantization','local quantization cannot hide in global residual');
  const q=field(12,12,()=>0,(x,y)=>.5+.0003*(x+y-11),()=>.5);
  const quantized=reconstructHeight(q);ok(quantized.reason===null&&quantized.floatPreview!==null,'sub-byte ramp float preview available');
  ok(quantized.byteReason==='byte-quantization'&&quantized.bytePreview===null&&quantized.byteResidual>.1,'sub-byte ramp cannot pass byte gate');
