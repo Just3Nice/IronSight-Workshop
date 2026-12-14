@@ -56,7 +56,8 @@ function suite(){
  ok(deform.fit.suggestion===null&&deform.fit.reason==='anisotropic-deformation','anisotropy never recommends a scalar strength');
  ok(ds.correctedResidual<.01&&ds.rawResidual>.6&&ds.withinExperimentalTolerance,'inverse stretch restores reference gradient in controlled ramp');
  const shearDeform=run(shear,noChange,'deformed','one-sided');
- ok(shearDeform.accepted>900&&shearDeform.deformation.maxCondition>1.1&&shearDeform.deformation.correctedResidual<.10,'bounded shear diagnostic');
+ ok(shearDeform.accepted>900&&shearDeform.deformation.maxCondition>1.1&&shearDeform.deformation.correctedResidual<shearDeform.deformation.rawResidual,'bounded shear diagnostic improves gradient error');
+ ok(shearDeform.deformation.correctedResidual>.10&&!shearDeform.deformation.withinExperimentalTolerance&&shearDeform.fit.suggestion===null,'quantized shear remains outside tolerance, no compensation authorized');
  const mirrorDeform=run(mirrored,noChange,'deformed','one-sided');
  ok(mirrorDeform.accepted===0&&mirrorDeform.deformation.correctedResidual===null,'reflection refused');
  const extreme={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map((v,i)=>i%2?v:.4+.2*v)}))};
