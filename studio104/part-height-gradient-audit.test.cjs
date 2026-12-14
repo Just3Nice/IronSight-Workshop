@@ -50,6 +50,25 @@ function suite(){
  const mirrorEdge=run(mirrored,noChange,'rotated','one-sided');
  ok(mirrorEdge.accepted===0,'edge stencil does not permit reflection');
  for(const r of [edge,turnedEdge,hole,lowEdge,wrongEdge,jump,thin,mirrorEdge])ok(r.candidates===r.accepted+Object.values(r.rejected).reduce((x,y)=>x+y,0)&&r.accepted===r.centralAccepted+r.oneSidedAccepted,'edge candidates and accepted stencils accounted for');
+ const deform=run(anisotropic,noChange,'deformed','one-sided'),ds=deform.deformation;
+ ok(deform.accepted>1700&&ds.anisotropic===deform.accepted,'anisotropic neighborhoods measured');
+ ok(Math.abs(ds.minScale-1)<1e-5&&Math.abs(ds.maxScale-2)<1e-5&&Math.abs(ds.maxCondition-2)<1e-5,'known singular values recovered');
+ ok(deform.fit.suggestion===null&&deform.fit.reason==='anisotropic-deformation','anisotropy never recommends a scalar strength');
+ ok(ds.correctedResidual<.01&&ds.rawResidual>.6&&ds.withinExperimentalTolerance,'inverse stretch restores reference gradient in controlled ramp');
+ const shearDeform=run(shear,noChange,'deformed','one-sided');
+ ok(shearDeform.accepted>900&&shearDeform.deformation.maxCondition>1.1&&shearDeform.deformation.correctedResidual<.10,'bounded shear diagnostic');
+ const mirrorDeform=run(mirrored,noChange,'deformed','one-sided');
+ ok(mirrorDeform.accepted===0&&mirrorDeform.deformation.correctedResidual===null,'reflection refused');
+ const extreme={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map((v,i)=>i%2?v:.4+.2*v)}))};
+ const extremeFit=run(extreme,noChange,'deformed','one-sided');
+ ok(extremeFit.accepted===0&&extremeFit.rejected.axes>0,'excessive inverse stretch refused');
+ const iso=run(compressed,noChange,'deformed','one-sided');
+ ok(iso.accepted===edge.accepted&&iso.fit.suggestion===25&&iso.deformation.correctedResidual<.01,'isotropic control preserved');
+ const badDeform=run(anisotropic,g=>g.confidence.fill(127),'deformed','one-sided');
+ ok(badDeform.accepted===0&&badDeform.rejected.confidence>0,'deformation cannot bypass confidence');
+ const noProvenance=run(anisotropic,(g,b)=>b.outputs[0].data.fill(0),'deformed','one-sided');
+ ok(noProvenance.accepted===0&&noProvenance.rejected.provenance>0,'deformation cannot bypass provenance');
+ for(const r of [deform,shearDeform,mirrorDeform,extremeFit,iso,badDeform,noProvenance])ok(r.candidates===r.accepted+Object.values(r.rejected).reduce((x,y)=>x+y,0)&&r.deformation.samples===r.accepted,'deformation accounting');
  const shifted=(p,id,uv)=>({...p,id,pos:p.pos.map((v,i)=>i%3===0?v+2:v),uv});
  const twoSource={...source,parts:[source.parts[0],shifted(source.parts[0],'s-second',source.parts[0].uv.slice())]};
  const twoTarget={...target,parts:[{...target.parts[0],uv:target.parts[0].uv.map(v=>v*.5)},shifted(target.parts[0],'t-second',target.parts[0].uv.map(v=>.625+.25*v))]};
@@ -58,7 +77,7 @@ function suite(){
  const rows=auditPartGradients(twoSource,twoTarget,twoPlan,geo,b.outputs[0],b.outputs[1],height,50,'bilinear').parts;
  ok(rows.length===2&&rows[0].fit.suggestion===25&&rows[1].fit.suggestion===13,'independent part recommendations, not global average');
  ok(rows.every(r=>r.accepted>=8&&r.fit.residual<=.10),'each local fit meets experimental error bound');
- return {assertions,edge:{accepted:edge.accepted,central:edge.centralAccepted,oneSided:edge.oneSidedAccepted,fit:edge.fit},baseline:baseline.fit,compressed:c.fit,rotated:[{angle:90,accepted:newFit.accepted,fit:newFit.fit},{angle:45,accepted:oblique.accepted,fit:oblique.fit}],multipart:rows.map(r=>({part:r.targetPart,accepted:r.accepted,suggestion:r.fit.suggestion,residual:r.fit.residual}))};
+ return {assertions,deformation:{anisotropic:ds,shear:shearDeform.deformation},edge:{accepted:edge.accepted,central:edge.centralAccepted,oneSided:edge.oneSidedAccepted,fit:edge.fit},baseline:baseline.fit,compressed:c.fit,rotated:[{angle:90,accepted:newFit.accepted,fit:newFit.fit},{angle:45,accepted:oblique.accepted,fit:oblique.fit}],multipart:rows.map(r=>({part:r.targetPart,accepted:r.accepted,suggestion:r.fit.suggestion,residual:r.fit.residual}))};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
