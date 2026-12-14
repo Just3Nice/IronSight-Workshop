@@ -37,14 +37,42 @@ function createTextureQuality104(){
  // Every core row has a radius-row halo on both sides. Dilation travels
  // at most one pixel per step; therefore halo edges cannot alter the core.
  // Earlier padded rows never become seeds (coverage remains unchanged).
+ // Borrowed scratch is private to one sequential bake. Every texel is
+ // queued at most once; proposals use -2 (unset), -1 (conflict), or seed index.
+ // Total scratch: 23 bytes/halo texel, within existing 24-byte estimate.
+ function createBandPadding(w,h,radius,rows=128){
+  check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=2048&&h<=2048&&Number.isInteger(rows)&&rows>=1&&rows<=128&&Number.isInteger(radius)&&radius>=0&&radius<=8,'band padding dimensions');
+  const capacity=w*Math.min(rows+2*radius,h),n=w*h;
+  const result=new Uint8Array(capacity*4),mask=new Uint8Array(capacity),seed=new Int32Array(capacity),blocked=new Uint8Array(capacity),proposals=new Int32Array(capacity),queue=new Int32Array(capacity),touched=new Int32Array(capacity),occupied=new Uint8Array(capacity);
+  let passes=0,calls=0;
+  function apply(data,coverage,status,owners,outputMask){
+   check(data.length===4*n&&coverage.length===n&&status.length===n&&owners.length===n&&outputMask.length===n,'band padding dimensions');
+   let count=0,conflicts=0;calls++;outputMask.fill(0);if(!radius)return {data,paddingMask:outputMask,paddedTexels:0,paddingConflicts:0};
+   for(let start=0;start<h;start+=rows){
+    const end=Math.min(h,start+rows),lo=Math.max(0,start-radius),hi=Math.min(h,end+radius),a=lo*w,len=(hi-lo)*w,c=(start-lo)*w,d=(end-lo)*w;
+    passes++;result.set(data.subarray(a*4,(a+len)*4));mask.fill(0,0,len);seed.fill(-1,0,len);blocked.fill(0,0,len);proposals.fill(-2,0,len);
+    let head=0,tail=0,nt=0;
+    for(let i=0;i<len;i++){occupied[i]=status[a+i]?1:0;if(coverage[a+i]){check(occupied[i]===1,'coverage outside occupied');seed[i]=i;queue[tail++]=i}}
+    function offer(q,s){
+     if(q<0||q>=len||occupied[q]||seed[q]>=0||blocked[q])return;
+     const old=proposals[q];
+     if(old===-2){proposals[q]=s;touched[nt++]=q}
+     else if(old>=0){const x=(a+old)*4,y=(a+s)*4;if(owners[a+old]!==owners[a+s]||data[x]!==data[y]||data[x+1]!==data[y+1]||data[x+2]!==data[y+2]||data[x+3]!==data[y+3])proposals[q]=-1}
+    }
+    for(let step=1;step<=radius&&head<tail;step++){
+     const stop=tail;nt=0;
+     while(head<stop){const p=queue[head++],x=p%w,s=seed[p];if(x>0)offer(p-1,s);if(x<w-1)offer(p+1,s);if(p>=w)offer(p-w,s);if(p+w<len)offer(p+w,s)}
+     for(let j=0;j<nt;j++){const q=touched[j],s=proposals[q];proposals[q]=-2;if(s<0){blocked[q]=1;continue}seed[q]=s;mask[q]=1;const src=(a+s)*4;result.set(data.subarray(src,src+4),q*4);queue[tail++]=q}
+    }
+    data.set(result.subarray(c*4,d*4),start*w*4);outputMask.set(mask.subarray(c,d),start*w);
+    for(let i=c;i<d;i++){count+=mask[i];conflicts+=blocked[i]}
+   }
+   return {data,paddingMask:outputMask,paddedTexels:count,paddingConflicts:conflicts}
+  }
+  return {apply,stats:()=>({capacity,allocations:8,bytes:23*capacity,passes,calls})}
+ }
  function padBanded(data,coverage,status,owners,w,h,radius,mask,rows=128){
-  const n=w*h;check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=2048&&h<=2048&&data.length===4*n&&coverage.length===n&&status.length===n&&owners.length===n&&mask.length===n&&Number.isInteger(rows)&&rows>=1&&rows<=128&&Number.isInteger(radius)&&radius>=0&&radius<=8,'band padding dimensions');
-  let count=0,conflicts=0;mask.fill(0);if(!radius)return {data,paddingMask:mask,paddedTexels:0,paddingConflicts:0};
-  for(let start=0;start<h;start+=rows){const end=Math.min(h,start+rows),lo=Math.max(0,start-radius),hi=Math.min(h,end+radius),a=lo*w,b=hi*w,c=(start-lo)*w,d=(end-lo)*w,occupied=Uint8Array.from(status.subarray(a,b),v=>v?1:0);
-   const p=pad(data.subarray(a*4,b*4),coverage.subarray(a,b),occupied,owners.subarray(a,b),w,hi-lo,radius);
-   data.set(p.data.subarray(c*4,d*4),start*w*4);mask.set(p.paddingMask.subarray(c,d),start*w);
-   for(let i=c;i<d;i++){count+=p.paddingMask[i];conflicts+=p.conflictMask[i]}
-  }return {data,paddingMask:mask,paddedTexels:count,paddingConflicts:conflicts}
+  return createBandPadding(w,h,radius,rows).apply(data,coverage,status,owners,mask)
  }
  // Explicit CPU mip preview, not GPU-generated mipmaps or engine LOD.
  // Integrate all source pixels, including odd edge dimensions.
@@ -64,7 +92,7 @@ function createTextureQuality104(){
  }
  // Resolution is the height of one UV column. Never silently squash a 2:1 atlas.
  function atlasDimensions(columns,resolution){check(columns===1||columns===2,'atlas columns');check(Number.isInteger(resolution)&&resolution>=1&&resolution<=2048&&columns*resolution<=2048,'atlas resolution');return {width:columns*resolution,height:resolution,columns}}
- return {options,sample,pad,padBanded,seamPairs,blendSeams,mipPreview,atlasDimensions}
+ return {options,sample,pad,padBanded,createBandPadding,seamPairs,blendSeams,mipPreview,atlasDimensions}
 }
 const TextureQuality104=createTextureQuality104();
 if(typeof module!=='undefined')module.exports=TextureQuality104;
