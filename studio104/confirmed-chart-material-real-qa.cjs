@@ -2,6 +2,7 @@
 // Diagnostic fixture only: a candidate from the numeric audit is NOT user approval.
 const assert=require('node:assert/strict'),R=require('./surface-reprojection.cjs'),S=require('./semantic-transfer.cjs'),{describeIslands}=require('./uv-island-correspondence-audit.cjs'),{previewChartMaterials,chartSelectionBinding}=require('./confirmed-chart-material-preview.cjs');
 const {previewLocalChartPbr}=require('./local-chart-pbr.cjs'),{exactUvGroups}=require('./exact-shared-atlas.cjs');
+const {summarize,compareLargerResolution}=require('./narrow-chart-resolution-audit.cjs');
 function run(b,reference){
  assert.equal(b.meta.uvDivisor,1024);assert.deepEqual(reference.models,[b.source.id,b.target.id]);
  const size=256,row=reference.rows.find(r=>r.size===size),pairs=row?.chartConsensusExperiment?.pairs;
@@ -30,11 +31,14 @@ function run(b,reference){
  const shared=exactUvGroups(b.source,describeIslands(b.source)),audit512=screening.samplingAudit.find(a=>a.width===512),ranked=(audit512?.rows||[]).slice().sort((a,b)=>b.fullBilinear-a.fullBilinear||a.targetChart-b.targetChart);
  const observedGroups=candidates.map(c=>({sourceChart:c.sourceChart,targetChart:c.targetChart,group:shared.groups.find(g=>g.includes(c.sourceChart))||null}));
  let strictAlternative=null,sharedExperiment=null;
+ const resolutionExperiments=[],largerBaseline={width:512,height:512,rgba:new Uint8Array(512*512*4),atlas:new Uint8Array(512*512*8)},allChannels=[...channels,scalar('roughness',187),scalar('metallic',149),scalar('ao',173)];
+ const compare=(e,sharedAtlas,base)=>({sourceChart:e.sourceChart,targetChart:e.targetChart,...compareLargerResolution({source:b.source,target:b.target,plan,channels:allChannels,selection:[e],sharedAtlas},summarize(size,base),largerBaseline)});
  const best=ranked.find(r=>r.fullBilinear>0);
  if(best){
   const e=diagnosticSelection.find(c=>c.sourceChart===best.sourceChart&&c.targetChart===best.targetChart);
   const alt=previewLocalChartPbr({source:b.source,target:b.target,plan,channels:[...channels,scalar('roughness',187),scalar('metallic',149),scalar('ao',173)],size,selection:[e],baseline});
   assert(!alt.report.automaticApplication);if(alt.reason)assert(!alt.pbr&&!alt.rgba);else assert(alt.pbr.pixels<=best.fullBilinear);
+  resolutionExperiments.push(compare(e,null,alt));
   strictAlternative={sourceChart:best.sourceChart,targetChart:best.targetChart,strictSampling:best.fullBilinear,reason:alt.reason,report:alt.report,material:alt.material,relief:alt.relief};
  }
  const group=shared.groups.find(g=>g.includes(candidate.sourceChart));
@@ -43,9 +47,10 @@ function run(b,reference){
   assert(!trial.report.automaticApplication);assert.equal(trial.report.geometry,row.geometry);
   const sharedPbr=previewLocalChartPbr({source:b.source,target:b.target,plan,channels:[...channels,scalar('roughness',187),scalar('metallic',149),scalar('ao',173)],size,selection,baseline,sharedAtlas:[{binding,confirmed:true,evidence:'synthetic exact shared-domain Normal experiment; not user approval',charts:group,normalConfirmed:true,normalConvention:'workshop-cotangent-v1'}]});
   assert(!sharedPbr.report.automaticApplication);if(sharedPbr.reason)assert(!sharedPbr.pbr&&!sharedPbr.rgba);else assert(sharedPbr.pbr.pixels>0&&sharedPbr.pbr.pixels<=sharedPbr.relief.comparable);
+  resolutionExperiments.push(compare(selection[0],[{binding,confirmed:true,evidence:'synthetic exact shared-domain Normal experiment; not user approval',charts:group,normalConfirmed:true,normalConvention:'workshop-cotangent-v1'}],sharedPbr));
   sharedExperiment={group,report:trial.report,pbr:{reason:sharedPbr.reason,report:sharedPbr.report,material:sharedPbr.material,relief:sharedPbr.relief}};
  }
- return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
+ return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,resolutionExperiments,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
 }
 if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),ref=JSON.parse(fs.readFileSync(process.argv[3],'utf8')),report=run(b,ref);fs.writeFileSync(__dirname+'/confirmed-chart-material-real-qa.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
 module.exports=run;
