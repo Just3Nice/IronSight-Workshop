@@ -28,3 +28,18 @@ The browser report includes:
 - exact browser build and pinned 369-resource archive metadata.
 
 Process RSS is a process-list snapshot and can miss very short spikes; it does not include GPU VRAM. If browser-level CDP process enumeration is unavailable, the report marks RSS sampling unsupported rather than substituting a fabricated value.
+
+## 4. Provisional budget interpretation
+
+The current candidate policy exposes three enforceable cache-admission bounds:
+- no more than 16 retained entries;
+- no more than 16 MiB of exact source-file bytes;
+- no more than 64 MiB of estimated object-graph footprint.
+
+These limits bound the cache's own retained entries, not all editor memory. The estimator is a deterministic relative accounting model and must not be equated with V8 heap, browser RSS, or GPU memory.
+
+The prior 369-entry baseline/candidate run measured approximately 6.8–8.9 MiB additional V8 heap after forced GC and approximately 79–124 MiB additional sampled process RSS. Those observations are not yet a calibrated hard budget: RSS includes browser processes and runner noise, and the peak delta was not stable across engines. A provisional investigation threshold of +16 MiB retained V8 heap is reasonable for flagging a material cache-retention regression, but must be revisited after repeated CI runs.
+
+The browser benchmark now forces GC after each of the three full catalog stress rounds and records the retained heap after each round. This makes progressive retention/leak-like growth visible instead of reporting only one final sample. The 75 ms V8 peak and 100 ms RSS sampler remain best-effort sampled maxima and can miss shorter spikes.
+
+GPU VRAM is not directly observable from ordinary page JavaScript or the current headless CDP runner. Do not infer it from process RSS or WebGL allocation estimates. A separate GPU-device test on supported hardware is required before assigning a VRAM budget.

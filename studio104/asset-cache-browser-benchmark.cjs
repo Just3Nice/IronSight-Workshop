@@ -11,7 +11,7 @@ function instrument(name){
  const file=path.join(root,name),s=fs.readFileSync(file,'utf8'),anchor='async function read94(row,file){';
  assert.equal(s.split(anchor).length,2,'one read94 anchor');
  // The injected probe is available only in temporary test HTML, not the distributed build.
- const hook="window.__cacheBench104={async read(id){const row=rows94.find(r=>r.id===id),file=files94.get(id);if(!row||!file)throw Error('missing fixture '+id);const t=performance.now();const v=await read94(row,file);if(!v)throw Error('empty fixture '+id);return {id,ms:performance.now()-t,bytes:row.bytes}},clear(){if(typeof verifiedReads104!=='undefined')verifiedReads104.clear()},stats(){return typeof verifiedReads104==='undefined'?null:verifiedReads104.stats()},async stress(rounds=3,batchSize=4){const byId=new Map(rows94.map(row=>[row.id,row])),ids=rows94.filter(row=>files94.has(row.id)).map(row=>row.id),results=[];for(let round=0;round<rounds;round++){if(typeof verifiedReads104!=='undefined')verifiedReads104.clear();let done=0,shared=0;const start=performance.now();for(let offset=0;offset<ids.length;offset+=batchSize){const batch=ids.slice(offset,offset+batchSize);await Promise.all(batch.map(async id=>{const row=byId.get(id),file=files94.get(id);let model;if(typeof readCatalog104==='function')model=await readCatalog104(id,catalogSource104(id));else model=await read94(row,file);if(!model)throw Error('missing stress model '+id);if(typeof model.geo==='string'){const geoId=model.geo;let shape;if(typeof readSharedShape104==='function')shape=await readSharedShape104(geoId,catalogSource104(geoId));else if(importedModels.has(geoId))shape=importedModels.get(geoId);else{const geoRow=byId.get(geoId),geoFile=files94.get(geoId);if(geoRow&&geoFile)shape=await read94(geoRow,geoFile);else if(LB)shape=await LB.call('gun',{gun:geoId});else{const response=await fetch('guns/'+encodeURIComponent(geoId)+'.json');shape=response.ok?await response.json():null}}if(!shape||!Array.isArray(shape.parts)||!shape.parts.length)throw Error('invalid stress geometry '+geoId);shared++}done++}))}const cache=typeof verifiedReads104==='undefined'?null:verifiedReads104.stats();if(cache){if(cache.entries>cache.maxEntries||cache.sourceBytes>cache.maxSourceBytes||cache.estimatedBytes>cache.maxEstimatedBytes||cache.pending!==0||cache.concurrency.active!==0||cache.concurrency.queued!==0||cache.concurrency.peakActive>cache.concurrency.limit)throw Error('resource cache budget invariant failed')}results.push({round,count:done,sharedGeometryLoads:shared,elapsedMs:performance.now()-start,cache})}return results}};\n"
+ const hook="window.__cacheBench104={async read(id){const row=rows94.find(r=>r.id===id),file=files94.get(id);if(!row||!file)throw Error('missing fixture '+id);const t=performance.now();const v=await read94(row,file);if(!v)throw Error('empty fixture '+id);return {id,ms:performance.now()-t,bytes:row.bytes}},clear(){if(typeof verifiedReads104!=='undefined')verifiedReads104.clear()},stats(){return typeof verifiedReads104==='undefined'?null:{...verifiedReads104.stats(),importedGeometry:importedShapeSnapshot104.stats()}},async stress(rounds=3,batchSize=4){const byId=new Map(rows94.map(row=>[row.id,row])),ids=rows94.filter(row=>files94.has(row.id)).map(row=>row.id),results=[];for(let round=0;round<rounds;round++){if(typeof verifiedReads104!=='undefined')verifiedReads104.clear();let done=0,shared=0;const start=performance.now();for(let offset=0;offset<ids.length;offset+=batchSize){const batch=ids.slice(offset,offset+batchSize);await Promise.all(batch.map(async id=>{const row=byId.get(id),file=files94.get(id);let model;if(typeof readCatalog104==='function')model=await readCatalog104(id,catalogSource104(id));else model=await read94(row,file);if(!model)throw Error('missing stress model '+id);if(typeof model.geo==='string'){const geoId=model.geo;let shape;if(typeof readSharedShape104==='function')shape=await readSharedShape104(geoId,catalogSource104(geoId));else if(importedModels.has(geoId))shape=importedModels.get(geoId);else{const geoRow=byId.get(geoId),geoFile=files94.get(geoId);if(geoRow&&geoFile)shape=await read94(geoRow,geoFile);else if(LB)shape=await LB.call('gun',{gun:geoId});else{const response=await fetch('guns/'+encodeURIComponent(geoId)+'.json');shape=response.ok?await response.json():null}}if(!shape||!Array.isArray(shape.parts)||!shape.parts.length)throw Error('invalid stress geometry '+geoId);shared++}done++}))}const cache=typeof verifiedReads104==='undefined'?null:verifiedReads104.stats();if(cache){if(cache.entries>cache.maxEntries||cache.sourceBytes>cache.maxSourceBytes||cache.estimatedBytes>cache.maxEstimatedBytes||cache.pending!==0||cache.concurrency.active!==0||cache.concurrency.queued!==0||cache.concurrency.peakActive>cache.concurrency.limit)throw Error('resource cache budget invariant failed')}results.push({round,count:done,sharedGeometryLoads:shared,elapsedMs:performance.now()-start,cache})}return results}};\n"
  const temp=path.join(root,'.cache-bench-'+channel+'-'+process.pid+'-'+name);fs.writeFileSync(temp,s.replace(anchor,hook+anchor));return temp
 }
 function delta(a,b){if(!a||!b)return null;const keys=['reads','hits','joins','evictions','invalidations','bypasses'];return Object.fromEntries(keys.map(k=>[k,b[k]-a[k]]))}
@@ -118,8 +118,18 @@ async function run(browser,label,name,browserSession){
    const cold=delta(x.before,x.middle),warm=delta(x.middle,x.after);
    assert(cold.reads>=1,'cold read observed');assert(warm.hits>=1,'warm hit observed');assert.equal(x.after.sourceBytes<=16*1024**2,true);assert(x.after.entries<=16)
   }
-  record.stress=await page.evaluate(()=>window.__cacheBench104.stress(3,4));
-  record.heapAfterStress=await heap(session);
+  record.stress=[];record.heapAfterStressRounds=[];
+  for(let round=0;round<3;round++){
+   const result=await page.evaluate(()=>window.__cacheBench104.stress(1,4));
+   record.stress.push(...result.map(item=>({...item,round})));
+   const roundCache=result[0]?.cache;
+   if(label==='lru'){
+    assert(roundCache?.importedGeometry?.misses>0,'imported geometry snapshot path exercised');
+    if(round>0)assert(roundCache?.importedGeometry?.hits>0,'imported geometry snapshot reused across rounds');
+   }
+   record.heapAfterStressRounds.push(await heap(session));
+  }
+  record.heapAfterStress=record.heapAfterStressRounds.at(-1)||await heap(session);
   record.heapAfterReads=await heap(session);record.heapSampler=await heapSampler.stop();heapSampler=null;record.cache=await page.evaluate(()=>window.__cacheBench104.stats());
   record.processRss=await rssSampler.stop();rssSampler=null;
   assert.deepEqual(record.errors,[]);record.status='PASS'
@@ -133,6 +143,23 @@ async function run(browser,label,name,browserSession){
   report.browserVersion=browser.version();
   await run(browser,'baseline','Workshop_104.html',browserSession);
   await run(browser,'lru','Workshop_104_cache_candidate.html',browserSession);
+  const baseline=report.runs[0],candidate=report.runs[1];
+  const baselineRetained=baseline.heapAfterStressRounds?.at(-1)?.afterGcBytes;
+  const candidateRetained=candidate.heapAfterStressRounds?.at(-1)?.afterGcBytes;
+  const baselinePeak=baseline.heapSampler?.peakObservedUsedBytes,candidatePeak=candidate.heapSampler?.peakObservedUsedBytes;
+  const baselineRss=baseline.processRss?.peakTotalBytes,candidateRss=candidate.processRss?.peakTotalBytes;
+  report.memoryBudget={
+   retainedHeapDeltaBytes:Number.isFinite(baselineRetained)&&Number.isFinite(candidateRetained)?candidateRetained-baselineRetained:null,
+   retainedHeapDeltaLimitBytes:16*1024**2,
+   retainedHeapWithinLimit:Number.isFinite(baselineRetained)&&Number.isFinite(candidateRetained)?candidateRetained-baselineRetained<=16*1024**2:null,
+   sampledPeakHeapDeltaBytes:Number.isFinite(baselinePeak)&&Number.isFinite(candidatePeak)?candidatePeak-baselinePeak:null,
+   sampledPeakInvestigationThresholdBytes:80*1024**2,
+   sampledPeakWithinInvestigationThreshold:Number.isFinite(baselinePeak)&&Number.isFinite(candidatePeak)?candidatePeak-baselinePeak<=80*1024**2:null,
+   processRssDeltaBytes:Number.isFinite(baselineRss)&&Number.isFinite(candidateRss)?candidateRss-baselineRss:null,
+   processRssIsObservational:true,
+   gpuVramMeasured:false
+  };
+  assert(report.memoryBudget.retainedHeapWithinLimit!==false,'retained heap delta exceeded provisional 16 MiB budget');
   report.status='PASS'
  }finally{await browserSession?.detach().catch(()=>{});await browser.close()}
-})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,stress:x.stress,heapAfterImport:x.heapAfterImport,heapAfterReads:x.heapAfterReads,heapAfterStress:x.heapAfterStress,heapSampler:x.heapSampler,processRss:x.processRss,cache:x.cache}))))});
+})().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({memoryBudget:report.memoryBudget,runs:report.runs.map(x=>({label:x.label,status:x.status,count:x.count,cold:x.cold,warm:x.warm,importMs:x.importMs,preview:x.preview,stress:x.stress,heapAfterImport:x.heapAfterImport,heapAfterReads:x.heapAfterReads,heapAfterStress:x.heapAfterStress,heapAfterStressRounds:x.heapAfterStressRounds,heapSampler:x.heapSampler,processRss:x.processRss,cache:x.cache}))}))});

@@ -2,6 +2,7 @@ const resourceLoadGate104=createLimiter104(4);
 const verifiedReads104=createVerifiedReads104(read94Uncached104,copyAsset104,{gate:resourceLoadGate104});
 async function read94(row,file){return verifiedReads104.get(row,file,arguments[2])}
 const remoteReads104=createPending104(copyAsset104,resourceLoadGate104);
+const importedShapeSnapshot104=createImportedShapeSnapshot104();
 const bridgeIdentity104=createIdentityToken104('bridge');
 function catalogSource104(id){
  const row=rows94.find(r=>r.id===id);
@@ -18,7 +19,7 @@ async function readCatalog104(id,key,{signal}={}){
 }
 async function readSharedShape104(id,key,{signal}={}){
  const [local,file,hash,bytes]=key;
- if(local)return createGeometryView104(freezeAsset104(copyAsset104(local)));
+ if(local)return createGeometryView104(importedShapeSnapshot104(local));
  if(file){
   const row=rows94.find(r=>r.id===id);
   if(!row||row.hash!==hash||row.bytes!==bytes)throw Error('stale resource');
