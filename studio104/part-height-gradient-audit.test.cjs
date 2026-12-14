@@ -62,7 +62,9 @@ function suite(){
  ok(mirrorDeform.accepted===0&&mirrorDeform.deformation.correctedResidual===null,'reflection refused');
  const extreme={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map((v,i)=>i%2?v:.4+.2*v)}))};
  const extremeFit=run(extreme,noChange,'deformed','one-sided');
- ok(extremeFit.accepted===0&&extremeFit.rejected.axes>0,'excessive inverse stretch refused');
+ ok(extremeFit.accepted===0&&extremeFit.fit.suggestion===null,'extreme stretch refused by coverage or deformation gate');
+ const extremeJacobian=run(target,g=>{for(let i=0;i<g.coverage.length;i++)g.correspondence.uv[i*2]=.5+5*(g.correspondence.uv[i*2]-.5)},'deformed','one-sided');
+ ok(extremeJacobian.accepted===0&&extremeJacobian.rejected.axes>0,'explicit excessive Jacobian reaches and fails axis guard');
  const iso=run(compressed,noChange,'deformed','one-sided');
  ok(iso.accepted===edge.accepted&&iso.fit.suggestion===25&&iso.deformation.correctedResidual<.01,'isotropic control preserved');
  const badDeform=run(anisotropic,g=>g.confidence.fill(127),'deformed','one-sided');
