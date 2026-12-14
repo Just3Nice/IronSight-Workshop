@@ -73,6 +73,19 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',report={sha:process.env.GIT
  await page.locator('#pUndo').evaluate(el=>el.click());assert.deepEqual(await page.evaluate(()=>transferQA104.inspectStack()),beforeStack);ok(true,'one Undo removes entire stack');
  await page.locator('#pRedo').evaluate(el=>el.click());assert.deepEqual(await page.evaluate(()=>transferQA104.inspectStack()),appliedStack);ok(true,'one Redo restores entire stack');
  await page.evaluate(()=>transferQA104.stopPaint());report.structuredCapture=capturedStack;
+ // Save the actually applied native stack, not a hand-built project object.
+ const [projectDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#saveProject').evaluate(el=>el.click())]);
+ ok(projectDownload.suggestedFilename().endsWith('.workshop'),'native project download extension');
+ const projectPath=await projectDownload.path(),savedProject=JSON.parse(fs.readFileSync(projectPath,'utf8'));
+ ok(savedProject.format==='Workshop'&&savedProject.version===6,'native project v6 file');
+ const savedSurface=savedProject.surfaces.find(s=>s.gun===savedProject.active);
+ ok(savedSurface&&savedSurface.layers.length===appliedStack.length,'download contains applied stack');
+ const savedNative=savedSurface.layers.at(-2);
+ ok(Object.keys(savedNative.mat.maps).sort().join(',')==='AO,Height,Metallic,Normal,Roughness'&&savedSurface.layers.at(-1).mask.startsWith('data:image/png;'),'download contains five native maps and separate mask');
+ const pngKeys=['pixels','mask'];
+ for(const l of savedSurface.layers)for(const k of pngKeys)ok(l[k]===null||typeof l[k]==='string'&&l[k].startsWith('data:image/png;'),'project raster field '+k);
+ const savedActive=savedProject.active;
+
  // Actual structured worker on a small synthetic local fixture; native staging remains forbidden.
  await page.click('#transferOpen104');await page.waitForFunction(()=>document.getElementById('transferStatus104').textContent==='Transfer snapshot loaded; project unchanged');
  const workerFrame=page.frameLocator('#transferFrame104'),workerChild=await (await page.locator('#transferFrame104').elementHandle()).contentFrame();
@@ -238,5 +251,29 @@ await page.locator('#transferDialog104 > button').click();await page.locator('#t
  }
  const queueAfter=await page.evaluate(()=>transferQA104.inspectStack());assert.deepEqual(queueAfter,[...queueBefore,...queueBefore]);ok(true,'queue appended exact ordered native layers and masks');ok(await page.locator('#transferOpen104').isDisabled(),'completed queue cannot reopen');report.queueApplied=queueAfter.length-queueBefore.length;await page.locator('#transferClear104').click();
  await page.locator('#transferQueue104').click();await page.waitForFunction(()=>document.getElementById('transferStatus104').dataset.busy==='false');await page.locator('#transferTarget104').click();await page.waitForFunction(()=>document.getElementById('transferStatus104').dataset.busy==='false');ok(await page.locator('#transferPlanButton104').isDisabled(),'queue progress protected from planner replacement');await page.evaluate(async()=>{await transferQA104.startPaint();transferQA104.touchQueueTarget();transferQA104.stopPaint()});const changedTarget=await snapshot();await page.locator('#transferOpen104').click();await page.waitForFunction(()=>document.getElementById('transferStatus104').textContent.includes('Queue target changed'));ok(await page.locator('#transferFrame104').count()===0,'external target edit prevents queue reopen');ok(JSON.stringify(await snapshot())===JSON.stringify(changedTarget),'stale queue leaves target intact');await page.locator('#transferClear104').click();
+ // Reload the editor before importing; no live Canvas or transfer cache can satisfy this check.
+ await page.evaluate(()=>{projectDirty=false;clearTimeout(projectTimer)});
+ await page.reload({waitUntil:'load'});
+ await page.waitForSelector('#projects:not([inert])');
+ await page.waitForSelector('#glLoading',{state:'hidden'});
+ await page.locator('#projectFile').setInputFiles({name:projectDownload.suggestedFilename(),mimeType:'application/octet-stream',buffer:fs.readFileSync(projectPath)});
+ await page.waitForFunction(()=>!document.getElementById('projects').inert&&/^(Открыт проект|Не удалось открыть проект|Открытие отменено)/.test(document.getElementById('projectStatus').textContent),null,{timeout:120000});
+ ok((await page.locator('#projectStatus').textContent())==='Открыт проект · '+savedActive,'fresh editor opens downloaded native project');
+ assert.deepEqual(await page.evaluate(()=>transferQA104.inspectStack()),appliedStack);
+ ok(true,'restored live layer order, flags, colors, alpha masks, material levels and five map samples');
+ assert.deepEqual(await page.evaluate(()=>transferQA104.materialSample()),renderedMaterial);
+ ok(true,'restored native composed scalar and normal/height samples');
+ const [resavedDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#saveProject').evaluate(el=>el.click())]);
+ const resaved=JSON.parse(fs.readFileSync(await resavedDownload.path(),'utf8')),restoredSurface=resaved.surfaces.find(s=>s.gun===savedActive);
+ ok(resaved.active===savedActive&&resaved.version===6&&!!restoredSurface,'resaved active model and project version');
+ ok(JSON.stringify(savedProject.design.zones)===JSON.stringify(resaved.design.zones),'four zone colors and settings survive');
+ ok(savedSurface.selected===restoredSurface.selected&&savedSurface.layers.length===restoredSurface.layers.length,'selected layer and stack count survive');
+ for(let i=0;i<savedSurface.layers.length;i++){
+   const a=savedSurface.layers[i],b=restoredSurface.layers[i];
+   for(const k of ['pixels','mask'])ok(a[k]===b[k],'exact serialized PNG '+i+' '+k);
+   ok(JSON.stringify(a.mat??null)===JSON.stringify(b.mat??null),'exact native material metadata and map PNGs '+i);
+   for(const k of ['name','visible','opacity','blend','tone','inverted','bypass','placement'])ok(JSON.stringify(a[k])===JSON.stringify(b[k]),'layer property '+i+' '+k);
+ }
+ report.projectRoundtrip={version:6,model:savedActive,layers:savedSurface.layers.length,maps:Object.keys(savedNative.mat.maps).sort(),freshEditor:true,exactSerializedPng:true,liveMaterialSample:true,diagnosticHeight16Native:false};
  ok(errors.length===0,'no page errors: '+errors.join('; '));report.status='PASS';report.actualModels=loaded;report.browserVersion=browser.version();
  }finally{await browser.close();fs.rmSync(path.resolve(__dirname,'../.transfer-integration-check.html'),{force:true})}})().catch(e=>{report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(path.join(__dirname,'transfer-integration-'+channel+'.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))});
