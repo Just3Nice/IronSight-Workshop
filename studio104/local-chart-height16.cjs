@@ -2,7 +2,7 @@
 // Called only by the revision-bound material preview. No public writeback.
 const {auditPartGradients}=require('./part-height-gradient-audit.cjs'),{packHeight16}=require('./height16-preview.cjs'),{tapsBelong}=require('./confirmed-chart-material-preview.cjs');
 const check=(v,m)=>{if(!v)throw Error(m)};
-function reviewLocalChartHeight({source,target,plan,geo,allowed,outputs,channels,sourceRaster,sourceAliases=null,globalGrid=null,diagnoseGradientConsensus=false,allowGradientCorrection=false}){
+function reviewLocalChartHeight({source,target,plan,geo,allowed,outputs,channels,sourceRaster,sourceAliases=null,globalGrid=null,diagnoseGradientConsensus=false,allowGradientCorrection=false,fieldOnly=false}){
  const height=outputs.find(c=>c.kind==='height'),normal=outputs.find(c=>c.kind==='workshopNormal'),input=channels.find(c=>c.id===height?.id),w=height?.width,h=height?.height,n=w*h,c=geo.correspondence;
  check((globalGrid!==null||w===h)&&w>=3&&h>=3&&w<=512&&h<=512&&allowed instanceof Uint8Array&&allowed.length===n&&sourceRaster instanceof Int32Array&&sourceRaster.length===input.width*input.height,'local relief buffers');
  check(sourceAliases===null||sourceAliases instanceof Map,'source chart aliases');
@@ -23,6 +23,7 @@ function reviewLocalChartHeight({source,target,plan,geo,allowed,outputs,channels
   if(left&&right&&up&&down)diagnostics.completeGraphStencils++;
  }
  check(diagnostics.candidates===diagnostics.centralAccepted+diagnostics.oneSidedAccepted+Object.values(rejected).reduce((s,v)=>s+v,0),'local gradient rejection accounting');
+ if(fieldOnly){check(globalGrid!==null&&!diagnoseGradientConsensus&&!allowGradientCorrection,'segmented field capture only');return {width:w,height:h,field,report:{diagnostics,automaticApplication:false},reason:null};}
  const selection=require('./corrected-relief-preview.cjs').selectReliefPreview(field,{diagnose:diagnoseGradientConsensus,allowCorrection:allowGradientCorrection}),{solved,q}=selection,report={...(globalGrid!==null?{globalGrid,crop:geo.report.crop}:{}),diagnostics,materialOverlap:coverage.reduce((a,b)=>a+b,0),accepted:field.owners.reduce((s,v)=>s+(v>=0?1:0),0),edges:solved.edges,components:solved.components,residual:solved.residual??null,high16Residual:q.high16?.residual??null,comparable:0,automaticApplication:false,warning:'Local Height16 gradient comparison only. See reliefSelection for explicit correction provenance; no absolute-height shift or native writeback.'};
  check(report.materialOverlap===diagnostics.candidates+diagnostics.outerBorder,'local gradient candidate accounting');
  if(diagnoseGradientConsensus){report.gradientConsensus=selection.sparse;report.weightedGradientClusters=selection.weighted;report.reliefSelection=selection.report;}
