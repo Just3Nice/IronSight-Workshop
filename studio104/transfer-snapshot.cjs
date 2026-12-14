@@ -36,21 +36,46 @@ function createTransferSnapshot104(){
   const tone={};if(l.tone!==undefined&&l.tone!==null){check(typeof l.tone==='object'&&!Array.isArray(l.tone),'Invalid tone properties');for(const [key,value] of Object.entries(l.tone)){check(Object.hasOwn(toneLimits,key)&&Number.isInteger(value)&&value>=toneLimits[key][0]&&value<=toneLimits[key][1],'Invalid tone parameter');tone[key]=value}}
   return {blend,tone}
  }
+ const scalarKinds={Roughness:'roughness',Metallic:'metallic',AO:'ao',Height:'height'};
+ function materialProperties(mat,ids=false){
+  if(mat==null)return null;
+  check(typeof mat==='object'&&!Array.isArray(mat)&&typeof mat.enabled==='boolean'&&typeof mat.clip==='boolean'&&Array.isArray(mat.levels)&&mat.levels.length===5&&mat.levels.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&mat.maps&&typeof mat.maps==='object'&&!Array.isArray(mat.maps),'Invalid PBR properties');
+  check(!mat.enabled||mat.clip,'PBR must be clipped to layer color for safe transfer');
+  const maps={};
+  for(const [key,v] of Object.entries(mat.maps)){
+   check(Object.hasOwn(scalarKinds,key),'Unsupported PBR map: '+key+' (normal convention not yet verified)');
+   if(ids)check(typeof v==='string'&&/^[A-Za-z0-9_-]{1,96}$/.test(v),'Invalid PBR channel ID');
+   else check(v&&v.width===1024&&v.height===1024,'Invalid native PBR map dimensions');
+   maps[key]=v
+  }
+  return {enabled:mat.enabled,clip:mat.clip,levels:[...mat.levels],maps}
+ }
+ function channelIds(manifest){
+  check(Array.isArray(manifest)&&manifest.length>=1&&manifest.length<=2&&manifest.length+manifest.filter(x=>x.maskId).length<=3,'Structured manifest budget');
+  const mats=manifest.map(x=>materialProperties(x.material,true));check(mats.reduce((n,v)=>n+Object.keys(v?.maps||{}).length,0)<=6,'PBR map budget');
+  return manifest.flatMap((x,i)=>[x.id,...(x.maskId?[x.maskId]:[]),...Object.values(mats[i]?.maps||{})])
+ }
+ function scalarMapPayload(p,target,kind){
+  check(p?.kind===kind&&p.data instanceof Uint8Array&&p.data.length===p.width*p.height*4,'Wrong PBR channel');
+  for(let i=0;i<p.coverage.length;i++)if(p.coverage[i]){const j=i*4;check(p.data[j]===p.data[j+1]&&p.data[j]===p.data[j+2]&&p.data[j+3]===255,'Invalid scalar PBR output')}
+  const result=layerPayload({...p,kind:'baseColor'},target,true);
+  for(let i=0;i<result.pixels.length;i+=4)if(!result.pixels[i+3])result.pixels.fill(255,i,i+4);
+  return result.pixels
+ }
  function stackSources(surface,selectedOnly){
   check(surface&&Array.isArray(surface.layers)&&surface.layers.length&&Number.isInteger(surface.selected)&&surface.selected>=0&&surface.selected<surface.layers.length,'Select a raster surface');
   const entries=selectedOnly?[surface.layers[surface.selected]]:surface.layers;
   check(entries.length<=2&&entries.length+entries.filter(l=>l.mask).length<=3,'Structured transfer supports up to two layers and three native canvases');
-  return entries.map((l,i)=>{
+  const captured=entries.map((l,i)=>{
    const c=l.canvas,m=l.mask;
    check(c&&Number.isInteger(c.width)&&c.width===c.height&&c.width>0&&c.width<=4096&&(!m||m.width===c.width&&m.height===c.height),'Invalid layer or mask dimensions');
    check(typeof l.visible==='boolean'&&Number.isFinite(l.opacity)&&l.opacity>=0&&l.opacity<=100,'Invalid layer properties');
-   check(!l.mat?.enabled,'Structured transfer currently does not support enabled PBR');const properties=layerProperties(l);
-   return {canvas:c,mask:m||null,meta:{id:i?'layer'+i:'base',maskId:m?'mask'+i:null,name:String(l.name||'Layer').slice(0,96),opacity:l.opacity,visible:l.visible,inverted:!!l.inverted,bypass:!!l.bypass,...properties}}
-  })
+   const properties=layerProperties(l),mat=materialProperties(l.mat),material=mat?{...mat,maps:Object.fromEntries(Object.keys(mat.maps).map(k=>[k,'pbr'+i+'-'+k]))}:null;
+   return {canvas:c,mask:m||null,maps:mat?.maps||{},meta:{id:i?'layer'+i:'base',maskId:m?'mask'+i:null,name:String(l.name||'Layer').slice(0,96),opacity:l.opacity,visible:l.visible,inverted:!!l.inverted,bypass:!!l.bypass,...properties,...(material?{material}:{})}}
+  });channelIds(captured.map(x=>x.meta));return captured
  }
  function batchPayload(outputs,manifest,target){
-  check(Array.isArray(manifest)&&manifest.length>=1&&manifest.length<=2&&manifest.length+manifest.filter(x=>x.maskId).length<=3,'Structured manifest budget');
-  const expected=manifest.flatMap(x=>[x.id,...(x.maskId?[x.maskId]:[])]);check(new Set(expected).size===expected.length&&Array.isArray(outputs)&&outputs.length===expected.length&&new Set(outputs.map(x=>x?.id)).size===outputs.length,'Structured channel count');
+  const expected=channelIds(manifest);check(new Set(expected).size===expected.length&&Array.isArray(outputs)&&outputs.length===expected.length&&new Set(outputs.map(x=>x?.id)).size===outputs.length,'Structured channel count');
   const byId=new Map(outputs.map(x=>[x.id,x])),first=byId.get(expected[0]);check(first,'Missing layer channel');check([1,2].includes(target?.meta?.uvColumns)&&Number.isInteger(first.height)&&first.height>=1&&first.height<=1024&&first.width===first.height*target.meta.uvColumns,'Structured dimensions');
   for(const id of expected){const p=byId.get(id);check(p&&p.width===first.width&&p.height===first.height&&p.coverage instanceof Uint8Array&&first.coverage instanceof Uint8Array&&p.coverage.length===first.coverage.length&&p.coverage.every((v,i)=>v===first.coverage[i]),'Layer geometry coverage mismatch')}
   return manifest.map(x=>{
@@ -63,10 +88,11 @@ function createTransferSnapshot104(){
     for(let i=0;i<rgba.length;i+=4){if(p.coverage[i/4]){check(p.data[i]===p.data[i+1]&&p.data[i]===p.data[i+2]&&p.data[i+3]===255,'Invalid scalar mask');rgba[i+3]=p.data[i]}}
     mask=layerPayload({...p,kind:'baseColor',data:rgba},target,true).pixels
    }
-   return {...result,mask,meta:{...x,...layerProperties(x)}}
+   const material=materialProperties(x.material,true),materialMaps={};if(material)for(const [key,id] of Object.entries(material.maps))materialMaps[key]=scalarMapPayload(byId.get(id),target,scalarKinds[key]);
+   return {...result,mask,materialMaps,meta:{...x,...layerProperties(x),...(material?{material}:{})}}
   })
  }
- function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',...(source.textureMode==='layer'?{sourceLayer:source.layerMeta}:{}),...(source.textureMode==='structured'?{layerManifest:source.layerManifest}:{}),warnings:['Color atlas only; selected layer is a flattened raster snapshot, not an editable source stack','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};if(source.textureMode==='structured')b.channels=source.channels;const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
+ function bundle(source,target){check(source?.model&&target?.model&&source.texture,'capture both models');const t=source.texture;check(Number.isInteger(t.width)&&Number.isInteger(t.height)&&t.width>0&&t.height>0&&t.width<=512&&t.height<=512&&typeof t.base64==='string'&&t.base64.length===4*Math.ceil(t.width*t.height*4/3),'source texture');const b={source:source.model,target:target.model,texture:t,meta:{source:source.meta,target:target.meta,textureMode:source.textureMode||'original',...(source.textureMode==='layer'?{sourceLayer:source.layerMeta}:{}),...(source.textureMode==='structured'?{layerManifest:source.layerManifest}:{}),warnings:['Selected raster mode is flattened; structured mode retains validated layer and scalar material properties','Two-column native apply requires exact identical accepted RGBA overlays; otherwise export PNG','Independent bounds normalization; unknown roles; explicit review','Local game-derived data: do not redistribute']}};if(source.textureMode==='structured')b.channels=source.channels;const json=JSON.stringify(b);check(json.length<=LIMIT,'bundle size');return json}
  // Native Paint stores one repeated square texture. Two columns can be
  // represented only when their complete accepted RGBA overlays are identical.
  // Coverage holes and padding are transparent; never infer missing pixels.
@@ -87,7 +113,7 @@ function createTransferSnapshot104(){
   check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');
   check(allowEmpty||visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
  }
- return {model,bundle,layerPayload,selectedRaster,stackSources,batchPayload,layerProperties}
+ return {model,bundle,layerPayload,selectedRaster,stackSources,batchPayload,layerProperties,materialProperties,channelIds,scalarKinds}
 }
 const TransferSnapshot104=createTransferSnapshot104();
 if(typeof module!=='undefined')module.exports=TransferSnapshot104;
