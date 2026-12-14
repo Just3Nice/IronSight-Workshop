@@ -1,0 +1,32 @@
+'use strict';
+const {reconstructHeight}=require('./height-poisson-preview.cjs'),{auditQuantization}=require('./height-quantization-audit.cjs');
+function suite(){
+ let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++};
+ const close=(a,b)=>Math.abs(a-b)<1e-10;
+ const field=(initial,g,owners=initial.map(()=>0))=>({width:initial.length,height:1,owners:Int32Array.from(owners),initial:Float64Array.from(initial),gx:Float64Array.from(g),gy:new Float64Array(initial.length),validX:Uint8Array.from(owners,(o,i)=>i+1<owners.length&&o>=0&&o===owners[i+1]?1:0),validY:new Uint8Array(initial.length)});
+ const run=f=>reconstructHeight({...f,rangeMode:'bounded-shift-preview'});
+ const f=field([.96,.96,.96,.96],[.04,.04,.04,0]),before=JSON.stringify(f),strict=reconstructHeight(f),a=run(f);
+ ok(strict.reason==='height-out-of-range'&&!strict.floatPreview&&!strict.rangeAudit,'default remains strict');
+ ok(a.reason===null&&a.rangeAudit.allAdmitted&&a.rangeAudit.shiftedComponents===1,'bounded upper shift accepted');
+ ok(close(a.rangeAudit.components[0].requiredShift,-.02)&&close(a.min,.88)&&close(a.max,1),'minimal shift');
+ ok(a.floatPreview.every((v,i)=>i===0||close(v-a.floatPreview[i-1],.04)),'every edge gradient preserved');
+ ok(close(a.floatPreview.reduce((s,v)=>s+v,0)/4,.94),'absolute mean changed explicitly');
+ ok(JSON.stringify(f)===before&&!a.automaticApplication&&!a.rangeAudit.automaticApplication,'immutable preview only');
+ const q=auditQuantization(f,a,'height16-only');ok(q.high16.allPassed,'independent quantization gate');
+ const low=run(field([.04,.04,.04,.04],[.04,.04,.04,0]));ok(low.reason===null&&close(low.rangeAudit.components[0].appliedShift,.02)&&close(low.min,0),'minimal lower shift');
+ const unchanged=field([.5,.5,.5,.5],[.04,.04,.04,0]),u=run(unchanged),v=reconstructHeight(unchanged);
+ ok(u.rangeAudit.shiftedComponents===0&&u.floatPreview.every((x,i)=>x===v.floatPreview[i]),'in-range parity');
+ const large=run(field([.99,.99,.99,.99],[.1,.1,.1,0]));ok(large.reason==='height-out-of-range'&&!large.floatPreview&&large.rangeAudit.components[0].reason==='mean-shift-budget','excessive offset refused');
+ const impossible=run(field([.5,.5,.5,.5],[.4,.4,.4,0]));ok(impossible.reason==='height-out-of-range'&&!impossible.floatPreview&&impossible.rangeAudit.components[0].reason==='span-exceeds-range'&&impossible.rangeAudit.components[0].requiredShift===null,'unfit span refused');
+ const islands=field([.96,.96,.96,.96,0,.04,.04,.04,.04],[.04,.04,.04,0,0,.04,.04,.04,0],[0,0,0,0,-1,0,0,0,0]),i=run(islands);
+ ok(i.reason===null&&i.rangeAudit.shiftedComponents===2&&close(i.rangeAudit.components[0].appliedShift,-.02)&&close(i.rangeAudit.components[1].appliedShift,.02),'disconnected same-owner islands shift independently');
+ ok(i.coverage[4]===0&&i.floatPreview[4]===0,'no hole fill');
+ const mixed=run(field([.96,.96,.96,.96,0,.99,.99,.99,.99],[.04,.04,.04,0,0,.1,.1,.1,0],[0,0,0,0,-1,1,1,1,1]));
+ ok(mixed.reason==='height-out-of-range'&&!mixed.floatPreview&&mixed.rangeAudit.rejectedComponents===1&&mixed.rangeAudit.shiftedComponents===0,'all-or-nothing refusal');
+ const curl={width:2,height:2,owners:new Int32Array(4),initial:new Float64Array(4).fill(.5),gx:Float64Array.of(.4,0,0,0),gy:new Float64Array(4),validX:Uint8Array.of(1,0,1,0),validY:Uint8Array.of(1,1,0,0)};
+ const c=run(curl);ok(c.reason==='inconsistent-gradient-field'&&!c.floatPreview,'shift does not waive residual gate');
+ let rejected=false;try{reconstructHeight({...f,rangeMode:'clip'})}catch(e){rejected=e.message==='range mode'}ok(rejected,'unknown mode refused');
+ return {assertions,strict:strict.reason,shifted:{min:a.min,max:a.max,shift:a.rangeAudit.components[0].appliedShift,residual:a.residual,high16:q.high16},impossible:impossible.rangeAudit.components[0],mixed:mixed.reason};
+}
+if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
+module.exports=suite;
