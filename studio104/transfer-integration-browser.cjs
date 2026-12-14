@@ -85,6 +85,18 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',report={sha:process.env.GIT
  ok(await workerFrame.locator('#normalAuditPanel104').isVisible(),'structured normal review visible');ok(await workerFrame.locator('#normalAuditResult104').getAttribute('data-result')==='stale','audit not automatically executed');
  await workerFrame.locator('#normalAudit104').click();ok(await workerFrame.locator('#normalAuditResult104').getAttribute('data-result')==='passed','worker coefficients pass read-only audit');
  const auditText=await workerFrame.locator('#normalAuditResult104').textContent();ok(auditText.includes('pbr0-Normal: coverage 16384; missing 0; extra 0; invalid 0; UV conflicts 0; metadata OK; Height yes; strength 100')&&auditText.includes('Cross-model native writeback blocked'),'audit reports coverage, Height, strength and denial');ok(await workerFrame.locator('#stageNative104').isDisabled(),'audit cannot enable native stage');
+ ok(await workerFrame.locator('#heightReviewPanel104').isVisible()&&await workerFrame.locator('#heightReviewRun104').isDisabled(),'nearest is not eligible for Height16 review');
+ await workerFrame.locator('#filter').selectOption('bilinear');await workerFrame.locator('#bakeChannels').click();await workerChild.waitForFunction(()=>!document.getElementById('heightReviewRun104').disabled,{},{timeout:60000});
+ await workerFrame.locator('#heightReviewRun104').click();await workerChild.waitForFunction(()=>['passed','refused','error'].includes(document.getElementById('heightReviewStatus104').dataset.result),{},{timeout:60000});
+ assert.equal(await workerFrame.locator('#heightReviewStatus104').getAttribute('data-result'),'passed',await workerFrame.locator('#heightReviewStatus104').textContent());
+ const heightReview=await workerChild.evaluate(()=>{const a=document.getElementById('heightReviewOld104'),b=document.getElementById('heightReviewNew104'),x=a.getContext('2d').getImageData(0,0,a.width,a.height).data,y=b.getContext('2d').getImageData(0,0,b.width,b.height).data;return {width:a.width,covered:x.filter((v,i)=>i%4===3&&v===255).length,equal:x.length===y.length&&x.every((v,i)=>v===y[i])}});
+ ok(heightReview.width===128&&heightReview.covered===15376&&heightReview.equal,'flat side-by-side preview uses common stencils');
+ ok(!(await workerFrame.locator('#heightReviewStrength104').isDisabled())&&await workerFrame.locator('#stageNative104').isDisabled(),'review does not enable native staging');
+ await workerChild.evaluate(()=>{const slider=document.getElementById('heightReviewStrength104');slider.value='0';slider.dispatchEvent(new Event('input'))});
+ ok(await workerFrame.locator('#heightReviewStatus104').getAttribute('data-result')==='passed','intensity redraw retains reviewed result');
+ report.height16Review=heightReview;
+ await workerChild.evaluate(()=>{document.getElementById('heightReviewRun104').click();document.getElementById('heightReviewCancel104').click()});
+ ok(await workerFrame.locator('#heightReviewStatus104').getAttribute('data-result')==='stale'&&await workerFrame.locator('#heightReviewStrength104').isDisabled(),'cancel invalidates review');
  await workerFrame.locator('#outputSize').selectOption('256');ok(await workerFrame.locator('#normalAudit104').isDisabled()&&await workerFrame.locator('#normalAuditResult104').getAttribute('data-result')==='stale','resolution change invalidates audit');await page.locator('#transferDialog104 > button').click();await page.locator('#transferClear104').click();report.structuredWorker=baked;
  // Capture a three-layer range from a larger native stack. Source pixels
  // are synthetic; the model and append/Undo/Redo path are actual Workshop.
