@@ -1,5 +1,38 @@
 'use strict';
 // Conservative guard for the existing v3 recipe codec; no new IRC2 format.
+// Compare active compositing state rather than merely accepting a parsed recipe.
+// Inactive mask caches and zero-strength tint are not visual/export guarantees.
+function irc2Semantic104(stacks,design,parsed){
+ const errors=[];
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const color=c=>typeof c==='string'?c.toLowerCase():c;
+ const fields=(o,keys)=>keys.map(k=>o?.[k]);
+ const mask=m=>{
+  if(!m)return null;
+  if(m.kind==='none')return ['none'];
+  if(m.kind==='color')return ['color',m.inv,m.cols.map(color),m.tol,m.soft];
+  if(m.kind==='paint')return ['paint',m.inv,m.strokes];
+  return ['unsupported',m.kind];
+ };
+ const zone=z=>[...fields(z,['f','s','r','x','y','gl','me','ts','w','sc']),color(z?.c),color(z?.tc)];
+ if(!eq(fields(design.blend,['o','m']),fields(parsed.blend,['o','m'])))errors.push('Pattern blend would change');
+ if(!Array.isArray(parsed.zones)||!eq(design.zones.map(zone),parsed.zones.map(zone)))errors.push('Zone material settings would change');
+ for(let k=0;k<stacks.length;k++){
+  const live=stacks[k].layers,back=k===0?parsed.a:parsed.b;
+  if(!Array.isArray(back)||live.length!==back.length){errors.push('Pattern '+(k+1)+' layer count would change');continue;}
+  for(let i=0;i<live.length;i++){
+   const a=live[i],b=back[i],prefix='Pattern '+(k+1)+' layer '+(i+1)+': ';
+   if(!eq(fields(a,['op','bm','vis']),fields(b,['op','bm','vis'])))errors.push(prefix+'compositing would change');
+   if(!eq(mask(a.mask),mask(b.mask)))errors.push(prefix+'active mask would change');
+   if(!eq(fields(a.tune,['h','s','b','c']),fields(b.t,['h','s','b','c'])))errors.push(prefix+'tone would change');
+   const tint=t=>[t?.s,t?.s?color(t.c):null];
+   if(!eq(tint(a.tint),tint(b.ti)))errors.push(prefix+'active tint would change');
+   const edits=es=>es.map(e=>[e.x,e.y,e.m,color(e.c),e.t]);
+   if(!eq(edits(a.edits),edits(b.e)))errors.push(prefix+'edits would change');
+  }
+ }
+ return errors;
+}
 function irc2Audit104({stacks,design,surfaces,bank,model,canZip,points,pointLimit,layerLimit,recipeObject,parseDesign,finish}){
  const blockers=[];
  const add=(s)=>blockers.push(s);
@@ -38,6 +71,7 @@ function irc2Audit104({stacks,design,surfaces,bank,model,canZip,points,pointLimi
    const p=parseDesign(o);
    if(!p||p.ver!==3)add('Native IRC2 parser rejected recipe');
    else {
+    blockers.push(...irc2Semantic104(stacks,design,p));
     // parseDesign silently skips unknown/lazy guns, invalid/default overrides, excess stickers.
     const ov={};for(const [g,entries] of Object.entries(o.o||{}))ov[g]=Object.fromEntries(entries);
     const normalize=v=>JSON.stringify(Object.entries(v).sort(([a],[b])=>a.localeCompare(b)).map(([g,m])=>[g,Object.entries(m).sort(([a],[b])=>Number(a)-Number(b))]));
