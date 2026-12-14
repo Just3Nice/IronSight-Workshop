@@ -134,7 +134,7 @@ q('heightReviewRun104').onclick=async()=>{
  const height=materialResult.outputs.find(o=>o.id===maps.Height),normal=materialResult.outputs.find(o=>o.id===maps.Normal),input=channels.find(c=>c.id===maps.Height);
  q('heightReviewCancel104').disabled=false;status.dataset.result='running';status.textContent='Вычисление / Computing…';
  try{
-  const r=await heightReviewWorker104.run([{source,target,plan:history.get(),height,normal,input,strength:layer.material.levels[3],columns:targetColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
+  const r=await heightReviewWorker104.run([{source,target,plan:history.get(),height,normal,input,strength:layer.material.levels[4],columns:targetColumns104,filter:q('filter').value,padding:+q('padding').value,seamBlend:q('seamBlend').checked}]);
   if(ticket!==heightReviewTicket104)return;
   if(r.reason){status.dataset.result='refused';status.textContent='Предпросмотр отклонён: '+r.reason+'; accepted '+r.report.accepted;return}
   heightReviewResult104=r;q('heightReviewStrength104').disabled=false;drawHeightReview104();status.dataset.result='passed';status.textContent='Общие участки / Comparable: '+r.report.comparable+'; links '+r.report.edges+'; Height16 residual '+(r.report.high16Residual===null?'flat':(100*r.report.high16Residual).toFixed(3)+'%')+'. Только просмотр.';
