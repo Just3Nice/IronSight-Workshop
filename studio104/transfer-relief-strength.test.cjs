@@ -31,7 +31,26 @@ function suite(R,M,F,html){
  const mask=new Uint8Array(MS*MS*4).fill(128),masked=compose({layers:[layer(b,50,50,80,mask)]});
  ok(pixel(masked,x,y,0)[3]===102,'opacity and mask folded into coverage');
  ok(Math.abs(elev(masked,x,y)-.5)<Math.abs(elev(atlasB,x,y)-.5),'coverage attenuates height');
- return {assertions:n,sourceSlope:sa,targetSlope:sb,sourceDirection:dir(atlasA),targetDirection:dir(atlasB)};
+ // Experimental recommendation only: gradients from comparable interior planar samples.
+ const {fitHeightStrength}=require('./relief-strength-fit.cjs');
+ const gradients=atlas=>Array.from({length:9},(_,i)=>{const py=y-4+i;return [elev(atlas,x-1,py)-elev(atlas,x+1,py),elev(atlas,x,py-1)-elev(atlas,x,py+1)]});
+ const fit=fitHeightStrength(gradients(atlasA),gradients(atlasB),50);
+ eq(fit.suggestion,25,'uniform 2x UV compression suggests half Height strength');
+ const compensated=compose({layers:[layer(b,50,fit.suggestion)]});
+ ok(Math.abs(slope(compensated)-sa)<Math.abs(sb-sa),'recomposition reduces slope error');
+ eq(pixel(compensated,x,y).slice(0,3),pixel(atlasB,x,y).slice(0,3),'Height correction leaves Normal bytes unchanged');
+ const dist=(p,q)=>Math.hypot(...p.map((v,i)=>v-q[i]));
+ ok(dist(dir(atlasA),dir(compensated))<dist(dir(atlasA),dir(atlasB)),'planar direction error reduced');
+ const repeat=v=>Array.from({length:8},()=>v.slice());
+ eq(fitHeightStrength(repeat([.02,0]),repeat([0,.04]),50).reason,'opposing-gradient','orthogonal gradients rejected');
+ eq(fitHeightStrength(repeat([.02,0]),repeat([-.04,0]),50).reason,'opposing-gradient','reversed gradient rejected');
+ eq(fitHeightStrength(repeat([.02,.02]),repeat([.04,.02]),50).reason,'scalar-fit-inadequate','anisotropic mismatch rejected');
+ eq(fitHeightStrength(repeat([.04,0]),repeat([.02,0]),80).reason,'strength-out-of-range','no silent strength clipping');
+ eq(fitHeightStrength(repeat([.02,0]),repeat([0,0]),50).reason,'insufficient-gradient','flat target rejected');
+ eq(fitHeightStrength(repeat([.02,0]),repeat([.04,0]),0).reason,'invalid-strength','zero strength rejected');
+ eq(fitHeightStrength([[.02,0]],[[.04,0]],50).reason,'invalid-sample-count','tiny sample rejected');
+ eq(fitHeightStrength(repeat([NaN,0]),repeat([.04,0]),50).reason,'invalid-gradient','nonfinite rejected');
+ return {assertions:n,sourceSlope:sa,targetSlope:sb,compensatedSlope:slope(compensated),fit,sourceDirection:dir(atlasA),targetDirection:dir(atlasB),compensatedDirection:dir(compensated)};
 }
 if(typeof module!=='undefined')module.exports=suite;
 if(require.main===module){const fs=require('node:fs'),path=require('node:path'),r=suite(require('./surface-reprojection.cjs'),require('./material-transfer.cjs'),require('./surface-reprojection-fixture.cjs'),fs.readFileSync(path.join(__dirname,'../Workshop_104.html'),'utf8'));console.log('PASS '+r.assertions+' relief assertions '+JSON.stringify(r))}

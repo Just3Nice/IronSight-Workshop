@@ -9,7 +9,7 @@ const tile=slice('vec4 tile(vec2 uv,float side){','vec3 ggx(');
 const normal=slice('vec3 n = normalize(vN), v = normalize(-vP);','vec3 L1 = normalize');
 const light=slice('vec3 L1 = normalize','float shin = mix');
 const atlas=(scale,N,H,opacity)=>{const h=new Uint8Array(MS*MS*4),n=new Uint8Array(h.length);for(let y=0;y<MS;y++)for(let x=0;x<MS;x++){const i=(y*MS+x)*4,k=Math.max(0,Math.min(255,128+(x-512)*scale));h.set([k,k,k,255],i);n.set([160,144,230,255],i)}return compose({layers:[{visible:true,opacity,mat:{enabled:true,clip:false,levels:[70,10,100,N,H],maps:{Normal:n,Height:h}}}]}).data};
-const cases=[['baseline',1,50,50,100,.65,1],['compressed gradient',2,50,50,100,.65,1],['partial coverage',2,50,50,50,.65,1],['normal only',2,50,0,100,.65,1],['height only',2,0,50,100,.65,1],['no original bump',2,50,50,100,0,1],['original bump only',2,50,50,100,.65,0]];
+const cases=[['baseline',1,50,50,100,.65,1],['compressed gradient',2,50,50,100,.65,1],['partial coverage',2,50,50,50,.65,1],['normal only',2,50,0,100,.65,1],['height only',2,0,50,100,.65,1],['no original bump',2,50,50,100,0,1],['original bump only',2,50,50,100,.65,0],['compensated gradient',2,50,25,100,.65,1]];
 const bump=[153,115,230,255],norm=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 function reference(a,bumpStrength,has){
  const px=(x,y,side)=>{const i=(y*2*MS+x+side*MS)*4;return Array.from(a.subarray(i,i+4),v=>v/255)};
@@ -41,5 +41,9 @@ function reference(a,bumpStrength,has){
  // Construct typed array inside browser from base64; avoid multi-million JSON number payload.
  const actual=await page.evaluate(({base64,strength,has})=>window.render(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),strength,has),{base64:Buffer.from(data.buffer,data.byteOffset,data.byteLength).toString('base64'),strength,has});
  const maxError=Math.max(...['pixels','light'].flatMap(k=>actual[k].map((v,i)=>Math.abs(v-expected[k][i]))));report.cases.push({name,expected,actual,maxError});assert.equal(actual.error,0,name);assert(maxError<=2,name+' shader/reference mismatch '+maxError)}
- assert(Math.abs(report.cases[1].expected.slope)>Math.abs(report.cases[0].expected.slope)*1.5,'compressed slope must increase');report.status='PASS';
+ assert(Math.abs(report.cases[1].expected.slope)>Math.abs(report.cases[0].expected.slope)*1.5,'compressed slope must increase');const baseline=report.cases[0],compressed=report.cases[1],corrected=report.cases.at(-1);
+ const delta=(a,b)=>Math.abs(a.expected.slope-b.expected.slope);
+ assert(delta(corrected,baseline)<delta(compressed,baseline),'compensation reduces reference slope error');
+ report.compensation={baselineSlope:baseline.expected.slope,compressedSlope:compressed.expected.slope,correctedSlope:corrected.expected.slope,baselineToCorrectedMaxByteDifference:Math.max(...['pixels','light'].flatMap(k=>baseline.actual[k].map((v,i)=>Math.abs(v-corrected.actual[k][i])))),scope:'controlled planar ramp, not real-model equivalence'};
+ report.status='PASS';
  }finally{await browser.close()}})().catch(e=>{report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(path.join(__dirname,'transfer-relief-gpu-'+channel+'.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))});
