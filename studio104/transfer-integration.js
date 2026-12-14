@@ -3,7 +3,7 @@
  const mount=()=>{
   const desk=document.getElementById('desk104');if(!desk||document.getElementById('transfer104'))return false;
   const bar=document.createElement('div');bar.id='transfer104';bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0';desk.after(bar);
-  const mode=document.createElement('select');mode.id='transferMode104';mode.add(new Option('Исходная текстура / Original diffuse','original'));mode.add(new Option('Сведённый дизайн / Composed color','composed'));mode.add(new Option('Выбранный растровый слой / Selected raster layer','layer'));bar.append(mode);const output=document.createElement('output');output.id='transferStatus104';output.setAttribute('role','status');
+  const mode=document.createElement('select');mode.id='transferMode104';mode.add(new Option('Исходная текстура / Original diffuse','original'));mode.add(new Option('Сведённый дизайн / Composed color','composed'));mode.add(new Option('Выбранный растровый слой / Selected raster layer','layer'));mode.add(new Option('Слой и маска / Layer + mask','masked'));mode.add(new Option('Стопка до 2 слоёв / Stack up to 2 layers','stack'));bar.append(mode);const output=document.createElement('output');output.id='transferStatus104';output.setAttribute('role','status');
   const dialog=document.createElement('dialog');dialog.id='transferDialog104';dialog.style.cssText='width:min(96vw,1300px);max-width:96vw;height:92vh;max-height:92vh;padding:8px';document.body.append(dialog);
   const close=document.createElement('button');close.textContent='Close / Закрыть';close.type='button';const host=document.createElement('div');host.style.cssText='height:calc(100% - 40px)';dialog.append(close,host);
   let source=null,target=null,targetBinding=null,staged=null,busy=false,frame=null,session=0,bridge=null;const stageInfo=document.createElement('output');stageInfo.id='transferStage104';stageInfo.setAttribute('role','status');
@@ -18,6 +18,13 @@
     const g=geo(i);if(!g?.parts?.length)throw Error('Decoded model unavailable');
     const snap=TransferSnapshot104.model(asset.id,g.parts);
     if(side==='source'){
+     if(textureMode==='masked'||textureMode==='stack'){
+      const entries=TransferSnapshot104.stackSources(currentSurface(),textureMode==='masked'),columns=snap.meta.uvColumns,side=512/columns;
+      const c=document.createElement('canvas');c.width=side*columns;c.height=side;
+      const take=canvas=>{const ctx=c.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';for(let col=0;col<columns;col++)ctx.drawImage(canvas,col*side,0,side,side);const data=ctx.getImageData(0,0,c.width,c.height).data;let binary='';for(let k=0;k<data.length;k+=8192)binary+=String.fromCharCode(...data.subarray(k,k+8192));return {width:c.width,height:c.height,base64:btoa(binary)}};
+      try{snap.texture=take(entries[0].canvas);snap.textureMode='structured';snap.layerManifest=entries.map(x=>x.meta);snap.channels=[];for(const [i,x] of entries.entries()){if(i)snap.channels.push({id:x.meta.id,kind:'baseColor',...take(x.canvas)});if(x.mask)snap.channels.push({id:x.meta.maskId,kind:'mask',component:'a',...take(x.mask)})}}
+      finally{c.width=c.height=1}
+     }else{
      let im=null,selected=null;
      if(textureMode==='layer'){selected=TransferSnapshot104.selectedRaster(currentSurface());}
      else{
@@ -36,6 +43,7 @@
       }
       const data=ctx.getImageData(0,0,c.width,c.height).data;let binary='';for(let k=0;k<data.length;k+=8192)binary+=String.fromCharCode(...data.subarray(k,k+8192));snap.texture={width:c.width,height:c.height,base64:btoa(binary)};snap.textureMode=textureMode;
      }finally{c.width=c.height=1}
+     }
     }
     if(!stable())throw Error('Active model or design changed; capture again');
     staged=null;stageInfo.textContent='';if(side==='source')source=snap;else{target=snap;targetBinding={i,asset,ticket,revision}}busy=false;sync();
@@ -49,22 +57,25 @@
    }catch(e){dispose();output.textContent=e.message}
   }
   window.addEventListener('message',e=>{if(!bridge||!frame||e.source!==frame.contentWindow||e.origin!=='null'||e.data?.token!==bridge.token)return;if(e.data.type==='workshop-transfer-ready-v1'&&!bridge.sent){bridge.sent=true;frame.contentWindow.postMessage({type:'workshop-transfer-bundle-v1',token:bridge.token,json:bridge.json,canStage:bridge.canStage},'*');bridge.json=null}else if(e.data.type==='workshop-transfer-status-v1')output.textContent=String(e.data.message).slice(0,300);else if(e.data.type==='workshop-transfer-stage-v1'){
-   let message;staged=null;sync();try{if(!bridge.sent||!bridge.canStage||!bindingValid(targetBinding)||!dialog.open)throw Error('Target project changed or native UV domain unsupported');const result=TransferSnapshot104.layerPayload(e.data,target);staged={...result,binding:targetBinding};message='Layer staged: '+result.visible+' visible texels. '+(result.columns===2?'Identical shared UV overlays verified. ':'')+'Close studio, enter Paint mode, then explicitly apply.';sync()}catch(err){message=String(err.message||err)}
+   let message;staged=null;sync();try{if(!bridge.sent||!bridge.canStage||!bindingValid(targetBinding)||!dialog.open)throw Error('Target project changed or native UV domain unsupported');if(source.textureMode==='structured'){const layers=TransferSnapshot104.batchPayload(e.data.outputs,source.layerManifest,target);staged={layers,binding:targetBinding};message='Layer stack staged: '+layers.length+' layer(s). Close studio, enter Paint mode, then explicitly apply.'}else{const result=TransferSnapshot104.layerPayload(e.data,target);staged={...result,binding:targetBinding};message='Layer staged: '+result.visible+' visible texels. '+(result.columns===2?'Identical shared UV overlays verified. ':'')+'Close studio, enter Paint mode, then explicitly apply.'}sync()}catch(err){message=String(err.message||err)}
    stageInfo.textContent=message;frame.contentWindow.postMessage({type:'workshop-transfer-stage-status-v1',token:bridge.token,message},'*')
   }});
   function applyLayer(){
-   if(!staged||busy||dialog.open)return;let low=null,layer=null;
+   if(!staged||busy||dialog.open)return;let low=null;const created=[];
    try{
     if(!bindingValid(staged.binding)){staged=null;sync();throw Error('Target project changed; recapture and bake again')}
     if(!paint.on||paint.gi!==state.gun||$('main').inert||state.moving||stencilImage||alpha104||drag104||paint.box)throw Error('Enter Paint mode and finish all active edits');
-    const s=currentSurface();if(!s||s.layers.length>=8||Array.from(surfaces.values()).reduce((n,v)=>n+v.layers.length,0)>=256)throw Error('No free native layer slot');
-    if(!confirm('Add accepted base-color pixels as a new editable layer? Existing layers stay unchanged. Padding and unmatched pixels are transparent. Zone patterns may cover it.'))return;
-    low=mk(staged.width,staged.height);low.getContext('2d').putImageData(new ImageData(staged.pixels,staged.width,staged.height),0,0);
-    layer=newInk('Transfer '+staged.targetId.slice(0,30));const ctx=layer.canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(low,0,0,GT,GT);
+    const s=currentSurface(),payloads=staged.layers||[staged];
+    if(!s||s.layers.length+payloads.length>8||Array.from(surfaces.values()).reduce((n,v)=>n+v.layers.length,0)+payloads.length>256)throw Error('No free native layer slot');
+    if(!confirm('Add accepted base-color pixels as '+(staged.layers?'an ordered editable layer stack (with separate masks)':'a new editable layer')+'? Existing layers stay unchanged. Padding and unmatched pixels are transparent. Zone patterns may cover it.'))return;
+    const paintPixels=(dst,p,bytes)=>{low=mk(p.width,p.height);try{low.getContext('2d').putImageData(new ImageData(bytes,p.width,p.height),0,0);const ctx=dst.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(low,0,0,GT,GT)}finally{low.width=low.height=1;low=null}};
+    for(const p of payloads){const layer=newInk(p.meta?p.meta.name:'Transfer '+p.targetId.slice(0,30));created.push(layer);paintPixels(layer.canvas,p,p.pixels);
+     if(p.meta){layer.visible=p.meta.visible;layer.opacity=p.meta.opacity;layer.inverted=p.meta.inverted;layer.bypass=p.meta.bypass;if(p.mask){layer.mask=mk(GT);paintPixels(layer.mask,p,p.mask)}}
+    }
     const oldLayers=s.layers.slice(),oldSelected=s.selected,oldUndo=paint.undo.slice(),oldRedo=paint.redo.slice();
-    try{recordInk();s.selected=s.layers.push(layer)-1;editInk()}catch(err){s.layers=oldLayers;s.selected=oldSelected;paint.undo.splice(0,paint.undo.length,...oldUndo);paint.redo.splice(0,paint.redo.length,...oldRedo);try{renderInk();showSurface();drawUV()}catch{}throw err}
-    staged=null;sync();stageInfo.textContent='Transfer added as editable raster layer. Use Paint Undo/Redo.';
-   }catch(err){stageInfo.textContent=String(err.message||err)}finally{if(low)low.width=low.height=1;if(layer&&!currentSurface()?.layers.includes(layer))layer.canvas.width=layer.canvas.height=1}
+    try{recordInk();s.selected=s.layers.push(...created)-1;editInk()}catch(err){s.layers=oldLayers;s.selected=oldSelected;paint.undo.splice(0,paint.undo.length,...oldUndo);paint.redo.splice(0,paint.redo.length,...oldRedo);try{renderInk();showSurface();drawUV()}catch{}throw err}
+    const count=created.length;staged=null;sync();stageInfo.textContent=count===1?'Transfer added as editable raster layer. Use Paint Undo/Redo.':'Transfer added '+count+' editable layers. One Paint Undo/Redo restores the entire stack.';
+   }catch(err){stageInfo.textContent=String(err.message||err)}finally{if(low)low.width=low.height=1;for(const l of created)if(!currentSurface()?.layers.includes(l)){l.canvas.width=l.canvas.height=1;if(l.mask)l.mask.width=l.mask.height=1}}
   }
   close.onclick=()=>dialog.close();dialog.addEventListener('close',dispose);
   btn('transferSource104','Источник','Source',()=>capture('source'));btn('transferTarget104','Цель','Target',()=>capture('target'));btn('transferOpen104','Перенос скина','Transfer Studio',open);btn('transferClear104','Сбросить','Clear',()=>{source=target=targetBinding=staged=null;stageInfo.textContent='';sync()});btn('transferApply104','Добавить слой','Apply staged layer',applyLayer);bar.append(output,stageInfo);sync();return true
