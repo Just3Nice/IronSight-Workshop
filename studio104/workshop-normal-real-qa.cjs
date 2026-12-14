@@ -3,6 +3,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),R=require('./surface-reprojection.cjs'),M=require('./material-transfer.cjs'),S=require('./semantic-transfer.cjs');
 const {auditPartGradients}=require('./part-height-gradient-audit.cjs');
 const {reconstructHeight}=require('./height-poisson-preview.cjs');
+const {auditQuantization}=require('./height-quantization-audit.cjs');
 function runAudit(b,R,M,S){
  assert.equal(b.meta.uvDivisor,1024,'single-column fixture UV divisor');
  for(const model of [b.source,b.target])for(const p of model.parts)assert(p.uv.every(v=>Number.isFinite(v)&&v>=0&&v<=1),'normalized single-column UV');
@@ -67,9 +68,10 @@ function runAudit(b,R,M,S){
    const captured=auditPartGradients(source,target,plan,geo,bilinear.outputs[1],bilinear.outputs[0],height,50,'bilinear','deformed','one-sided',true);
    const {field,...precision}=captured;bilinearPrecision=precision;
    assert.equal(field.owners.filter(v=>v>=0).length,precision.parts.reduce((s,p)=>s+p.accepted,0),'captured field contains accepted centers only');
-   const {floatPreview,bytePreview,coverage,...report}=reconstructHeight(field);
+   const solved=reconstructHeight(field),quantization=auditQuantization(field,solved);
+   const {floatPreview,bytePreview,coverage,...report}=solved;
    if(coverage)assert(coverage.every((v,i)=>!v||bilinear.outputs[1].coverage[i]===1&&bilinear.outputs[0].coverage[i]===1),'reconstruction never synthesizes coverage');
-   reconstruction={...report,floatPreviewAvailable:!!floatPreview,bytePreviewAvailable:!!bytePreview};
+   reconstruction={...report,floatPreviewAvailable:!!floatPreview,bytePreviewAvailable:!!bytePreview,quantization};
    for(const row of bilinearPrecision.parts){assert.equal(row.candidates,row.accepted+Object.values(row.rejected).reduce((a,b)=>a+b,0));assert.equal(row.deformation.precision.samples,row.accepted);if(row.deformation.anisotropic)assert.equal(row.fit.suggestion,null)}
    assert.equal(rotatedPartGradients.parts.reduce((s,r)=>s+r.candidates,0),partGradients.parts.reduce((s,r)=>s+r.candidates,0),'aligned and rotated compare same candidates');
    assert.equal(edgePartGradients.parts.length,rotatedPartGradients.parts.length);
