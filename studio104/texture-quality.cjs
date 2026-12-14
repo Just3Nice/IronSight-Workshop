@@ -14,14 +14,14 @@ function createTextureQuality104(){
  // Bounded multi-source dilation only into unoccupied atlas pixels. Equal-distance
  // conflicting owners/colors become barriers, not arbitrary winner pixels.
  function pad(data,coverage,occupied,owners,w,h,radius){
-  const n=w*h;check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=1024&&h<=1024&&data.length===4*n&&coverage.length===n&&occupied.length===n&&owners.length===n&&Number.isInteger(radius)&&radius>=0&&radius<=8,'padding dimensions');
+  const n=w*h;check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=2048&&h<=1024&&n<=1048576&&data.length===4*n&&coverage.length===n&&occupied.length===n&&owners.length===n&&Number.isInteger(radius)&&radius>=0&&radius<=8,'padding dimensions');
   const result=new Uint8Array(data),mask=new Uint8Array(n),seed=new Int32Array(n).fill(-1),blocked=new Uint8Array(n);let frontier=[];
   for(let i=0;i<n;i++)if(coverage[i]){check(occupied[i]===1,'coverage outside occupied');seed[i]=i;frontier.push(i)}
   let count=0,conflicts=0;
   for(let step=1;step<=radius&&frontier.length;step++){const proposals=new Map();for(const p of frontier){const x=p%w,y=Math.floor(p/w);for(const q of [x>0?p-1:-1,x<w-1?p+1:-1,y>0?p-w:-1,y<h-1?p+w:-1]){if(q<0||occupied[q]||seed[q]>=0||blocked[q])continue;const s=seed[p],old=proposals.get(q);if(old===undefined)proposals.set(q,s);else if(old>=0&&(owners[old]!==owners[s]||data.subarray(old*4,old*4+4).some((v,k)=>v!==data[s*4+k])))proposals.set(q,-1)}}
    frontier=[];for(const [q,s] of proposals){if(s<0){blocked[q]=1;conflicts++;continue}seed[q]=s;mask[q]=1;result.set(data.subarray(s*4,s*4+4),q*4);frontier.push(q);count++}
   }
-  return {data:result,paddingMask:mask,paddedTexels:count,paddingConflicts:conflicts}
+  return {data:result,paddingMask:mask,paddedTexels:count,paddingConflicts:conflicts,conflictMask:blocked}
  }
  // Only exact coincident position edges within one target part, two incident
  // triangles, matched normals, and different UV. No geometric welding or hard-edge averaging.
@@ -34,7 +34,19 @@ function createTextureQuality104(){
   return {seams,ambiguous,skipped,pairs:pairs.filter(([a,b])=>counts.get(a)===1&&counts.get(b)===1),conflictingSamples:pairs.filter(([a,b])=>counts.get(a)!==1||counts.get(b)!==1).length}
  }
  function blendSeams(data,coverage,seams,kind){let count=0,before=0,after=0;const eligible=['baseColor','emissive','roughness','metallic','ao','mask'].includes(kind);if(!eligible)return {appliedPairs:0,meanBefore:null,meanAfter:null,skippedKind:true};for(const [a,b] of seams.pairs){if(!coverage[a]||!coverage[b]||data[a*4+3]!==255||data[b*4+3]!==255)continue;for(let k=0;k<3;k++){const x=data[a*4+k],y=data[b*4+k],v=['baseColor','emissive'].includes(kind)?srgb((lin(x)+lin(y))/2):Math.round((x+y)/2);before+=Math.abs(x-y);data[a*4+k]=data[b*4+k]=v;after+=Math.abs(data[a*4+k]-data[b*4+k])}count++}return {appliedPairs:count,meanBefore:count?before/(count*3):null,meanAfter:count?after/(count*3):null,skippedKind:false}}
- return {options,sample,pad,seamPairs,blendSeams}
+ // Every core row has a radius-row halo on both sides. Dilation travels
+ // at most one pixel per step; therefore halo edges cannot alter the core.
+ // Earlier padded rows never become seeds (coverage remains unchanged).
+ function padBanded(data,coverage,status,owners,w,h,radius,mask,rows=128){
+  const n=w*h;check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=2048&&h<=2048&&data.length===4*n&&coverage.length===n&&status.length===n&&owners.length===n&&mask.length===n&&Number.isInteger(rows)&&rows>=1&&rows<=128&&Number.isInteger(radius)&&radius>=0&&radius<=8,'band padding dimensions');
+  let count=0,conflicts=0;mask.fill(0);if(!radius)return {data,paddingMask:mask,paddedTexels:0,paddingConflicts:0};
+  for(let start=0;start<h;start+=rows){const end=Math.min(h,start+rows),lo=Math.max(0,start-radius),hi=Math.min(h,end+radius),a=lo*w,b=hi*w,c=(start-lo)*w,d=(end-lo)*w,occupied=Uint8Array.from(status.subarray(a,b),v=>v?1:0);
+   const p=pad(data.subarray(a*4,b*4),coverage.subarray(a,b),occupied,owners.subarray(a,b),w,hi-lo,radius);
+   data.set(p.data.subarray(c*4,d*4),start*w*4);mask.set(p.paddingMask.subarray(c,d),start*w);
+   for(let i=c;i<d;i++){count+=p.paddingMask[i];conflicts+=p.conflictMask[i]}
+  }return {data,paddingMask:mask,paddedTexels:count,paddingConflicts:conflicts}
+ }
+ return {options,sample,pad,padBanded,seamPairs,blendSeams}
 }
 const TextureQuality104=createTextureQuality104();
 if(typeof module!=='undefined')module.exports=TextureQuality104;
