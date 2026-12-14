@@ -1,0 +1,46 @@
+name: Studio 104 workspace lifecycle QA
+
+on:
+  push:
+    branches: [qa/studio104-workspace-lifecycle]
+  pull_request:
+    branches: [feature/studio-104]
+    paths:
+      - "studio104/workspace-lifecycle.cjs"
+      - "studio104/WORKSPACE_LIFECYCLE_RU.md"
+      - ".github/workflows/studio104-workspace-lifecycle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Build the exact standalone runtime
+        run: python3 prepare.py
+      - name: Install browser test dependency
+        working-directory: studio104
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+      - name: Verify Chrome is available
+        run: google-chrome --version
+      - name: Run real Chrome lifecycle and crash-recovery checks
+        working-directory: studio104
+        run: node workspace-lifecycle.cjs
+      - name: Upload lifecycle result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio104-workspace-lifecycle-\${{ github.sha }}
+          path: studio104/workspace-lifecycle-results.json
+          if-no-files-found: warn
+          retention-days: 14
