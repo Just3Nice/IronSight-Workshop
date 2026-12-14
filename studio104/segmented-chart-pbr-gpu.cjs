@@ -1,0 +1,23 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright-core'),{fixture}=require('./adaptive-tile-pbr.test.cjs'),{previewAdaptiveTilePbr}=require('./adaptive-tile-pbr.cjs'),{previewSegmentedChartHeight}=require('./segmented-chart-height16.cjs');
+const channel=process.env.WORKSHOP_BROWSER||'chrome',report={browser:channel,sha:process.env.GITHUB_SHA||null,status:'FAIL'};
+(async()=>{const f=fixture(),args={...f,size:1024,coreSize:64},single=previewAdaptiveTilePbr(args),segmented=previewSegmentedChartHeight({...args,includePbr:true});assert.equal(single.reason,null);assert.equal(segmented.reason,null);assert(segmented.report.pbr.seamCenters>0);
+ const browser=await chromium.launch({channel,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ try{const page=await browser.newPage();await page.setContent('<canvas id="gl" width="256" height="256"></canvas>');
+ for(const file of ['anchor-picker.cjs','height16-pbr-view.js'])await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,file),'utf8')});
+ const serialize=r=>({width:r.width,height:r.height,columns:r.columns,reason:r.reason,tile:r.tile,rgba:Array.from(r.rgba),pbr:{atlas:Array.from(r.pbr.atlas),sidecar:Array.from(r.pbr.sidecar),pixels:r.pbr.pixels}});
+ report.actual=await page.evaluate(({model,base,single,segmented})=>{
+  const c=document.getElementById('gl'),bytes=a=>Uint8Array.from(a),restore=r=>({...r,rgba:bytes(r.rgba),pbr:{...r.pbr,atlas:bytes(r.pbr.atlas),sidecar:bytes(r.pbr.sidecar)}});
+  const a=restore(single),b=restore(segmented),baseline=bytes(base.rgba);
+  const draw=(r,mode,angle)=>{HeightPbrView104.draw(c,model,baseline,base.width,base.height,r,mode,angle,[],null,false,128);const gl=c.getContext('webgl'),out=new Uint8Array(256*256*4);gl.readPixels(0,0,256,256,gl.RGBA,gl.UNSIGNED_BYTE,out);if(gl.getError())throw Error('readPixels');return out};
+  const diff=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(a.subarray(i,i+4).some((v,k)=>v!==b[i+k]))n++;return n};
+  const cases=[];for(const mode of ['pbr8','pbr16'])for(const angle of [0,.35,-.25]){const u=draw(a,mode,angle),v=draw(b,mode,angle);cases.push({mode,angle,differentPixels:diff(u,v)})}
+  const noPbr={...b,pbr:{...b.pbr,sidecar:new Uint8Array(b.pbr.sidecar.length)}};
+  const changed=diff(draw(noPbr,'pbr16',0),draw(b,'pbr16',0));
+  // A synthetic wide buffer exercises the larger GPU texture contract separately.
+  const wideW=600,wideH=8,wide={width:wideW,height:wideH,columns:1,reason:null,tile:{atlasSize:2048,crop:{x:0,y:0,width:wideW,height:wideH},admitted:true,segmented:true},rgba:new Uint8Array(wideW*wideH*4),pbr:{atlas:new Uint8Array(wideW*wideH*8),sidecar:new Uint8Array(wideW*wideH*4),pixels:1}};
+  draw(wide,'pbr16',0);HeightPbrView104.dispose(c);return {cases,changed,wideTextureAccepted:true};
+ },{model:f.target,base:{width:f.baseline.width,height:f.baseline.height,rgba:Array.from(f.baseline.rgba)},single:serialize(single),segmented:serialize(segmented)});
+ assert(report.actual.changed>0,'nonempty visual PBR result');assert(report.actual.cases.every(c=>c.differentPixels===0),'single/segmented framebuffer parity');assert(report.actual.wideTextureAccepted);report.status='PASS';report.pbr=segmented.report.pbr;
+ }finally{await browser.close()}
+})().catch(e=>{report.error=String(e.stack||e);console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(path.join(__dirname,'segmented-chart-pbr-gpu-'+channel+'.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))});

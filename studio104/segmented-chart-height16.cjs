@@ -39,22 +39,26 @@ function assembleSegmentFields(plan,capture){
  }
  return {reason:null,report,field};
 }
-function previewSegmentedChartHeight({source,target,plan,channels,size,selection,sharedAtlas=null,coreSize=256}){
+function previewSegmentedChartHeight({source,target,plan,channels,size,selection,sharedAtlas=null,coreSize=256,includePbr=false}){
+ if(typeof includePbr!=='boolean')throw Error('segmented PBR option');
+ if(includePbr&&(!Array.isArray(channels)||channels.length!==6||!['baseColor','height','workshopNormal','roughness','metallic','ao'].every(k=>channels.filter(c=>c.kind===k).length===1)))throw Error('six segmented PBR channels');
  if(!Array.isArray(selection)||selection.length!==1)throw Error('one segmented chart selection');
  const segmentation=planChartSegments(target,selection[0].targetChart,size,coreSize);
- const report={segmentation,automaticApplication:false,warning:'Segmented strict Height16 numerical preview; a single global graph solve; not a multi-tile PBR renderer.'};
+ const report={segmentation,automaticApplication:false,warning:'Segmented strict Height16 preview; single global solve; optional unified rectangular PBR payload; no writeback.'};
  const refuse=reason=>({reason,report,packed:null,mask:null});
  if(segmentation.reason)return refuse(segmentation.reason);
  const maxTile=Math.max(...segmentation.segments.map(t=>t.pixels)),sourceBytes=channels.reduce((a,c)=>a+(c.data?.byteLength??0),0);
- report.estimatedBytes=32*1048576+segmentation.pixels*128+maxTile*(96+12*channels.length+112)+sourceBytes;
+ report.estimatedBytes=32*1048576+segmentation.pixels*(128+(includePbr?24:0))+maxTile*(96+12*channels.length+112)+sourceBytes;
  if(report.estimatedBytes>128*1048576)return refuse('assembled memory budget');
- const material=[];
+ const collector=includePbr?require('./segmented-chart-pbr.cjs').createSegmentMaterialCollector(segmentation):null,material=[];
  const assembly=assembleSegmentFields(segmentation,t=>{
   const r=previewChartMaterials(source,target,plan,channels,size,selection,'bilinear',true,false,sharedAtlas,true,false,false,{index:t.segmentIndex,coreSize});
+  if(collector)collector.capture(t,r.outputs);
   material.push({index:t.segmentIndex,eligible:r.report.eligible,diagnostics:r.relief.report.diagnostics});return r.relief.field;
  });
  report.assembly=assembly.report;report.material=material;
  if(assembly.reason)return refuse(assembly.reason);
+ if(collector){report.pbr=collector.report;if(collector.report.conflicts)return refuse('segmented material overlap disagreement');}
  const field=assembly.field,{solved,q}=selectReliefPreview(field);
  Object.assign(report,{edges:solved.edges,components:solved.components,high16Residual:q.high16?.residual??null,strictReason:solved.reason,comparable:0,seamComparable:0});
  if(solved.reason||!q.high16?.allPassed)return refuse(solved.reason||'16-bit gradient tolerance not met');
@@ -64,6 +68,8 @@ function previewSegmentedChartHeight({source,target,plan,channels,size,selection
   mask[i]=1;report.comparable++;if(x%coreSize===0||(x+1)%coreSize===0||y%coreSize===0||(y+1)%coreSize===0)report.seamComparable++;
  }
  if(!report.comparable)return refuse('no complete comparison stencils');
+ if(collector){const p=collector.compose(packed,mask);report.pbr=p.report;if(p.reason)return refuse(p.reason);
+  return {reason:null,width:w,height:h,columns:1,tile:{atlasSize:size,crop:segmentation.bounds,admitted:true,segmented:true},report,packed,mask,rgba:p.rgba,pbr:p.pbr,support:p.support};}
  return {reason:null,report,packed,mask};
 }
 module.exports={assembleSegmentFields,previewSegmentedChartHeight};
