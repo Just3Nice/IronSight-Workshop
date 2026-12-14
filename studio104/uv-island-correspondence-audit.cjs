@@ -33,21 +33,23 @@ function describeIslands(model){
  }
  return {modelId:model.id,parts,islands:nextId,triangles:total};
 }
-function rasterIslands(model,desc,w,h,onlyPart=null,onlyChart=null){
+function rasterIslands(model,desc,w,h,onlyPart=null,onlyChart=null,crop=null){
  check(onlyChart===null||Number.isInteger(onlyChart)&&onlyChart>=0&&onlyChart<desc.islands,'island raster chart');
- check(desc?.modelId===model.id&&Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&w<=1024&&h<=512&&w*h<=524288,'island raster dimensions');
- const labels=new Int32Array(w*h).fill(-1);let work=0;
+ check(desc?.modelId===model.id&&Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&w<=(crop?2048:1024)&&h<=(crop?2048:512)&&(crop||w*h<=524288),'island raster dimensions');
+ check(!crop||([crop.x,crop.y,crop.width,crop.height].every(Number.isInteger)&&crop.x>=0&&crop.y>=0&&crop.width>0&&crop.height>0&&crop.x+crop.width<=w&&crop.y+crop.height<=h&&crop.width*crop.height<=262144),'island raster crop');
+ const left=crop?.x??0,top=crop?.y??0,rw=crop?.width??w,rh=crop?.height??h;
+ const labels=new Int32Array(rw*rh).fill(-1);let work=0;
  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
  for(const [k,p] of model.parts.entries()){
   if(onlyPart!==null&&p.id!==onlyPart)continue;
   const d=desc.parts[k];check(d.id===p.id&&d.labels.length===p.idx.length/3,'island descriptor identity');
   for(let t=0;t<d.labels.length;t++){
    const id=d.labels[t];if(id<0||onlyChart!==null&&id!==onlyChart)continue;const q=p.idx.slice(3*t,3*t+3).map(i=>p.uv.slice(2*i,2*i+2)),area=cross(...q);
-   const loX=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[0]))*w-.5)),hiX=Math.min(w-1,Math.floor(Math.max(...q.map(v=>v[0]))*w-.5)),loY=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[1]))*h-.5)),hiY=Math.min(h-1,Math.floor(Math.max(...q.map(v=>v[1]))*h-.5));
+   const loX=Math.max(left,Math.ceil(Math.min(...q.map(v=>v[0]))*w-.5)),hiX=Math.min(left+rw-1,Math.floor(Math.max(...q.map(v=>v[0]))*w-.5)),loY=Math.max(top,Math.ceil(Math.min(...q.map(v=>v[1]))*h-.5)),hiY=Math.min(top+rh-1,Math.floor(Math.max(...q.map(v=>v[1]))*h-.5));
    work+=Math.max(0,hiX-loX+1)*Math.max(0,hiY-loY+1);check(work<=12000000,'island raster budget');
    for(let y=loY;y<=hiY;y++)for(let x=loX;x<=hiX;x++){
     const uv=[(x+.5)/w,(y+.5)/h],a=cross(uv,q[1],q[2])/area,b=cross(q[0],uv,q[2])/area;
-    if(Math.min(a,b,1-a-b)<-1e-9)continue;const i=y*w+x;
+    if(Math.min(a,b,1-a-b)<-1e-9)continue;const i=(y-top)*rw+x-left;
     if(labels[i]===-1)labels[i]=id;else if(labels[i]!==id)labels[i]=-2;
    }
   }
