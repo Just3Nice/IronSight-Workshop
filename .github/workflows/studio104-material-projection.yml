@@ -1,0 +1,49 @@
+name: Studio 104 material and projection lab
+on:
+  pull_request:
+    branches: [feature/studio-104]
+    paths:
+      - 'studio104/material-*'
+      - '.github/workflows/studio104-material-projection.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          node --check studio104/material-preview.js
+          node studio104/material-schema.test.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: material-lab
+          path: studio104/material-lab.html
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node material-browser.cjs
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: material-projection-${{ matrix.browser }}
+          path: studio104/material-projection-*.json
+          if-no-files-found: warn
