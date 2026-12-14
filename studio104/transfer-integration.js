@@ -7,9 +7,16 @@
   const dialog=document.createElement('dialog');dialog.id='transferDialog104';dialog.style.cssText='width:min(96vw,1300px);max-width:96vw;height:92vh;max-height:92vh;padding:8px';document.body.append(dialog);
   const close=document.createElement('button');close.textContent='Close / Закрыть';close.type='button';const host=document.createElement('div');host.style.cssText='height:calc(100% - 40px)';dialog.append(close,host);
   let source=null,target=null,targetBinding=null,staged=null,busy=false,frame=null,session=0,bridge=null;const stageInfo=document.createElement('output');stageInfo.id='transferStage104';stageInfo.setAttribute('role','status');
-  const buttons={};const btn=(id,ru,en,fn)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=ru+' / '+en;b.onclick=fn;bar.append(b);buttons[id]=b;return b};
+  const planInfo=document.createElement('output');planInfo.id='transferPlan104';planInfo.setAttribute('role','status');const buttons={};const btn=(id,ru,en,fn)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=ru+' / '+en;b.onclick=fn;bar.append(b);buttons[id]=b;return b};
   const bindingValid=b=>!!b&&state.gun===b.i&&WS.guns[b.i]===b.asset&&gunWant===b.ticket&&projectRevision===b.revision&&projectEnabled&&!restoringProject&&!undoBusy;
-  function sync(){buttons.transferApply104.disabled=busy||!staged;output.dataset.busy=String(busy);mode.disabled=range.disabled=busy;buttons.transferOpen104.disabled=busy||!source||!target;buttons.transferSource104.disabled=buttons.transferTarget104.disabled=buttons.transferClear104.disabled=busy;output.textContent=(source?'Source: '+source.model.id:'Source: —')+' · '+(target?'Target: '+target.model.id:'Target: —')}
+  function sync(){buttons.transferApply104.disabled=busy||!staged;output.dataset.busy=String(busy);mode.disabled=range.disabled=busy;buttons.transferOpen104.disabled=busy||!source||!target;buttons.transferSource104.disabled=buttons.transferTarget104.disabled=buttons.transferClear104.disabled=buttons.transferPlanButton104.disabled=busy;output.textContent=(source?'Source: '+source.model.id:'Source: —')+' · '+(target?'Target: '+target.model.id:'Target: —')}
+  function showPlan(){
+   try{
+    if(busy||!projectEnabled||$('main').inert||paint.on||undoBusy||restoringProject)throw Error('Finish the current edit first');
+    const p=TransferSnapshot104.planRanges(currentSurface());
+    planInfo.dataset.result='ready';planInfo.textContent='Пакеты / Batches ('+p.layers+' layers): '+p.batches.map(b=>(b.start+1)+'–'+(b.start+b.count)+' ['+b.canvases+' canvases, '+b.maps+' maps, '+(b.nativeBytes/1048576)+' MiB]').join('; ')+'. Select the first layer of each range, choose Range and count, capture and apply in order. Native allocation estimate only; check free target slots. No automatic transfer.';
+   }catch(e){planInfo.dataset.result='rejected';planInfo.textContent=String(e.message||e)}
+  }
   async function capture(side){
    if(busy||!projectEnabled||$('main').inert||paint.on||undoBusy||restoringProject) {output.dataset.error='Finish the current edit first';output.textContent=output.dataset.error;return}
    busy=true;delete output.dataset.error;sync();try{
@@ -80,7 +87,7 @@
    }catch(err){stageInfo.textContent=String(err.message||err)}finally{if(low)low.width=low.height=1;for(const l of created)if(!currentSurface()?.layers.includes(l)){l.canvas.width=l.canvas.height=1;if(l.mask)l.mask.width=l.mask.height=1;for(const c of Object.values(l.mat?.maps||{}))c.width=c.height=1}}
   }
   close.onclick=()=>dialog.close();dialog.addEventListener('close',dispose);
-  btn('transferSource104','Источник','Source',()=>capture('source'));btn('transferTarget104','Цель','Target',()=>capture('target'));btn('transferOpen104','Перенос скина','Transfer Studio',open);btn('transferClear104','Сбросить','Clear',()=>{source=target=targetBinding=staged=null;stageInfo.textContent='';sync()});btn('transferApply104','Добавить слой','Apply staged layer',applyLayer);bar.append(output,stageInfo);sync();return true
+  btn('transferSource104','Источник','Source',()=>capture('source'));btn('transferTarget104','Цель','Target',()=>capture('target'));btn('transferOpen104','Перенос скина','Transfer Studio',open);btn('transferPlanButton104','План пакетов','Plan batches',showPlan);btn('transferClear104','Сбросить','Clear',()=>{source=target=targetBinding=staged=null;stageInfo.textContent='';planInfo.textContent='';delete planInfo.dataset.result;sync()});btn('transferApply104','Добавить слой','Apply staged layer',applyLayer);bar.append(output,stageInfo,planInfo);sync();return true
  };
  if(!mount()){const observer=new MutationObserver(()=>{if(mount())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true})}
 })();
