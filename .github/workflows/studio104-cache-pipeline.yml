@@ -1,7 +1,7 @@
 name: Studio 104 resource pipeline
 on:
   pull_request:
-    branches: [feature/studio104-lru-benchmark]
+    branches: [feature/studio104-lru-benchmark, qa/studio104-resource-cache-pipeline-734555]
     paths:
       - 'studio104/asset-cache*'
       - '.github/workflows/studio104-cache-pipeline.yml'
