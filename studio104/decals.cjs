@@ -18,7 +18,7 @@ fs.writeFileSync(file,src.replace(anchor,anchor+'window.deckQA={setStep,state,pl
   const $=s=>p.locator(s),click=s=>$(s).evaluate(b=>b.click());
   const group=g=>click('#artTabs [data-name="'+g+'"]');
   const ready=async()=>{await p.waitForSelector('#projects:not([inert])');await p.evaluate(()=>deckQA.setStep('stickers'));await p.waitForSelector('#decalBar104 button:enabled',{state:'attached'})};
-  const language=i=>$('#language60').evaluate((e,i)=>{e.selectedIndex=i;e.dispatchEvent(new Event('change'))},i);
+  const language=i=>$('#language60').selectOption({index:i},{force:true});
   const search=s=>$('#artFind104').evaluate((e,s)=>{e.value=s;e.dispatchEvent(new Event('input'))},s);
   await p.goto(pathToFileURL(file).href);await ready();
   const cards=$('#artShelf button');
