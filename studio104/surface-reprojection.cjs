@@ -6,11 +6,29 @@ function createReprojection104(){
  const defaults=()=>({scale:1,translation:[0,0,0],rotation:[0,0,0],maxDistance:.08,minNormalDot:.5,ambiguityDistance:.003,uvOffset:[0,0],uvScale:[1,1]});
  function settings(v){const d=defaults();assert(v&&Object.keys(v).length===Object.keys(d).length&&Object.keys(d).every(k=>Object.hasOwn(v,k)),'settings fields');return {scale:num(v.scale,.01,100),translation:vec(v.translation,3,-100,100),rotation:vec(v.rotation,3,-Math.PI,Math.PI),maxDistance:num(v.maxDistance,.000001,100),minNormalDot:num(v.minNormalDot,0,1),ambiguityDistance:num(v.ambiguityDistance,0,v.maxDistance),uvOffset:vec(v.uvOffset,2,-1,1),uvScale:vec(v.uvScale,2,.01,4)}}
  function plan(source,target,input){mesh(source);mesh(target);assert(input&&input.format==='workshop-reprojection'&&input.version===1&&input.sourceId===source.id&&input.targetId===target.id,'sidecar identity');assert(Array.isArray(input.pairs)&&input.pairs.length<=512&&Array.isArray(input.exclusions)&&input.exclusions.length<=128,'plan limits');const sm=new Map(source.parts.map(p=>[p.id,p])),tm=new Map(target.parts.map(p=>[p.id,p])),used=new Set();
- const pairs=input.pairs.map(e=>{const ids=e.sourceParts===undefined?[e.sourcePart]:e.sourceParts;assert(Array.isArray(ids)&&ids.length>=1&&ids.length<=32&&new Set(ids).size===ids.length&&ids[0]===e.sourcePart,'source group');const ss=ids.map(k=>sm.get(k)),s=ss[0],t=tm.get(e.targetPart);assert(ss.every(Boolean)&&t&&!used.has(t.id),'part mapping');used.add(t.id);assert(e.confirmed===true&&typeof e.evidence==='string'&&e.evidence.trim().length>0&&e.evidence.length<=512,'explicit mapping evidence');assert(ss.every(s=>s.role===t.role&&s.role!=='unknown')||e.crossRoleConfirmed===true,'role confirmation');return {sourcePart:s.id,...(ids.length>1?{sourceParts:ids.slice()}:{}),targetPart:t.id,confirmed:true,crossRoleConfirmed:e.crossRoleConfirmed===true,evidence:e.evidence,settings:settings(e.settings)}});
+ const pairs=input.pairs.map(e=>{const ids=e.sourceParts===undefined?[e.sourcePart]:e.sourceParts;assert(Array.isArray(ids)&&ids.length>=1&&ids.length<=32&&new Set(ids).size===ids.length&&ids[0]===e.sourcePart,'source group');const ss=ids.map(k=>sm.get(k)),s=ss[0],t=tm.get(e.targetPart);assert(ss.every(Boolean)&&t&&!used.has(t.id),'part mapping');used.add(t.id);assert(e.confirmed===true&&typeof e.evidence==='string'&&e.evidence.trim().length>0&&e.evidence.length<=512,'explicit mapping evidence');assert(ss.every(s=>s.role===t.role&&s.role!=='unknown')||e.crossRoleConfirmed===true,'role confirmation');return {sourcePart:s.id,...(ids.length>1?{sourceParts:ids.slice()}:{}),targetPart:t.id,confirmed:true,crossRoleConfirmed:e.crossRoleConfirmed===true,evidence:e.evidence,settings:settings(e.settings),...(e.region===undefined?{}:{region:region(source,target,ids,t.id,e.region,settings(e.settings))})}});
  const exclusions=input.exclusions.map(e=>{assert(e&&tm.has(e.targetPart),'exclusion part');const bounds=vec(e.bounds,4,0,1);assert(bounds[0]<bounds[2]&&bounds[1]<bounds[3],'empty exclusion');return {targetPart:e.targetPart,bounds}});
  return {format:'workshop-reprojection',version:1,sourceId:source.id,targetId:target.id,pairs,exclusions}}
  function parse(source,target,s){assert(typeof s==='string'&&s.length<=1048576,'sidecar size');return plan(source,target,JSON.parse(s))}
  function transform(q,p,isNormal=false){let [x,y,z]=p;for(const [axis,a] of q.rotation.entries()){const c=Math.cos(a),s=Math.sin(a);if(axis===0)[y,z]=[c*y-s*z,s*y+c*z];if(axis===1)[x,z]=[c*x+s*z,-s*x+c*z];if(axis===2)[x,y]=[c*x-s*y,s*x+c*y]}const v=[x,y,z];return isNormal?v:add(mul(v,q.scale),q.translation)}
+ // Three explicitly paired non-collinear mesh vertices define an oriented frame.
+ // Additional anchors constrain scale and translation and report residuals.
+ function anchors(source,target,ids,targetId,raw){
+  assert(Array.isArray(raw)&&raw.length>=3&&raw.length<=12,'anchor count');
+  const s=new Map(source.parts.map(p=>[p.id,p])),t=target.parts.find(p=>p.id===targetId);assert(t&&ids.every(k=>s.has(k)),'anchor parts');
+  const seenS=new Set(),seenT=new Set(),pairs=[],sp=[],tp=[];
+  for(const a of raw){assert(a&&ids.includes(a.sourcePart),'anchor source outside group');const p=s.get(a.sourcePart),i=a.sourceVertex,j=a.targetVertex;assert(Number.isInteger(i)&&i>=0&&i<p.pos.length/3&&Number.isInteger(j)&&j>=0&&j<t.pos.length/3,'anchor vertex');const key=a.sourcePart+':'+i;assert(!seenS.has(key)&&!seenT.has(j),'duplicate anchor');seenS.add(key);seenT.add(j);pairs.push({sourcePart:a.sourcePart,sourceVertex:i,targetVertex:j});sp.push(p.pos.slice(i*3,i*3+3));tp.push(t.pos.slice(j*3,j*3+3))}
+  return {pairs,sp,tp}
+ }
+ function residual(a,q){const ds=a.tp.map((v,i)=>len(sub(transform(q,v),a.sp[i])));return {rms:Math.sqrt(ds.reduce((s,v)=>s+v*v,0)/ds.length),max:Math.max(...ds),count:ds.length}}
+ function region(source,target,ids,targetId,input,q){assert(input&&typeof input.label==='string'&&input.label.trim().length>0&&input.label.length<=96,'region label');const a=anchors(source,target,ids,targetId,input.anchors),limit=num(input.maxResidual,1e-6,100),err=residual(a,q);assert(err.max<=limit+1e-9,'anchor residual exceeds confirmed tolerance');return {label:input.label,anchors:a.pairs,maxResidual:limit}}
+ function fitAnchors(source,target,ids,targetId,raw,maxResidual=.01){
+  mesh(source);mesh(target);assert(Array.isArray(ids)&&ids.length>=1&&ids.length<=32&&new Set(ids).size===ids.length,'anchor group');num(maxResidual,1e-6,100);const a=anchors(source,target,ids,targetId,raw);
+  const frame=p=>{const u=sub(p[1],p[0]),v=sub(p[2],p[0]),x=unit(u);assert(x&&len(v)>1e-10,'coincident anchors');const z=unit(cross(x,v));assert(z&&len(cross(x,v))/len(v)>1e-4,'collinear anchors');return [x,cross(z,x),z]};
+  const sf=frame(a.sp),tf=frame(a.tp),R=[0,1,2].map(i=>[0,1,2].map(j=>sf.reduce((s,v,k)=>s+v[i]*tf[k][j],0)));
+  const ry=Math.asin(clamp(-R[2][0],-1,1)),rx=Math.abs(Math.cos(ry))>1e-8?Math.atan2(R[2][1],R[2][2]):0,rz=Math.abs(Math.cos(ry))>1e-8?Math.atan2(R[1][0],R[0][0]):Math.atan2(-R[0][1],R[1][1]),rotation=[rx,ry,rz];
+  const mean=p=>p[0].map((_,k)=>p.reduce((s,v)=>s+v[k],0)/p.length),s=mean(a.sp),t=mean(a.tp),rot=p=>transform({rotation},p,true);let den=0,nom=0;for(let i=0;i<a.tp.length;i++){const v=rot(sub(a.tp[i],t));den+=dot(v,v);nom+=dot(v,sub(a.sp[i],s))}assert(den>1e-12,'anchor span');const scale=num(nom/den,.01,100),translation=sub(s,mul(rot(t),scale)),q=settings({...defaults(),scale,translation,rotation}),err=residual(a,q);assert(err.max<=maxResidual+1e-9,'anchor residual exceeds tolerance');return {settings:q,residual:err,anchors:a.pairs,confirmed:false}
+ }
  function closest(p,a,b,c){ // Ericson triangle regions; barycentric weights.
   const ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),d1=dot(ab,ap),d2a=dot(ac,ap);
   if(d1<=0&&d2a<=0)return [1,0,0];
@@ -73,7 +91,7 @@ function createReprojection104(){
  }
  function history(source,target,initial){let current=plan(source,target,initial),past=[],future=[];const clone=x=>JSON.parse(JSON.stringify(x));return {get:()=>clone(current),commit(v){const next=plan(source,target,v);if(JSON.stringify(next)===JSON.stringify(current))return false;past.push(current);if(past.length>32)past.shift();current=next;future=[];return true},undo(){if(!past.length)return false;future.push(current);current=past.pop();return true},redo(){if(!future.length)return false;past.push(current);current=future.pop();return true},state:()=>({undo:past.length,redo:future.length})}}
  function correspondence(source,target,input,width,height){return bake(source,target,input,{width:1,height:1,data:new Uint8Array([255,255,255,255])},width,height,true)}
- return {defaults,plan,parse,bake,history,correspondence};
+ return {defaults,plan,parse,bake,history,correspondence,fitAnchors};
 }
 const Reprojection104=createReprojection104();
 if(typeof module!=='undefined')module.exports=Reprojection104;
