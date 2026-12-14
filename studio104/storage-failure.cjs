@@ -102,7 +102,7 @@ async function layerState(){
  await idle();
  console.log('BROWSER '+browserName);
  console.log('USER_AGENT '+await page.evaluate(()=>navigator.userAgent));
- console.log('BASE_SHA '+(process.env.QA_BASE_SHA||'3756b9abd03ca6e49be34a173b9ff215bc3a0b86'));
+ console.log('BASE_SHA '+(process.env.QA_BASE_SHA||process.env.GITHUB_SHA||'local'));
 
  // Create one persisted checkpoint before injecting the failure.
  await click('#desk104 [data-act="save"]');
@@ -223,7 +223,7 @@ async function layerState(){
  const summary={
   browser:browserName,
   userAgent:await page.evaluate(()=>navigator.userAgent),
-  baseSha:process.env.QA_BASE_SHA||'3756b9abd03ca6e49be34a173b9ff215bc3a0b86',
+  baseSha:process.env.QA_BASE_SHA||process.env.GITHUB_SHA||'local',
   results,browserErrors:errors,downloads
  };
  fs.writeFileSync('storage-failure-results-'+browserName+'.json',JSON.stringify(summary,null,2)+'\n');

@@ -167,3 +167,5 @@ change("function captureProject() {", "function captureProject() {\n  cancelPatt
 change("async function selectGun(i) {", "async function selectGun(i) {\n  cancelPattern104();")
 change("function setActive(k) {", "function setActive(k) {\n  cancelPattern104();")
 change("async function navigateHistory(redo) {", "async function navigateHistory(redo) {\n  cancelPattern104();")
+change("function setTab(name, quiet) {", "function setTab(name, quiet) {\n  cancelPattern104();")
+change("    if (Ly.mask.kind === k || !stacks[act].sel) return;", "    cancelPattern104();\n    if (Ly.mask.kind === k || !stacks[act].sel) return;")

@@ -4366,7 +4366,7 @@ function installCollection104(shelf,cards,render){
   query.placeholder=t('search');query.setAttribute('aria-label',t('search'));
   add.textContent=t('import');remove.textContent=t('remove');status();populate(active?.id)
  }
- $('#language60').addEventListener('change',language);language();
+ document.addEventListener('change',e=>{if(e.target.id==='language60')language()});language();
  for(const e of [hue,wear,mode,style])e.oninput=update;
  try{
   const r=indexedDB.open('workshop-decal-library',1);
@@ -8472,6 +8472,7 @@ function renderLayerNote() {
     " Stack up to 10 layers; the bottom one is the base.";
 }
 function setTab(name, quiet) {
+  cancelPattern104();
   state.tab = name;
   $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
   $$(".pane[data-pane]").forEach(p => p.hidden = p.dataset.pane !== name);
@@ -9643,6 +9644,7 @@ function init() {
   layerRange("lOp", (Ly, v) => { Ly.op = v; }, () => { $("#lOpO").textContent = LA().op + "%"; });
   $$("#mKind button").forEach(b => b.onclick = () => {
     const Ly = LA(), k = b.dataset.k;
+    cancelPattern104();
     if (Ly.mask.kind === k || !stacks[act].sel) return;
     pushUndo(snapStack(act));
     Ly.mask.kind = k;

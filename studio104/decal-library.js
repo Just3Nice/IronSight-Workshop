@@ -262,7 +262,7 @@ function installCollection104(shelf,cards,render){
   query.placeholder=t('search');query.setAttribute('aria-label',t('search'));
   add.textContent=t('import');remove.textContent=t('remove');status();populate(active?.id)
  }
- $('#language60').addEventListener('change',language);language();
+ document.addEventListener('change',e=>{if(e.target.id==='language60')language()});language();
  for(const e of [hue,wear,mode,style])e.oninput=update;
  try{
   const r=indexedDB.open('workshop-decal-library',1);
