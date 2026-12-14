@@ -29,7 +29,6 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
  check(estimate<=128*1048576,'chart material buffer budget');
  const chartLabels={source:sd.parts.map(p=>p.labels),target:td.parts.map(p=>p.labels)};
  const geo=R.correspondence(source,target,p,size,size,{mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1,provenance:true,chartLabels});
- const ordinary=M.bake(source,target,p,cs,size,size,{filter,padding:0,seamBlend:false});
  const c=geo.correspondence,allowed=new Uint8Array(n),targetRaster=rasterIslands(target,td,size,size).labels;
  let eligible=0,unresolved=0,unselected=0,targetConflict=0,work=0;
  for(let i=0;i<n;i++){if(!geo.coverage[i])continue;
@@ -42,13 +41,18 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
  // Rasterize all source parts at each texture size to reject shared/ambiguous atlas pixels.
  // This intentionally also refuses narrow charts that cannot be resolved at that resolution.
  const rasters=new Map();
- for(const [k,input] of cs.entries()){
-  const o=ordinary.outputs[k],key=input.width+'x'+input.height;let raster=rasters.get(key);
+ for(const input of cs){
+  const key=input.width+'x'+input.height;let raster=rasters.get(key);
   if(!raster){const r=rasterIslands(source,sd,input.width,input.height);work+=r.work;check(work<=24000000,'chart material source raster budget');raster=r.labels;rasters.set(key,raster)}
-  const data=new Uint8Array(n*4),coverage=new Uint8Array(n);let accepted=0,sampleRejected=0,channelRejected=0;
-  for(let i=0;i<n;i++){if(!allowed[i])continue;if(!tapsBelong(raster,input.width,input.height,c.uv[2*i],c.uv[2*i+1],c.sourceChart[i],filter)){sampleRejected++;continue}if(!o.coverage[i]){channelRejected++;continue}data.set(o.data.subarray(i*4,i*4+4),i*4);coverage[i]=1;accepted++}
+  const permitted=new Uint8Array(n);let sampleRejected=0;
+  for(let i=0;i<n;i++){if(!allowed[i])continue;if(!tapsBelong(raster,input.width,input.height,c.uv[2*i],c.uv[2*i+1],c.sourceChart[i],filter)){sampleRejected++;continue}permitted[i]=1}
+  // Use the exact correspondence that supplied the chart IDs. Never sample
+  // a channel outside the permitted mask or run an independent second bake.
+  const {data,coverage,accepted,invalidFrame,invalidNormal}=M.renderChannel(input,{...geo,coverage:permitted},{filter});
+  const channelRejected=invalidFrame+invalidNormal;
   check(accepted+sampleRejected+channelRejected===eligible,'chart channel accounting');
-  outputs.push({id:o.id,kind:o.kind,width:size,height:size,data,coverage,metadata:o.metadata,report:{acceptedTexels:accepted,sampleRejected,channelRejected}});
+  const metadata=input.kind==='workshopNormal'?{convention:input.convention,sourceColumns:1,targetColumns:1,experimental:true}:input.component?{component:input.component}:{};
+  outputs.push({id:input.id,kind:input.kind,width:size,height:size,data,coverage,metadata,report:{acceptedTexels:accepted,sampleRejected,channelRejected,invalidFrame,invalidNormal}});
  }
  check(eligible+unresolved+unselected+targetConflict===geo.report.acceptedTexels,'chart geometry accounting');
  return {outputs,report:{geometry:geo.report.acceptedTexels,eligible,unresolved,unselected,targetConflict,estimatedBytes:estimate,selection:selection.map(e=>({...e})),channels:outputs.map(o=>({id:o.id,...o.report})),automaticApplication:false,warning:'Explicit chart pair preview only. Existing geometry mapping is unchanged. Every weighted source sample must belong to the selected chart. Height is scalar transfer, not reconstructed relief. No native export.'}};
