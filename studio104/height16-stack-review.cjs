@@ -1,13 +1,13 @@
 'use strict';
 const R=require('./surface-reprojection.cjs'),{auditPartGradients}=require('./part-height-gradient-audit.cjs'),{reconstructHeight}=require('./height-poisson-preview.cjs'),{auditQuantization}=require('./height-quantization-audit.cjs'),{composeHeight16}=require('./height16-layer-compositor.cjs'),{composeReviewMaterial}=require('./height16-review-material.cjs');
 // Diagnostic UV lighting mapped onto the actual target mesh. Not native PBR.
-function reviewHeightStack({source,target,plan,outputs,channels,manifest,columns,filter,padding,seamBlend,pbr=false}){
+function reviewHeightStack({source,target,plan,outputs,channels,manifest,columns,sourceColumns=1,filter,padding,seamBlend,pbr=false}){
  const check=(v,m)=>{if(!v)throw Error(m)},first=outputs?.[0],w=first?.width,h=first?.height,n=w*h;
- check(columns===1&&filter==='bilinear'&&padding===0&&seamBlend===false&&Number.isInteger(w)&&w===h&&w>=3&&w<=256,'unsupported stack preview configuration');
+ check([1,2].includes(columns)&&[1,2].includes(sourceColumns)&&filter==='bilinear'&&padding===0&&seamBlend===false&&Number.isInteger(h)&&w===h*columns&&h>=3&&h<=256,'unsupported stack preview configuration');
  check(Array.isArray(manifest)&&manifest.length>=1&&manifest.length<=3&&Array.isArray(outputs)&&outputs.length<=9&&Array.isArray(channels),'stack budget');
  const byId=new Map(outputs.map(o=>[o.id,o]));check(byId.size===outputs.length,'duplicate output');
  const get=(id,kind)=>{const o=byId.get(id);check(o?.kind===kind&&o.width===w&&o.height===h&&o.data instanceof Uint8Array&&o.data.length===4*n&&o.coverage instanceof Uint8Array&&o.coverage.length===n&&o.coverage.every(v=>v<=1),'invalid stack map '+id);return o};
- const geo=R.correspondence(source,target,plan,w,h,{mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1});
+ const geo=R.correspondence(source,target,plan,w,h,{mode:'workshop-cotangent-v1',sourceColumns,targetColumns:columns});
  const layers=[],fields=[],report={layers:manifest.length,reconstructed:0,accepted:0,comparable:0,automaticApplication:false},valid=geo.coverage.slice(),pbrValid=pbr?geo.coverage.slice():null;
  for(const l of manifest){
   const visible=l.visible??true,opacity=l.opacity??100,m=l.material;
@@ -22,13 +22,13 @@ function reviewHeightStack({source,target,plan,outputs,channels,manifest,columns
   if(pbr)for(const [key,kind] of [['Roughness','roughness'],['Metallic','metallic'],['AO','ao'],['Normal','workshopNormal']]){
    if(!m.maps?.[key])continue;
    const map=get(m.maps[key],kind);
-   if(kind==='workshopNormal')check(map.metadata?.convention==='workshop-cotangent-v1'&&map.metadata.sourceColumns===1&&map.metadata.targetColumns===1,'PBR Normal convention');
+   if(kind==='workshopNormal')check(map.metadata?.convention==='workshop-cotangent-v1'&&map.metadata.sourceColumns===sourceColumns&&map.metadata.targetColumns===columns,'PBR Normal convention');
    for(let i=0;i<n;i++)if(!map.coverage[i]||(kind==='workshopNormal'&&(map.data[i*4+3]!==255||map.data[i*4+2]<153)))pbrValid[i]=0;
    entry.mat.maps[key]=map.data;
   }
   if(height&&m.maps.Normal&&m.levels[4]>0){
    const normal=get(m.maps.Normal,'workshopNormal'),input=channels.find(c=>c.id===m.maps.Height);
-   check(normal.metadata?.convention==='workshop-cotangent-v1'&&normal.metadata.sourceColumns===1&&normal.metadata.targetColumns===1,'Normal convention');
+   check(normal.metadata?.convention==='workshop-cotangent-v1'&&normal.metadata.sourceColumns===sourceColumns&&normal.metadata.targetColumns===columns,'Normal convention');
    const {field}=auditPartGradients(source,target,plan,geo,height,normal,input,m.levels[4],filter,'deformed','one-sided',true);
    const solved=reconstructHeight(field),quant=auditQuantization(field,solved);
    // Refuse the entire experimental stack if a requested reconstruction fails.
@@ -38,21 +38,22 @@ function reviewHeightStack({source,target,plan,outputs,channels,manifest,columns
   layers.push(entry);
  }
  if(!fields.length)return {width:w,height:h,report,reason:'no eligible reconstructed layers'};
- const stack=composeHeight16(w,h,layers),old=new Float32Array(n*2),restored=new Float32Array(n*2),mask=new Uint8Array(n);
+ const stack=composeHeight16(w,h,layers,columns),old=new Float32Array(n*2),restored=new Float32Array(n*2),mask=new Uint8Array(n);
  const effective=(i,v)=>.5+(v-.5)*stack.alpha[i]/255;
  const legacy=i=>effective(i,stack.legacy[i]/255),high=i=>effective(i,(stack.packed.data[i*4]*256+stack.packed.data[i*4+1])/65535);
  const usable=i=>valid[i]===1&&stack.coverage[i]===1;
  for(let i=0;i<n;i++)if(usable(i))report.accepted++;
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  if(x%h===0||x%h===h-1)continue;
   const i=y*w+x,near=[i-1,i+1,i-w,i+w];
   if(!usable(i)||!near.every(j=>usable(j)&&geo.correspondence.part[j]===geo.correspondence.part[i]))continue;
   if(!fields.every(f=>f.validX[i-1]&&f.validX[i]&&f.validY[i-w]&&f.validY[i]))continue;
   mask[i]=1;report.comparable++;
   for(const [a,read] of [[old,legacy],[restored,high]]){a[2*i]=read(i+1)-read(i-1);a[2*i+1]=read(i+w)-read(i-w)}
  }
- const result={width:w,height:h,report,reason:report.comparable?null:'no shared stack stencils',original:old,restored,mask};
+ const result={width:w,height:h,columns,report,reason:report.comparable?null:'no shared stack stencils',original:old,restored,mask};
  if(pbr&&!result.reason){
-  const atlas=composeReviewMaterial(w,h,layers),sidecar=stack.packed.data.slice();
+  const atlas=composeReviewMaterial(w,h,layers,columns),sidecar=stack.packed.data.slice();
   let pixels=0;
   for(let i=0;i<n;i++){const a=(Math.floor(i/w)*w*2+i%w)*4,b=a+w*4;
    check(atlas[a+3]===stack.alpha[i]&&atlas[b+3]===stack.legacy[i],'composed Height/alpha mismatch');
