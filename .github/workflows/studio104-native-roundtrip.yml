@@ -1,0 +1,38 @@
+name: Studio 104 native layer roundtrip
+on:
+  pull_request:
+    branches: [feature/studio104-native-layer-transfer]
+    paths:
+      - 'studio104/transfer-*'
+      - '.github/workflows/studio104-native-roundtrip.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: python3 studio104/transfer-integration-build.py
+      - run: |
+          node studio104/transfer-native-layer.test.cjs
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node transfer-native-roundtrip-browser.cjs
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-roundtrip-${{ matrix.browser }}
+          path: studio104/transfer-native-roundtrip-*.json
+          if-no-files-found: warn
