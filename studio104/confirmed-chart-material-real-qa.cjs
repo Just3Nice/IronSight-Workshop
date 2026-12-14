@@ -104,7 +104,21 @@ function run(b,reference){
  const {catalogContract,derivedDiffuseNormal,irc2TransferPreflight}=require('./catalog-material-contract.cjs');
  const contract=catalogContract(b.inventory||[]),irc2=irc2TransferPreflight({rasterColor:true,paintMaterial:false,height24:false,pictureSticker:false,recipeOnly:false});
  const fallback=contract.normalSource==='diffuse-derived renderer fallback'&&originalMap.width===512&&originalMap.height===512?derivedDiffuseNormal(originalMap.data,512,512):null;
- const materialContract={...contract,irc2,derivedNormal:fallback?{provenance:fallback.provenance,bump:fallback.bump,stats:summarizeMap(fallback.data,512,512),automaticApplication:false}:null,warning:'Renderer semantics only; diffuse-derived normal is not a recovered original material.'};
+ const {catalogNormalChannel,catalogWearChannel}=require('./catalog-normal-wear.cjs');
+ const diagnosticMaps=[];
+ if(fallback)diagnosticMaps.push(catalogNormalChannel(originalMap));
+ if(b.catalogEdge)diagnosticMaps.push(catalogWearChannel({...b.catalogEdge,data:Uint8Array.from(Buffer.from(b.catalogEdge.base64,'base64'))}));
+ const catalogTransferAudit=[];
+ for(const e of diagnosticSelection){
+  const group=shared.groups.find(g=>g.includes(e.sourceChart)),variants=[{mode:'strict',sharedAtlas:null}];
+  if(group&&group.length<=32)variants.push({mode:'exact-shared-domain',sharedAtlas:[{binding,confirmed:true,evidence:'catalog channel numeric diagnostic, not user approval',charts:group,normalConvention:'workshop-cotangent-v1',normalConfirmed:true}]});
+  for(const v of variants)if(diagnosticMaps.length){
+   const sampled=previewChartMaterials(b.source,b.target,plan,[originalMap,...diagnosticMaps],size,[e],'bilinear',false,false,v.sharedAtlas);
+   const outputs=sampled.outputs.map(o=>{const count=o.coverage.reduce((n,x)=>n+x,0);assert.equal(count,o.report.acceptedTexels);assert(count<=sampled.report.eligible);assert(o.coverage.every((x,i)=>x||o.data.subarray(4*i,4*i+4).every(y=>y===0)));if(o.kind!=='baseColor')assert(o.metadata.nativeStaging===false);return {kind:o.kind,metadata:o.metadata,accepted:count,...o.report}});
+   catalogTransferAudit.push({sourceChart:e.sourceChart,targetChart:e.targetChart,mode:v.mode,eligible:sampled.report.eligible,outputs,automaticApplication:false});
+  }
+ }
+ const materialContract={catalogTransferAudit,...contract,irc2,derivedNormal:fallback?{provenance:fallback.provenance,bump:fallback.bump,stats:summarizeMap(fallback.data,512,512),automaticApplication:false}:null,warning:'Renderer semantics only; diffuse-derived normal is not a recovered original material.'};
  return {materialContract,originalCatalogAudit:{inventory,sourceInventory:b.inventory,originalColorAudit,automaticApplication:false,warning:'Original downsampled diffuse only; native UV columns must be explicitly confirmed, no IRC2 encoding or inferred auxiliary semantics.'},models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,resolutionExperiments,localAdaptiveRaster,localAdaptiveRelief,adaptivePbrAudit,segmentedHeightAudit,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
 }
 if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),ref=JSON.parse(fs.readFileSync(process.argv[3],'utf8')),report=run(b,ref);fs.writeFileSync(__dirname+'/confirmed-chart-material-real-qa.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
