@@ -50,8 +50,8 @@ function createReprojection104(){
    const shared=c.t.ix.filter(i=>best.t.ix.includes(i));
    return shared.length===2&&c.w.every((w,i)=>shared.includes(c.t.ix[i])||w<=1e-7);
   }
-  function visit(node,compete){if(!node||ambiguous)return;const limit=best?Math.min(max,Math.sqrt(best.d)+(compete?ambiguity:0)):max;if(boxDist(p,node)>limit*limit+1e-14)return;if(++budget.visits>12000000)throw Error('BVH visit budget');
-   if(node.ts){for(const t of node.ts){if(++budget.tests>20000000)throw Error('triangle test budget');const w=closest(p,...t.pos),d=d2(p,mix(t.pos,w));if(d>max*max+1e-14)continue;near=true;const sn=unit(mix(t.nrm,w))||t.normal,agreement=dot(n,sn);if(agreement<q.minNormalDot){normalRejected=true;continue}const c={d,uv:mix(t.uv,w),agreement,t,w};
+  function visit(node,compete){if(!node||ambiguous)return;const limit=best?Math.min(max,Math.sqrt(best.d)+(compete?ambiguity:0)):max;if(boxDist(p,node)>limit*limit+1e-14)return;if(++budget.visits>(budget.maxVisits??12000000))throw Error('BVH visit budget');
+   if(node.ts){for(const t of node.ts){if(++budget.tests>(budget.maxTests??20000000))throw Error('triangle test budget');const w=closest(p,...t.pos),d=d2(p,mix(t.pos,w));if(d>max*max+1e-14)continue;near=true;const sn=unit(mix(t.nrm,w))||t.normal,agreement=dot(n,sn);if(agreement<q.minNormalDot){normalRejected=true;continue}const c={d,uv:mix(t.uv,w),agreement,t,w};
     if(!compete){if(!best||d<best.d||(d===best.d&&t.id<best.t.id))best=c}
     else if(t.id!==best.t.id&&Math.sqrt(d)-Math.sqrt(best.d)<=ambiguity+1e-10&&d2(best.uv,c.uv)>1e-6&&!continuousEdge(best,c)){ambiguous=true;return}
    }return}const a=boxDist(p,node.left),b=boxDist(p,node.right);if(a<=b){visit(node.left,compete);visit(node.right,compete)}else{visit(node.right,compete);visit(node.left,compete)}
@@ -67,15 +67,15 @@ function createReprojection104(){
   const raw=mul(sub(mul(e1,b[1]),mul(e2,a[1])),1/det),bit=mul(sub(mul(e2,a[0]),mul(e1,b[0])),1/det),T=unit(sub(raw,mul(n,dot(n,raw))));if(!T)return null;const B=unit(cross(n,T));if(!B||Math.abs(dot(B,bit))<1e-12)return null;return [T,mul(B,dot(B,bit)<0?-1:1),n]
  }
  function frameMatrix(hit,t,w,q){const sf=tangentFrame(hit.triangle,hit.weights),tf=tangentFrame(t,w);if(!sf||!tf)return null;return tf.flatMap(v=>sf.map(s=>dot(transform(q,v,true),s)))}
- function bake(source,target,input,texture,width,height,capture=false){
-  const p=plan(source,target,input);assert(Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0&&width<=1024&&height<=1024,'output budget');assert(texture&&Number.isInteger(texture.width)&&Number.isInteger(texture.height)&&texture.width>0&&texture.height>0&&texture.width<=4096&&texture.height<=4096&&texture.data instanceof Uint8Array&&texture.data.length===texture.width*texture.height*4,'texture');
-  assert(!capture||width<=1024&&height<=1024,'correspondence budget');
-  const size=width*height,pixels=new Uint8Array(size*4),coverage=new Uint8Array(size),confidence=new Uint8Array(size),status=new Uint8Array(size),occupied=new Uint8Array(size);
+ function bake(source,target,input,texture,width,height,capture=false,band=null){
+  const p=plan(source,target,input);assert(Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0&&width<=(band?2048:1024)&&height<=(band?2048:1024),'output budget');assert(texture&&Number.isInteger(texture.width)&&Number.isInteger(texture.height)&&texture.width>0&&texture.height>0&&texture.width<=4096&&texture.height<=4096&&texture.data instanceof Uint8Array&&texture.data.length===texture.width*texture.height*4,'texture');
+  assert(!capture||band||width<=1024&&height<=1024,'correspondence budget');const first=band?band.first:0,end=band?band.end:height;assert(Number.isInteger(first)&&Number.isInteger(end)&&first>=0&&end<=height&&first<end&&(!band||(capture&&end-first<=128&&width*(end-first)<=262144)),'band dimensions');
+  const size=width*(end-first),pixels=new Uint8Array(size*4),coverage=new Uint8Array(size),confidence=new Uint8Array(size),status=new Uint8Array(size),occupied=new Uint8Array(size);
   // status 0 empty, 1 accepted, 2 distance, 3 normal, 4 ambiguous, 5 UV out, 6 excluded, 7 overlap, 8 unmatched.
   let treeTriangles=0;const correspondence=capture?{uv:new Float32Array(size*2),basis:new Float32Array(size*9),basisValid:new Uint8Array(size),part:new Int32Array(size)}:null;
-  const codes={distance:2,normal:3,ambiguous:4,uv:5},trees=new Map(),by=new Map(source.parts.map(x=>[x.id,x])),mapping=new Map(p.pairs.map(x=>[x.targetPart,x])),budget={visits:0,tests:0};let work=0,sourceDegenerate=0,targetDegenerate=0;
-  function raster(t,fn){const q=t.uv,da=area(...q);if(Math.abs(da)<1e-12){targetDegenerate++;return}const loX=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[0]))*width-.5)),hiX=Math.min(width-1,Math.floor(Math.max(...q.map(v=>v[0]))*width-.5)),loY=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[1]))*height-.5)),hiY=Math.min(height-1,Math.floor(Math.max(...q.map(v=>v[1]))*height-.5));work+=Math.max(0,hiX-loX+1)*Math.max(0,hiY-loY+1);assert(work<=12000000,'raster budget');
-   for(let y=loY;y<=hiY;y++)for(let x=loX;x<=hiX;x++){const uv=[(x+.5)/width,(y+.5)/height],a=area(uv,q[1],q[2])/da,b=area(q[0],uv,q[2])/da,w=[a,b,1-a-b];if(Math.min(...w)>=-1e-9)fn(y*width+x,uv,w)}}
+  const codes={distance:2,normal:3,ambiguous:4,uv:5},trees=new Map(),by=new Map(source.parts.map(x=>[x.id,x])),mapping=new Map(p.pairs.map(x=>[x.targetPart,x])),budget={visits:0,tests:0,maxVisits:band?.maxVisits??12000000,maxTests:band?.maxTests??20000000};let work=0,sourceDegenerate=0,targetDegenerate=0;
+  function raster(t,fn){const q=t.uv,da=area(...q);if(Math.abs(da)<1e-12){targetDegenerate++;return}const loX=Math.max(0,Math.ceil(Math.min(...q.map(v=>v[0]))*width-.5)),hiX=Math.min(width-1,Math.floor(Math.max(...q.map(v=>v[0]))*width-.5)),loY=Math.max(first,Math.ceil(Math.min(...q.map(v=>v[1]))*height-.5)),hiY=Math.min(end-1,Math.floor(Math.max(...q.map(v=>v[1]))*height-.5));work+=Math.max(0,hiX-loX+1)*Math.max(0,hiY-loY+1);assert(work<=(band?.maxWork??12000000),'raster budget');
+   for(let y=loY;y<=hiY;y++)for(let x=loX;x<=hiX;x++){const uv=[(x+.5)/width,(y+.5)/height],a=area(uv,q[1],q[2])/da,b=area(q[0],uv,q[2])/da,w=[a,b,1-a-b];if(Math.min(...w)>=-1e-9)fn((y-first)*width+x,uv,w)}}
   for(const [partIndex,tp] of target.parts.entries()){const e=mapping.get(tp.id),tt=tris(tp);targetDegenerate+=tt.degenerate;let tree=null;if(e){const ids=e.sourceParts||[e.sourcePart],key=JSON.stringify(ids);if(!trees.has(key)){const all=[];let vertexOffset=0,triangleOffset=0;for(const id of ids){const p=by.get(id),s=tris(p);sourceDegenerate+=s.degenerate;for(const t of s.out){t.ix=t.ix.map(i=>i+vertexOffset);t.id+=triangleOffset;all.push(t)}vertexOffset+=p.pos.length/3;triangleOffset+=p.idx.length/3}treeTriangles+=all.length;assert(treeTriangles<=500000,'group BVH budget');trees.set(key,bvh(all))}tree=trees.get(key)}
    const excludes=p.exclusions.filter(x=>x.targetPart===tp.id).map(x=>x.bounds);
    for(const t of tt.out)raster(t,(at,uv,w)=>{occupied[at]=1;if(status[at]===7)return;let code=0,color=null,conf=0,hitUV=null,basis=null;
@@ -91,7 +91,8 @@ function createReprojection104(){
  }
  function history(source,target,initial){let current=plan(source,target,initial),past=[],future=[];const clone=x=>JSON.parse(JSON.stringify(x));return {get:()=>clone(current),commit(v){const next=plan(source,target,v);if(JSON.stringify(next)===JSON.stringify(current))return false;past.push(current);if(past.length>32)past.shift();current=next;future=[];return true},undo(){if(!past.length)return false;future.push(current);current=past.pop();return true},redo(){if(!future.length)return false;past.push(current);current=future.pop();return true},state:()=>({undo:past.length,redo:future.length})}}
  function correspondence(source,target,input,width,height){return bake(source,target,input,{width:1,height:1,data:new Uint8Array([255,255,255,255])},width,height,true)}
- return {defaults,plan,parse,bake,history,correspondence,fitAnchors};
+ function correspondenceBand(source,target,input,width,height,first,end,limits){assert(limits&&Number.isInteger(limits.maxVisits)&&limits.maxVisits>=0&&limits.maxVisits<=12000000&&Number.isInteger(limits.maxTests)&&limits.maxTests>=0&&limits.maxTests<=20000000&&Number.isInteger(limits.maxWork)&&limits.maxWork>=0&&limits.maxWork<=12000000,'band work limits');return bake(source,target,input,{width:1,height:1,data:new Uint8Array([255,255,255,255])},width,height,true,{first,end,...limits})}
+ return {defaults,plan,parse,bake,history,correspondence,correspondenceBand,fitAnchors};
 }
 const Reprojection104=createReprojection104();
 if(typeof module!=='undefined')module.exports=Reprojection104;
