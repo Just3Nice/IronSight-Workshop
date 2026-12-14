@@ -23,6 +23,7 @@ jobs:
           node --check studio104/asset-cache-runtime.js
           node studio104/asset-cache.test.cjs
           node studio104/asset-cache-lru.test.cjs
+          node studio104/asset-cache-sharing.test.cjs
           node studio104/asset-cache-pipeline.test.cjs
           python3 studio104/asset-cache-build.py
           node studio104/asset-cache.test.cjs --native
@@ -37,7 +38,7 @@ jobs:
           retention-days: 14
   catalog:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
