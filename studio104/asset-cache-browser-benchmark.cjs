@@ -31,8 +31,8 @@ window.__cacheBench104 = {
  },
  async exerciseImportedGeometry(){
   if(typeof importedModels==='undefined'||!Array.isArray(WS?.guns)||typeof decodeGeometry!=='function')return {supported:false};
-  const suffix=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  const geoId='geo-qa-'+suffix,ids=['qa-share-a-'+suffix,'qa-share-b-'+suffix];
+  const suffix=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const geoId='geo-qa'+suffix,ids=['qa-share-a-'+suffix,'qa-share-b-'+suffix];
   const names=['QA shared A '+suffix,'QA shared B '+suffix];
   const toB64=value=>{
    const bytes=new Uint8Array(value.buffer,value.byteOffset,value.byteLength);
