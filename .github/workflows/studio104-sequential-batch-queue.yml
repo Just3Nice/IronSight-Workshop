@@ -1,7 +1,7 @@
 name: Studio 104 sequential batch queue
 on:
   pull_request:
-    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping]
+    branches: [feature/studio104-batch-planner-mask-fold, feature/studio104-sequential-batch-queue, feature/studio104-confirmed-queue-mapping, feature/studio104-normal-cross-model-sampling]
     paths:
       - 'studio104/bvh-*'
       - 'studio104/banded-*'
@@ -73,6 +73,7 @@ jobs:
           node studio104/workshop-normal.test.cjs
           node studio104/workshop-normal-identity.test.cjs
           node studio104/transfer-native-normal.test.cjs
+          node studio104/transfer-relief-strength.test.cjs
           node studio104/transfer-layer-range.test.cjs
           node studio104/adaptive-bake.test.cjs
           node studio104/padding-reuse.test.cjs
