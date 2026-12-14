@@ -45,7 +45,7 @@ function createTransferSnapshot104(){
  function batchPayload(outputs,manifest,target){
   check(Array.isArray(manifest)&&manifest.length>=1&&manifest.length<=2&&manifest.length+manifest.filter(x=>x.maskId).length<=3,'Structured manifest budget');
   const expected=manifest.flatMap(x=>[x.id,...(x.maskId?[x.maskId]:[])]);check(new Set(expected).size===expected.length&&Array.isArray(outputs)&&outputs.length===expected.length&&new Set(outputs.map(x=>x?.id)).size===outputs.length,'Structured channel count');
-  const byId=new Map(outputs.map(x=>[x.id,x])),first=byId.get(expected[0]);check(first,'Missing layer channel');
+  const byId=new Map(outputs.map(x=>[x.id,x])),first=byId.get(expected[0]);check(first,'Missing layer channel');check([1,2].includes(target?.meta?.uvColumns)&&Number.isInteger(first.height)&&first.height>=1&&first.height<=1024&&first.width===first.height*target.meta.uvColumns,'Structured dimensions');
   for(const id of expected){const p=byId.get(id);check(p&&p.width===first.width&&p.height===first.height&&p.coverage instanceof Uint8Array&&first.coverage instanceof Uint8Array&&p.coverage.length===first.coverage.length&&p.coverage.every((v,i)=>v===first.coverage[i]),'Layer geometry coverage mismatch')}
   return manifest.map(x=>{
    const color=byId.get(x.id);check(color?.kind==='baseColor','Wrong layer color channel');
