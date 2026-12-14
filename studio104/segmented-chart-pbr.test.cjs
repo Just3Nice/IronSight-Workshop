@@ -35,7 +35,8 @@ function integrationSuite(){
  const phase=previewSegmentedChartHeight({...args,includePbr:true,quantizationMode:'component-phase'});
  ok(!phase.reason&&phase.report.quantizationAudit.phaseTrials===0,'already valid nearest packing retained');
  ok(phase.pbr.sidecar.every((v,i)=>v===a.pbr.sidecar[i]),'opt-in phase preserves valid packed bytes');
- let incompatible=false;try{previewSegmentedChartHeight({...args,reliefMode:'corrected-preview',quantizationMode:'component-phase'})}catch(e){incompatible=e.message.includes('segmented quantization mode')}ok(incompatible,'combined experimental modes refused');
+ const combined=previewSegmentedChartHeight({...args,includePbr:true,reliefMode:'corrected-preview',quantizationMode:'component-phase'});
+ ok(!combined.reason&&combined.report.reliefSelection.selected==='strict'&&combined.pbr.sidecar.every((v,i)=>v===a.pbr.sidecar[i]),'combined mode preserves clean strict bytes');
  return {assertions,pbr:a.report.pbr};
 }
 function suite(){return {collector:collectorSuite(),integration:integrationSuite()}}

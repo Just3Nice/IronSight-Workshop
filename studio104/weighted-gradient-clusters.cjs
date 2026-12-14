@@ -1,7 +1,7 @@
 'use strict';
 // Opt-in local weighted dual-graph experiment; no writeback.
 const {reconstructHeight}=require('./height-poisson-preview.cjs'),{auditQuantization}=require('./height-quantization-audit.cjs');
-function weightedGradientClusters(field,reconstructHeight,auditQuantization){
+function weightedGradientClusters(field,reconstructHeight,auditQuantization,phase=false){
  const baseline=reconstructHeight(field),{width:w,height:h,owners,initial,gx,gy,validX,validY}=field,n=w*h;
  const minCurl=1e-5,referenceFloor=2/255,maxDelta=.05,maxFraction=.02,maxCells=64,maxTotalCells=1024;
  const report={baselineReason:baseline.reason,baselineResidual:baseline.residual,baselineCurlRms:baseline.curlRms,thresholds:{minCurl,referenceFloor,maxDelta,maxFraction,maxCells,maxTotalCells},activeCells:0,candidates:0,clusters:[],corrections:[],automaticApplication:false};
@@ -57,14 +57,14 @@ function weightedGradientClusters(field,reconstructHeight,auditQuantization){
  const corrected={...field,gx:x,gy:y},solved=reconstructHeight(corrected);
  report.correctedReason=solved.reason;report.correctedResidual=solved.residual;report.correctedCurlRms=solved.curlRms;
  if(solved.reason!==null||!solved.floatPreview||solved.edges!==baseline.edges||solved.components!==baseline.components||!(solved.curlRms<baseline.curlRms))return fail('strict-corrected-gate');
- const q=auditQuantization(corrected,solved,'height16-only');report.high16Residual=q.high16?.residual??null;
+ const q=auditQuantization(corrected,solved,phase?'height16-phase':'height16-only');report.high16Residual=q.high16?.residual??null;
  if(!q.high16?.allPassed)return fail('corrected-height16-gate');
  let en=0,err=0,uen=0,uerr=0,unchanged=0,maxError=0,detailEdges=0,detailError=0,detailEnergy=0;
- const f=solved.floatPreview,Q=i=>Math.round(f[i]*65535)/65535;
+ const f=solved.floatPreview,Q=i=>(q.codes?q.codes[i]:Math.round(f[i]*65535))/65535;
  const measure=(i,j,g,g2)=>{const e=Q(j)-Q(i)-g;en+=g*g;err+=e*e;if(g===g2){unchanged++;uen+=g*g;uerr+=e*e;maxError=Math.max(maxError,Math.abs(e));if(Math.abs(g)>=referenceFloor){detailEdges++;detailError+=e*e;detailEnergy+=g*g}}};
  for(let i=0;i<n;i++){if(validX[i])measure(i,i+1,gx[i],x[i]);if(validY[i])measure(i,i+w,gy[i],y[i])}
  report.originalHeight16Residual=en>1e-20?Math.sqrt(err/en):null;report.unchangedEdges=unchanged;report.unchangedHeight16Residual=uen>1e-20?Math.sqrt(uerr/uen):null;report.unchangedHeight16Rms=unchanged?Math.sqrt(uerr/unchanged):null;report.maxUnchangedEdgeError=maxError;report.detailEdges=detailEdges;report.detailResidual=detailEnergy?Math.sqrt(detailError/detailEnergy):null;
  if(!unchanged||(report.unchangedHeight16Residual===null?report.unchangedHeight16Rms>1e-8:report.unchangedHeight16Residual>.10)||maxError>2/255||(report.detailResidual!==null&&report.detailResidual>.10))return fail('unchanged-detail-gate');
  return {reason:null,report,preview:solved,correctedField:corrected};
 }
-module.exports={reviewWeightedGradientClusters:field=>weightedGradientClusters(field,reconstructHeight,auditQuantization)};
+module.exports={reviewWeightedGradientClusters:(field,phase=false)=>weightedGradientClusters(field,reconstructHeight,auditQuantization,phase)};
