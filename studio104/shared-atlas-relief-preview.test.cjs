@@ -2,7 +2,7 @@
 const {fixture}=require('./local-chart-pbr.test.cjs'),{previewChartMaterials,chartSelectionBinding}=require('./confirmed-chart-material-preview.cjs'),{previewLocalChartPbr}=require('./local-chart-pbr.cjs');
 function suite(){
  let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++},bad=(fn,m)=>{let e;try{fn()}catch(x){e=x}ok(e?.message.includes(m),'expected '+m)},eq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
- const f=fixture(),part=f.source.parts[0],clone={...part,id:'copy',pos:part.pos.map((v,i)=>i%3===2?v+4:v),nrm:Array.from({length:8},()=>[0,0,-1]).flat(),idx:part.idx.slice().reverse()};
+ const f=fixture(),part=f.source.parts[0],clone={...part,id:'copy',pos:part.pos.map((v,i)=>i%3===2?v+4:v),nrm:Array.from({length:8},()=>[0,0,-1]).flat(),idx:part.idx.map((v,i,a)=>i%3===1?a[i+1]:i%3===2?a[i-1]:v)};
  const source={...f.source,parts:[part,clone]},binding=chartSelectionBinding(source,f.target,f.plan),selection=f.selection.map(e=>({...e,binding})),confirm=[{binding,confirmed:true,evidence:'synthetic shared atlas and encoded Normal',charts:[0,2],normalConvention:'workshop-cotangent-v1',normalConfirmed:true}];
  const run=(cs=f.channels,sel=selection,groups=confirm)=>previewChartMaterials(source,f.target,f.plan,cs,f.size,sel,'bilinear',true,false,groups);
  const base=previewChartMaterials(f.source,f.target,f.plan,f.channels,f.size,f.selection,'bilinear',true),strict=run(f.channels,selection,null),out=run(),snap=JSON.stringify({source,selection,confirm,channels:f.channels,baseline:f.baseline});
