@@ -19,6 +19,13 @@ function suite(){
  ok(bottom.reason===null&&Math.abs(r.restored[sample*2])<Math.abs(bottom.restored[sample*2]),'masked upper layer attenuates lower gradient');
  const hidden=reviewHeightStack({...args,manifest:[manifest[0],{...manifest[1],visible:false}]});
  ok(hidden.restored.every((v,i)=>v===bottom.restored[i]),'hidden material ignored');
+ const bypassed=reviewHeightStack({...args,manifest:[manifest[0],{...manifest[1],bypass:true}]});
+ ok(bypassed.reason===null&&Math.abs(bypassed.restored[sample*2])<Math.abs(r.restored[sample*2]),'bypassed mask applies full upper opacity');
+ const secondNormal={...normal,id:'normal1'},channels2=[...channels,secondNormal],b2=M.bake(source,t,plan,channels2,w,w,{filter:'bilinear'});
+ const both=reviewHeightStack({...args,channels:channels2,outputs:b2.outputs,manifest:[manifest[0],{...manifest[1],material:{...manifest[1].material,maps:{Height:'height1',Normal:'normal1'}}}]});
+ ok(both.reason===null&&both.report.reconstructed===2&&both.report.comparable===900,'two independently reconstructed layers compose');
+ const brokenMask=reviewHeightStack({...args,outputs:args.outputs.map(o=>o.id==='mask1'?{...o,coverage:new Uint8Array(w*w)}:o)});
+ ok(brokenMask.reason==='no shared stack stencils','missing mask cannot invent relief');
  const missing=reviewHeightStack({...args,outputs:args.outputs.map(o=>o.id==='height1'?{...o,coverage:new Uint8Array(w*w)}:o)});
  ok(missing.reason==='no shared stack stencils'&&missing.report.comparable===0,'missing upper map cannot fabricate comparison');
  const removed=reviewHeightStack({...args,manifest:[manifest[1]]});
