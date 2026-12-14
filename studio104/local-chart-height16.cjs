@@ -30,7 +30,10 @@ function reviewLocalChartHeight({source,target,plan,geo,allowed,outputs,channels
   if(solved.reason==='inconsistent-gradient-field'){
    const trial=require('./local-gradient-consensus.cjs').reviewGradientConsensus(field);
    report.gradientConsensus={reason:trial.reason,report:trial.report,automaticApplication:false};
-  }else report.gradientConsensus={reason:solved.reason===null?'strict-baseline-passed':'strict-baseline-ineligible',baselineReason:solved.reason,automaticApplication:false};
+   // The weighted fallback is diagnostic only and never supersedes a successful sparse trial.
+   if(trial.reason!==null){const weighted=require('./weighted-gradient-clusters.cjs').reviewWeightedGradientClusters(field);report.weightedGradientClusters={reason:weighted.reason,report:weighted.report,automaticApplication:false};}
+   else report.weightedGradientClusters={reason:'sparse-consensus-passed',automaticApplication:false};
+  }else {report.gradientConsensus={reason:solved.reason===null?'strict-baseline-passed':'strict-baseline-ineligible',baselineReason:solved.reason,automaticApplication:false};report.weightedGradientClusters={reason:report.gradientConsensus.reason,automaticApplication:false};}
  }
  if(!solved.floatPreview||!q.high16?.allPassed)return {width:w,height:h,report,reason:solved.reason||q.reason||'16-bit gradient tolerance not met'};
  check(solved.coverage.every((v,i)=>!v||coverage[i]===1),'local height coverage');

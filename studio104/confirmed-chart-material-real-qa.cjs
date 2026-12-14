@@ -62,7 +62,7 @@ function run(b,reference){
    try{
     const result=previewChartMaterials(b.source,b.target,plan,channels,atlasSize,[e],'bilinear',true,false,sharedAtlas,true,true);
     const r=result.relief;
-    assert(!result.report.automaticApplication&&!r.report.automaticApplication);assert(r.report.gradientConsensus&&!r.report.gradientConsensus.automaticApplication,'report-only consensus');assert(r.report.materialOverlap<=result.report.eligible&&r.report.comparable<=r.report.accepted);
+    assert(!result.report.automaticApplication&&!r.report.automaticApplication);assert(r.report.gradientConsensus&&!r.report.gradientConsensus.automaticApplication,'report-only consensus');assert(r.report.weightedGradientClusters&&!r.report.weightedGradientClusters.automaticApplication,'report-only weighted clusters');assert(r.report.materialOverlap<=result.report.eligible&&r.report.comparable<=r.report.accepted);
     localAdaptiveRelief.push({sourceChart:e.sourceChart,targetChart:e.targetChart,atlasSize,tile:result.tile,material:result.report,relief:{reason:r.reason,report:r.report},automaticApplication:false});
    }catch(err){if(!/^(local chart tile budget|chart material buffer budget|raster budget|island raster budget|group BVH budget|BVH visit budget|triangle test budget|bounds check budget|chart material source raster budget|high-resolution component budget)$/.test(err.message))throw err;localAdaptiveRelief.push({sourceChart:e.sourceChart,targetChart:e.targetChart,atlasSize,reason:err.message,automaticApplication:false})}
   }

@@ -16,6 +16,7 @@ function suite(){
  ok(diagnostic.relief.report.gradientConsensus.reason==='strict-baseline-passed','optional consensus leaves strict pass intact');
  ok(diagnostic.relief.packed.data.every((v,i)=>v===local.relief.packed.data[i]),'diagnostic preserves strict packed output');
  ok(!diagnostic.relief.report.gradientConsensus.automaticApplication,'diagnostic read-only');
+ ok(diagnostic.relief.report.weightedGradientClusters.reason==='strict-baseline-passed'&&!diagnostic.relief.report.weightedGradientClusters.automaticApplication,'weighted diagnostic strict parity');
  bad(()=>previewChartMaterials(source,target,f.plan,channels,128,selection,'bilinear',true,false,null,false,true),'gradient consensus diagnostic options');
  const hi=run(2048,true),r=hi.relief;
  ok(hi.tile.admitted&&hi.tile.allocationRatio<.02&&hi.tile.pixels<=262144,'bounded 2048 virtual atlas');

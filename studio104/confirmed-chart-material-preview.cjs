@@ -43,7 +43,7 @@ function previewChartMaterials(source,target,plan,channels,size,selection,filter
  const tile=localTile?require('./local-adaptive-raster.cjs').planChartTile(target,selection[0].targetChart,size):null;
  if(tile)check(tile.admitted&&tile.crop.width>=3&&tile.crop.height>=3,'local chart tile budget');
  const width=tile?.crop.width??size,height=tile?.crop.height??size;
- const n=width*height,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0)+(diagnoseGradientConsensus?128:0))+sourceBytes+(diagnoseSampling?8*512*512:0);
+ const n=width*height,sourceBytes=cs.reduce((s,c)=>s+c.data.byteLength,0),estimate=32*1048576+n*(96+12*cs.length+(withRelief?112:0)+(diagnoseGradientConsensus?160:0))+sourceBytes+(diagnoseSampling?8*512*512:0);
  if(withRelief)check(cs.filter(c=>c.kind==='height').length===1&&cs.filter(c=>c.kind==='workshopNormal').length===1,'local relief requires one Height and one Workshop Normal');
  check(estimate<=128*1048576,'chart material buffer budget');
  const chartLabels={source:sd.parts.map(p=>p.labels),target:td.parts.map(p=>p.labels)};

@@ -1,0 +1,33 @@
+'use strict';
+const {reviewWeightedGradientClusters}=require('./weighted-gradient-clusters.cjs'),{reviewGradientConsensus}=require('./local-gradient-consensus.cjs');
+function suite(run,sparse){
+ let assertions=0;const ok=(v,m)=>{if(!v)throw Error(m);assertions++};
+ const fixture=(w=20,h=18,detail=false)=>{const n=w*h,owners=new Int32Array(n),initial=Float64Array.from({length:n},(_,i)=>.35+.001*(i%w)+.0015*Math.floor(i/w)+(detail&&Math.floor(i/w)<3?((i%w)%2)*.011:0)),gx=new Float64Array(n),gy=new Float64Array(n),validX=new Uint8Array(n),validY=new Uint8Array(n);
+ for(let i=0;i<n;i++){if(i%w<w-1){validX[i]=1;gx[i]=initial[i+1]-initial[i]}if(i+w<n){validY[i]=1;gy[i]=initial[i+w]-initial[i]}}return {width:w,height:h,owners,initial,gx,gy,validX,validY,resolutionLimit:512}};
+ const f=fixture(),i=6*f.width+7,j=i+f.width;
+ ok(run(f).reason==='strict-baseline-passed','clean no-op');
+ f.gx[i]+=.035;f.gx[j]+=.022;const old=f.gx.slice();const r=run(f);
+ ok(sparse(f).reason!==null,'prior sparse method rejects connected defect');
+ ok(r.reason===null,'weighted cluster accepted: '+r.reason);
+ ok(r.report.clusters.length===1&&r.report.clusters[0].cells===3&&r.report.corrections.length===2,'connected three-cell cluster');
+ ok(r.report.corrections[0].weight!==r.report.corrections[1].weight,'adaptive weights');
+ ok(f.gx.every((v,k)=>v===old[k]),'input immutable');
+ ok(r.correctedField.validX===f.validX&&r.correctedField.validY===f.validY&&r.correctedField.owners===f.owners,'graph unchanged');
+ ok(r.preview.floatPreview.every((v,k)=>Math.abs(v-f.initial[k])<1e-8),'exact reference height recovered');
+ ok(r.report.high16Residual<.01&&r.report.unchangedHeight16Residual<.01,'strict Height16');
+ ok(!r.report.automaticApplication,'no application');
+ const t=fixture(20,18,true);t.gx[i]+=.048;t.gx[j]+=.032;const tr=run(t);
+ ok(tr.reason===null,'detail fixture: '+tr.reason);
+ ok(tr.report.detailEdges>40&&tr.report.detailResidual<.01,'high-frequency detail retained');
+ ok(tr.preview.floatPreview.every((v,k)=>Math.abs(v-t.initial[k])<1e-8),'detail height exact');
+ const v=fixture();v.gy[i]-=.034;v.gy[i+1]-=.018;const vr=run(v);ok(vr.reason===null&&vr.report.corrections.every(e=>e.axis==='y'),'vertical cluster');
+ const boundary=fixture();boundary.gx[7]+=.03;ok(run(boundary).reason!==null,'boundary refusal');
+ const large=fixture();large.gx[i]+=.08;large.gx[j]+=.025;ok(run(large).reason!==null,'over-budget correction refusal');
+ const cancel=fixture();cancel.gx[i]+=.03;cancel.gx[j]+=.03;ok(run(cancel).reason!==null,'zero-curl gap not inferred');
+ const weak=fixture();weak.gx[i]+=.035;weak.gx[j]+=.022;weak.initial[i+1]+=.035;weak.initial[j+1]+=.022;ok(run(weak).reason!==null,'unsupported prior refusal');
+ const split=fixture();for(let y=0;y<split.height;y++){split.validX[y*split.width+11]=0;for(let x=12;x<split.width;x++)split.owners[y*split.width+x]=1}split.gx[i]+=.035;split.gx[j]+=.022;const sr=run(split);ok(sr.reason===null&&sr.preview.components===2,'component separation');
+ return {assertions,control:r.report,detail:{edges:tr.report.detailEdges,residual:tr.report.detailResidual,maxError:tr.report.maxUnchangedEdgeError},vertical:vr.report.corrections.length};
+}
+const test=()=>suite(reviewWeightedGradientClusters,reviewGradientConsensus);
+if(require.main===module)console.log('PASS '+JSON.stringify(test()));
+module.exports=test;
