@@ -1,6 +1,6 @@
 'use strict';
 // Experimental preview only. Forward edge differences in normalized Height units.
-// Solve min sum_edges (H[b]-H[a]-g)^2 with one gauge per connected component.
+// Solve min sum_edges (H[b]-H[a]-g)^2 on the zero-mean subspace of each connected component.
 // Preserve each component's input mean; never connect different owners or fill holes.
 function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,maxIterations=512}){
  const check=(v,m)=>{if(!v)throw Error(m)};
@@ -21,34 +21,44 @@ function reconstructHeight({width:w,height:h,owners,initial,gx,gy,validX,validY,
   }
  }
  // Components follow declared edges, not mere UV adjacency.
- const label=new Int32Array(n).fill(-1),anchors=new Uint8Array(n),queue=new Int32Array(n),components=[];
+ const label=new Int32Array(n).fill(-1),queue=new Int32Array(n),components=[],seed=new Float64Array(n);
  for(let i=0;i<n;i++){
   if(!coverage[i]||label[i]>=0)continue;
-  const id=components.length;let begin=0,end=1,sum=0;queue[0]=i;label[i]=id;anchors[i]=1;
-  const visit=j=>{if(label[j]===-1){label[j]=id;queue[end++]=j}};
-  while(begin<end){const j=queue[begin++];sum+=initial[j];if(validX[j])visit(j+1);if(j%w&&validX[j-1])visit(j-1);if(validY[j])visit(j+w);if(j>=w&&validY[j-w])visit(j-w)}
+  const id=components.length;let begin=0,end=1,sum=0;queue[0]=i;label[i]=id;
+  const visit=(j,v)=>{if(label[j]===-1){label[j]=id;seed[j]=v;queue[end++]=j}};
+  while(begin<end){const j=queue[begin++];sum+=initial[j];if(validX[j])visit(j+1,seed[j]+gx[j]);if(j%w&&validX[j-1])visit(j-1,seed[j]-gx[j-1]);if(validY[j])visit(j+w,seed[j]+gy[j]);if(j>=w&&validY[j-w])visit(j-w,seed[j]-gy[j-w])}
   components.push({count:end,mean:sum/end,owner:owners[i]});
  }
- const base={width:w,height:h,edges:from.length,components:components.length,isolated:components.filter(c=>c.count===1).length,plaquettes:curlCount,curlRms:curlCount?Math.sqrt(curlEnergy/curlCount):null,maxCurl:curlCount?maxCurl:null,automaticApplication:false,warning:'Experimental UV scalar reconstruction; not a physical relief, lighting or native authorization.'};
+ const base={width:w,height:h,edges:from.length,components:components.length,isolated:components.filter(c=>c.count===1).length,plaquettes:curlCount,curlRms:curlCount?Math.sqrt(curlEnergy/curlCount):null,maxCurl:curlCount?maxCurl:null,solver:'projected-pcg-sgs-tree-seed',automaticApplication:false,warning:'Experimental UV scalar reconstruction; not a physical relief, lighting or native authorization.'};
  if(!from.length)return {...base,converged:false,reason:'no-constraints',floatPreview:null,bytePreview:null};
- for(let i=0;i<n;i++)if(anchors[i])rhs[i]=0;
+ // A spanning-tree integration is an initial guess only; all edges still
+ // participate in the solve and residual validation. Project out each nullspace.
+ const sums0=new Float64Array(components.length);
+ const project=v=>{sums0.fill(0);for(let i=0;i<n;i++)if(label[i]>=0)sums0[label[i]]+=v[i];for(let i=0;i<n;i++)if(label[i]>=0)v[i]-=sums0[label[i]]/components[label[i]].count;};
+ project(rhs);project(seed);
  const apply=(x,y)=>{
   y.fill(0);
   for(let k=0;k<from.length;k++){const a=from[k],b=to[k],d=x[a]-x[b];y[a]+=d;y[b]-=d}
-  for(let i=0;i<n;i++)if(anchors[i])y[i]=0;
+
  };
  const dot=(a,b)=>{let v=0;for(let i=0;i<n;i++)v+=a[i]*b[i];return v};
- const x=new Float64Array(n),r=rhs.slice(),z=new Float64Array(n),p=new Float64Array(n),ap=new Float64Array(n);
- for(let i=0;i<n;i++)if(degree[i]&&!anchors[i])p[i]=z[i]=r[i]/degree[i];
- let rz=dot(r,z),rr=dot(r,r),norm0=Math.sqrt(rr),iterations=0;
+ const x=seed,r=rhs.slice(),z=new Float64Array(n),p=new Float64Array(n),ap=new Float64Array(n);
+ // Symmetric Gauss-Seidel preconditioner, restricted to the zero-mean subspace.
+ const precondition=()=>{
+  for(let i=0;i<n;i++){if(!degree[i]){z[i]=0;continue}z[i]=(r[i]+(i%w&&validX[i-1]?z[i-1]:0)+(i>=w&&validY[i-w]?z[i-w]:0))/degree[i]}
+  for(let i=n-1;i>=0;i--)if(degree[i])z[i]+=((validX[i]?z[i+1]:0)+(validY[i]?z[i+w]:0))/degree[i];
+  project(z);
+ };
+ apply(x,ap);for(let i=0;i<n;i++)r[i]-=ap[i];project(r);precondition();p.set(z);
+ let rz=dot(r,z),rr=dot(r,r),norm0=Math.sqrt(dot(rhs,rhs)),iterations=0;
  const threshold=Math.max(1e-10,norm0*1e-9);
  while(Math.sqrt(rr)>threshold&&iterations<maxIterations){
   apply(p,ap);const denom=dot(p,ap);if(!(denom>0)||!Number.isFinite(denom))break;
   const alpha=rz/denom;
   for(let i=0;i<n;i++){x[i]+=alpha*p[i];r[i]-=alpha*ap[i]}
-  rr=dot(r,r);iterations++;
+  project(r);rr=dot(r,r);iterations++;
   if(Math.sqrt(rr)<=threshold)break;
-  for(let i=0;i<n;i++)z[i]=degree[i]&&!anchors[i]?r[i]/degree[i]:0;
+  precondition();
   const next=dot(r,z),beta=next/rz;for(let i=0;i<n;i++)p[i]=z[i]+beta*p[i];rz=next;
  }
  // Verify the residual directly, not only the recursive CG residual.
