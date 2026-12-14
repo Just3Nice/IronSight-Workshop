@@ -5,7 +5,7 @@ function suite(){
  const {source,target,plan}=F(R),size=64,config={mode:'workshop-cotangent-v1',sourceColumns:1,targetColumns:1};
  const height={id:'height',kind:'height',component:'r',width:64,height:64,data:Uint8Array.from({length:64*64*4},(_,i)=>i%4===3?255:2*((i>>2)%64+Math.floor(i/256)))};
  const normal={id:'normal',kind:'workshopNormal',convention:config.mode,sourceColumns:1,targetColumns:1,width:1,height:1,data:Uint8Array.of(160,144,230,255)};
- const run=(t,mutate=()=>{})=>{const geo=R.correspondence(source,t,plan,size,size,config),b=M.bake(source,t,plan,[height,normal],size,size,{filter:'bilinear'});mutate(geo,b);return auditPartGradients(source,t,plan,geo,b.outputs[0],b.outputs[1],height,50,'bilinear').parts[0]};
+ const run=(t,mutate=()=>{},frameMode='aligned')=>{const geo=R.correspondence(source,t,plan,size,size,config),b=M.bake(source,t,plan,[height,normal],size,size,{filter:'bilinear'});mutate(geo,b);return auditPartGradients(source,t,plan,geo,b.outputs[0],b.outputs[1],height,50,'bilinear',frameMode).parts[0]};
  const baseline=run(target);ok(baseline.accepted>3000&&baseline.fit.suggestion===50,'aligned reference retains strength');
  const compressed={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map(v=>.25+.5*v)}))};
  const c=run(compressed);ok(c.accepted>800&&c.fit.suggestion===25&&c.fit.residual<.01,'2x compression recommends half strength');
@@ -19,6 +19,19 @@ function suite(){
  const seam=run(target,g=>{const i=32*size+32;g.correspondence.uv[i*2]+=.03});ok(seam.rejected.discontinuity+seam.rejected.axes>0,'UV discontinuity excluded');
  const wrong=run(target,g=>{const i=32*size+32;g.correspondence.part[i]=99});ok(wrong.rejected.coverage>0,'owner discontinuity excluded');
  for(const r of [baseline,c,m,a,missing,low,tampered,seam,wrong])ok(r.candidates===r.accepted+Object.values(r.rejected).reduce((x,y)=>x+y,0),'every candidate accounted for');
+ const rotate=(angle,scale)=>({...target,parts:target.parts.map(p=>({...p,uv:p.uv.flatMap((v,i,arr)=>i%2?[]:[.5+scale*(Math.cos(angle)*(v-.5)-Math.sin(angle)*(arr[i+1]-.5)),.5+scale*(Math.sin(angle)*(v-.5)+Math.cos(angle)*(arr[i+1]-.5))])}))});
+ const noChange=()=>{},turned=rotate(Math.PI/2,.5),old=run(turned),newFit=run(turned,noChange,'rotated');
+ ok(old.accepted===0&&old.rejected.axes>0,'aligned policy still refuses 90-degree rotation');
+ ok(newFit.accepted>800&&newFit.fit.suggestion===25&&newFit.fit.residual<.01,'proper 90-degree rotation restores scalar fit');
+ const oblique=run(rotate(Math.PI/4,.5),noChange,'rotated');
+ ok(oblique.accepted>700&&Math.abs(oblique.fit.suggestion-25)<=1&&oblique.fit.residual<=.10,'45-degree rotation plus compression');
+ const rotatedMirror=run(mirrored,noChange,'rotated'),rotatedAniso=run(anisotropic,noChange,'rotated');
+ ok(rotatedMirror.accepted===0&&rotatedMirror.rejected.axes>0,'rotation mode refuses reflection');
+ ok(rotatedAniso.accepted===0&&rotatedAniso.rejected.axes>0,'rotation mode refuses anisotropic scale');
+ const shear={...target,parts:target.parts.map(p=>({...p,uv:p.uv.flatMap((v,i,a)=>i%2?[]:[.1+.6*v+.2*a[i+1],.1+.6*a[i+1]])}))};
+ const shearFit=run(shear,noChange,'rotated');ok(shearFit.accepted===0&&shearFit.rejected.axes>0,'rotation mode refuses shear');
+ const rotatedBaseline=run(target,noChange,'rotated');ok(rotatedBaseline.accepted===baseline.accepted&&rotatedBaseline.fit.suggestion===baseline.fit.suggestion,'aligned control parity');
+ for(const r of [old,newFit,oblique,rotatedMirror,rotatedAniso,shearFit,rotatedBaseline])ok(r.candidates===r.accepted+Object.values(r.rejected).reduce((x,y)=>x+y,0),'rotated candidates accounted for');
  const shifted=(p,id,uv)=>({...p,id,pos:p.pos.map((v,i)=>i%3===0?v+2:v),uv});
  const twoSource={...source,parts:[source.parts[0],shifted(source.parts[0],'s-second',source.parts[0].uv.slice())]};
  const twoTarget={...target,parts:[{...target.parts[0],uv:target.parts[0].uv.map(v=>v*.5)},shifted(target.parts[0],'t-second',target.parts[0].uv.map(v=>.625+.25*v))]};
@@ -27,7 +40,7 @@ function suite(){
  const rows=auditPartGradients(twoSource,twoTarget,twoPlan,geo,b.outputs[0],b.outputs[1],height,50,'bilinear').parts;
  ok(rows.length===2&&rows[0].fit.suggestion===25&&rows[1].fit.suggestion===13,'independent part recommendations, not global average');
  ok(rows.every(r=>r.accepted>=8&&r.fit.residual<=.10),'each local fit meets experimental error bound');
- return {assertions,baseline:baseline.fit,compressed:c.fit,multipart:rows.map(r=>({part:r.targetPart,accepted:r.accepted,suggestion:r.fit.suggestion,residual:r.fit.residual}))};
+ return {assertions,baseline:baseline.fit,compressed:c.fit,rotated:[{angle:90,accepted:newFit.accepted,fit:newFit.fit},{angle:45,accepted:oblique.accepted,fit:oblique.fit}],multipart:rows.map(r=>({part:r.targetPart,accepted:r.accepted,suggestion:r.fit.suggestion,residual:r.fit.residual}))};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
