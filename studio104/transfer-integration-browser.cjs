@@ -102,10 +102,27 @@ const channel=process.env.WORKSHOP_BROWSER||'chrome',report={sha:process.env.GIT
  await page.locator('#transferClear104').click();const queueBefore=await page.evaluate(()=>transferQA104.inspectStack()),queueProject=await snapshot();
  await page.locator('#transferQueue104').click();await page.waitForFunction(()=>document.getElementById('transferStatus104').dataset.busy==='false');ok((await page.locator('#transferPlan104').textContent()).includes('batch 1/2; 0/2'),'two masked layers captured as two batches');ok(JSON.stringify(await snapshot())===JSON.stringify(queueProject),'queue capture read-only');
  await page.locator('#transferTarget104').click();await page.waitForFunction(()=>document.getElementById('transferStatus104').dataset.busy==='false');ok(await page.locator('#transferTarget104').isDisabled(),'queue target bound');ok(await page.locator('#transferSource104').isDisabled(),'manual source replacement blocked');
+ let confirmedQueuePairs=null;
  for(let k=0;k<2;k++){
   await page.locator('#transferOpen104').click();await page.waitForFunction(()=>document.getElementById('transferStatus104').textContent==='Transfer snapshot loaded; project unchanged');
   const child=await (await page.locator('#transferFrame104').elementHandle()).contentFrame();assert(child);ok(await child.evaluate(k=>layerManifest104[0].name==='QA queue '+k,k),'next queued snapshot in order');
-  await child.evaluate(()=>{const c=Array.from(texture.data.slice(0,4)),v=channels.find(x=>x.kind==='mask').data[3],out=[{id:'base',kind:'baseColor',targetId:target.id,width:2,height:1,coverage:Uint8Array.from([1,1]),data:Uint8Array.from([...c,...c])},{id:'mask0',kind:'mask',targetId:target.id,width:2,height:1,coverage:Uint8Array.from([1,1]),data:Uint8Array.from([v,v,v,255,v,v,v,255])}];parent.postMessage({type:'workshop-transfer-stage-v1',token:bridgeToken104,outputs:out},'*',out.flatMap(o=>[o.data.buffer,o.coverage.buffer]))});
+  ok(await child.evaluate(()=>history.get().pairs.length===0),'each queued lab starts with empty mapping');
+  if(k===0){
+   ok(await child.locator('#reuseQueueMapping104').isHidden(),'no reuse before first successful apply');
+   confirmedQueuePairs=await child.evaluate(()=>{const t=target.parts.find(p=>source.parts.some(s=>s.id===p.id));if(!t)throw Error('queue identity part absent');const p=history.get();p.pairs=[{sourcePart:t.id,targetPart:t.id,confirmed:true,crossRoleConfirmed:true,evidence:'QA explicit queue identity',settings:A.defaults()}];p.exclusions=[{targetPart:t.id,bounds:[0,0,.01,.01]}];history.commit(p);return history.get().pairs});
+  }else{
+   ok(await child.locator('#reuseQueueMapping104').isVisible(),'successful apply offers prior confirmed mapping');
+   await child.evaluate(p=>{const current=history.get();current.pairs=p;current.pairs[0].evidence='QA independent edit';history.commit(current)},confirmedQueuePairs);
+   await child.locator('#reuseQueueMapping104').click();
+   ok((await child.locator('#error').textContent()).includes('will not overwrite'),'reuse refuses nonempty plan');
+   ok(await child.evaluate(()=>history.get().pairs[0].evidence==='QA independent edit'),'edited plan retained');
+   await child.evaluate(()=>history.undo());
+   await child.locator('#reuseQueueMapping104').click();
+   assert.deepEqual(await child.evaluate(()=>history.get().pairs),confirmedQueuePairs);
+   ok(await child.evaluate(()=>history.get().exclusions.length===0),'reuse does not carry layer-specific exclusions');
+   ok(await child.locator('#reuseQueueMapping104').isDisabled(),'reuse requires one explicit action');
+  }
+  await child.evaluate(()=>{const c=Array.from(texture.data.slice(0,4)),v=channels.find(x=>x.kind==='mask').data[3],out=[{id:'base',kind:'baseColor',targetId:target.id,width:2,height:1,coverage:Uint8Array.from([1,1]),data:Uint8Array.from([...c,...c])},{id:'mask0',kind:'mask',targetId:target.id,width:2,height:1,coverage:Uint8Array.from([1,1]),data:Uint8Array.from([v,v,v,255,v,v,v,255])}];parent.postMessage({type:'workshop-transfer-stage-v1',token:bridgeToken104,outputs:out,plan:history.get()},'*',out.flatMap(o=>[o.data.buffer,o.coverage.buffer]))});
   await page.waitForFunction(()=>document.getElementById('transferStage104').dataset.result==='staged');await page.locator('#transferDialog104 > button').click();await page.waitForSelector('#transferFrame104',{state:'detached'});await page.evaluate(()=>transferQA104.startPaint());
   if(k===0){page.once('dialog',d=>d.dismiss());await page.locator('#transferApply104').evaluate(el=>el.click());ok((await page.locator('#transferPlan104').textContent()).includes('0/2 layers applied'),'cancel confirmation does not advance')}
   page.once('dialog',d=>d.accept());await page.locator('#transferApply104').evaluate(el=>el.click());await page.waitForFunction(n=>document.getElementById('transferPlan104').textContent.includes(n+'/2 layers applied'),k+1);
