@@ -81,7 +81,27 @@ function run(b,reference){
    }
   }
  }
- return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,resolutionExperiments,localAdaptiveRaster,localAdaptiveRelief,adaptivePbrAudit,segmentedHeightAudit,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
+
+ // Original local catalog diffuse, not the synthetic PBR fixture. No asset
+ // bytes, previews or hashes are added to the published diagnostic artifact.
+ const {summarizeMap,auditNativeColorCandidate}=require('./original-color-preflight.cjs');
+ const originalMap={id:'original-diffuse',kind:'baseColor',width:b.texture.width,height:b.texture.height,data:Uint8Array.from(Buffer.from(b.texture.base64,'base64'))};
+ const inventory=[{id:'d',meaning:'original diffuse',stats:summarizeMap(originalMap.data,originalMap.width,originalMap.height)},...(b.channels||[]).map(c=>({id:c.id,meaning:'uninterpreted original auxiliary',stats:summarizeMap(Uint8Array.from(Buffer.from(c.base64,'base64')),c.width,c.height)}))];
+ const originalColorAudit=[];
+ for(const e of diagnosticSelection){
+  const groups=shared.groups.find(g=>g.includes(e.sourceChart)),variants=[{mode:'strict',sharedAtlas:null}];
+  if(groups&&groups.length<=32)variants.push({mode:'exact-shared-domain',sharedAtlas:[{binding,confirmed:true,evidence:'local original diffuse diagnostic only, not user approval',charts:groups}]});
+  for(const v of variants){
+   const sampled=previewChartMaterials(b.source,b.target,plan,[originalMap],size,[e],'bilinear',false,false,v.sharedAtlas),o=sampled.outputs[0],coverage=o.coverage.reduce((n,x)=>n+x,0);
+   assert.equal(coverage,o.report.acceptedTexels);assert(coverage<=sampled.report.eligible);
+   assert(o.coverage.every((x,i)=>x||o.data.subarray(4*i,4*i+4).every(y=>y===0)));
+   const preflight=auditNativeColorCandidate({output:{...o,targetId:b.target.id},target:b.target,targetColumns:b.meta.target.uvColumns??null,atlasSize:size});
+   const hypothesis=auditNativeColorCandidate({output:{...o,targetId:b.target.id},target:b.target,targetColumns:1,atlasSize:size});
+   assert(!preflight.automaticApplication&&!hypothesis.automaticApplication&&!hypothesis.irc2Encoded);
+   originalColorAudit.push({sourceChart:e.sourceChart,targetChart:e.targetChart,mode:v.mode,eligible:sampled.report.eligible,accepted:coverage,rejected:o.report.sampleRejected,preflight,hypotheticalSingleColumn:hypothesis});
+  }
+ }
+ return {originalCatalogAudit:{inventory,sourceInventory:b.inventory,originalColorAudit,automaticApplication:false,warning:'Original downsampled diffuse only; native UV columns must be explicitly confirmed, no IRC2 encoding or inferred auxiliary semantics.'},models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,resolutionExperiments,localAdaptiveRaster,localAdaptiveRelief,adaptivePbrAudit,segmentedHeightAudit,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
 }
 if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),ref=JSON.parse(fs.readFileSync(process.argv[3],'utf8')),report=run(b,ref);fs.writeFileSync(__dirname+'/confirmed-chart-material-real-qa.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
 module.exports=run;
