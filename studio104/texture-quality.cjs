@@ -46,7 +46,23 @@ function createTextureQuality104(){
    for(let i=c;i<d;i++){count+=p.paddingMask[i];conflicts+=p.conflictMask[i]}
   }return {data,paddingMask:mask,paddedTexels:count,paddingConflicts:conflicts}
  }
- return {options,sample,pad,padBanded,seamPairs,blendSeams}
+ // Explicit CPU mip preview, not GPU-generated mipmaps or engine LOD.
+ // Integrate all source pixels, including odd edge dimensions.
+ const linearLUT=Float64Array.from({length:256},(_,i)=>lin(i));
+ function mipPreview(channel,level){
+  let {width:w,height:h,data,kind}=channel;check(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=2048&&h<=2048&&data instanceof Uint8Array&&data.length===w*h*4,'mip dimensions');check(['baseColor','emissive','decal','normal','roughness','metallic','ao','mask','auxiliary'].includes(kind),'mip kind');const maxLevel=Math.floor(Math.log2(Math.max(w,h)));check(Number.isInteger(level)&&level>=0&&level<=maxLevel,'mip level');
+  const color=['baseColor','emissive','decal'].includes(kind),normal=kind==='normal',nearest=kind==='auxiliary';for(let step=0;step<level;step++){const nw=Math.max(1,w>>1),nh=Math.max(1,h>>1),out=new Uint8Array(nw*nh*4);
+   for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const x0=x*w/nw,x1=(x+1)*w/nw,y0=y*h/nh,y1=(y+1)*h/nh,i=(y*nw+x)*4;
+    if(nearest){const j=(Math.min(h-1,Math.floor((y0+y1)/2))*w+Math.min(w-1,Math.floor((x0+x1)/2)))*4;out.set(data.subarray(j,j+4),i);continue}
+    let a=0,r=0,g=0,b=0;for(let sy=Math.floor(y0);sy<Math.ceil(y1);sy++)for(let sx=Math.floor(x0);sx<Math.ceil(x1);sx++){const weight=Math.max(0,Math.min(x1,sx+1)-Math.max(x0,sx))*Math.max(0,Math.min(y1,sy+1)-Math.max(y0,sy)),j=(sy*w+sx)*4,wa=weight*data[j+3]/255;a+=wa;if(color){r+=linearLUT[data[j]]*wa;g+=linearLUT[data[j+1]]*wa;b+=linearLUT[data[j+2]]*wa}else if(normal){r+=(data[j]/127.5-1)*wa;g+=(data[j+1]/127.5-1)*wa;b+=(data[j+2]/127.5-1)*wa}else{r+=data[j]*wa;g+=data[j+1]*wa;b+=data[j+2]*wa}}
+    out[i+3]=Math.round(255*a/((x1-x0)*(y1-y0)));if(a<=1e-12)continue;
+    if(color){out[i]=srgb(r/a);out[i+1]=srgb(g/a);out[i+2]=srgb(b/a)}
+    else if(normal){const norm=Math.hypot(r,g,b);if(norm<=a*.01){out[i]=128;out[i+1]=128;out[i+2]=255}else{out[i]=Math.round(127.5*(1+r/norm));out[i+1]=Math.round(127.5*(1+g/norm));out[i+2]=Math.round(127.5*(1+b/norm))}}
+    else{out[i]=Math.round(r/a);out[i+1]=Math.round(g/a);out[i+2]=Math.round(b/a)}
+   }data=out;w=nw;h=nh
+  }return {width:w,height:h,data,level,maxLevel,filter:nearest?'nearest (unknown auxiliary semantics)':color?'linear-light premultiplied area':normal?'alpha-weighted renormalized normal':'alpha-weighted scalar area'}
+ }
+ return {options,sample,pad,padBanded,seamPairs,blendSeams,mipPreview}
 }
 const TextureQuality104=createTextureQuality104();
 if(typeof module!=='undefined')module.exports=TextureQuality104;
