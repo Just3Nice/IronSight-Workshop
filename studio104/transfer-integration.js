@@ -3,7 +3,7 @@
  const mount=()=>{
   const desk=document.getElementById('desk104');if(!desk||document.getElementById('transfer104'))return false;
   const bar=document.createElement('div');bar.id='transfer104';bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0';desk.after(bar);
-  const mode=document.createElement('select');mode.id='transferMode104';mode.add(new Option('Исходная текстура / Original diffuse','original'));mode.add(new Option('Сведённый дизайн / Composed color','composed'));bar.append(mode);const output=document.createElement('output');output.id='transferStatus104';output.setAttribute('role','status');
+  const mode=document.createElement('select');mode.id='transferMode104';mode.add(new Option('Исходная текстура / Original diffuse','original'));mode.add(new Option('Сведённый дизайн / Composed color','composed'));mode.add(new Option('Выбранный растровый слой / Selected raster layer','layer'));bar.append(mode);const output=document.createElement('output');output.id='transferStatus104';output.setAttribute('role','status');
   const dialog=document.createElement('dialog');dialog.id='transferDialog104';dialog.style.cssText='width:min(96vw,1300px);max-width:96vw;height:92vh;max-height:92vh;padding:8px';document.body.append(dialog);
   const close=document.createElement('button');close.textContent='Close / Закрыть';close.type='button';const host=document.createElement('div');host.style.cssText='height:calc(100% - 40px)';dialog.append(close,host);
   let source=null,target=null,targetBinding=null,staged=null,busy=false,frame=null,session=0,bridge=null;const stageInfo=document.createElement('output');stageInfo.id='transferStage104';stageInfo.setAttribute('role','status');
@@ -18,15 +18,22 @@
     const g=geo(i);if(!g?.parts?.length)throw Error('Decoded model unavailable');
     const snap=TransferSnapshot104.model(asset.id,g.parts);
     if(side==='source'){
-     const raw=g.g?.d;if(typeof raw!=='string')throw Error('Original diffuse unavailable');if(textureMode==='composed'&&state.moving)throw Error('Stop animation before capturing composed color');
-     const dims=imageDimensions104(raw);if(dims.width*dims.height>4096*4096)throw Error('Diffuse pixel budget');
-     const im=new Image();im.src=raw;await im.decode();
-     if(im.naturalWidth!==dims.width||im.naturalHeight!==dims.height)throw Error('Diffuse dimension mismatch');
+     let im=null,selected=null;
+     if(textureMode==='layer'){selected=TransferSnapshot104.selectedRaster(currentSurface());}
+     else{
+      const raw=g.g?.d;if(typeof raw!=='string')throw Error('Original diffuse unavailable');if(textureMode==='composed'&&state.moving)throw Error('Stop animation before capturing composed color');
+      const dims=imageDimensions104(raw);if(dims.width*dims.height>4096*4096)throw Error('Diffuse pixel budget');
+      im=new Image();im.src=raw;await im.decode();
+      if(im.naturalWidth!==dims.width||im.naturalHeight!==dims.height)throw Error('Diffuse dimension mismatch');
+     }
      if(!stable())throw Error('Active model or design changed; capture again');
      const columns=snap.meta.uvColumns,side=512/columns,c=document.createElement('canvas');c.width=side*columns;c.height=side;
-     try{const ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';const surface=textureMode==='composed'?currentSurface():null,base=surface?composite(surface):im;
-      for(let col=0;col<columns;col++)ctx.drawImage(base,col*side,0,side,side);
-      if(textureMode==='composed'){if(bakeTimer){clearTimeout(bakeTimer);bakeTimer=0}bake([0,0]);viewer.setBake(bk);for(let col=0;col<columns;col++)ctx.drawImage(bk,col*N,0,N,N,col*side,0,side,side)}
+     try{const ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      if(selected){ctx.globalAlpha=selected.meta.opacity/100;for(let col=0;col<columns;col++)ctx.drawImage(selected.canvas,col*side,0,side,side);ctx.globalAlpha=1;snap.layerMeta=selected.meta}
+      else{const surface=textureMode==='composed'?currentSurface():null,base=surface?composite(surface):im;
+       for(let col=0;col<columns;col++)ctx.drawImage(base,col*side,0,side,side);
+       if(textureMode==='composed'){if(bakeTimer){clearTimeout(bakeTimer);bakeTimer=0}bake([0,0]);viewer.setBake(bk);for(let col=0;col<columns;col++)ctx.drawImage(bk,col*N,0,N,N,col*side,0,side,side)}
+      }
       const data=ctx.getImageData(0,0,c.width,c.height).data;let binary='';for(let k=0;k<data.length;k+=8192)binary+=String.fromCharCode(...data.subarray(k,k+8192));snap.texture={width:c.width,height:c.height,base64:btoa(binary)};snap.textureMode=textureMode;
      }finally{c.width=c.height=1}
     }
