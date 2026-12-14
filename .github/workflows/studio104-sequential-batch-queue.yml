@@ -7,6 +7,7 @@ on:
       - 'studio104/banded-*'
       - 'studio104/mip-*'
       - 'studio104/transfer-*'
+      - 'studio104/irc2-export-guard*'
       - 'studio104/height*'
       - 'studio104/part-height*'
       - 'studio104/ink-history-budget*'
@@ -115,6 +116,7 @@ jobs:
           node studio104/prepared-crop-bvh.test.cjs
           node studio104/chart-preview-batch.test.cjs
           node studio104/original-color-preflight.test.cjs
+          node studio104/irc2-export-guard.test.cjs
           node studio104/catalog-material-contract.test.cjs Workshop_103.html
           node studio104/catalog-normal-wear.test.cjs Workshop_103.html
           node studio104/part-height-segmentation.test.cjs
@@ -298,4 +300,31 @@ jobs:
           path: |
             studio104/transfer-integration-*.json
             Workshop_104_transfer.html
+          if-no-files-found: warn
+
+  irc2-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 prepare.py
+      - run: python3 studio104/transfer-integration-build.py
+      - run: |
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          node irc2-export-guard-browser.cjs
+        env:
+          WORKSHOP_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: irc2-export-guard-${{ matrix.browser }}
+          path: studio104/irc2-export-guard-*.json
           if-no-files-found: warn
