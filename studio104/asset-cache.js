@@ -221,3 +221,51 @@ function createGunLoader104({slots,source,read,shape,valid,commit}){
   return entry.promise;
  };
 }
+
+function createWeakSnapshotCache104(){
+ const snapshots=new WeakMap();let created=0,hits=0,invalidations=0;
+ function validKey(source){return !!source&&(typeof source==='object'||typeof source==='function')}
+ return {
+  get(source){
+   if(!validKey(source))throw new TypeError('snapshot source must be an object');
+   let snapshot=snapshots.get(source);
+   if(snapshot){hits++;return snapshot}
+   snapshot=freezeAsset104(source);
+   snapshots.set(source,snapshot);created++;return snapshot;
+  },
+  invalidate(source){
+   if(!validKey(source))return false;
+   const removed=snapshots.delete(source);if(removed)invalidations++;
+   return removed;
+  },
+  stats:()=>({created,hits,invalidations})
+ };
+}
+
+function createDecodedPartCache104(decodeShared,decodePrivate){
+ if(typeof decodeShared!=='function'||typeof decodePrivate!=='function')throw new TypeError('part decoders are required');
+ const entries=new WeakMap();let sharedDecodes=0,sharedHits=0,mutableDecodes=0,views=0,invalidations=0;
+ const same=(entry,part)=>entry&&entry.uvSource===part.uv&&entry.idxSource===part.idx&&entry.pidSource===part.pid&&entry.camoSource===part.camo&&entry.scaleSource===part.scale;
+ return {
+  get(part){
+   if(!part||typeof part!=='object')throw new TypeError('part descriptor must be an object');
+   const mutable=decodePrivate(part);
+   if(!mutable||!mutable.pos||!mutable.nrm)throw new Error('invalid mutable geometry arrays');
+   mutableDecodes++;
+   let entry=entries.get(part);
+   if(!same(entry,part)){
+    if(entry)invalidations++;
+    const shared=decodeShared(part,mutable);
+    if(!shared||!shared.uv||!shared.idx)throw new Error('invalid shared geometry arrays');
+    entry={uvSource:part.uv,idxSource:part.idx,pidSource:part.pid,camoSource:part.camo,scaleSource:part.scale,shared};
+    entries.set(part,entry);sharedDecodes++;
+   }else sharedHits++;
+   views++;
+   const view={...entry.shared,...mutable};
+   delete view.vertexCount;
+   return view;
+  },
+  invalidate(part){if(!part||typeof part!=='object')return false;const removed=entries.delete(part);if(removed)invalidations++;return removed;},
+  stats:()=>({sharedDecodes,sharedHits,mutableDecodes,views,invalidations})
+ };
+}

@@ -21,6 +21,7 @@ jobs:
       - run: |
           node --check studio104/asset-cache.js
           node --check studio104/asset-cache-runtime.js
+          node --check studio104/asset-cache-geometry.js
           node studio104/asset-cache.test.cjs
           node studio104/asset-cache-lru.test.cjs
           node studio104/asset-cache-sharing.test.cjs

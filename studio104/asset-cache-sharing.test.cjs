@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const A=new Function(fs.readFileSync(__dirname+'/asset-cache.js','utf8')+'\nreturn {createVerifiedReads104,estimateAssetFootprint104,createGeometryView104}')();
+const A=new Function(fs.readFileSync(__dirname+'/asset-cache.js','utf8')+'\nreturn {createVerifiedReads104,estimateAssetFootprint104,createGeometryView104,createWeakSnapshotCache104,createDecodedPartCache104}')();
 async function run(){
  let checks=0;
  const equal=(a,b,m)=>{assert.equal(a,b,m);checks++};
@@ -63,6 +63,56 @@ async function run(){
  const once=A.estimateAssetFootprint104(graph);
  const twice=A.estimateAssetFootprint104({left:sharedSub,right:{x:'v'.repeat(30)}});
  ok(once<twice,'graph estimator counts repeated references once');
+
+ // Imported records are frozen in place and shared by identity; replacement invalidates the old entry.
+ const snapshots=A.createWeakSnapshotCache104();
+ const imported={parts:[{uv:'uv-1'}],pieces:[{z:0}]};
+ const snapA=snapshots.get(imported),snapA2=snapshots.get(imported);
+ equal(snapA,imported,'import snapshot does not create a second deep copy');
+ equal(snapA,snapA2,'same imported record reuses one frozen reference');
+ ok(Object.isFrozen(imported)&&Object.isFrozen(imported.parts[0]),'import record is deeply frozen');
+ assert.throws(()=>{imported.parts[0].uv='uv-2'},TypeError);checks++;
+ ok(snapshots.invalidate(imported),'import replacement invalidates old snapshot');
+ const replacement={parts:[{uv:'uv-2'}],pieces:[{z:0}]};
+ const snapB=snapshots.get(replacement);
+ equal(snapB,replacement,'replacement record is frozen in place');
+ ok(snapB!==snapA,'replacement gets a new snapshot identity');
+ equal(snapshots.get(replacement),snapB,'replacement snapshot is reused');
+ const nextReplacement={parts:[{uv:'uv-3'}],pieces:[]};
+ const snapC=snapshots.get(nextReplacement);
+ ok(snapC!==snapB,'another replacement gets another identity');
+ equal(snapshots.stats().created,3,'snapshot creations counted');
+ equal(snapshots.stats().hits,2,'snapshot hits counted');
+ equal(snapshots.stats().invalidations,1,'snapshot invalidations counted');
+
+ // Static UV/index/piece arrays are shared; mutable position/normal arrays remain per model.
+ let privateDecodeCount=0;
+ const decodeCache=A.createDecodedPartCache104((descriptor,mutable)=>({
+  uv:new Uint16Array([descriptor.uv==='uv-a'?1:2,2,3,4]),
+  idx:new Uint16Array([0,1,2]),
+  pid:new Uint8Array([0,0,0]),
+  camo:true,scale:1,nTri:1
+ }),descriptor=>{
+  privateDecodeCount++;
+  return {pos:new Float32Array(descriptor.positionValues),nrm:new Int8Array([1,2,3]),vertexCount:3};
+ });
+ const descriptor={uv:'uv-a',idx:'idx-a',pid:'pid-a',camo:true,scale:1,positionValues:[1,2,3]};
+ const partA=decodeCache.get(descriptor),partB=decodeCache.get(descriptor);
+ equal(decodeCache.stats().sharedDecodes,1,'static arrays decoded once for one source descriptor');
+ equal(privateDecodeCount,2,'mutable arrays decoded for each model');
+ equal(partA.uv,partB.uv,'UV typed array reused');
+ equal(partA.idx,partB.idx,'index typed array reused');
+ equal(partA.pid,partB.pid,'piece-ID typed array reused');
+ ok(partA.pos!==partB.pos&&partA.nrm!==partB.nrm,'position and normal arrays remain private');
+ partA.pos[0]=99;equal(partB.pos[0],1,'position edits do not leak across models');
+ descriptor.uv='uv-b';
+ const partC=decodeCache.get(descriptor);
+ ok(partC.uv!==partB.uv,'changed static source gets a new cached UV array');
+ equal(partC.uv[0],2,'replacement UV content decoded');
+ equal(decodeCache.stats().sharedDecodes,2,'static re-decode counted after source change');
+ equal(decodeCache.stats().sharedHits,1,'shared cache hit counted');
+ equal(decodeCache.stats().views,3,'decoded geometry views counted');
+
  console.log('PASS '+checks+' immutable geometry sharing and estimated-budget assertions');
 }
 run().catch(error=>{console.error(error);process.exitCode=1});

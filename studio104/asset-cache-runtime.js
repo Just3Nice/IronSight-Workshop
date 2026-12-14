@@ -1,3 +1,4 @@
+const importedGeometrySnapshots104=createWeakSnapshotCache104();
 const resourceLoadGate104=createLimiter104(4);
 const verifiedReads104=createVerifiedReads104(read94Uncached104,copyAsset104,{gate:resourceLoadGate104});
 async function read94(row,file){return verifiedReads104.get(row,file,arguments[2])}
@@ -18,7 +19,7 @@ async function readCatalog104(id,key,{signal}={}){
 }
 async function readSharedShape104(id,key,{signal}={}){
  const [local,file,hash,bytes]=key;
- if(local)return createGeometryView104(freezeAsset104(copyAsset104(local)));
+ if(local)return createGeometryView104(importedGeometrySnapshots104.get(local));
  if(file){
   const row=rows94.find(r=>r.id===id);
   if(!row||row.hash!==hash||row.bytes!==bytes)throw Error('stale resource');
@@ -26,6 +27,7 @@ async function readSharedShape104(id,key,{signal}={}){
  }
  return createGeometryView104(freezeAsset104(await readCatalog104(id,key,{signal})));
 }
+function geometryCacheStats104(){return {importedSnapshots:importedGeometrySnapshots104.stats(),decodedParts:decodedPartCache104.stats()}}
 const loadGun104=createGunLoader104({slots:()=>WS.guns,source:catalogSource104,read:readCatalog104,shape:readSharedShape104,
  valid:(g,data)=>!!data&&Array.isArray(data.parts)&&Array.isArray(data.pieces)&&data.name===(g.sourceName||g.name),
  commit:(g,data)=>Object.assign(g,data,{name:g.name,lazy:false})});

@@ -4,10 +4,11 @@ Stacked on the source-identity/concurrency and retained-heap QA candidates. This
 
 ## 1. Reduce repeated deep copies safely
 
-- Verified local geometry files can be read through `getShared`: the parsed object graph is deeply frozen and returned by stable reference while it remains in the LRU.
+- Verified local geometry files can be read through `getShared`: the parsed object graph is deeply frozen and returned by stable reference while it remains in the LRU. Imported `importedModels` records are frozen in place and shared through identity-keyed WeakMap snapshots; replacing an imported record invalidates the old identity without keeping strong references.
 - `createGeometryView104` shares immutable raw `parts` descriptors and nested piece vectors, but shallow-copies each top-level piece record. The editor can still write per-model `piece.z` and replace `piece.ln` without crossing into another skin.
+- Decoded part views reuse immutable `uv`, `idx` and `pid` typed arrays by descriptor identity; `pos` and `nrm` are decoded separately per model because transforms modify them. Static cache signatures include the encoded source fields, so replacing them forces a fresh decode.
 - Ordinary `get` continues to return a deep mutable copy. Unverified remote sources and externally mutable imported models do not gain cross-request persistent sharing.
-- Regression tests cover stable identity, deep freezing, per-model zone/link isolation and ordinary mutable-read isolation.
+- Regression tests cover stable identity, deep freezing, per-model zone/link isolation, ordinary mutable-read isolation, WeakMap snapshot invalidation and static/mutable decoded-array separation.
 
 ## 2. Separate source bytes from an estimated object-graph budget
 
@@ -19,7 +20,7 @@ Default admission limits are 16 MiB source bytes and 64 MiB estimated object gra
 
 ## 3. Repeatable large-library stress
 
-Both baseline and candidate process every imported catalog entry in three repeated rounds, with deterministic batches of four assets. Candidate rounds resolve referenced geometry through the shared immutable path. Each pass checks that cache entry count, source bytes, estimated bytes, queue depth and concurrency stay within limits.
+Both baseline and candidate process every imported catalog entry in three repeated rounds, with deterministic batches of four assets. Candidate rounds resolve referenced geometry through the shared immutable path and decode each available model's geometry. The report counts decoded models/parts, imported snapshot hits and static decoded-array reuse. Each pass checks that cache entry count, source bytes, estimated bytes, queue depth and concurrency stay within limits.
 
 The browser report includes:
 - 75 ms sampled V8 heap peak and before/after-GC heap;
