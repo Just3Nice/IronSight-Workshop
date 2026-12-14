@@ -22,20 +22,26 @@ function createReprojection104(){
   const v=vb/(va+vb+vc),w=vc/(va+vb+vc);return [1-v-w,v,w]
  }
  const get=(p,k,i,n)=>p[k].slice(i*n,i*n+n);
- function tris(p){const out=[];let degenerate=0;for(let i=0;i<p.idx.length;i+=3){const ix=p.idx.slice(i,i+3),pos=ix.map(j=>get(p,'pos',j,3)),nrm=ix.map(j=>get(p,'nrm',j,3)),uv=ix.map(j=>get(p,'uv',j,2)),normal=unit(cross(sub(pos[1],pos[0]),sub(pos[2],pos[0])));if(!normal){degenerate++;continue}const lo=[0,1,2].map(k=>Math.min(...pos.map(v=>v[k]))),hi=[0,1,2].map(k=>Math.max(...pos.map(v=>v[k])));out.push({pos,nrm,uv,normal,lo,hi,center:lo.map((v,k)=>(v+hi[k])/2),id:i/3})}return {out,degenerate}}
+ function tris(p){const out=[];let degenerate=0;for(let i=0;i<p.idx.length;i+=3){const ix=p.idx.slice(i,i+3),pos=ix.map(j=>get(p,'pos',j,3)),nrm=ix.map(j=>get(p,'nrm',j,3)),uv=ix.map(j=>get(p,'uv',j,2)),normal=unit(cross(sub(pos[1],pos[0]),sub(pos[2],pos[0])));if(!normal){degenerate++;continue}const lo=[0,1,2].map(k=>Math.min(...pos.map(v=>v[k]))),hi=[0,1,2].map(k=>Math.max(...pos.map(v=>v[k])));out.push({ix,pos,nrm,uv,normal,lo,hi,center:lo.map((v,k)=>(v+hi[k])/2),id:i/3})}return {out,degenerate}}
  function bvh(ts){if(!ts.length)return null;const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const t of ts)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],t.lo[k]);hi[k]=Math.max(hi[k],t.hi[k])}if(ts.length<=8)return {lo,hi,ts};const span=sub(hi,lo),axis=span.indexOf(Math.max(...span));ts.sort((a,b)=>a.center[axis]-b.center[axis]||a.id-b.id);const mid=ts.length>>1;return {lo,hi,left:bvh(ts.slice(0,mid)),right:bvh(ts.slice(mid))}}
  const boxDist=(p,node)=>p.reduce((s,v,k)=>s+Math.max(node.lo[k]-v,0,v-node.hi[k])**2,0);
- function query(tree,p,n,q,budget){let best=null,second=null;const max=q.maxDistance,ambiguity=q.ambiguityDistance;let near=false,normalRejected=false;
-  function visit(node){if(!node)return;const limit=best?Math.min(max,Math.sqrt(best.d)+ambiguity):max;if(boxDist(p,node)>limit*limit)return;if(++budget.visits>12000000)throw Error('BVH visit budget');
-   if(node.ts){for(const t of node.ts){if(++budget.tests>20000000)throw Error('triangle test budget');const w=closest(p,...t.pos),d=d2(p,mix(t.pos,w));if(d>max*max)continue;near=true;const sn=unit(mix(t.nrm,w))||t.normal,agreement=dot(n,sn);if(agreement<q.minNormalDot){normalRejected=true;continue}const uv=mix(t.uv,w),c={d,uv,agreement,id:t.id};
-    if(!best||d<best.d||(d===best.d&&t.id<best.id)){if(best&&d2(best.uv,c.uv)>1e-6)second=best;best=c}
-    else if(d2(best.uv,c.uv)>1e-6&&(!second||d<second.d))second=c;
-   }return}const a=boxDist(p,node.left),b=boxDist(p,node.right);if(a<=b){visit(node.left);visit(node.right)}else{visit(node.right);visit(node.left)}
+ function query(tree,p,n,q,budget){let best=null;const max=q.maxDistance,ambiguity=q.ambiguityDistance;let near=false,normalRejected=false,ambiguous=false;
+  // First pass finds the closest eligible triangle. Second pass detects any genuinely
+  // distinct UV candidate in the distance band, independent of traversal order.
+  function continuousEdge(best,c){
+   const shared=c.t.ix.filter(i=>best.t.ix.includes(i));
+   return shared.length===2&&c.w.every((w,i)=>shared.includes(c.t.ix[i])||w<=1e-7);
   }
-  visit(tree);if(!best)return {reason:near&&normalRejected?'normal':'distance'};
-  if(second&&d2(best.uv,second.uv)>1e-6&&Math.sqrt(second.d)-Math.sqrt(best.d)<=ambiguity)return {reason:'ambiguous'};
-  const uv=best.uv.map((v,i)=>v*q.uvScale[i]+q.uvOffset[i]);if(uv.some(v=>v<0||v>1))return {reason:'uv'};
-  return {uv,confidence:clamp((1-Math.sqrt(best.d)/max)*Math.max(0,best.agreement),0,1),distance:Math.sqrt(best.d)}
+  function visit(node,compete){if(!node||ambiguous)return;const limit=best?Math.min(max,Math.sqrt(best.d)+(compete?ambiguity:0)):max;if(boxDist(p,node)>limit*limit+1e-14)return;if(++budget.visits>12000000)throw Error('BVH visit budget');
+   if(node.ts){for(const t of node.ts){if(++budget.tests>20000000)throw Error('triangle test budget');const w=closest(p,...t.pos),d=d2(p,mix(t.pos,w));if(d>max*max+1e-14)continue;near=true;const sn=unit(mix(t.nrm,w))||t.normal,agreement=dot(n,sn);if(agreement<q.minNormalDot){normalRejected=true;continue}const c={d,uv:mix(t.uv,w),agreement,t,w};
+    if(!compete){if(!best||d<best.d||(d===best.d&&t.id<best.t.id))best=c}
+    else if(t.id!==best.t.id&&Math.sqrt(d)-Math.sqrt(best.d)<=ambiguity+1e-10&&d2(best.uv,c.uv)>1e-6&&!continuousEdge(best,c)){ambiguous=true;return}
+   }return}const a=boxDist(p,node.left),b=boxDist(p,node.right);if(a<=b){visit(node.left,compete);visit(node.right,compete)}else{visit(node.right,compete);visit(node.left,compete)}
+  }
+  visit(tree,false);if(!best)return {reason:near&&normalRejected?'normal':'distance'};
+  visit(tree,true);if(ambiguous)return {reason:'ambiguous'};
+  const uv=best.uv.map((v,i)=>v*q.uvScale[i]+q.uvOffset[i]);if(uv.some(v=>v< -1e-9||v>1+1e-9))return {reason:'uv'};
+  return {uv:uv.map(v=>clamp(v,0,1)),confidence:clamp((1-Math.sqrt(best.d)/max)*Math.max(0,best.agreement),0,1),distance:Math.sqrt(best.d)}
  }
  const area=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
  function bake(source,target,input,texture,width,height){

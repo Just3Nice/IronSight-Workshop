@@ -9,6 +9,7 @@ function suite(A){
  let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++},eq=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),m),bad=(f,m)=>{let b=false;try{f()}catch{b=true}ok(b,m)};
  const {part,source,target,plan,texture}=fixture(A),bake=(s=source,t=target,p=plan)=>A.bake(s,t,p,texture,8,8),a=bake();
  eq(a.report.acceptedTexels,64,'unequal topology full coverage');eq(Array.from(a.pixels),Array.from(texture.data),'exact texture reconstruction');eq(a.report.coverageOfOccupied,1,'occupied coverage');ok(a.confidence.every(v=>v===255),'exact confidence');eq(a.report.counts.overlap,0,'shared edges not conflicts');
+ const nearEdge={...target,parts:[part('t-main','main',true,.04)]};const edge=A.bake(source,nearEdge,plan,texture,96,96);eq(edge.report.acceptedTexels,9216,'continuous shared edge no false ambiguity');eq(edge.report.counts.ambiguous,0,'adjacent edge not competing UV');
  const distant={...target,parts:[part('t-main','main',true,.2)]};eq(bake(source,distant).report.counts.distance,64,'distance rejection');
  const aligned=JSON.parse(JSON.stringify(plan));aligned.pairs[0].settings.translation=[0,0,-.2];eq(bake(source,distant,aligned).report.acceptedTexels,64,'manual alignment recovers');
  const opposite={...target,parts:[part('t-main','main',true,0,[0,0,-1])]};eq(bake(source,opposite).report.counts.normal,64,'opposite normals rejected');
