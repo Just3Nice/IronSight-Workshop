@@ -25,7 +25,29 @@ function suite(){
  for(const patch of [{columns:2},{filter:'nearest'},{padding:1},{seamBlend:true},{normal:{...args.normal,metadata:{...args.normal.metadata,sourceColumns:2}}}]){
   let refused=false;try{reviewHeight16({...args,...patch})}catch{refused=true}ok(refused,'unsupported configuration refused');
  }
- return {assertions,compressed:r.report,flat:f.report};
+ const {packHeight16,sampleHeight16}=require('./height16-preview.cjs'),{auditPartGradients}=require('./part-height-gradient-audit.cjs'),{reconstructHeight}=require('./height-poisson-preview.cjs'),{auditQuantization}=require('./height-quantization-audit.cjs');
+ const h=32,w=64,dualInput={...input,width:w,height:h,data:Uint8Array.from({length:w*h*4},(_,i)=>i%4===3?255:((i>>2)%w<h?30:140)+((i>>2)%h)+Math.floor(i/(4*w)))};
+ const dualNormal={...normal,sourceColumns:2,targetColumns:2},db=M.bake(source,target,plan,[dualInput,dualNormal],w,h,{filter:'bilinear'});
+ const da={...args,target,height:db.outputs[0],normal:db.outputs[1],input:dualInput,columns:2,sourceColumns:2},snapshot=JSON.stringify(da),d=reviewHeight16(da);
+ ok(d.reason===null&&d.width===64&&d.height===32&&d.report.components===2,'two independent column components');
+ ok(d.report.accepted===1860&&d.report.comparable===1624&&d.report.edges===3598,'dual column counts');
+ ok(d.report.high16Residual<1e-9,'dual ramp reconstruction');
+ ok(d.mask.every((v,i)=>!(i%w===31||i%w===32)||!v),'no shared seam stencils');
+ ok(d.mask.every((v,i)=>!v||[0,1].every(k=>Math.abs(d.original[2*i+k]-d.restored[2*i+k])<1e-7)),'each column retains its own ramp');
+ ok(JSON.stringify(da)===snapshot,'dual input immutable');
+ const geo=R.correspondence(source,target,plan,w,h,{mode:'workshop-cotangent-v1',sourceColumns:2,targetColumns:2}),audit=auditPartGradients(source,target,plan,geo,da.height,da.normal,da.input,50,'bilinear','deformed','one-sided',true),field=audit.field,solved=reconstructHeight(field);
+ ok(field.columns===2&&field.validX.every((v,i)=>i%w!==31||!v),'field has explicit column barrier');
+ ok(solved.floatPreview&&solved.floatPreview[16*w+48]-solved.floatPreview[16*w+16]>.4,'column offset preserved');
+ const broken={...field,validX:field.validX.slice(),owners:field.owners.slice()};const seam=16*w+31;broken.owners[seam]=broken.owners[seam+1]=0;broken.validX[seam]=1;
+ let refused=false;try{reconstructHeight(broken)}catch(e){refused=e.message.includes('cross-column edge')}ok(refused,'solver rejects injected cross-column edge');
+ refused=false;try{auditQuantization(broken,solved)}catch(e){refused=e.message.includes('invalid x edge')}ok(refused,'quantizer rejects injected cross-column edge');
+ const tex=packHeight16(4,2,Float64Array.of(.2,.2,.8,.8,.2,.2,.8,.8),new Uint8Array(8).fill(1),2);
+ ok(Math.abs(sampleHeight16(tex,.499999,.5).height-.2)<1e-9&&Math.abs(sampleHeight16(tex,.5,.5).height-.8)<1e-9,'CPU sampler does not blend across columns');
+ const left={...target,parts:target.parts.map(p=>({...p,uv:p.uv.map((v,i)=>i%2?v:v*.5)}))};
+ const mixedNormal={...normal,targetColumns:2},mb=M.bake(source,left,plan,[input,mixedNormal],w,h,{filter:'bilinear'});
+ const mixed=reviewHeight16({...args,target:left,height:mb.outputs[0],normal:mb.outputs[1],columns:2});
+ ok(mixed.reason===null&&mixed.report.comparable>0&&mixed.mask.every((v,i)=>!v||i%w<h),'one to two columns correct source scale');
+ return {assertions,compressed:r.report,flat:f.report,dual:d.report,mixed:mixed.report};
 }
 if(require.main===module)console.log('PASS '+JSON.stringify(suite()));
 module.exports=suite;
