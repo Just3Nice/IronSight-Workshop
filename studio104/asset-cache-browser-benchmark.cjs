@@ -121,7 +121,7 @@ async function run(browser,label,name,browserSession){
   record.stress=[];record.heapAfterStressRounds=[];
   for(let round=0;round<3;round++){
    const result=await page.evaluate(()=>window.__cacheBench104.stress(1,4));
-   record.stress.push(...result);
+   record.stress.push(...result.map(item=>({...item,round})));
    const roundCache=result[0]?.cache;
    if(label==='lru'){
     assert(roundCache?.importedGeometry?.misses>0,'imported geometry snapshot path exercised');
