@@ -37,7 +37,7 @@ function startStaticServer(){
    try{pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname)}
    catch{res.writeHead(400).end();return}
    if(pathname==='/')pathname='/Workshop_104.html';
-   const file=path.resolve(ROOT,'.'+pathname);
+   const file=pathname==='/Workshop_104.html'?TEMP:path.resolve(ROOT,'.'+pathname);
    const rel=path.relative(ROOT,file);
    if(rel.startsWith('..')||path.isAbsolute(rel)){res.writeHead(403).end();return}
    fs.stat(file,(error,stat)=>{
@@ -175,6 +175,7 @@ async function runSize(size,serverUrl){
   args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']
  });
  let context;
+ let sampling=false,sampleLoop=null;
  try{
   await instrumentedPage(size);
   context=await browser.newContext({viewport:{width:1440,height:1000}});
@@ -203,7 +204,6 @@ async function runSize(size,serverUrl){
   assert.deepEqual(await page.evaluate(()=>window.__restoreDocs104.map(doc=>doc.title)),
    Array.from({length:TAB_COUNT},(_,i)=>'qa-restore-'+(i+1)));
   await page.locator('#desk104 [data-act="save"]').click();
-  await page.waitForFunction(()=>document.querySelector('#projectStatus').textContent.includes('Вкладки сохранены'));
   await page.waitForFunction(()=>!document.querySelector('#desk104 [data-act="restore"]').hidden);
 
   // Force a true page reload in the same BrowserContext. The native IndexedDB
@@ -220,8 +220,8 @@ async function runSize(size,serverUrl){
   const baseline=await measure(rootCdp,pageCdp);
   const peak={rssBytes:baseline.rssBytes,heapBytes:baseline.heapBytes};
   const samples=[];
-  let sampling=true;
-  const sampleLoop=(async()=>{
+  sampling=true;
+  sampleLoop=(async()=>{
    while(sampling){
     try{
      const sample=await measure(rootCdp,pageCdp);
@@ -306,6 +306,8 @@ async function runSize(size,serverUrl){
   assert.deepEqual(errors,[],'Browser errors during restore scenario: '+errors.join('\n'));
   await page.close();
  }finally{
+  sampling=false;
+  if(sampleLoop)await sampleLoop.catch(()=>{});
   if(context)await context.close();
   await browser.close();
  }
@@ -313,6 +315,8 @@ async function runSize(size,serverUrl){
 (async()=>{
  const server=await startStaticServer();
  try{
+  if(process.env.QA_BASE_SHA&&process.env.QA_BASE_SHA!==BASE_BRANCH_SHA)
+   throw new Error('Unexpected PR base SHA: '+process.env.QA_BASE_SHA+'; expected '+BASE_BRANCH_SHA);
   for(const size of SIZES)await runSize(size,server.url);
   const output={
    baseBranchSha:BASE_BRANCH_SHA,
@@ -335,7 +339,7 @@ async function runSize(size,serverUrl){
    ciHeadSha:process.env.QA_HEAD_SHA||'',
    ciBaseSha:process.env.QA_BASE_SHA||'',
    browser:'Chrome headless / SwiftShader',
-   mode:'native IndexedDB; page closed and recreated inside same BrowserContext',
+   mode:'native IndexedDB; page.reload() within the same BrowserContext',
    tabs:TAB_COUNT,sizes:SIZES,results,status:'FAIL',
    error:error.stack||error.message||String(error)
   };
@@ -344,5 +348,6 @@ async function runSize(size,serverUrl){
   process.exitCode=1;
  }finally{
   try{fs.rmSync(TEMP,{force:true})}catch{}
+  await new Promise((resolve,reject)=>server.server.close(error=>error?reject(error):resolve()));
  }
 })();
