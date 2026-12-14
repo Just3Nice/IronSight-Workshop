@@ -33,8 +33,8 @@ const HeightColorReview104=(()=>{
    const {h:angle=0,s=100,b=100,c=100}=tone;
    ctx.globalAlpha=opacity/100;ctx.globalCompositeOperation=blend;
    check(ctx.globalCompositeOperation===blend,'Canvas blend unavailable');
-   ctx.filter='hue-rotate('+angle+'deg) saturate('+s+'%) brightness('+b+'%) contrast('+c+'%)';
-   check(ctx.filter!=='none','Canvas tone unavailable');
+   ctx.filter=l.tone==null?'none':'hue-rotate('+angle+'deg) saturate('+s+'%) brightness('+b+'%) contrast('+c+'%)';
+   check(l.tone==null||ctx.filter!=='none','Canvas tone unavailable');
    ctx.drawImage(src,0,0);layers++;
   }
   const data=new Uint8Array(ctx.getImageData(0,0,w,h).data);
