@@ -1,0 +1,10 @@
+'use strict';
+const A=require('./surface-reprojection.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{performance}=require('node:perf_hooks');
+const input=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),result={kind:'real mesh experimental whole-model diagnostic, not approved skin transfer',sha:process.env.GITHUB_SHA||null,uvDivisor:input.uvDivisor,pairs:[],limits:['whole-model normalization and explicit diagnostic mapping only; no semantic part correspondence established','source diffuse sampled at <=512, output 96; no visual or game export proof','UV row convention follows source renderer upload; not a verified artistic orientation','no game or output texture bytes in report']};
+for(const p of input.pairs){
+ if(p.skip){result.pairs.push({sourceId:p.sourceId,targetId:p.targetId,status:'SKIP',reason:p.skip});continue}
+ const {source,target}=p,texture={width:p.texture.width,height:p.texture.height,data:new Uint8Array(Buffer.from(p.texture.base64,'base64'))},settings={...A.defaults(),maxDistance:.06,minNormalDot:.55,ambiguityDistance:.002};
+ const plan={format:'workshop-reprojection',version:1,sourceId:source.id,targetId:target.id,pairs:[{sourcePart:'whole-mesh',targetPart:'whole-mesh',confirmed:true,crossRoleConfirmed:true,evidence:'experiment only: normalized object-space whole mesh, not user-confirmed semantic mapping',settings}],exclusions:[]};
+ try{const start=performance.now(),out=A.bake(source,target,plan,texture,96,96);assert(out.report.occupiedTexels>0);assert(out.report.acceptedTexels<=out.report.occupiedTexels);result.pairs.push({sourceId:source.id,targetId:target.id,status:'MEASURED',ms:performance.now()-start,...p.meta,report:out.report})}catch(e){result.pairs.push({sourceId:source.id,targetId:target.id,status:'FAIL',reason:e.message})}
+}
+fs.writeFileSync(__dirname+'/surface-real-audit.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));assert(result.pairs.some(x=>x.status==='MEASURED'),'no real pair measured');assert(!result.pairs.some(x=>x.status==='FAIL'),'real audit error');
