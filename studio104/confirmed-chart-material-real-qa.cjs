@@ -1,7 +1,7 @@
 'use strict';
 // Diagnostic fixture only: a candidate from the numeric audit is NOT user approval.
 const assert=require('node:assert/strict'),R=require('./surface-reprojection.cjs'),S=require('./semantic-transfer.cjs'),{describeIslands}=require('./uv-island-correspondence-audit.cjs'),{previewChartMaterials,chartSelectionBinding}=require('./confirmed-chart-material-preview.cjs');
-const {previewLocalChartPbr}=require('./local-chart-pbr.cjs');
+const {previewLocalChartPbr}=require('./local-chart-pbr.cjs'),{exactUvGroups}=require('./exact-shared-atlas.cjs');
 function run(b,reference){
  assert.equal(b.meta.uvDivisor,1024);assert.deepEqual(reference.models,[b.source.id,b.target.id]);
  const size=256,row=reference.rows.find(r=>r.size===size),pairs=row?.chartConsensusExperiment?.pairs;
@@ -27,7 +27,23 @@ function run(b,reference){
  const diagnosticSelection=candidates.map(select),diagnosticChannels=[256,512].map(q=>({id:'diagnostic-'+q,kind:'baseColor',width:q,height:q,data:new Uint8Array(q*q*4).fill(255)}));
  const screening=previewChartMaterials(b.source,b.target,plan,diagnosticChannels,size,diagnosticSelection,'bilinear',false,true);
  assert.equal(screening.report.geometry,row.geometry,'screening geometry parity');assert.equal(screening.report.automaticApplication,false);
- return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
+ const shared=exactUvGroups(b.source,describeIslands(b.source)),audit512=screening.samplingAudit.find(a=>a.width===512),ranked=(audit512?.rows||[]).slice().sort((a,b)=>b.fullBilinear-a.fullBilinear||a.targetChart-b.targetChart);
+ const observedGroups=candidates.map(c=>({sourceChart:c.sourceChart,targetChart:c.targetChart,group:shared.groups.find(g=>g.includes(c.sourceChart))||null}));
+ let strictAlternative=null,sharedExperiment=null;
+ const best=ranked.find(r=>r.fullBilinear>0);
+ if(best){
+  const e=diagnosticSelection.find(c=>c.sourceChart===best.sourceChart&&c.targetChart===best.targetChart);
+  const alt=previewLocalChartPbr({source:b.source,target:b.target,plan,channels:[...channels,scalar('roughness',187),scalar('metallic',149),scalar('ao',173)],size,selection:[e],baseline});
+  assert(!alt.report.automaticApplication);if(alt.reason)assert(!alt.pbr&&!alt.rgba);else assert(alt.pbr.pixels<=best.fullBilinear);
+  strictAlternative={sourceChart:best.sourceChart,targetChart:best.targetChart,strictSampling:best.fullBilinear,reason:alt.reason,report:alt.report,material:alt.material,relief:alt.relief};
+ }
+ const group=shared.groups.find(g=>g.includes(candidate.sourceChart));
+ if(group&&group.length<=32){
+  const trial=previewChartMaterials(b.source,b.target,plan,channels.filter(c=>c.kind!=='workshopNormal'),size,selection,'bilinear',false,false,[{binding,confirmed:true,evidence:'synthetic exact shared-domain experiment; not user approval',charts:group}]);
+  assert(!trial.report.automaticApplication);assert.equal(trial.report.geometry,row.geometry);
+  sharedExperiment={group,report:trial.report};
+ }
+ return {models:reference.models,size,sourceTextureSize:w,referenceCenters:candidate.centers,report,relief:{reason:relief.reason,report:relief.report},pbr:{reason:pbr.reason,report:pbr.report},samplingAudit:result.samplingAudit,sourceAtlasScreening:{referenceCandidates:candidates,report:screening.report,samplingAudit:screening.samplingAudit,automaticApplication:false},exactSharedAtlas:{groups:shared.groups.length,sharedCharts:shared.sharedCharts,observedGroups,sharedExperiment,automaticApplication:false},strictAlternative,warning:'Actual game geometry with synthetic maps, one diagnostic pair; not user-confirmed artwork or native export.'};
 }
 if(require.main===module){const fs=require('node:fs'),b=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),ref=JSON.parse(fs.readFileSync(process.argv[3],'utf8')),report=run(b,ref);fs.writeFileSync(__dirname+'/confirmed-chart-material-real-qa.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report))}
 module.exports=run;
