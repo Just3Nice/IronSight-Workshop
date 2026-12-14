@@ -116,6 +116,29 @@ function createTransferSnapshot104(){
   }
   return {layers:surface.layers.length,batches}
  }
+ // One queue owns immutable-by-convention captured maps, not live canvases.
+ // Only an explicit successful append consumes the current entry.
+ function batchQueue(plan,snapshots){
+  check(plan&&Number.isInteger(plan.layers)&&plan.layers>=1&&plan.layers<=8&&Array.isArray(plan.batches)&&Array.isArray(snapshots)&&snapshots.length===plan.batches.length&&snapshots.length>0,'Queue plan');
+  let total=0,bytes=0;const items=snapshots.slice(),first=items[0];
+  for(let i=0;i<items.length;i++){
+   const p=plan.batches[i],v=items[i];check(p.start===total&&Number.isInteger(p.count)&&p.count>0&&v?.model===first.model&&v.meta.uvColumns===first.meta.uvColumns&&v.textureMode==='structured'&&v.layerManifest.length===p.count,'Queue range mismatch');
+   const ids=channelIds(v.layerManifest),maps=[v.texture,...v.channels];check(ids.length===maps.length,'Queue channel mismatch');
+   for(const m of maps){check(m.data instanceof Uint8Array&&Number.isInteger(m.width)&&Number.isInteger(m.height)&&m.width>=1&&m.height>=1&&m.width<=512&&m.height<=512&&m.data.length===m.width*m.height*4,'Queue map buffers');bytes+=m.data.byteLength}
+   total+=p.count
+  }
+  check(total===plan.layers&&bytes<=32*1024*1024,'Queue capture budget');
+  let cursor=0,applied=0,binding=null,cancelled=false;
+  function current(){return !cancelled&&cursor<items.length?items[cursor]:null}
+  function bind(b,free,totalFree){check(current()&&!binding&&b&&Number.isInteger(free)&&Number.isInteger(totalFree)&&free>=total&&totalFree>=total,'Queue target capacity or binding');binding=b}
+  function verify(v,b){check(current()&&current()===v&&binding&&b===binding,'Queue batch or target changed');return true}
+  function advance(v,b,next,count){
+   verify(v,b);check(count===v.layerManifest.length&&next&&next.i===b.i&&next.asset===b.asset&&next.ticket===b.ticket,'Queue commit mismatch');
+   items[cursor]=null;cursor++;applied+=count;binding=next;return current()
+  }
+  function cancel(){cancelled=true;items.fill(null);binding=null}
+  return {current,bind,verify,advance,cancel,status:()=>({index:cursor,totalBatches:items.length,applied,layers:total,bytes,bound:!!binding,done:!cancelled&&cursor===items.length,cancelled})}
+ }
  // Fold scalar concealment directly to the native square alpha map.
  // Replaces full-width RGBA intermediate while keeping exact shared-UV
  // comparison of accepted alpha (uncovered or alpha=0 is transparent).
@@ -184,7 +207,7 @@ function createTransferSnapshot104(){
   check(conflicts===0,'Shared UV conflict: '+conflicts+' texels differ between columns; export PNG instead');
   check(allowEmpty||visible>0,'No visible accepted pixels');return {width:h,height:h,pixels,accepted,visible,columns,targetId:p.targetId}
  }
- return {model,bundle,binaryBundle,layerPayload,maskPayload,planRanges,selectedRaster,stackSources,batchPayload,layerProperties,materialProperties,channelIds,scalarKinds,mapKinds,nativeIdentityPlan}
+ return {model,bundle,binaryBundle,layerPayload,maskPayload,planRanges,batchQueue,selectedRaster,stackSources,batchPayload,layerProperties,materialProperties,channelIds,scalarKinds,mapKinds,nativeIdentityPlan}
 }
 const TransferSnapshot104=createTransferSnapshot104();
 if(typeof module!=='undefined')module.exports=TransferSnapshot104;
