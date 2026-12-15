@@ -100,6 +100,10 @@ async function run(){
   b.render(asset());f.lose();const a=f.stats.alloc,d=f.stats.draws,e=f.stats.encodes;
   fail(()=>b.render(asset()),'preview context lost');assert(f.stats.alloc===a&&f.stats.draws===d&&f.stats.encodes===e,'no work after context loss');
   b.dispose();assert(!f.live.size&&!f.listeners.size,'lost context cleanup');results.push('render after context loss');}
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});
+  b.render(asset());const a=f.stats.alloc,d=f.stats.draws,e=f.stats.encodes;
+  fail(()=>b.render(asset(),{signal:{aborted:true}}),'preview aborted');assert(f.stats.alloc===a&&f.stats.draws===d&&f.stats.encodes===e,'no work on aborted render');
+  b.render(asset());assert(f.stats.draws===d+1&&f.stats.encodes===e+1&&f.live.size===1,'fresh render after abort');b.dispose();results.push('abort after successful render and recovery');}
  return results;
 }
 module.exports={run};
