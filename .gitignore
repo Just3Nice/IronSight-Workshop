@@ -18,3 +18,7 @@ build/
 .env
 .env.*
 !.env.example
+
+# Generated model payloads (base64 geometry and textures)
+guns/*.json
+!guns/index.json
