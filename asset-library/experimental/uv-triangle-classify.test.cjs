@@ -44,13 +44,14 @@ const results=[];
  // Very small but valid area — should be classified as tiny if cross/scale < 1e-3
  assert(classifyUvTriangle(uv(0,0,1,0,0.5,1e-4))==='degenerate:tiny','tiny height triangle');
 
- // Math.fround(0.001) = 0.001000000047... > 0.001, so uv(...,0.001) is actually above threshold.
- // Use adjacent Float32 values on either side of the true 1e-3 boundary:
+ // Adjacent Float32 values around the true 1e-3 boundary:
+ // Math.fround(0.001) = 0.001000000047... > 0.001 (above threshold).
  const belowF32=classifyUvTriangle(uv(0,0,1,0,0.5,Math.fround(0.001)-1e-9));
  assert(belowF32==='degenerate:tiny','below Float32 1e-3 is degenerate');
 
- // Mirrored CW apex at same height — should be tiny (orientation-independent)
- const cwTiny=classifyUvTriangle(uv(0,0,1,0,0.5,-1e-4));
+ // Mirrored CW apex at same height — should be tiny (orientation-independent).
+ // Reverse vertex order only (not reflect) to flip winding while keeping same shape.
+ const cwTiny=classifyUvTriangle(uv(0,0,0.5,1e-4,1,0));
  assert(cwTiny==='degenerate:tiny','CW mirrored tiny triangle');
 
  results.push('tiny non-zero detection (3)');
@@ -196,33 +197,38 @@ const results=[];
 {
  // Non-Float32Array should throw TypeError
  let err;try{classifyUvTriangle(new Float64Array([0,0,1,0,0.5,1]));false}catch(e){err=e;}assert(err&&err.message.includes('Float32Array'),'reject Float64Array');
- // Array (not typed) should throw
- try{classifyUvTriangle([0,0,1,0,0.5,1]);false}catch(e){} // expect TypeError
+ // Plain array (not typed) should throw TypeError — assert it actually throws
+ let errArr;try{classifyUvTriangle([0,0,1,0,0.5,1]);false}catch(e){errArr=e;}assert(errArr&&errArr.message.includes('Float32Array'),'reject plain Array');
  // Too-short buffer should throw
  let err2;try{classifyUvTriangle(new Float32Array([0,0,1]));false}catch(e){err2=e;}assert(err2&&err2.message.includes('Float32Array'),'reject short buffer');
+ // Buffer longer than 6 should also throw (exact-length contract)
+ let errLong;try{classifyUvTriangle(new Float32Array([0,0,1,0,0.5,1,0]));false}catch(e){errLong=e;}assert(errLong&&errLong.message.includes('Float32Array'),'reject buffer length 7');
 
- results.push('strict invalid-input detection (3)');
+ results.push('strict invalid-input detection (4)');
 }
 
 // === Signed skinny-triangle cases: CW vs CCW tiny triangles ===
 {
- // Same geometry, opposite winding — both should be degenerate:tiny (orientation-independent)
+ // Same geometry, opposite winding — both should be degenerate:tiny (orientation-independent).
+ // CCW: (0,0)→(1,0)→(0.5,h) with h=1e-4 → positive cross
  const ccwTiny=classifyUvTriangle(uv(0,0,1,0,0.5,1e-4));
  assert(ccwTiny==='degenerate:tiny','CCW tiny triangle');
 
- // CW mirrored: reverse vertex order to flip winding while keeping same shape
- const cwTiny=classifyUvTriangle(uv(0,0,0.5,-1e-4,1,0));
+ // CW via reversed vertex order of the same shape: (0,0)→(0.5,h)→(1,0).
+ // This flips winding while keeping the same apex height — not reflecting it.
+ const cwTiny=classifyUvTriangle(uv(0,0,0.5,1e-4,1,0));
  assert(cwTiny==='degenerate:tiny','CW mirrored tiny triangle');
 
  // Verify they produce the same classification despite opposite winding
  assert(ccwTiny===cwTiny,'CCW and CW tiny triangles classified identically');
 
- // Same for valid (non-tiny) skinny triangles — should differ only in orientation label
+ // Same for valid (non-tiny) skinny triangles — should differ only in orientation label.
+ // CCW with h=1e-2 → normCross≈1e-2 > 1e-3 → valid
  const ccwValid=classifyUvTriangle(uv(0,0,1,0,0.5,1e-2));
  assert(ccwValid==='orientation:ccw','CCW valid skinny');
 
- // CW via reversed vertex order of the same shape: (0,0)→(1,0)→(0.5,-h)
- const cwValid=classifyUvTriangle(uv(0,0,1,0,0.5,-1e-2));
+ // CW via reversed vertex order of the same shape (not reflected):
+ const cwValid=classifyUvTriangle(uv(0,0,0.5,1e-2,1,0));
  assert(cwValid==='orientation:cw','CW valid skinny');
 
  results.push('signed skinny-triangle coverage (4)');

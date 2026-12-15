@@ -2,8 +2,8 @@
 // Experimental UV triangle classification for tangent basis stability.
 // Returns a scale-normalized classification without any fixed absolute area cutoff.
 // Input: three 2D UV points [u0,v0], [u1,v1], [u2,v2] as Float32Array of length 6.
-function classifyUvTriangle(uv){
- if(!(uv instanceof Float32Array)||uv.length<6)throw new TypeError('uv triangle requires Float32Array[6]');
+ function classifyUvTriangle(uv){
+ if(!(uv instanceof Float32Array)||uv.length!==6)throw new TypeError('uv triangle requires Float32Array[6]');
  for(let i=0;i<6;i++){if(!Number.isFinite(uv[i]))return 'degenerate:nonfinite';}
  const u0=uv[0],v0=uv[1],u1=uv[2],v1=uv[3],u2=uv[4],v2=uv[5];
  // Edge vectors in UV space
