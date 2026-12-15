@@ -1,0 +1,90 @@
+'use strict';
+
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
+const channel=process.env.WORKSHOP_BROWSER||'chrome',root=path.resolve(__dirname,'..');
+const report={browser:channel,baseline:'repository Workshop_104.html (not live launcher)',status:'FAIL',cases:[]};
+
+const adapter="(function installAdapter(){\n window.crossIRC2QA={\n  async load(raw){const c=await parseCode(raw);if(!c)throw Error('native parser rejected code');if(!await applyCode(c,false))throw Error('native apply rejected code');return c.ver;},\n  async encode(o,legacy=false){return legacy?'IRC1-'+b64u(JSON.stringify(o)):'IRC2-'+await deflate(JSON.stringify(o));},\n  async exportCode(){const code=await currentCode();if(!code||!code.startsWith('IRC2-'))throw Error('native export refused');return code;},\n  fixture(){\n   const o=designObj();if(!o)throw Error('initial recipe unavailable');\n   const gen={p:'digital',c:['123456','345678','aa8855','ddddcc'],s:3,m:47,r:123456,fx:[73,17,11]};\n   o.a=[{sol:'345678'},{...gen,t:[13,87,4,-5],ti:['765432',27],bo:[68,0],mk:[1,0,['345678'],25,10]}];\n   o.b=[{v:'carbon'},{sol:'ac4356',bo:[81,0],mk:[2,0,[[0,42,18,100,110,35,20]]]}];\n   o.bl=[72,0];o.z=o.z.map((z,i)=>[...z.slice(0,1),['123456','456789','89abcd','cdef12'][i],...z.slice(2)]);\n   delete o.o;delete o.k;\n   const G=WS.guns.find(g=>!g.lazy&&Array.isArray(g.pieces)&&g.pieces.some(p=>Number.isInteger(p.z)&&p.z>=0&&p.z<=3));\n   if(!G)throw Error('no loaded model with a piece assignment');\n   const i=G.pieces.findIndex(p=>Number.isInteger(p.z)&&p.z>=0&&p.z<=3);\n   o.o={[G.name]:[[i,(G.pieces[i].z+1)%4]]};\n   const rotated=JSON.parse(JSON.stringify(o));rotated.b[0].rot=2;\n   const v2={a:gen,b:{v:'carbon'},z:o.z,bl:o.bl,o:o.o};\n   return {v3:o,v2,v1:gen,rotated};\n  },\n  async snapshot(){\n   flush();\n   const canvases=[];\n   async function add(name,c){\n    const bytes=c.getContext('2d').getImageData(0,0,c.width,c.height).data;\n    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');\n    canvases.push({name,width:c.width,height:c.height,hash});\n   }\n   for(const [k,S] of stacks.entries()){\n    for(const [i,l] of S.layers.entries()){\n     const label=k+':'+i;await add(label+':source',l.src);await add(label+':output',layerOut(l));\n     if(l.mask.kind!=='none'&&l.vis&&l.op){if(!l.mC)throw Error('missing active mask');await add(label+':mask',l.mC);}\n    }\n    await add(k+':stack',S.out);\n   }\n   await add('A+B',abTile());\n   return {recipe:designObj(),canvases};\n  }\n };\n})();\n";
+
+const files={stock:'Workshop_104.html',integrated:'Workshop_104_transfer.html'},temps=[];
+function instrument(kind){
+ const src=fs.readFileSync(path.join(root,files[kind]),'utf8'),anchor='function designObj() {';
+ assert.equal(src.split(anchor).length,2,kind+' native scope anchor');
+ const dest=path.join(root,'.irc2-cross-'+kind+'.html');temps.push(dest);
+ fs.writeFileSync(dest,src.replace(anchor,()=>adapter+anchor));return dest;
+}
+function compare(label,expected,actual){
+ const differences=[];
+ try{assert.deepEqual(actual.recipe,expected.recipe);}catch{differences.push('recipe');}
+ const a=new Map(expected.canvases.map(c=>[c.name,c])),b=new Map(actual.canvases.map(c=>[c.name,c]));
+ for(const name of new Set([...a.keys(),...b.keys()])){
+  const x=a.get(name),y=b.get(name);
+  if(!x||!y||x.width!==y.width||x.height!==y.height||x.hash!==y.hash)differences.push(name);
+ }
+ report.cases.push({label,status:differences.length?'DIFFERENT':'PASS',differences,expected,actual});
+}
+(async()=>{
+ let browser;
+ try{
+  const paths={stock:instrument('stock'),integrated:instrument('integrated')};
+  browser=await chromium.launch({channel,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  async function session(kind,fn){
+   const page=await browser.newPage({viewport:{width:1366,height:850}}),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   try{
+    await page.goto(pathToFileURL(paths[kind]).href);
+    await page.waitForSelector('#projects:not([inert])');
+    await page.waitForSelector('#glLoading',{state:'hidden'});
+    if(kind==='integrated')await page.waitForSelector('#transfer104');
+    const load=code=>page.evaluate(s=>window.crossIRC2QA.load(s),code);
+    const snapshot=()=>page.evaluate(()=>window.crossIRC2QA.snapshot());
+    const exportCode=()=>page.evaluate(()=>window.crossIRC2QA.exportCode());
+    const result=await fn({page,load,snapshot,exportCode});
+    assert.deepEqual(errors,[],kind+' uncaught page errors');return result;
+   }finally{await page.close();}
+  }
+  const stock=await session('stock',async q=>{
+   const f=await q.page.evaluate(()=>window.crossIRC2QA.fixture());
+   const encode=(o,legacy=false)=>q.page.evaluate(({o,legacy})=>window.crossIRC2QA.encode(o,legacy),{o,legacy});
+   const baseline=await encode(f.v3);assert.equal(await q.load(baseline),3);
+   const v3={code:await q.exportCode(),snapshot:await q.snapshot()};
+   assert.equal(v3.snapshot.canvases.length,13,'mixed fixture canvas count');
+   assert.deepEqual(v3.snapshot.recipe.o,f.v3.o,'model piece override survives stock loading');
+   const v2Code=await encode(f.v2);assert.equal(await q.load(v2Code),2);
+   const v2={code:v2Code,snapshot:await q.snapshot()};
+   assert.equal(await q.load(v3.code),3);
+   const v1Code=await encode(f.v1,true);assert.equal(await q.load(v1Code),1);
+   const v1={code:v1Code,snapshot:await q.snapshot()};
+   assert.deepEqual(v1.snapshot.recipe.b,v3.snapshot.recipe.b,'IRC1 preserves B stack');
+   assert.equal(await q.load(await encode(f.rotated)),3);
+   const rotated={code:await q.exportCode(),snapshot:await q.snapshot()};
+   return {v3,v2,v1,rotated};
+  });
+  const integrated=await session('integrated',async q=>{
+   const out={};
+   for(const [name,version] of [['v3',3],['v2',2],['v1',1],['rotated',3]]){
+    if(name==='v1')assert.equal(await q.load(stock.v3.code),3);
+    assert.equal(await q.load(stock[name].code),version,'stock to integrated '+name);
+    const snapshot=await q.snapshot();
+    compare('stock -> integrated '+name,stock[name].snapshot,snapshot);
+    out[name]={code:await q.exportCode(),snapshot};
+   }
+   return out;
+  });
+  await session('stock',async q=>{
+   for(const name of ['v3','v2','v1','rotated']){
+    assert.equal(await q.load(integrated[name].code),3,'integrated native re-export '+name);
+    compare('integrated -> stock '+name,integrated[name].snapshot,await q.snapshot());
+   }
+  });
+  assert.equal(report.cases.length,8);
+  const differences=report.cases.filter(c=>c.status!=='PASS');
+  if(differences.length){report.status='DIFFERENCES';throw Error(differences.map(c=>c.label+': '+c.differences.join(', ')).join('; '));}
+  report.status='PASS';
+ }catch(e){report.error=String(e);throw e;}
+ finally{
+  if(browser)await browser.close();
+  for(const p of temps)fs.rmSync(p,{force:true});
+  fs.writeFileSync(path.join(__dirname,'irc2-stock-compatibility-'+channel+'.json'),JSON.stringify(report,null,2));
+ }
+})().catch(e=>{console.error(e);process.exitCode=1});
