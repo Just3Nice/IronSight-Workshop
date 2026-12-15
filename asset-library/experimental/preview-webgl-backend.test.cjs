@@ -4,7 +4,7 @@ const {createPreviewSession}=require('./preview-session.cjs');
 const assert=(x,m)=>{if(!x)throw Error(m)};
 const fail=(fn,expected)=>{let error;try{fn()}catch(e){error=e}assert(error?.message.includes(expected),'expected '+expected+', got '+error)};
 function fixture({compile=true,glError=0,uploadFail=false,failTextureAt=0,derivatives=true,highp=true}={}){
- const live=new Set(),listeners=new Map(),stats={draws:0,alloc:0,lose:0,offsets:[],uploads:[],clears:0,encodes:0,peakTextures:0,uniforms:[],units:[]};let lost=false;
+ const live=new Set(),listeners=new Map(),stats={draws:0,alloc:0,lose:0,offsets:[],uploads:[],clears:0,encodes:0,peakTextures:0,uniforms:[],units:[],texParams:[]};let lost=false;
  const alloc=kind=>{const v={kind};live.add(v);stats.alloc++;stats.peakTextures=Math.max(stats.peakTextures,[...live].filter(x=>x.kind==='texture').length);return v};
  const del=v=>{assert(live.delete(v),'double delete '+v.kind)};
  const gl={NO_ERROR:0,MAX_TEXTURE_SIZE:1,VERTEX_SHADER:2,FRAGMENT_SHADER:3,COMPILE_STATUS:4,LINK_STATUS:5,HIGH_FLOAT:46,
@@ -22,9 +22,10 @@ function fixture({compile=true,glError=0,uploadFail=false,failTextureAt=0,deriva
  gl.clear=()=>stats.clears++;
  gl.uniform1f=(name,value)=>stats.uniforms.push([name,value]);
  gl.activeTexture=unit=>stats.units.push(unit);
+ gl.texParameteri=(target,param,val)=>stats.texParams.push([param,val]);
  gl.texImage2D=(...args)=>{stats.uploads.push([...args[8]]);if(failTextureAt===stats.uploads.length)throw Error('mock texture upload failure');};
  const canvas={getContext:()=>gl,addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:(k,v)=>{if(listeners.get(k)===v)listeners.delete(k)},toDataURL:()=>{stats.encodes++;return 'data:image/png;base64,AAAA'}};
- return {canvas,live,listeners,stats,lose:()=>{lost=true;live.clear();listeners.get('webglcontextlost')?.()}};
+ return {canvas,live,listeners,stats,lose:()=>{lost=true;live.clear();listeners.get('webglcontextlost')?.()},gl};
 }
 function asset(id='a',revision='1'){
  return {id,revision,positions:new Float32Array([-1,-1,0,1,-1,0,0,1,0]),uvs:new Float32Array([0,0,1,0,.5,1]),indices:new Uint16Array([0,1,2]),
@@ -129,6 +130,63 @@ async function run(){
   a.viewNormals=new Float32Array([1.5,1.5,0,1.5,1.5,0,1.5,1.5,0]);
   fail(()=>b.render(a),'vertex normal');
   b.dispose();results.push('normal vector length boundary precision (4)');}
+
+ // === Deterministic texture parameter verification ===
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});
+  const a=asset();
+  assert(b.render(a).startsWith('data:image/png'),'texture params render');
+  // Verify texParameteri was called with LINEAR for min/mag filter and CLAMP_TO_EDGE for wrap S/T
+  const paramCalls=f.stats.texParams||[];
+  let hasLinearMin=false,hasLinearMag=false,hasClampS=false,hasClampT=false;
+  for(const call of paramCalls){
+   if(call[0]===f.gl.TEXTURE_MIN_FILTER&&call[1]===f.gl.LINEAR)hasLinearMin=true;
+   if(call[0]===f.gl.TEXTURE_MAG_FILTER&&call[1]===f.gl.LINEAR)hasLinearMag=true;
+   if(call[0]===f.gl.TEXTURE_WRAP_S&&call[1]===f.gl.CLAMP_TO_EDGE)hasClampS=true;
+   if(call[0]===f.gl.TEXTURE_WRAP_T&&call[1]===f.gl.CLAMP_TO_EDGE)hasClampT=true;
+  }
+  assert(hasLinearMin,'LINEAR min filter set');
+  assert(hasLinearMag,'LINEAR mag filter set');
+  assert(hasClampS,'CLAMP_TO_EDGE wrap S set');
+  assert(hasClampT,'CLAMP_TO_EDGE wrap T set');
+  b.dispose();results.push('deterministic texture parameters (4)');}
+
+ // === Deterministic texture params for multi-group renders ===
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});
+  const a=grouped();
+  assert(b.render(a).startsWith('data:image/png'),'multi-group texture params render');
+  // Both textures should receive the same deterministic parameters
+  const paramCalls=f.stats.texParams||[];
+  let linearMinCount=0,linearMagCount=0,clampSCount=0,clampTCount=0;
+  for(const call of paramCalls){
+   if(call[0]===f.gl.TEXTURE_MIN_FILTER&&call[1]===f.gl.LINEAR)linearMinCount++;
+   if(call[0]===f.gl.TEXTURE_MAG_FILTER&&call[1]===f.gl.LINEAR)linearMagCount++;
+   if(call[0]===f.gl.TEXTURE_WRAP_S&&call[1]===f.gl.CLAMP_TO_EDGE)clampSCount++;
+   if(call[0]===f.gl.TEXTURE_WRAP_T&&call[1]===f.gl.CLAMP_TO_EDGE)clampTCount++;
+  }
+  assert(linearMinCount>=2,'LINEAR min filter for each texture');
+  assert(linearMagCount>=2,'LINEAR mag filter for each texture');
+  assert(clampSCount>=2,'CLAMP_TO_EDGE wrap S for each texture');
+  assert(clampTCount>=2,'CLAMP_TO_EDGE wrap T for each texture');
+  b.dispose();results.push('deterministic texture params multi-group (4)');}
+
+ // === Deterministic texture params with normal maps ===
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true});
+  const a=normalAsset();
+  assert(b.render(a).startsWith('data:image/png'),'normal map texture params render');
+  const paramCalls=f.stats.texParams||[];
+  let linearMinCount=0,linearMagCount=0,clampSCount=0,clampTCount=0;
+  for(const call of paramCalls){
+   if(call[0]===f.gl.TEXTURE_MIN_FILTER&&call[1]===f.gl.LINEAR)linearMinCount++;
+   if(call[0]===f.gl.TEXTURE_MAG_FILTER&&call[1]===f.gl.LINEAR)linearMagCount++;
+   if(call[0]===f.gl.TEXTURE_WRAP_S&&call[1]===f.gl.CLAMP_TO_EDGE)clampSCount++;
+   if(call[0]===f.gl.TEXTURE_WRAP_T&&call[1]===f.gl.CLAMP_TO_EDGE)clampTCount++;
+  }
+  // diffuse + normalMap = at least 4 parameter sets (each texture gets 4 params)
+  assert(linearMinCount>=2,'LINEAR min filter for normal map textures');
+  assert(linearMagCount>=2,'LINEAR mag filter for normal map textures');
+  assert(clampSCount>=2,'CLAMP_TO_EDGE wrap S for normal map textures');
+  assert(clampTCount>=2,'CLAMP_TO_EDGE wrap T for normal map textures');
+  b.dispose();results.push('deterministic texture params with normals (4)');}
 
  return results;
 }
