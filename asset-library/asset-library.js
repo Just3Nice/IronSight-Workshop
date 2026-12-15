@@ -33,7 +33,7 @@ window.installIronSightAssetLibrary92 = function(api) {
   const dialog=document.createElement("dialog"); dialog.id="assetLibraryDialog92";
   const head=document.createElement("div"); head.className="alHead";
   const h=document.createElement("h2"); h.textContent="Asset Library";
-  const close=document.createElement("button"); close.type="button"; close.textContent="×"; close.setAttribute("aria-label","Close"); close.onclick=()=>dialog.close();
+  const close=document.createElement("button"); close.type="button"; close.textContent="×"; close.setAttribute("aria-label","Close"); close.onclick=()=>{void closeAfterPreviews();};
   head.append(h,close);
   const tools=document.createElement("div"); tools.className="alTools";
   const search=document.createElement("input"); search.type="search"; search.placeholder="Search weapon, skin or ID…";
@@ -48,7 +48,7 @@ window.installIronSightAssetLibrary92 = function(api) {
   dialog.append(head,tools,grid,foot); document.body.append(dialog);
 
   let index=null, records=[], meta=new Map();
-  let previewQueue=Promise.resolve(), previewsPaused=false;
+  let previewQueue=Promise.resolve(), previewsPaused=true, previewEpoch=0, busy=false;
   const previewCache=new Map(), previewJobs=new Map();
   const previewObserver=typeof IntersectionObserver==="function"
     ? new IntersectionObserver(entries=>{
@@ -59,25 +59,39 @@ window.installIronSightAssetLibrary92 = function(api) {
         }
       },{root:grid,rootMargin:"220px 0px"})
     : null;
-  dialog.addEventListener("close",()=>{previewsPaused=true;if(previewObserver)previewObserver.disconnect();});
+  function invalidatePreviews(){
+    previewEpoch++;previewJobs.clear();
+    if(previewObserver)previewObserver.disconnect();
+  }
+  function pausePreviews(){previewsPaused=true;invalidatePreviews();}
+  async function closeAfterPreviews(){
+    if(busy||!dialog.open)return;
+    busy=true;close.disabled=true;pausePreviews();
+    status.textContent="Finishing active 3D preview…";
+    try{await previewQueue.catch(()=>null);dialog.close();}
+    finally{busy=false;close.disabled=false;}
+  }
+  dialog.addEventListener("cancel",event=>{event.preventDefault();void closeAfterPreviews();});
+  dialog.addEventListener("close",()=>{if(!dialog.open)pausePreviews();});
   function option(v,t){const o=document.createElement("option");o.value=v;o.textContent=t;return o;}
   function requestPreview(frame){
     const id=frame.dataset.assetId,image=frame.querySelector("img"),hint=frame.querySelector(".alPreviewHint");
-    if(!id||!image||previewsPaused||frame.dataset.previewRequested==="true")return;
+    if(!id||!image||!dialog.open||previewsPaused||!frame.isConnected||frame.dataset.previewRequested==="true")return;
+    const epoch=previewEpoch, current=()=>epoch===previewEpoch&&!previewsPaused&&dialog.open&&frame.isConnected;
     frame.dataset.previewRequested="true";
     if(previewCache.has(id)){image.src=previewCache.get(id);frame.dataset.state="ready";return;}
     const existing=previewJobs.get(id);
-    if(existing){existing.then(data=>{if(data&&image.isConnected){image.src=data;frame.dataset.state="ready";}else if(image.isConnected){frame.dataset.state="unavailable";if(hint)hint.textContent="3D preview unavailable";}}).catch(()=>{if(image.isConnected){frame.dataset.state="unavailable";if(hint)hint.textContent="3D preview unavailable";}});return;}
+    if(existing){existing.then(data=>{if(data&&current()){image.src=data;frame.dataset.state="ready";}else if(current()){frame.dataset.state="unavailable";if(hint)hint.textContent="3D preview unavailable";}}).catch(()=>{if(current()){frame.dataset.state="unavailable";if(hint)hint.textContent="3D preview unavailable";}});return;}
     frame.dataset.state="loading";if(hint)hint.textContent="Preparing 3D preview…";
     const job=previewQueue.catch(()=>null).then(async()=>{
-      if(typeof api.captureAssetPreview!=="function")return null;
+      if(!current()||typeof api.captureAssetPreview!=="function")return null;
       const data=await api.captureAssetPreview(id,420,236);
-      if(typeof data==="string"&&data.startsWith("data:image/")){previewCache.set(id,data);return data;}
+      if(current()&&typeof data==="string"&&data.startsWith("data:image/")){previewCache.set(id,data);return data;}
       return null;
     });
     previewJobs.set(id,job);previewQueue=job.catch(()=>null);
-    job.then(data=>{if(data&&image.isConnected){image.src=data;frame.dataset.state="ready";}else if(image.isConnected){frame.dataset.state="unavailable";if(hint)hint.textContent="3D preview unavailable";}})
-      .catch(()=>{if(image.isConnected){frame.dataset.state="unavailable";if(hint)hint.textContent="3D preview unavailable";}})
+    job.then(data=>{if(data&&current()){image.src=data;frame.dataset.state="ready";}else if(current()){frame.dataset.state="unavailable";if(hint)hint.textContent="3D preview unavailable";}})
+      .catch(()=>{if(current()){frame.dataset.state="unavailable";if(hint)hint.textContent="3D preview unavailable";}})
       .finally(()=>{if(previewJobs.get(id)===job)previewJobs.delete(id);});
   }
   function scanVisiblePreviews(){
@@ -132,7 +146,7 @@ window.installIronSightAssetLibrary92 = function(api) {
     const q=search.value.trim().toLocaleLowerCase(), cat=category.value, filter=kind.value;
     const rows=records.filter(r=>(!cat || r.category===cat) && (filter==="all" || r.type===filter) &&
       (!q || [r.name,r.id,r.category,r.baseId,r.variant].join(" ").toLocaleLowerCase().includes(q)));
-    if(previewObserver)previewObserver.disconnect();
+    invalidatePreviews();
     grid.replaceChildren();
     if(!rows.length){const e=document.createElement("div");e.className="alEmpty";e.textContent="No assets match these filters.";grid.append(e);}
     rows.forEach(r=>{
@@ -149,7 +163,8 @@ window.installIronSightAssetLibrary92 = function(api) {
       const m=meta.get(r.id);if(m){const t=document.createElement("span");t.className="alTag";t.textContent=(m.parts||0)+" part(s)";tags.append(t);const t2=document.createElement("span");t2.className="alTag";t2.textContent=(m.vertices||0)+" vertices";tags.append(t2);}
       const load=document.createElement("button");load.type="button";load.className="alLoad";load.textContent="Load in editor";
       load.onclick=async()=>{
-        load.disabled=true;previewsPaused=true;if(previewObserver)previewObserver.disconnect();
+        if(busy||!dialog.open)return;
+        busy=true;load.disabled=true;close.disabled=true;pausePreviews();
         status.textContent="Loading "+r.name+"…";
         try{
           await previewQueue.catch(()=>null);
@@ -158,8 +173,8 @@ window.installIronSightAssetLibrary92 = function(api) {
           status.textContent="Loaded "+r.name+".";dialog.close();
         }catch(e){status.textContent=e && e.message ? e.message : String(e);}
         finally{
-          load.disabled=false;
-          if(dialog.open&&index){previewsPaused=false;if(previewObserver)grid.querySelectorAll(".alPreview").forEach(frame=>{if(frame.dataset.state==="idle")previewObserver.observe(frame);});}
+          busy=false;load.disabled=false;close.disabled=false;
+          if(dialog.open&&index){previewsPaused=false;render();}
         }
       };
       card.append(preview,badge,name,detail,tags,load);grid.append(card);
@@ -186,7 +201,7 @@ window.installIronSightAssetLibrary92 = function(api) {
     }catch(e){status.textContent=e && e.message ? e.message : String(e);grid.replaceChildren();}
     finally{reload.disabled=false;}
   }
-  open.onclick=()=>{previewsPaused=false;dialog.showModal();if(!index)loadCatalog();else render();search.focus();};
+  open.onclick=()=>{if(busy||dialog.open)return;previewsPaused=false;dialog.showModal();if(!index)loadCatalog();else render();search.focus();};
   reload.onclick=loadCatalog;search.oninput=render;category.onchange=render;kind.onchange=render;
   grid.addEventListener("scroll",scanVisiblePreviews,{passive:true});
 };
