@@ -22,6 +22,11 @@ patch("function rotateSrc(Ly) {\n  const t = mk(N), c = t.getContext(\"2d\");\n 
 patch("  Ly.sctx.imageSmoothingEnabled = true;\n  Ly.sctx.globalCompositeOperation = \"copy\"; Ly.sctx.drawImage(img, 0, 0, N, N); Ly.sctx.globalCompositeOperation = \"source-over\";\n  for (let i = 0; i < rot; i++) rotateSrc(Ly);","  // Normalize the decode/resize in a fresh read-heavy context before writing\n  // to a possibly previously used live layer. No retained per-camo atlas.\n  const raster=mk(N), ctx=raster.getContext(\"2d\",{willReadFrequently:true});\n  ctx.imageSmoothingEnabled=true;\n  ctx.drawImage(img,0,0,N,N);\n  Ly.sctx.putImageData(ctx.getImageData(0,0,N,N),0,0);\n  Ly.sctx.imageSmoothingEnabled=true;\n  for(let i=0;i<rot;i++)rotateRevivalSrc104(Ly);")
 # Keep generator/upload rotations exact; use the same Revival path for UI and import.
 patch("pushUndo(snapStack(act)); rotateSrc(Ly);","pushUndo(snapStack(act)); if (Ly.origin === \"revival\") rotateRevivalSrc104(Ly); else rotateSrc(Ly);")
+# Stage 39: never continue a stack on a previously used Canvas2D accumulator.
+# The freshAccumulator experiment passed all 12 strict history/cold-stock comparisons
+# in each of Chrome and Edge. Keep the signature fast path and below-layer preview cache.
+# Stock Workshop_104.html is unchanged; the legacy stock raster is history-dependent.
+patch("const acc = S.octx;\n  let start = 0;\n  if (S.pre.idx > 0 && S.pre.idx < L.length && sigs[S.pre.idx] === S.pre.sig) { start = S.pre.idx; copyInto(acc, S.preC); }\n  else clearTile(acc);","/* IRC2_STAGE39_CANONICAL_ACCUMULATOR */\n  S.out=mk(N); S.octx=S.out.getContext(\"2d\",SW); S.preC=mk(N); S.prectx=S.preC.getContext(\"2d\",SW); S.pre={idx:-1,sig:\"\"};\n  const acc=S.octx; const start=0; clearTile(acc);")
 # Stage 25: guard only the opt-in editor's original recipe encoder.
 guard=(here/'irc2-export-guard.cjs').read_text(encoding='utf-8')
 live="""
