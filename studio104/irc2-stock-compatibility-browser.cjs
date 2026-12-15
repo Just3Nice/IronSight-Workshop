@@ -341,9 +341,30 @@ function compare(label,expected,actual){
     compare('production export to fresh stock '+name,canonical[name],await q.snapshot());
    });
   }
-  assert.equal(report.cases.length,productionStart+40);
+  // Exercise the actual fixed editor with the same observer controls used
+  // against the legacy compositor. Do not let intermediate diagnostic
+  // readbacks become a hidden prerequisite for canonical output.
+  const productionObserver={};
+  for(const mode of ['cold','warm-flush-only','warm-snapshot']){
+   productionObserver[mode]=await session('production',async q=>{
+    if(mode!=='cold'){
+     for(const [name,version] of warmSequence){
+      assert.equal(await q.load(stock[name].code),version,'production observer '+mode+' '+name);
+      if(mode==='warm-snapshot')await q.snapshot();
+      else await q.page.evaluate(()=>window.crossIRC2QA.flushOnly());
+     }
+    }
+    assert.equal(await q.load(probeCode),3,'production observer final '+mode);
+    return q.snapshot();
+   });
+  }
+  compare('production observer cold vs stock cold',observed.stock.cold,productionObserver.cold);
+  compare('production observer history without intermediate readback',productionObserver.cold,productionObserver['warm-flush-only']);
+  compare('production observer history with intermediate readback',productionObserver.cold,productionObserver['warm-snapshot']);
+  compare('production observer effect of intermediate readback',productionObserver['warm-flush-only'],productionObserver['warm-snapshot']);
+  assert.equal(report.cases.length,productionStart+44);
   report.productionStatus=report.cases.slice(productionStart).every(c=>c.status==='PASS')?'PASS':'DIFFERENCES';
-  console.log(JSON.stringify({productionStatus:report.productionStatus,productionCases:40,legacyDifferences:report.cases.slice(0,productionStart).filter(c=>c.status!=='PASS').length}));
+  console.log(JSON.stringify({productionStatus:report.productionStatus,productionCases:report.cases.length-productionStart,legacyDifferences:report.cases.slice(0,productionStart).filter(c=>c.status!=='PASS').length}));
   const differences=report.cases.filter(c=>c.status!=='PASS');
   if(differences.length){report.status='DIFFERENCES';throw Error(differences.map(c=>c.label+': '+c.differences.join(', ')).join('; '));}
   report.status='PASS';
