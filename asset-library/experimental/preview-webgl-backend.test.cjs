@@ -3,9 +3,9 @@ const {createPreviewWebGLBackend}=require('./preview-webgl-backend.cjs');
 const {createPreviewSession}=require('./preview-session.cjs');
 const assert=(x,m)=>{if(!x)throw Error(m)};
 const fail=(fn,expected)=>{let error;try{fn()}catch(e){error=e}assert(error?.message.includes(expected),'expected '+expected+', got '+error)};
-function fixture({compile=true,glError=0,uploadFail=false}={}){
- const live=new Set(),listeners=new Map(),stats={draws:0,alloc:0,lose:0};let lost=false;
- const alloc=kind=>{const v={kind};live.add(v);stats.alloc++;return v};
+function fixture({compile=true,glError=0,uploadFail=false,failTextureAt=0}={}){
+ const live=new Set(),listeners=new Map(),stats={draws:0,alloc:0,lose:0,offsets:[],uploads:[],clears:0,encodes:0,peakTextures:0};let lost=false;
+ const alloc=kind=>{const v={kind};live.add(v);stats.alloc++;stats.peakTextures=Math.max(stats.peakTextures,[...live].filter(x=>x.kind==='texture').length);return v};
  const del=v=>{assert(live.delete(v),'double delete '+v.kind)};
  const gl={NO_ERROR:0,MAX_TEXTURE_SIZE:1,VERTEX_SHADER:2,FRAGMENT_SHADER:3,COMPILE_STATUS:4,LINK_STATUS:5,
   ARRAY_BUFFER:6,ELEMENT_ARRAY_BUFFER:7,STATIC_DRAW:8,FLOAT:9,DEPTH_TEST:10,COLOR_BUFFER_BIT:16,DEPTH_BUFFER_BIT:32,
@@ -16,14 +16,22 @@ function fixture({compile=true,glError=0,uploadFail=false}={}){
   createBuffer:()=>alloc('buffer'),deleteBuffer:del,bindBuffer(){},bufferData(){if(uploadFail)throw Error('mock upload failure')},
   createTexture:()=>alloc('texture'),deleteTexture:del,bindTexture(){},getAttribLocation:(_,n)=>n==='aPos'?0:1,
   getUniformLocation:()=>({}),getParameter:()=>2048,isContextLost:()=>lost,getError:()=>glError,
-  getExtension:()=>({loseContext(){stats.lose++;lost=true;live.clear()}}),drawElements(){stats.draws++}};
+  getExtension:()=>({loseContext(){stats.lose++;lost=true;live.clear()}}),drawElements(mode,count,type,offset){stats.draws++;stats.offsets.push([count,offset]);}};
  for(const k of ['viewport','clearColor','clearDepth','enable','clear','useProgram','enableVertexAttribArray','vertexAttribPointer','activeTexture','pixelStorei','texParameteri','texImage2D','uniformMatrix4fv','uniform1i','disableVertexAttribArray'])gl[k]=()=>{};
- const canvas={getContext:()=>gl,addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:(k,v)=>{if(listeners.get(k)===v)listeners.delete(k)},toDataURL:()=> 'data:image/png;base64,AAAA'};
+ gl.clear=()=>stats.clears++;
+ gl.texImage2D=(...args)=>{stats.uploads.push([...args[8]]);if(failTextureAt===stats.uploads.length)throw Error('mock texture upload failure');};
+ const canvas={getContext:()=>gl,addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:(k,v)=>{if(listeners.get(k)===v)listeners.delete(k)},toDataURL:()=>{stats.encodes++;return 'data:image/png;base64,AAAA'}};
  return {canvas,live,listeners,stats,lose:()=>{lost=true;live.clear();listeners.get('webglcontextlost')?.()}};
 }
 function asset(id='a',revision='1'){
  return {id,revision,positions:new Float32Array([-1,-1,0,1,-1,0,0,1,0]),uvs:new Float32Array([0,0,1,0,.5,1]),indices:new Uint16Array([0,1,2]),
  mvp:new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),texture:{width:1,height:1,rgba:new Uint8Array([255,0,0,255])}};
+}
+function grouped(){
+ const a=asset(),red=a.texture;delete a.texture;
+ a.indices=new Uint16Array([0,1,2,2,1,0]);
+ a.groups=[{firstIndex:0,indexCount:3,texture:red},{firstIndex:3,indexCount:3,texture:{width:1,height:1,rgba:new Uint8Array([0,255,0,255])}}];
+ return a;
 }
 async function run(){
  const results=[];
@@ -41,6 +49,31 @@ async function run(){
  {let s;const contexts=[];s=createPreviewSession({resolveAsset:async({id,revision})=>asset(id,revision),createBackend:()=>{const f=fixture();contexts.push(f);return createPreviewWebGLBackend({createCanvas:()=>f.canvas,onContextLost:()=>s.contextLost()})}});
   await s.capture({id:'a',revision:'1'});contexts[0].lose();assert(s.stats().cached===0,'cache invalidated');await s.capture({id:'a',revision:'1'});
   assert(contexts.length===2&&contexts[1].stats.draws===1,'fresh context');s.close();assert(contexts.every(f=>!f.live.size&&!f.listeners.size),'session cleanup');results.push('session context loss recovery');}
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});const a=grouped();
+  for(let i=0;i<20;i++)b.render(a);
+  assert(f.stats.draws===40&&f.stats.clears===20&&f.stats.encodes===20,'one clear and image per capture');
+  assert(JSON.stringify(f.stats.offsets.slice(0,2))==='[[3,0],[3,6]]','byte offsets');
+  assert(JSON.stringify(f.stats.uploads.slice(0,2))==='[[255,0,0,255],[0,255,0,255]]','texture binding order');
+  assert(f.stats.peakTextures===1&&f.live.size===1,'single live texture and cleanup');b.dispose();results.push('multi-material order, shared depth, bounded texture lifetime');}
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});const bad=[];
+  let a=grouped();a.groups[1].firstIndex=0;bad.push(a);
+  a=grouped();a.groups[1].firstIndex=4;bad.push(a);
+  a=grouped();a.groups.pop();bad.push(a);
+  a=grouped();a.groups[1].indexCount=6;bad.push(a);
+  a=grouped();a.groups[0].indexCount=2;bad.push(a);
+  a=grouped();a.groups[1].texture.rgba=new Uint8Array(2);bad.push(a);
+  const before=f.stats.alloc;
+  for(const item of bad)fail(()=>b.render(item),'invalid preview');
+  a=grouped();a.texture=a.groups[0].texture;fail(()=>b.render(a),'ambiguous');
+  assert(f.stats.alloc===before&&!f.stats.draws,'all validation before draw allocation');
+  b.dispose();results.push('reject incomplete, overlapping or malformed material groups');}
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas,maxGroups:1});fail(()=>b.render(grouped()),'group count');b.dispose();
+  const g=fixture(),c=createPreviewWebGLBackend({createCanvas:()=>g.canvas,maxUploadBytes:140});
+  fail(()=>c.render(grouped()),'budget');assert(!g.stats.draws,'combined texture budget');c.dispose();results.push('material count and combined budget');}
+ {const f=fixture({failTextureAt:2}),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});
+  fail(()=>b.render(grouped()),'texture upload failure');assert(f.live.size===1&&f.stats.draws===1&&!f.stats.encodes,'no partial output');
+  b.render(grouped());assert(f.stats.encodes===1&&f.live.size===1&&f.stats.draws===3,'fresh render after failure');
+  b.dispose();results.push('second material failure and recovery');}
  return results;
 }
 module.exports={run};
