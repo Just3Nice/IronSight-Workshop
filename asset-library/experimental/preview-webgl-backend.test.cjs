@@ -95,6 +95,7 @@ async function run(){
  {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true,maxUploadBytes:180});fail(()=>b.render(normalAsset()),'budget');assert(!f.stats.draws,'normal buffers included');b.dispose();results.push('normal input budget');}
  {const f=fixture({failTextureAt:2}),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true});
   fail(()=>b.render(normalAsset()),'texture upload failure');assert(f.live.size===1&&!f.stats.encodes,'normal upload cleanup');b.render(normalAsset());assert(f.stats.encodes===1&&f.live.size===1,'recover');b.dispose();results.push('normal upload failure recovery');}
+{const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});const beforeAlloc=f.stats.alloc,beforeDraws=f.stats.draws;b.dispose();fail(()=>b.render(asset()),'preview backend disposed');assert(f.stats.alloc===beforeAlloc&&f.stats.draws===beforeDraws,'no allocation or draw after dispose');results.push('render after disposal');}
  return results;
 }
 module.exports={run};
