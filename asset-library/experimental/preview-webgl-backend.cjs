@@ -17,6 +17,13 @@ function createPreviewWebGLBackend({createCanvas=()=>document.createElement('can
  const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true,premultipliedAlpha:false});
  if(!gl)throw Error('preview WebGL unavailable');
  if(normalMapping&&!gl.getExtension('OES_standard_derivatives')){gl.getExtension('WEBGL_lose_context')?.loseContext();throw Error('preview normal mapping requires derivatives');}
+ if(normalMapping){
+  const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT);
+  if(!precision||!(precision.precision>0)){
+   gl.getExtension('WEBGL_lose_context')?.loseContext();
+   throw Error('preview normal mapping requires fragment highp');
+  }
+ }
  let disposed=false,lost=false,program=null;
  const lose=()=>{lost=true;onContextLost();};
  canvas.addEventListener('webglcontextlost',lose);

@@ -3,14 +3,15 @@ const {createPreviewWebGLBackend}=require('./preview-webgl-backend.cjs');
 const {createPreviewSession}=require('./preview-session.cjs');
 const assert=(x,m)=>{if(!x)throw Error(m)};
 const fail=(fn,expected)=>{let error;try{fn()}catch(e){error=e}assert(error?.message.includes(expected),'expected '+expected+', got '+error)};
-function fixture({compile=true,glError=0,uploadFail=false,failTextureAt=0,derivatives=true}={}){
+function fixture({compile=true,glError=0,uploadFail=false,failTextureAt=0,derivatives=true,highp=true}={}){
  const live=new Set(),listeners=new Map(),stats={draws:0,alloc:0,lose:0,offsets:[],uploads:[],clears:0,encodes:0,peakTextures:0,uniforms:[],units:[]};let lost=false;
  const alloc=kind=>{const v={kind};live.add(v);stats.alloc++;stats.peakTextures=Math.max(stats.peakTextures,[...live].filter(x=>x.kind==='texture').length);return v};
  const del=v=>{assert(live.delete(v),'double delete '+v.kind)};
- const gl={NO_ERROR:0,MAX_TEXTURE_SIZE:1,VERTEX_SHADER:2,FRAGMENT_SHADER:3,COMPILE_STATUS:4,LINK_STATUS:5,
+ const gl={NO_ERROR:0,MAX_TEXTURE_SIZE:1,VERTEX_SHADER:2,FRAGMENT_SHADER:3,COMPILE_STATUS:4,LINK_STATUS:5,HIGH_FLOAT:46,
   ARRAY_BUFFER:6,ELEMENT_ARRAY_BUFFER:7,STATIC_DRAW:8,FLOAT:9,DEPTH_TEST:10,COLOR_BUFFER_BIT:16,DEPTH_BUFFER_BIT:32,
   TEXTURE0:33,TEXTURE_2D:34,UNPACK_ALIGNMENT:35,TEXTURE_MIN_FILTER:36,TEXTURE_MAG_FILTER:37,LINEAR:38,
   TEXTURE_WRAP_S:39,TEXTURE_WRAP_T:40,CLAMP_TO_EDGE:41,RGBA:42,UNSIGNED_BYTE:43,TRIANGLES:44,UNSIGNED_SHORT:45,
+  getShaderPrecisionFormat:(stage,type)=>{assert(stage===gl.FRAGMENT_SHADER&&type===gl.HIGH_FLOAT,'fragment highp query');return highp===null?null:{precision:highp?23:0};},
   createShader:()=>alloc('shader'),deleteShader:del,shaderSource(){},compileShader(){},getShaderParameter:()=>compile,getShaderInfoLog:()=> 'mock error',
   createProgram:()=>alloc('program'),deleteProgram:del,attachShader(){},linkProgram(){},getProgramParameter:()=>true,getProgramInfoLog:()=> '',
   createBuffer:()=>alloc('buffer'),deleteBuffer:del,bindBuffer(){},bufferData(){if(uploadFail)throw Error('mock upload failure')},
@@ -104,6 +105,13 @@ async function run(){
   b.render(asset());const a=f.stats.alloc,d=f.stats.draws,e=f.stats.encodes;
   fail(()=>b.render(asset(),{signal:{aborted:true}}),'preview aborted');assert(f.stats.alloc===a&&f.stats.draws===d&&f.stats.encodes===e,'no work on aborted render');
   b.render(asset());assert(f.stats.draws===d+1&&f.stats.encodes===e+1&&f.live.size===1,'fresh render after abort');b.dispose();results.push('abort after successful render and recovery');}
+ {for(const highp of [false,null]){const f=fixture({highp});
+  fail(()=>createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true}),'requires fragment highp');
+  assert(f.stats.alloc===0&&f.stats.lose===1&&!f.live.size&&!f.listeners.size,'unsupported precision rejected before allocation');}
+  results.push('missing fragment highp explicit refusal');}
+ {const f=fixture({highp:false}),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});
+  assert(b.render(asset()).startsWith('data:image/png')&&f.stats.draws===1,'diffuse without highp');
+  b.dispose();assert(!f.live.size&&!f.listeners.size,'diffuse cleanup');results.push('diffuse works without fragment highp');}
  return results;
 }
 module.exports={run};
