@@ -112,6 +112,24 @@ async function run(){
  {const f=fixture({highp:false}),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});
   assert(b.render(asset()).startsWith('data:image/png')&&f.stats.draws===1,'diffuse without highp');
   b.dispose();assert(!f.live.size&&!f.listeners.size,'diffuse cleanup');results.push('diffuse works without fragment highp');}
+
+ // === Normal vector length boundary tests ===
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true});
+  const a=normalAsset();
+  // Length clearly above lower bound (0.00001) — should pass (< not <=)
+  a.viewNormals=new Float32Array([5e-5,0,0,5e-5,0,0,5e-5,0,0]);
+  assert(b.render(a).startsWith('data:image/png'),'normal length above lower bound');
+  // Length clearly below lower bound — should fail
+  a.viewNormals=new Float32Array([1e-6,0,0,1e-6,0,0,1e-6,0,0]);
+  fail(()=>b.render(a),'vertex normal');
+  // Length exactly at upper bound (2) via sqrt(2),sqrt(2),0 → hypot=2 — should pass (> not >=)
+  a.viewNormals=new Float32Array([Math.SQRT2,Math.SQRT2,0,Math.SQRT2,Math.SQRT2,0,Math.SQRT2,Math.SQRT2,0]);
+  assert(b.render(a).startsWith('data:image/png'),'normal length exactly at upper bound');
+  // Length just above upper bound — should fail
+  a.viewNormals=new Float32Array([1.5,1.5,0,1.5,1.5,0,1.5,1.5,0]);
+  fail(()=>b.render(a),'vertex normal');
+  b.dispose();results.push('normal vector length boundary precision (4)');}
+
  return results;
 }
 module.exports={run};
