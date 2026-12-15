@@ -23,7 +23,7 @@ function createPreviewWebGLBackend({createCanvas=()=>document.createElement('can
  const check=signal=>{if(disposed)throw Error('preview backend disposed');if(lost||gl.isContextLost())throw Error('preview context lost');if(signal?.aborted)throw Error('preview aborted');};
  const VERT=normalMapping?`attribute vec3 aPos,aViewPos,aNormal;attribute vec2 aUV;uniform mat4 uMVP;varying vec2 vUV;varying vec3 vP,vN;void main(){vUV=aUV;vP=aViewPos;vN=aNormal;gl_Position=uMVP*vec4(aPos,1.0);}`:'attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uMVP;varying vec2 vUV;void main(){vUV=aUV;gl_Position=uMVP*vec4(aPos,1.0);}';
  const FRAG=normalMapping?`#extension GL_OES_standard_derivatives : enable
-precision mediump float;
+precision highp float;
 varying vec2 vUV;varying vec3 vP,vN;
 uniform sampler2D uTex,uNormalMap;uniform float uNormalStrength,uHasNormal;
 void main(){
@@ -35,8 +35,10 @@ void main(){
  vec2 du1=dFdx(vUV),du2=dFdy(vUV);
  vec3 d2p=cross(dp2,n),d1p=cross(n,dp1);
  vec3 T=d2p*du1.x+d1p*du2.x,B=d2p*du1.y+d1p*du2.y;
- float scale=max(dot(T,T),dot(B,B));
- if(scale>0.00001){
+ float peak=max(max(max(abs(T.x),abs(T.y)),abs(T.z)),max(max(abs(B.x),abs(B.y)),abs(B.z)));
+ if(peak>0.0){
+  T/=peak; B/=peak;
+  float scale=max(dot(T,T),dot(B,B));
   float im=inversesqrt(scale);
   vec3 tn=texture2D(uNormalMap,vUV).xyz*2.0-1.0;
   tn.xy*=uNormalStrength;
