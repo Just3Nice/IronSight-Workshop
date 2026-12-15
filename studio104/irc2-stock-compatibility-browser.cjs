@@ -363,6 +363,31 @@ function compare(label,expected,actual){
   compare('production observer history with intermediate readback',productionObserver.cold,productionObserver['warm-snapshot']);
   compare('production observer effect of intermediate readback',productionObserver['warm-flush-only'],productionObserver['warm-snapshot']);
   assert.equal(report.cases.length,productionStart+44);
+  // Each cycle consumes its previous native export, not the original fixture.
+  // Changing order exposes cumulative serialization and raster drift.
+  const cumulativeStart=report.cases.length;
+  const cumulative=await session('production',async q=>{
+   const codes=Object.fromEntries(allNames.map(name=>[name,production[name].code]));
+   const orders=[allNames.slice().reverse(),allNames.slice(3).concat(allNames.slice(0,3)),allNames.slice()];
+   for(const [i,order] of orders.entries()){
+    for(const name of order){
+     assert.equal(await q.load(codes[name]),3,'production cumulative cycle '+(i+1)+' '+name);
+     compare('production cumulative cycle '+(i+1)+' '+name,canonical[name],await q.snapshot());
+     codes[name]=await q.exportCode();
+    }
+   }
+   return codes;
+  });
+  for(const name of allNames){
+   await session('stock',async q=>{
+    assert.equal(await q.load(cumulative[name]),3,'production cumulative export '+name);
+    compare('production cumulative export to fresh stock '+name,canonical[name],await q.snapshot());
+   });
+  }
+  assert.equal(report.cases.length,cumulativeStart+32);
+  assert.equal(report.cases.length,productionStart+76);
+  report.cumulativeStatus=report.cases.slice(cumulativeStart).every(c=>c.status==='PASS')?'PASS':'DIFFERENCES';
+  console.log(JSON.stringify({cumulativeStatus:report.cumulativeStatus,cumulativeCases:report.cases.length-cumulativeStart,cycles:3}));
   report.productionStatus=report.cases.slice(productionStart).every(c=>c.status==='PASS')?'PASS':'DIFFERENCES';
   console.log(JSON.stringify({productionStatus:report.productionStatus,productionCases:report.cases.length-productionStart,legacyDifferences:report.cases.slice(0,productionStart).filter(c=>c.status!=='PASS').length}));
   const differences=report.cases.filter(c=>c.status!=='PASS');
