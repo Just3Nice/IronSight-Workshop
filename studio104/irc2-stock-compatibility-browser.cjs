@@ -128,7 +128,24 @@ function compare(label,expected,actual){
  let browser;
  try{
   const paths={production:instrument('production'),stock:instrument('stock'),integrated:instrument('integrated'),candidate:instrument('candidate'),fullRecompose:instrument('fullRecompose'),prefixReadback:instrument('prefixReadback'),stagedReset:instrument('stagedReset'),stagedReadBarrier:instrument('stagedReadBarrier'),freshAccumulator:instrument('freshAccumulator'),freshCompositor:instrument('freshCompositor')};
-  browser=await chromium.launch({channel,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  // Repeat the same strict matrix with the requested GPU and Canvas2D flags.
+  // WORKSHOP_RENDER_MODE=swiftshader reproduces the preceding CI launch flags.
+  const renderMode=process.env.WORKSHOP_RENDER_MODE||'disable-gpu';
+  assert.ok(['swiftshader','disable-gpu'].includes(renderMode),'unknown WORKSHOP_RENDER_MODE');
+  const args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'];
+  if(renderMode==='disable-gpu')args.push('--disable-gpu','--disable-accelerated-2d-canvas');
+  browser=await chromium.launch({channel,args});
+  const os=require('node:os');
+  report.environment={renderMode,channel,browserVersion:browser.version(),os:{platform:os.platform(),release:os.release(),version:os.version(),arch:os.arch()},args};
+  const cdp=await browser.newBrowserCDPSession();
+  try{
+   report.environment.browserInfo=await cdp.send('Browser.getVersion');
+   const info=await cdp.send('SystemInfo.getInfo');
+   report.environment.gpu=info.gpu;
+   report.environment.effectiveCommandLine=info.commandLine;
+  }catch(e){report.environment.cdpError=String(e);}
+  finally{await cdp.detach();}
+  console.log(JSON.stringify({environment:report.environment}));
   async function session(kind,fn){
    const page=await browser.newPage({viewport:{width:1366,height:850}}),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
