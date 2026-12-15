@@ -88,5 +88,101 @@ const results=[];
  results.push('orientation boundary (1)');
 }
 
+// === Tiny nonzero UV triangles — scale invariance near threshold ===
+{
+ // A triangle with height << base width: normCross = |cross|/maxLen ≈ 2*height/base
+ // At unit scale: base=1, height=5e-4 → normCross≈1e-3 (at boundary)
+ const unitTiny=classifyUvTriangle(uv(0,0,1,0,0.5,1e-4));
+ assert(unitTiny==='degenerate:tiny','unit-scale tiny triangle');
+
+ // Same shape at micro scale: base=1e-6, height=5e-10 → normCross≈1e-3 (scale invariant)
+ const microTiny=classifyUvTriangle(uv(0,0,1e-6,0,5e-7,5e-10));
+ assert(microTiny==='degenerate:tiny','micro-scale tiny triangle');
+
+ // Same shape at nano scale: base=1e-9, height=5e-13 → normCross≈1e-3 (scale invariant)
+ const nanoTiny=classifyUvTriangle(uv(0,0,1e-9,0,5e-10,5e-13));
+ assert(nanoTiny==='degenerate:tiny','nano-scale tiny triangle');
+
+ // Same shape at pico scale: base=1e-12, height=5e-16 → normCross≈1e-3 (scale invariant)
+ const picoTiny=classifyUvTriangle(uv(0,0,1e-12,0,5e-13,5e-16));
+ assert(picoTiny==='degenerate:tiny','pico-scale tiny triangle');
+
+ // Boundary just below threshold at unit scale — should be tiny
+ const justBelow=classifyUvTriangle(uv(0,0,1,0,0.5,9.99e-4));
+ assert(justBelow==='degenerate:tiny','just below 1e-3 is degenerate');
+
+ // Boundary just above threshold at unit scale — valid CCW
+ const justAbove=classifyUvTriangle(uv(0,0,1,0,0.5,1.001e-3));
+ assert(justAbove==='orientation:ccw','just above 1e-3 is valid');
+
+ results.push('tiny nonzero scale invariance (6)');
+}
+
+// === Scale invariance — extreme dynamic range for valid triangles ===
+{
+ // A shape with normCross ≈ 0.5 at small scale should be CCW at any scale
+ const ccwSmall=classifyUvTriangle(uv(0,0,1e-12,0,5e-13,1e-12));
+ assert(ccwSmall==='orientation:ccw','CCW at 1e-12 scale');
+
+ // Same shape scaled to huge range — still CCW
+ const ccwHuge=classifyUvTriangle(uv(0,0,1e12,0,5e11,1e12));
+ assert(ccwHuge==='orientation:ccw','CCW at 1e12 scale');
+
+ // Verify they match (scale invariance)
+ assert(ccwSmall===ccwHuge,'scale invariant CCW across 24 orders of magnitude');
+
+ results.push('extreme dynamic range scale invariance (3)');
+}
+
+// === Degenerate:tiny boundary precision ===
+{
+ // Exactly at threshold — should be valid orientation (not tiny)
+ const atThreshold=classifyUvTriangle(uv(0,0,1,0,0.5,1e-3));
+ assert(atThreshold==='orientation:ccw','exactly at 1e-3 is valid');
+
+ // Just below threshold — should be tiny
+ const justBelow=classifyUvTriangle(uv(0,0,1,0,0.5,9.999e-4));
+ assert(justBelow==='degenerate:tiny','just below 1e-3 is degenerate');
+
+ // Far below threshold — definitely tiny
+ const farBelow=classifyUvTriangle(uv(0,0,1,0,0.5,1e-6));
+ assert(farBelow==='degenerate:tiny','far below threshold is degenerate');
+
+ results.push('tiny boundary precision (3)');
+}
+
+// === Edge cases with asymmetric triangles ===
+{
+ // Very thin triangle: base=1, height=5e-4 → normCross≈1e-3 (at boundary) — should be tiny
+ const thin=classifyUvTriangle(uv(0,0,1,0,0.5,5e-4));
+ assert(thin==='degenerate:tiny','thin triangle near collinear');
+
+ // Same shape scaled up — still tiny (scale invariant)
+ const thinScaled=classifyUvTriangle(uv(0,0,1e6,0,5e5,5e2));
+ assert(thinScaled==='degenerate:tiny','thin triangle scale invariant');
+
+ // Asymmetric valid triangle at multiple scales — all CCW
+ const asymSmall=classifyUvTriangle(uv(0,0,1e-3,0,5e-4,1e-3));
+ const asymLarge=classifyUvTriangle(uv(0,0,1e6,0,5e5,1e6));
+ assert(asymSmall==='orientation:ccw','asymmetric CCW small');
+ assert(asymLarge==='orientation:ccw','asymmetric CCW large');
+ assert(asymSmall===asymLarge,'asymmetric scale invariant');
+
+ results.push('asymmetric triangle coverage (4)');
+}
+
+// === Near-constant UV (two vertices nearly identical, third distinct but tiny offset) ===
+{
+ // Two vertices at same point, third very close — should be rank-one or tiny depending on cross
+ const nearConst=classifyUvTriangle(uv(0.5,0.5,0.5,0.5,0.5+1e-6,0.5+1e-6));
+ assert(nearConst==='degenerate:rank-one','two identical vertices rank-one');
+
+ // Two vertices nearly identical (tiny offset), third far — should be rank-one or tiny
+ const nearIdent=classifyUvTriangle(uv(0,0,1e-8,1e-8,1,1));
+ assert(nearIdent==='degenerate:rank-one'||nearIdent==='orientation:ccw'||nearIdent==='degenerate:tiny','near-identical vertices handled');
+
+ results.push('near-constant UV edge cases (2)');
+}
+
 return results;
 })().then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1});
