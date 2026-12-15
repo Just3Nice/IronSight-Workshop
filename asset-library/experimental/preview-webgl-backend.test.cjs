@@ -3,8 +3,8 @@ const {createPreviewWebGLBackend}=require('./preview-webgl-backend.cjs');
 const {createPreviewSession}=require('./preview-session.cjs');
 const assert=(x,m)=>{if(!x)throw Error(m)};
 const fail=(fn,expected)=>{let error;try{fn()}catch(e){error=e}assert(error?.message.includes(expected),'expected '+expected+', got '+error)};
-function fixture({compile=true,glError=0,uploadFail=false,failTextureAt=0}={}){
- const live=new Set(),listeners=new Map(),stats={draws:0,alloc:0,lose:0,offsets:[],uploads:[],clears:0,encodes:0,peakTextures:0};let lost=false;
+function fixture({compile=true,glError=0,uploadFail=false,failTextureAt=0,derivatives=true}={}){
+ const live=new Set(),listeners=new Map(),stats={draws:0,alloc:0,lose:0,offsets:[],uploads:[],clears:0,encodes:0,peakTextures:0,uniforms:[],units:[]};let lost=false;
  const alloc=kind=>{const v={kind};live.add(v);stats.alloc++;stats.peakTextures=Math.max(stats.peakTextures,[...live].filter(x=>x.kind==='texture').length);return v};
  const del=v=>{assert(live.delete(v),'double delete '+v.kind)};
  const gl={NO_ERROR:0,MAX_TEXTURE_SIZE:1,VERTEX_SHADER:2,FRAGMENT_SHADER:3,COMPILE_STATUS:4,LINK_STATUS:5,
@@ -14,11 +14,13 @@ function fixture({compile=true,glError=0,uploadFail=false,failTextureAt=0}={}){
   createShader:()=>alloc('shader'),deleteShader:del,shaderSource(){},compileShader(){},getShaderParameter:()=>compile,getShaderInfoLog:()=> 'mock error',
   createProgram:()=>alloc('program'),deleteProgram:del,attachShader(){},linkProgram(){},getProgramParameter:()=>true,getProgramInfoLog:()=> '',
   createBuffer:()=>alloc('buffer'),deleteBuffer:del,bindBuffer(){},bufferData(){if(uploadFail)throw Error('mock upload failure')},
-  createTexture:()=>alloc('texture'),deleteTexture:del,bindTexture(){},getAttribLocation:(_,n)=>n==='aPos'?0:1,
-  getUniformLocation:()=>({}),getParameter:()=>2048,isContextLost:()=>lost,getError:()=>glError,
-  getExtension:()=>({loseContext(){stats.lose++;lost=true;live.clear()}}),drawElements(mode,count,type,offset){stats.draws++;stats.offsets.push([count,offset]);}};
+  createTexture:()=>alloc('texture'),deleteTexture:del,bindTexture(){},getAttribLocation:(_,n)=>({aPos:0,aUV:1,aViewPos:2,aNormal:3})[n]??-1,
+  getUniformLocation:(_,n)=>n,getParameter:()=>2048,isContextLost:()=>lost,getError:()=>glError,
+  getExtension:name=>name==='OES_standard_derivatives'?(derivatives?{}:null):({loseContext(){stats.lose++;lost=true;live.clear()}}),drawElements(mode,count,type,offset){stats.draws++;stats.offsets.push([count,offset]);}};
  for(const k of ['viewport','clearColor','clearDepth','enable','clear','useProgram','enableVertexAttribArray','vertexAttribPointer','activeTexture','pixelStorei','texParameteri','texImage2D','uniformMatrix4fv','uniform1i','disableVertexAttribArray'])gl[k]=()=>{};
  gl.clear=()=>stats.clears++;
+ gl.uniform1f=(name,value)=>stats.uniforms.push([name,value]);
+ gl.activeTexture=unit=>stats.units.push(unit);
  gl.texImage2D=(...args)=>{stats.uploads.push([...args[8]]);if(failTextureAt===stats.uploads.length)throw Error('mock texture upload failure');};
  const canvas={getContext:()=>gl,addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:(k,v)=>{if(listeners.get(k)===v)listeners.delete(k)},toDataURL:()=>{stats.encodes++;return 'data:image/png;base64,AAAA'}};
  return {canvas,live,listeners,stats,lose:()=>{lost=true;live.clear();listeners.get('webglcontextlost')?.()}};
@@ -32,6 +34,11 @@ function grouped(){
  a.indices=new Uint16Array([0,1,2,2,1,0]);
  a.groups=[{firstIndex:0,indexCount:3,texture:red},{firstIndex:3,indexCount:3,texture:{width:1,height:1,rgba:new Uint8Array([0,255,0,255])}}];
  return a;
+}
+function normalAsset(){
+ const a=grouped();a.viewPositions=new Float32Array([-1,-1,-2,1,-1,-2,0,1,-2]);a.viewNormals=new Float32Array([0,0,1,0,0,1,0,0,1]);
+ a.groups[0].normalMap={width:1,height:1,rgba:new Uint8Array([128,128,255,255])};
+ a.groups[0].normalStrength=.5;return a;
 }
 async function run(){
  const results=[];
@@ -74,6 +81,20 @@ async function run(){
   fail(()=>b.render(grouped()),'texture upload failure');assert(f.live.size===1&&f.stats.draws===1&&!f.stats.encodes,'no partial output');
   b.render(grouped());assert(f.stats.encodes===1&&f.live.size===1&&f.stats.draws===3,'fresh render after failure');
   b.dispose();results.push('second material failure and recovery');}
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true});
+  b.render(normalAsset());assert(JSON.stringify(f.stats.uploads)==='[[255,0,0,255],[128,128,255,255],[0,255,0,255]]','normal upload');
+  assert(JSON.stringify(f.stats.uniforms)==='[["uHasNormal",1],["uNormalStrength",0.5],["uHasNormal",0],["uNormalStrength",0]]','per group reset');
+  assert(f.stats.peakTextures===2&&f.live.size===1&&f.stats.draws===2,'resource lifetime');b.dispose();results.push('normal map mixed groups and uniform reset');}
+ {const f=fixture({derivatives:false});fail(()=>createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true}),'requires derivatives');
+  assert(f.stats.lose===1&&!f.live.size&&!f.listeners.size,'unsupported context released');results.push('missing derivatives explicit refusal');}
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true});
+  const a=normalAsset();a.groups[0].normalStrength=NaN;fail(()=>b.render(a),'normal strength');a.groups[0].normalStrength=.5;
+  a.viewNormals[2]=0;fail(()=>b.render(a),'vertex normal');a.viewNormals[2]=1;a.groups[0].normalMap.rgba=new Uint8Array(3);fail(()=>b.render(a),'invalid preview');
+  assert(!f.stats.draws&&f.live.size===1,'reject before upload');b.dispose();results.push('invalid normal inputs');}
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas});fail(()=>b.render(normalAsset()),'not enabled');b.dispose();results.push('no silent normal downgrade');}
+ {const f=fixture(),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true,maxUploadBytes:180});fail(()=>b.render(normalAsset()),'budget');assert(!f.stats.draws,'normal buffers included');b.dispose();results.push('normal input budget');}
+ {const f=fixture({failTextureAt:2}),b=createPreviewWebGLBackend({createCanvas:()=>f.canvas,normalMapping:true});
+  fail(()=>b.render(normalAsset()),'texture upload failure');assert(f.live.size===1&&!f.stats.encodes,'normal upload cleanup');b.render(normalAsset());assert(f.stats.encodes===1&&f.live.size===1,'recover');b.dispose();results.push('normal upload failure recovery');}
  return results;
 }
 module.exports={run};
