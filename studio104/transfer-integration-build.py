@@ -23,23 +23,36 @@ patch("  Ly.sctx.imageSmoothingEnabled = true;\n  Ly.sctx.globalCompositeOperati
 # Stage 25: guard only the opt-in editor's original recipe encoder.
 guard=(here/'irc2-export-guard.cjs').read_text(encoding='utf-8')
 live="""
-var irc2Last104=[];
+var irc2Last104=[],irc2Revision104=0,irc2RequestSerial104=0;
+function irc2Invalidate104(){
+ ++irc2Revision104;++codeGen;irc2Last104=[];
+ $("#code").value="";$("#copyCode").disabled=true;
+ clearTimeout(codeTimer);codeTimer=setTimeout(showCode,140);
+}
 function irc2LiveAudit104(){
+ if(stacks.some(s=>s.layers.some(l=>genTimers.has(l.id))))return {candidate:false,json:null,blockers:['Quick Preview: waiting for full-resolution generator']};
  return irc2Audit104({stacks,design,surfaces,bank:bank101,model:WS.guns[state.gun],canZip,
  points:maskPoints(),pointLimit:MASK_PTS,layerLimit:MAX_LAYERS,recipeObject:designObj,parseDesign,
  finish:['sName','sCredit','sNote'].some(id=>document.getElementById(id)?.value)});
 }
 """
 patch('async function currentCode() {\n  const o = designObj();\n  if (!o || !canZip) return "";\n  return "IRC2-" + await deflate(JSON.stringify(o));\n}',guard+'\n'+live+"""
-async function currentCode(){
- const result=await irc2EncodeChecked104(irc2LiveAudit104,deflate);
- irc2Last104=result.blockers;
+async function irc2Request104(compress){
+ const revision=irc2Revision104, serial=++irc2RequestSerial104;
+ const result=await irc2EncodeChecked104(irc2LiveAudit104,compress);
+ if(revision!==irc2Revision104)return '';
+ if(serial===irc2RequestSerial104)irc2Last104=result.blockers;
  return result.code;
 }
+async function currentCode(){return irc2Request104(deflate);}
 """)
 patch('function codeBlockers() {\n  const bad = [];','function codeBlockers() {\n  const bad = [...new Set([...irc2LiveAudit104().blockers,...irc2Last104])];')
-patch('function markProject() {\n  if (!projectEnabled) return;','function markProject() {\n  ++codeGen;irc2Last104=[];$("#code").value="";$("#copyCode").disabled=true;clearTimeout(codeTimer);codeTimer=setTimeout(showCode,140);\n  if (!projectEnabled) return;')
-patch('const el = $("#code"); el.focus(); el.select(); say(st, "Selected:', 'const el = $("#code"); el.value=v; el.focus(); el.select(); say(st, "Selected:')
+patch("function markProject() {\n  if (!projectEnabled) return;","function markProject(invalidate=true) {\n  if(invalidate)irc2Invalidate104();\n  if (!projectEnabled) return;")
+patch("function changed() {          // something in a layer changed: redraw once per frame\n  if (frameQueued) return;","function changed() {          // invalidate export immediately, redraw once per frame\n  irc2Invalidate104();\n  if (frameQueued) return;")
+patch("refreshThumbs(); queueCode(); showFrom(); requestBake();","refreshThumbs(); queueCode(false); showFrom(); requestBake();")
+patch("function queueCode() { if (projectDirty) markProject(); clearTimeout(codeTimer); codeTimer = setTimeout(showCode, 140); }","function queueCode(invalidate=true) { if(invalidate)irc2Invalidate104(); if (projectDirty) markProject(false); clearTimeout(codeTimer); codeTimer = setTimeout(showCode, 140); }")
+patch("const v = await currentCode(), st = $(\"#codeStatus\");\n    if (!v) return;","const revision=irc2Revision104,v = await currentCode(), st = $(\"#codeStatus\");\n    if (!v||revision!==irc2Revision104) return;")
+patch('const el = $("#code"); el.focus(); el.select(); say(st, "Selected:', 'if(revision!==irc2Revision104)return; const el = $("#code"); el.value=v; el.focus(); el.select(); say(st, "Selected:')
 patch('l.label101=value;renderLayerList()','l.label101=value;renderLayerList();queueCode()')
 assert re.search(r'aUv\s*/\s*1024(?:\.0+)?\b',source),'Verify renderer UV convention'
 subprocess.run([sys.executable,str(here/'surface-reprojection-build.py')],check=True)
