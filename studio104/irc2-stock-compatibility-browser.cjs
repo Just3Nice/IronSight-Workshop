@@ -93,11 +93,22 @@ function compare(label,expected,actual){
    assert.deepEqual(v1.snapshot.recipe.b,v3.snapshot.recipe.b,'IRC1 preserves B stack');
    assert.equal(await q.load(await encode(f.rotated)),3);
    const rotated={code:await q.exportCode(),snapshot:await q.snapshot()};
-   return {v3,v2,v1,rotated};
+   const extra={};
+   for(const [name,rot,opacity] of [['quarterLow',1,1],['threeQuarterHigh',3,99],['quarterOpaque',1,100],['threeQuarterHidden',3,0]]){
+    const recipe=JSON.parse(JSON.stringify(f.v3));
+    recipe.b[0].rot=rot;
+    recipe.b[1].bo=[opacity,0];
+    const code=await encode(recipe);
+    assert.equal(await q.load(code),3,'stock fixture '+name);
+    extra[name]={code,snapshot:await q.snapshot()};
+   }
+   return {v3,v2,v1,rotated,...extra};
   });
+  const extraNames=['quarterLow','threeQuarterHigh','quarterOpaque','threeQuarterHidden'];
+  const allNames=['v3','v2','v1','rotated',...extraNames];
   const integrated=await session('integrated',async q=>{
    const out={};
-   for(const [name,version] of [['v3',3],['v2',2],['v1',1],['rotated',3]]){
+   for(const [name,version] of [['v3',3],['v2',2],['v1',1],['rotated',3],...extraNames.map(name=>[name,3])]){
     if(name==='v1')assert.equal(await q.load(stock.v3.code),3);
     assert.equal(await q.load(stock[name].code),version,'stock to integrated '+name);
     const snapshot=await q.snapshot();
@@ -106,13 +117,26 @@ function compare(label,expected,actual){
    }
    return out;
   });
-  await session('stock',async q=>{
-   for(const name of ['v3','v2','v1','rotated']){
+  const second=await session('stock',async q=>{
+   const out={};
+   for(const name of allNames){
     assert.equal(await q.load(integrated[name].code),3,'integrated native re-export '+name);
-    compare('integrated -> stock '+name,integrated[name].snapshot,await q.snapshot());
+    const snapshot=await q.snapshot();
+    compare('integrated -> stock '+name,integrated[name].snapshot,snapshot);
+    if(extraNames.includes(name)){
+     compare('cycle 1 stock reference '+name,stock[name].snapshot,snapshot);
+     out[name]=await q.exportCode();
+    }
+   }
+   return out;
+  });
+  await session('integrated',async q=>{
+   for(const name of extraNames){
+    assert.equal(await q.load(second[name]),3,'cycle 2 '+name);
+    compare('cycle 2 integrated reference '+name,stock[name].snapshot,await q.snapshot());
    }
   });
-  assert.equal(report.cases.length,8);
+  assert.equal(report.cases.length,24);
   const differences=report.cases.filter(c=>c.status!=='PASS');
   if(differences.length){report.status='DIFFERENCES';throw Error(differences.map(c=>c.label+': '+c.differences.join(', ')).join('; '));}
   report.status='PASS';
