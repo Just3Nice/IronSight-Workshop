@@ -130,13 +130,27 @@ function compare(label,expected,actual){
    }
    return out;
   });
+  // Replay the exact same inputs in a new stock page to distinguish a
+  // baseline history-dependent raster from an integrated-only regression.
+  // Keep the original strict comparisons to the warm stock reference.
+  const coldStock=await session('stock',async q=>{
+   const out={};
+   for(const name of extraNames){
+    assert.equal(await q.load(second[name]),3,'cold stock cycle 2 '+name);
+    out[name]=await q.snapshot();
+    compare('stock history invariance '+name,stock[name].snapshot,out[name]);
+   }
+   return out;
+  });
   await session('integrated',async q=>{
    for(const name of extraNames){
     assert.equal(await q.load(second[name]),3,'cycle 2 '+name);
-    compare('cycle 2 integrated reference '+name,stock[name].snapshot,await q.snapshot());
+    const snapshot=await q.snapshot();
+    compare('cycle 2 integrated reference '+name,stock[name].snapshot,snapshot);
+    compare('cycle 2 matched-history stock -> integrated '+name,coldStock[name],snapshot);
    }
   });
-  assert.equal(report.cases.length,24);
+  assert.equal(report.cases.length,32);
   const differences=report.cases.filter(c=>c.status!=='PASS');
   if(differences.length){report.status='DIFFERENCES';throw Error(differences.map(c=>c.label+': '+c.differences.join(', ')).join('; '));}
   report.status='PASS';
