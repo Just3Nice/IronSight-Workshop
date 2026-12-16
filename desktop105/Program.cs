@@ -41,7 +41,7 @@ internal sealed class WorkshopWindow : Form
         catalogShard = -1;
         localImportAudit = reportPath != null && Environment.GetEnvironmentVariable("WORKSHOP105_LOCAL_IMPORT_AUDIT") == "1";
         if (localImportAudit && shardValue != null) throw new ArgumentException("Local import audit requires a separate non-sharded run.");
-        if (localImportAudit) smokeTimeout.Interval = 590000;
+        if (localImportAudit) smokeTimeout.Interval = 1190000;
         if (shardValue != null)
         {
             if (!int.TryParse(shardValue, out var shard) || shard < 0 || shard > 3)
@@ -676,7 +676,7 @@ internal sealed class WorkshopWindow : Form
               if(window.__workshop105LocalImportAudit || window.__workshop105CatalogShard===1) {
                 checks.workshopExportImport=false;
                 const local=window.__workshop105LocalImportAudit;
-                const audit={mode:local?'local-export':'derived-ci-fixture',expected:0,loaded:0,failed:[],renders:[]};
+                const audit={mode:local?'local-export':'derived-ci-fixture',expected:0,loaded:0,failed:[],renderExpected:0,renderMode:'full',renders:[]};
                 catalog.exportImport=audit;
                 try {
                   let blob, source;
@@ -732,9 +732,10 @@ internal sealed class WorkshopWindow : Form
                       audit.loaded++;
                     }catch(e){audit.failed.push({id,error:String(e)});}
                   }
-                  // Render an explicit sample using the production selection and capture path.
-                  // Full export resource coverage above is not full framebuffer coverage.
-                  const samples=local?[...new Set([source.index.guns[0]?.id,source.index.variants[0]?.id,'qbz95','v-m4a1-ice'].filter(id=>expected.includes(id)))]:expected;
+                  // Every indexed entry must render, including the local-only export.
+                  // The CI fixture still has two entries; no private resources enter CI.
+                  const samples=expected;
+                  audit.renderExpected=samples.length;
                   const w=256,h=256,bg=document.createElement('canvas');bg.width=w;bg.height=h;
                   const ctx=bg.getContext('2d',{willReadFrequently:true}),gl=el('gl').getContext('webgl');
                   viewer.spin(false);
@@ -752,7 +753,7 @@ internal sealed class WorkshopWindow : Form
                     }catch(e){item.error=String(e);}
                     audit.renders.push(item);
                   }
-                  checks.workshopExportImport=audit.loaded===audit.expected&&audit.failed.length===0&&audit.renders.length===samples.length&&samples.length>0&&audit.renders.every(x=>x.passed);
+                  checks.workshopExportImport=audit.loaded===audit.expected&&audit.failed.length===0&&audit.renders.length===audit.expected&&audit.renderExpected===audit.expected&&samples.length>0&&audit.renders.every((x,i)=>x.passed&&x.id===expected[i]);
                 }catch(e){audit.error=String(e);}
               }
               try { catalog.gunsIndexPresent = (await fetch('./guns/index.json', {cache:'no-store'})).ok; } catch (e) {}

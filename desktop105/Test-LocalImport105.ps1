@@ -45,14 +45,14 @@ try {
     [Environment]::SetEnvironmentVariable('WORKSHOP105_CATALOG_SHARD',$null,'Process')
     Write-Host "Export SHA256: $sourceHash"
     $proc = Start-Process -FilePath (Join-Path $copy 'Workshop105.exe') -WorkingDirectory $copy -ArgumentList @('--smoke-test', ('"' + $reportPath + '"')) -PassThru
-    if (!$proc.WaitForExit(620000)) { throw 'Local import audit exceeded 620 seconds.' }
+    if (!$proc.WaitForExit(1220000)) { throw 'Local import audit exceeded 1220 seconds.' }
     if (!(Test-Path -LiteralPath $reportPath -PathType Leaf)) { throw "No audit report; exit code $($proc.ExitCode)." }
     $result = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
     $audit = $result.probe.catalog.exportImport
     if ($proc.ExitCode -ne 0 -or $result.passed -ne $true -or $result.probe.checks.workshopExportImport -ne $true) { throw "Import audit failed; inspect $reportPath" }
     if ($audit.mode -ne 'local-export' -or $audit.expected -ne $ExpectedCount -or $audit.loaded -ne $ExpectedCount -or @($audit.failed).Count -ne 0) { throw "Import coverage mismatch; inspect $reportPath" }
     $renders = @($audit.renders)
-    if ($renders.Count -eq 0 -or @($renders | Where-Object { $_.passed -ne $true }).Count -ne 0) { throw "Render sample failed; inspect $reportPath" }
+    if ($audit.renderMode -ne 'full' -or $audit.renderExpected -ne $ExpectedCount -or $renders.Count -ne $ExpectedCount -or @($renders | Where-Object { $_.passed -ne $true -or !$_.id }).Count -ne 0 -or @($renders.id | Sort-Object -CaseSensitive -Unique).Count -ne $ExpectedCount) { throw "Full render coverage mismatch; inspect $reportPath" }
     [pscustomobject]@{ Passed=$true; SourceSHA256=$sourceHash; Loaded=$audit.loaded; Expected=$audit.expected; RenderSamples=$renders.Count; Renderer=$result.probe.renderer; Report=$reportPath }
 } finally {
     [Environment]::SetEnvironmentVariable('WORKSHOP105_LOCAL_IMPORT_AUDIT',$oldAudit,'Process')

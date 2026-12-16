@@ -7,7 +7,7 @@ Run the local export audit and require evidence of the intended Windows GPU.
 No driver changes, GPU overrides or uploads. The expected adapter name is a literal
 substring, not a regular expression. A matching WebGL renderer and Windows adapter
 inventory are evidence of the selected adapter, not proof of pixel parity or absence
-of GPU memory leaks. This checks the full import and a sample of its renders only.
+of GPU memory leaks. Requires all indexed imports and their framebuffer captures.
 #>
 [CmdletBinding()]
 param(
@@ -70,7 +70,7 @@ try {
     $summary.SourceSHA256 = $local.SourceSHA256
     $summary.SoftwareRendererDetected = ($summary.Renderer -match $software)
     $summary.RendererMatches = ($summary.Renderer.IndexOf($ExpectedAdapter,[StringComparison]::OrdinalIgnoreCase) -ge 0)
-    if (!$summary.ImportPassed) { throw 'Import did not pass.' }
+    if (!$summary.ImportPassed -or $summary.Loaded -ne $ExpectedCount -or $summary.RenderSamples -ne $ExpectedCount) { throw 'Full import/render coverage did not pass.' }
     if (!$summary.Renderer -or $summary.SoftwareRendererDetected -or !$summary.RendererMatches) {
         throw 'WebGL renderer does not provide matching hardware adapter evidence.'
     }
