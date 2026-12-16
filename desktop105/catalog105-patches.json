@@ -2,7 +2,7 @@
   {
     "id": "catalog-1",
     "old": "const shape=importedModels.get(g.geo);\n  if(shape)g={...g,parts:shape.parts,pieces:shape.pieces,edge:shape.edge}",
-    "new": "let shape=importedModels.get(g.geo);\n  if(!shape&&/^geo-[a-z0-9]{1,30}$/.test(g.geo)){\n   if(LB)shape=await LB.call('gun',{gun:g.geo});\n   else{const response=await fetch('guns/'+g.geo+'.json');if(response.ok)shape=await response.json()}\n  }\n  if(shape&&Array.isArray(shape.parts)&&Array.isArray(shape.pieces))g={...g,parts:shape.parts,pieces:shape.pieces,edge:shape.edge}"
+    "new": "let shape=importedModels.get(g.geo);\n  if(!shape&&/^geo-[a-z0-9]{1,30}$/.test(g.geo)){\n   if(LB)shape=await LB.call('gun',{gun:g.geo});\n   else{\n    // WebView2 virtual-host missing files may reject fetch instead of returning HTTP 404.\n    // Normalize missing/unreadable JSON to the catalog's existing shape error contract.\n    try{const response=await fetch('guns/'+g.geo+'.json');if(response.ok)shape=await response.json()}\n    catch(cause){throw new Error('shape',{cause})}\n   }\n  }\n  if(shape&&Array.isArray(shape.parts)&&Array.isArray(shape.pieces))g={...g,parts:shape.parts,pieces:shape.pieces,edge:shape.edge}"
   },
   {
     "id": "catalog-2",
