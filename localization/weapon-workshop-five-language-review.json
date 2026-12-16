@@ -16,9 +16,9 @@
   ],
   "status": "Partial linguistic revision; not runtime-ready. Technical candidates require contextual confirmation. Supplementary strings are not included. English source keys must remain unchanged. No native-speaker or UI verification yet.",
   "counts": {
-    "technical-candidate-do-not-integrate": 42,
-    "language-reviewed-draft": 205,
-    "pending-language-review": 767
+    "technical-candidate-do-not-integrate": 43,
+    "language-reviewed-draft": 320,
+    "pending-language-review": 651
   },
   "entries": [
     {
@@ -560,24 +560,38 @@
     },
     {
       "sourceKey": "A code holds the whole design: both patterns with all their layers, blends, masks and shape edits, then zones, finish and stickers.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "A code holds the whole design: both patterns with all their layers, blends, masks and shape edits, then zones, finish and stickers.",
         "ru": "Код содержит весь дизайн: оба шаблона со всеми их слоями, смесями, масками и правками формы, затем зоны, отделку и наклейки.",
         "fr": "Un code tient l'ensemble du design : les deux motifs avec toutes leurs couches, mélanges, masques et modifications de forme, puis zones, finition et autocollants.",
         "de": "Ein Code enthält das gesamte Design: beide Muster mit all ihren Schichten, Blends, Masken und Formbearbeitungen, dann Zonen, Finish und Aufkleber.",
         "ko": "코드 전체 디자인을 보유: 모든 레이어, 블렌드, 마스크 및 모양 편집, 다음 영역, 마무리 및 스티커와 패턴 모두."
+      },
+      "revised": {
+        "en": "A code contains the entire design: both patterns with all their layers, blending modes, masks and shape edits, as well as zones, finish and stickers.",
+        "ru": "Код содержит весь дизайн: оба узора со всеми слоями, режимами наложения, масками и изменениями фигур, а также зоны, отделку и наклейки.",
+        "fr": "Un code contient l’intégralité du design : les deux motifs avec leurs calques, modes de fusion, masques et modifications de formes, ainsi que les zones, la finition et les autocollants.",
+        "de": "Ein Code enthält das gesamte Design: beide Muster mit allen Ebenen, Mischmodi, Masken und Formänderungen sowie Zonen, Oberflächenfinish und Aufkleber.",
+        "ko": "코드에는 두 패턴의 모든 레이어, 혼합 모드, 마스크, 도형 편집 내용과 영역, 표면 마감, 스티커 등 전체 디자인이 포함됩니다."
       }
     },
     {
       "sourceKey": "A fan project for the Ironsight Revival playtest. The weapon models come from the game's own files and are used only for this preview.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "A fan project for the Ironsight Revival playtest. The weapon models come from the game's own files and are used only for this preview.",
         "ru": "Фанатский проект для теста Ironsight Revival. Модели оружия взяты из собственных файлов игры и используются только для этого предварительного просмотра.",
         "fr": "Un projet de fan pour le jeu de Revival d'Ironsight. Les modèles d'armes proviennent des propres fichiers du jeu et sont utilisés uniquement pour cet aperçu.",
         "de": "Ein Fanprojekt für den Ironsight Revival Playtest. Die Waffenmodelle stammen aus den eigenen Dateien des Spiels und werden nur für diese Vorschau verwendet.",
         "ko": "Ironsight Revival playtest의 팬 프로젝트. 무기 모델은 게임 자체 파일에서 와서이 미리보기에만 사용됩니다."
+      },
+      "revised": {
+        "en": "A fan project for the Ironsight Revival playtest. Weapon models are taken from the game files and used solely for this preview.",
+        "ru": "Фанатский проект для тестирования Ironsight Revival. Модели оружия взяты из файлов игры и используются только для предпросмотра.",
+        "fr": "Un projet de fans pour le test d’Ironsight Revival. Les modèles d’armes proviennent des fichiers du jeu et servent uniquement à cet aperçu.",
+        "de": "Ein Fanprojekt für den Playtest von Ironsight Revival. Die Waffenmodelle stammen aus den Spieldateien und werden ausschließlich für diese Vorschau verwendet.",
+        "ko": "Ironsight Revival 플레이테스트를 위한 팬 프로젝트입니다. 무기 모델은 게임 파일에서 가져왔으며 이 미리보기에서만 사용됩니다."
       }
     },
     {
@@ -1205,13 +1219,20 @@
     },
     {
       "sourceKey": "Camo zones still draw over it: set them to Plain to see it alone.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Camo zones still draw over it: set them to Plain to see it alone.",
         "ru": "Камо-зоны все еще рисуют над ним: поставьте их на равнину, чтобы увидеть его в одиночку.",
         "fr": "Les zones de Camo s'y accrochent encore : les placent à la plaine pour la voir seule.",
         "de": "Camo-Zonen ziehen immer noch darüber: Setzen Sie sie auf Plain, um es allein zu sehen.",
         "ko": "Camo 지역은 여전히 그것을 그릴 : 혼자보고 평야에 설정."
+      },
+      "revised": {
+        "en": "Camo zones are still drawn over it. Set them to Plain to view it on its own.",
+        "ru": "Камуфляж зон по-прежнему накладывается поверх. Чтобы увидеть только исходную текстуру, установите для зон режим «Без скина».",
+        "fr": "Les camouflages des zones restent superposés. Sélectionnez Sans skin pour afficher uniquement la texture.",
+        "de": "Die Zonentarnungen werden weiterhin darübergelegt. Stelle die Zonen auf Ohne Skin, um nur die Textur anzuzeigen.",
+        "ko": "영역 위장 무늬가 계속 위에 표시됩니다. 텍스처만 보려면 영역을 스킨 없음으로 설정하세요."
       }
     },
     {
@@ -1234,12 +1255,19 @@
     },
     {
       "sourceKey": "Chevron",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Chevron",
         "ru": "Шеврон",
         "fr": "Chevron",
         "de": "Winkel",
+        "ko": "갈매기형"
+      },
+      "revised": {
+        "en": "Chevron",
+        "ru": "Шеврон",
+        "fr": "Chevron",
+        "de": "Chevron",
         "ko": "갈매기형"
       }
     },
@@ -1916,24 +1944,38 @@
     },
     {
       "sourceKey": "Drag to paint · Turn to rotate · pinch to zoom",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Drag to paint · Turn to rotate · pinch to zoom",
         "ru": "Перетаскивайте краску · Поверните на поворот · ущипните для увеличения",
         "fr": "Faire glisser vers la peinture · Tourner pour tourner · Pincer pour zoomer",
         "de": "Ziehen Sie an Farbe · Drehen Sie sich um · Klemmen Sie zum Zoomen",
         "ko": "페인트에 드래그 · 회전 · 줌에 핀치"
+      },
+      "revised": {
+        "en": "Drag to paint · use Turn to rotate · pinch to zoom",
+        "ru": "Перетаскивание — рисование · инструмент поворота — вращение · жест двумя пальцами — масштаб",
+        "fr": "Faites glisser pour peindre · utilisez l’outil de rotation pour pivoter · pincez pour zoomer",
+        "de": "Ziehen zum Malen · Drehwerkzeug zum Drehen verwenden · Zwei-Finger-Geste zum Zoomen",
+        "ko": "드래그하여 그리기 · 회전 도구로 회전 · 두 손가락으로 확대/축소"
       }
     },
     {
       "sourceKey": "Drag to turn the weapon (with the brush: hold Alt, or drag with the right mouse button)",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Drag to turn the weapon (with the brush: hold Alt, or drag with the right mouse button)",
         "ru": "Перетащите оружие (с кистью: удерживайте Alt или перетащите правой кнопкой мыши)",
         "fr": "Faites glisser pour tourner l'arme (avec le pinceau: maintenez Alt, ou faites glisser avec le bouton droit de la souris)",
         "de": "Ziehen Sie, um die Waffe zu drehen (mit dem Pinsel: Alt halten oder mit der rechten Maustaste ziehen)",
         "ko": "무기를 끄는 드래그 (솔로 : Alt을 잡고 오른쪽 마우스 버튼을 드래그)"
+      },
+      "revised": {
+        "en": "Drag to rotate the weapon (when using the brush, hold Alt or drag with the right mouse button)",
+        "ru": "Перетаскивайте для поворота оружия (при работе кистью удерживайте Alt или перетаскивайте правой кнопкой мыши)",
+        "fr": "Faites glisser pour faire pivoter l’arme (avec le pinceau, maintenez Alt ou faites glisser avec le bouton droit)",
+        "de": "Ziehen zum Drehen der Waffe (bei aktivem Pinsel Alt gedrückt halten oder mit der rechten Maustaste ziehen)",
+        "ko": "드래그하여 무기를 회전하세요(브러시 사용 중에는 Alt를 누르거나 마우스 오른쪽 버튼으로 드래그)."
       }
     },
     {
@@ -2068,12 +2110,19 @@
     },
     {
       "sourceKey": "Enter",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Enter",
         "ru": "Входить",
         "fr": "Entrez",
         "de": "Eingang",
+        "ko": "Enter"
+      },
+      "revised": {
+        "en": "Enter",
+        "ru": "Enter",
+        "fr": "Entrée",
+        "de": "Eingabetaste",
         "ko": "Enter"
       }
     },
@@ -2634,13 +2683,20 @@
     },
     {
       "sourceKey": "I'd like it as a moving camo (like Molten and Storm)",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "I'd like it as a moving camo (like Molten and Storm)",
         "ru": "Я бы хотел, чтобы это было движущееся камуфляжное видео (например, Molten and Storm).",
         "fr": "Je voudrais que ça soit un camo en mouvement (comme Molten et Storm)",
         "de": "Ich würde es gerne als bewegende Camo (wie Molten und Storm)",
         "ko": "나는 이동 camo (Molten과 폭풍처럼)처럼"
+      },
+      "revised": {
+        "en": "I would like this to be an animated camo (like Molten and Storm)",
+        "ru": "Я хотел бы сделать этот камуфляж анимированным (как Molten и Storm)",
+        "fr": "Je souhaite un camouflage animé (comme Molten et Storm)",
+        "de": "Ich möchte eine animierte Tarnung (wie Molten und Storm)",
+        "ko": "이 위장 무늬를 Molten이나 Storm처럼 애니메이션으로 만들고 싶습니다."
       }
     },
     {
@@ -2721,13 +2777,20 @@
     },
     {
       "sourceKey": "It's my own work: no logos, brands or other people's art",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "It's my own work: no logos, brands or other people's art",
         "ru": "Это моя работа: никаких логотипов, брендов или других произведений искусства.",
         "fr": "C'est mon propre travail : pas de logos, de marques ou d'art pour les autres",
         "de": "Es ist meine eigene Arbeit: keine Logos, Marken oder Kunst anderer Leute",
         "ko": "그것은 내 자신의 작품 : 로고, 브랜드 또는 다른 사람의 예술 없음"
+      },
+      "revised": {
+        "en": "This is my original work: no logos, brands or artwork by others",
+        "ru": "Это моя собственная работа: без логотипов, брендов и чужих художественных материалов",
+        "fr": "Il s’agit de ma propre création : sans logos, marques ni œuvres de tiers",
+        "de": "Dies ist mein eigenes Werk: ohne Logos, Marken oder fremde Kunstwerke",
+        "ko": "직접 제작한 작품이며 로고, 브랜드 또는 타인의 창작물을 포함하지 않습니다."
       }
     },
     {
@@ -2909,13 +2972,20 @@
     },
     {
       "sourceKey": "Loaded an IRC1 code (one pattern on the main zone).",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Loaded an IRC1 code (one pattern on the main zone).",
         "ru": "Загрузил код IRC1 (один шаблон на основной зоне).",
         "fr": "Charger un code IRC1 (un motif sur la zone principale).",
         "de": "Einen IRC1-Code geladen (ein Muster in der Hauptzone).",
         "ko": "IRC1 코드 (주요 영역에 한 패턴)를로드했습니다."
+      },
+      "revised": {
+        "en": "IRC1 code loaded (one pattern applied to the main zone).",
+        "ru": "Код IRC1 загружен (один узор применён к основной зоне).",
+        "fr": "Code IRC1 chargé (un motif appliqué à la zone principale).",
+        "de": "IRC1-Code geladen (ein Muster auf die Hauptzone angewendet).",
+        "ko": "IRC1 코드를 불러왔습니다(주 영역에 패턴 하나 적용)."
       }
     },
     {
@@ -3050,13 +3120,20 @@
     },
     {
       "sourceKey": "Make a camo for any gun, knife or melee weapon, choose which parts wear it, add a finish, stickers and your own pictures, then send it in.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Make a camo for any gun, knife or melee weapon, choose which parts wear it, add a finish, stickers and your own pictures, then send it in.",
         "ru": "Сделайте камуфляж для любого пистолета, ножа или оружия ближнего боя, выберите, какие детали носить его, добавьте отделку, наклейки и свои собственные фотографии, а затем отправьте его.",
         "fr": "Faites un camo pour n'importe quel pistolet, couteau ou arme à melee, choisissez quelles pièces le portent, ajoutez une finition, des autocollants et vos propres photos, puis envoyez-le.",
         "de": "Machen Sie eine Tarnung für jede Waffe, Messer oder Nahkampfwaffe, wählen Sie, welche Teile sie tragen, fügen Sie ein Finish, Aufkleber und Ihre eigenen Bilder hinzu und senden Sie es dann ein.",
         "ko": "어떤 총, 칼 또는 melee 무기를 위한 위장을, 그것을 착용하는 것을 선택합니다, 끝, 스티커 및 당신의 자신의 그림을 추가하고, 그 후에 그것을 보내십시오."
+      },
+      "revised": {
+        "en": "Create a camo for any firearm, knife or other melee weapon. Choose the parts to customise, add a finish, stickers and your own images, then submit it.",
+        "ru": "Создайте камуфляж для любого огнестрельного оружия, ножа или другого оружия ближнего боя. Выберите детали, добавьте отделку, наклейки и собственные изображения, затем отправьте работу.",
+        "fr": "Créez un camouflage pour une arme à feu, un couteau ou une autre arme de mêlée. Choisissez les pièces à personnaliser, ajoutez une finition, des autocollants et vos images, puis envoyez votre création.",
+        "de": "Erstelle eine Tarnung für eine Schusswaffe, ein Messer oder eine andere Nahkampfwaffe. Wähle die Teile aus, füge Oberflächenfinish, Aufkleber und eigene Bilder hinzu und reiche dein Design ein.",
+        "ko": "총기, 나이프 또는 기타 근접 무기의 위장 무늬를 만드세요. 꾸밀 부품을 선택하고 표면 마감, 스티커, 사용자 이미지를 추가한 다음 제출하세요."
       }
     },
     {
@@ -3353,13 +3430,20 @@
     },
     {
       "sourceKey": "No account here?",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "No account here?",
         "ru": "Здесь нет счета?",
         "fr": "Pas de compte ici ?",
         "de": "Kein Account hier?",
         "ko": "계정이 없습니다."
+      },
+      "revised": {
+        "en": "No account yet?",
+        "ru": "Ещё нет аккаунта?",
+        "fr": "Pas encore de compte ?",
+        "de": "Noch kein Konto?",
+        "ko": "아직 계정이 없으신가요?"
       }
     },
     {
@@ -3624,13 +3708,20 @@
     },
     {
       "sourceKey": "One flat colour over the whole layer. On its own it covers everything, so pair it with a mask (to recolour one colour of the camo) or a blend like Colour or Multiply.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "One flat colour over the whole layer. On its own it covers everything, so pair it with a mask (to recolour one colour of the camo) or a blend like Colour or Multiply.",
         "ru": "Один плоский цвет по всему слою. Сам по себе он покрывает все, поэтому соедините его с маской (чтобы перекрасить один цвет камуфляжа) или смесью, такой как цвет или умножение.",
         "fr": "Une couleur plate sur toute la couche. Elle couvre tout seul, donc joignez-la à un masque (pour recolorer une couleur du camo) ou à un mélange comme Couleur ou Multipli.",
         "de": "Eine flache Farbe über der gesamten Schicht. Alleine deckt sie alles ab, also paart sie mit einer Maske (um eine Farbe der Tarnung wiederzufärben) oder einer Mischung wie Farbe oder Multiplikation.",
         "ko": "전체 층에 1 개의 평면 색상. 자체에 그것은 모든 것을 다루고, 마스크 (캠코의 색상을 재현) 또는 색상 또는 멀티 플라이와 같은 혼합을 결합합니다."
+      },
+      "revised": {
+        "en": "A single solid colour across the entire layer. It covers everything by default; combine it with a mask to recolour a specific camo colour, or use a blending mode such as Colour or Multiply.",
+        "ru": "Один сплошной цвет на весь слой. По умолчанию он перекрывает всё; используйте маску для замены отдельного цвета камуфляжа или режим наложения «Цвет» либо «Умножение».",
+        "fr": "Une couleur unie sur tout le calque. Elle recouvre tout par défaut ; associez-la à un masque pour recolorer une couleur du camouflage ou utilisez un mode de fusion comme Couleur ou Produit.",
+        "de": "Eine Vollfarbe über die gesamte Ebene. Standardmäßig deckt sie alles ab. Kombiniere sie mit einer Maske, um eine Tarnfarbe zu ändern, oder verwende einen Mischmodus wie Farbe oder Multiplizieren.",
+        "ko": "레이어 전체를 단색으로 채웁니다. 기본적으로 모든 내용을 덮으므로 마스크를 사용해 특정 색상만 변경하거나 색상, 곱하기 등의 혼합 모드를 사용하세요."
       }
     },
     {
@@ -3923,13 +4014,20 @@
     },
     {
       "sourceKey": "Painted your own texture? Load it here to see it on the 3D weapon. It is sent with your camo.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Painted your own texture? Load it here to see it on the 3D weapon. It is sent with your camo.",
         "ru": "Нарисовал свою собственную текстуру? Загрузил ее сюда, чтобы увидеть на 3D-оружии. Она отправляется с вашей камуфляжной камерой.",
         "fr": "Peint votre propre texture? Chargez-la ici pour la voir sur l'arme 3D. Il est envoyé avec votre camo.",
         "de": "Malte deine eigene Textur? Laden Sie es hier, um es auf der 3D-Waffe zu sehen. Es wird mit Ihrer Tarnung gesendet.",
         "ko": "자신의 질감을 그려? 3D 무기에 그것을 볼 수 있습니다. 그것은 당신의 위장으로 보내집니다."
+      },
+      "revised": {
+        "en": "Created your own texture? Load it here to preview it on the 3D weapon. It will be submitted with your camo.",
+        "ru": "Создали собственную текстуру? Загрузите её сюда для предпросмотра на 3D-модели оружия. Она будет отправлена вместе с камуфляжем.",
+        "fr": "Vous avez créé votre propre texture ? Chargez-la ici pour l’afficher sur l’arme en 3D. Elle sera envoyée avec votre camouflage.",
+        "de": "Eine eigene Textur erstellt? Lade sie hier, um sie auf der 3D-Waffe anzusehen. Sie wird zusammen mit deiner Tarnung eingereicht.",
+        "ko": "직접 만든 텍스처가 있나요? 여기에서 불러와 3D 무기에 적용된 모습을 확인하세요. 위장 무늬와 함께 제출됩니다."
       }
     },
     {
@@ -4233,13 +4331,20 @@
     },
     {
       "sourceKey": "Preview it as a moving camo, like Molten and Storm",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Preview it as a moving camo, like Molten and Storm",
         "ru": "Просмотр фильма как движущегося камуфляжа, как Молтен и Шторм",
         "fr": "Prévisualiser comme un camo en mouvement, comme Molten et Storm",
         "de": "Vorschau als bewegte Camo, wie Molten und Storm",
         "ko": "이동 camo로 미리보기, Molten과 폭풍처럼"
+      },
+      "revised": {
+        "en": "Preview as an animated camo, like Molten and Storm",
+        "ru": "Предпросмотр анимированного камуфляжа, как Molten и Storm",
+        "fr": "Aperçu du camouflage animé, comme Molten et Storm",
+        "de": "Vorschau als animierte Tarnung, wie Molten und Storm",
+        "ko": "Molten, Storm과 같은 애니메이션 위장 무늬로 미리보기"
       }
     },
     {
@@ -4468,30 +4573,51 @@
     },
     {
       "sourceKey": "Right-click (or long-press) the picture and save it.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Right-click (or long-press) the picture and save it.",
         "ru": "Нажмите правой кнопкой мыши (или нажмите на длинное нажатие) картинку и сохраните ее.",
         "fr": "Cliquez-droit (ou appuyez-long) sur l'image et enregistrez-la.",
         "de": "Rechtsklicken (oder lange drücken) das Bild und speichern Sie es.",
         "ko": "오른쪽 클릭 (또는 긴 압박) 그림 및 저장."
+      },
+      "revised": {
+        "en": "Right-click (or long-press) the image and save it.",
+        "ru": "Нажмите на изображение правой кнопкой мыши (или удерживайте палец) и сохраните его.",
+        "fr": "Cliquez sur l’image avec le bouton droit (ou faites un appui long), puis enregistrez-la.",
+        "de": "Klicke mit der rechten Maustaste auf das Bild (oder halte es gedrückt) und speichere es.",
+        "ko": "이미지를 마우스 오른쪽 버튼으로 클릭하거나 길게 눌러 저장하세요."
       }
     },
     {
       "sourceKey": "Rotate 90°",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Rotate 90°",
         "ru": "Вращение 90°",
         "fr": "Rotation 90°",
         "de": "90° drehen",
         "ko": "자전 90°"
+      },
+      "revised": {
+        "en": "Rotate 90°",
+        "ru": "Повернуть на 90°",
+        "fr": "Pivoter de 90°",
+        "de": "Um 90° drehen",
+        "ko": "90° 회전"
       }
     },
     {
       "sourceKey": "Rotation",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Rotation",
+        "ru": "Поворот",
+        "fr": "Rotation",
+        "de": "Drehung",
+        "ko": "회전"
+      },
+      "revised": {
         "en": "Rotation",
         "ru": "Поворот",
         "fr": "Rotation",
@@ -4519,35 +4645,56 @@
     },
     {
       "sourceKey": "SFMono-Regular",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "SFMono-Regular",
         "ru": "SFMono-регулярный",
         "fr": "SFMono-Régulier",
         "de": "SFMono-Regular",
         "ko": "SFMono-Regular의 특징"
+      },
+      "revised": {
+        "en": "SFMono-Regular",
+        "ru": "SFMono-Regular",
+        "fr": "SFMono-Regular",
+        "de": "SFMono-Regular",
+        "ko": "SFMono-Regular"
       }
     },
     {
       "sourceKey": "Saira Stencil One",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Saira Stencil One",
         "ru": "Сайра Стенцил Один",
         "fr": "Saira Stencil Un",
         "de": "Saira Stencil One",
         "ko": "사이라 스텐실"
+      },
+      "revised": {
+        "en": "Saira Stencil One",
+        "ru": "Saira Stencil One",
+        "fr": "Saira Stencil One",
+        "de": "Saira Stencil One",
+        "ko": "Saira Stencil One"
       }
     },
     {
       "sourceKey": "Satin",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Satin",
         "ru": "Сатин",
         "fr": "Satiné",
         "de": "Satin",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "Satin",
+        "ru": "Сатиновая отделка",
+        "fr": "Satiné",
+        "de": "Seidenmatt",
+        "ko": "새틴"
       }
     },
     {
@@ -4570,11 +4717,18 @@
     },
     {
       "sourceKey": "Save PNG",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save PNG",
         "ru": "Сохранить PNG",
         "fr": "Enregistrer PNG",
+        "de": "PNG speichern",
+        "ko": "PNG 저장"
+      },
+      "revised": {
+        "en": "Save PNG",
+        "ru": "Сохранить PNG",
+        "fr": "Enregistrer le PNG",
         "de": "PNG speichern",
         "ko": "PNG 저장"
       }
@@ -4599,13 +4753,20 @@
     },
     {
       "sourceKey": "Save a picture of this view",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save a picture of this view",
         "ru": "Сохранить фотографию этого вида",
         "fr": "Enregistrer une image de cette vue",
         "de": "Speichern Sie ein Bild von dieser Ansicht",
         "ko": "이 전망의 사진을 저장"
+      },
+      "revised": {
+        "en": "Save an image of this view",
+        "ru": "Сохранить изображение текущего вида",
+        "fr": "Enregistrer une image de cette vue",
+        "de": "Bild dieser Ansicht speichern",
+        "ko": "현재 보기 이미지 저장"
       }
     },
     {
@@ -4657,63 +4818,105 @@
     },
     {
       "sourceKey": "Save the UV map as a PNG",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save the UV map as a PNG",
         "ru": "Сохранить УФ-карту как PNG",
         "fr": "Enregistrer la carte UV comme PNG",
         "de": "Speichern Sie die UV-Karte als PNG",
         "ko": "PNG로 UV지도를 저장"
+      },
+      "revised": {
+        "en": "Save the UV map as a PNG",
+        "ru": "Сохранить UV-развёртку в PNG",
+        "fr": "Enregistrer la carte UV au format PNG",
+        "de": "UV-Layout als PNG speichern",
+        "ko": "UV 맵을 PNG로 저장"
       }
     },
     {
       "sourceKey": "Save the square game texture with your camo, to paint on",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save the square game texture with your camo, to paint on",
         "ru": "Сохраните текстуру квадратной игры с помощью камуфляжа, чтобы нарисовать",
         "fr": "Enregistrer la texture du jeu carré avec votre camo, pour peindre sur",
         "de": "Speichern Sie die quadratische Spieltextur mit Ihrer Camo, um auf zu malen",
         "ko": "당신의 camo를 가진 정연한 게임 짜임새를, 위에 페인트에 저장하십시오"
+      },
+      "revised": {
+        "en": "Save the square game texture with your camo for further painting",
+        "ru": "Сохранить квадратную игровую текстуру с камуфляжем для дальнейшего рисования",
+        "fr": "Enregistrer la texture carrée du jeu avec votre camouflage pour la peindre ensuite",
+        "de": "Quadratische Spieltextur mit deiner Tarnung zum weiteren Bemalen speichern",
+        "ko": "추가 작업을 위해 위장 무늬가 적용된 정사각형 게임 텍스처 저장"
       }
     },
     {
       "sourceKey": "Save tile A",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save tile A",
         "ru": "Сохранить плитку А",
         "fr": "Enregistrer la tuile A",
         "de": "Speicherkachel A",
         "ko": "타일 A"
+      },
+      "revised": {
+        "en": "Save tile A",
+        "ru": "Сохранить плитку A",
+        "fr": "Enregistrer la tuile A",
+        "de": "Kachel A speichern",
+        "ko": "타일 A 저장"
       }
     },
     {
       "sourceKey": "Save tile B",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save tile B",
         "ru": "Сохранить плитку B",
         "fr": "Enregistrer la tuile B",
         "de": "Speicherkachel B",
         "ko": "타일 B"
+      },
+      "revised": {
+        "en": "Save tile B",
+        "ru": "Сохранить плитку B",
+        "fr": "Enregistrer la tuile B",
+        "de": "Kachel B speichern",
+        "ko": "타일 B 저장"
       }
     },
     {
       "sourceKey": "Save tile PNG",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save tile PNG",
         "ru": "Сохранить PNG",
         "fr": "Enregistrer la tuile PNG",
         "de": "Speicherkachel PNG",
         "ko": "타일 저장 PNG"
+      },
+      "revised": {
+        "en": "Save tile as PNG",
+        "ru": "Сохранить плитку в PNG",
+        "fr": "Enregistrer la tuile au format PNG",
+        "de": "Kachel als PNG speichern",
+        "ko": "타일을 PNG로 저장"
       }
     },
     {
       "sourceKey": "Saved",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Saved",
+        "ru": "Сохранено",
+        "fr": "Enregistré",
+        "de": "Gespeichert",
+        "ko": "저장됨"
+      },
+      "revised": {
         "en": "Saved",
         "ru": "Сохранено",
         "fr": "Enregistré",
@@ -4723,19 +4926,33 @@
     },
     {
       "sourceKey": "Saving…",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Saving…",
         "ru": "Спасти...",
         "fr": "Sauver...",
         "de": "Rettung...",
         "ko": "의..."
+      },
+      "revised": {
+        "en": "Saving…",
+        "ru": "Сохранение…",
+        "fr": "Enregistrement…",
+        "de": "Wird gespeichert…",
+        "ko": "저장 중…"
       }
     },
     {
       "sourceKey": "Scale",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Scale",
+        "ru": "Масштаб",
+        "fr": "Échelle",
+        "de": "Skalierung",
+        "ko": "크기 조절"
+      },
+      "revised": {
         "en": "Scale",
         "ru": "Масштаб",
         "fr": "Échelle",
@@ -4745,8 +4962,15 @@
     },
     {
       "sourceKey": "Scratches",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Scratches",
+        "ru": "Царапины",
+        "fr": "Rayures",
+        "de": "Kratzer",
+        "ko": "긁힘"
+      },
+      "revised": {
         "en": "Scratches",
         "ru": "Царапины",
         "fr": "Rayures",
@@ -4785,68 +5009,110 @@
     },
     {
       "sourceKey": "Seed",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Seed",
         "ru": "Зерно генератора",
         "fr": "Graine",
         "de": "Startwert",
         "ko": "시드"
+      },
+      "revised": {
+        "en": "Seed",
+        "ru": "Зерно генерации",
+        "fr": "Graine aléatoire",
+        "de": "Zufalls-Seed",
+        "ko": "시드"
       }
     },
     {
       "sourceKey": "Segoe UI",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Segoe UI",
         "ru": "Segoe UI",
         "fr": "I.A. Ségoe",
         "de": "Segoe UI",
         "ko": "썬글 UI"
+      },
+      "revised": {
+        "en": "Segoe UI",
+        "ru": "Segoe UI",
+        "fr": "Segoe UI",
+        "de": "Segoe UI",
+        "ko": "Segoe UI"
       }
     },
     {
       "sourceKey": "Selected: press Ctrl+C (or long-press → Copy).",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Selected: press Ctrl+C (or long-press → Copy).",
         "ru": "Выбрано: нажмите Ctrl+C (или long-press → Copy).",
         "fr": "Sélectionné : appuyez sur Ctrl+C (ou appuyez sur longue → Copier).",
         "de": "Ausgewählt: Ctrl+C (oder Long-Press → Copy) drücken.",
         "ko": "선택: Ctrl+C (또는 긴 압박 → 복사)를 누릅니다."
+      },
+      "revised": {
+        "en": "Selected: press Ctrl+C (or long-press → Copy).",
+        "ru": "Выделено: нажмите Ctrl+C (или удерживайте палец → «Копировать»).",
+        "fr": "Sélectionné : appuyez sur Ctrl+C (ou appui long → Copier).",
+        "de": "Ausgewählt: Drücke Ctrl+C (oder gedrückt halten → Kopieren).",
+        "ko": "선택됨: Ctrl+C를 누르세요(또는 길게 누르기 → 복사)."
       }
     },
     {
       "sourceKey": "Send it in",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Send it in",
         "ru": "Отправь его сюда.",
         "fr": "Envoyez-le.",
         "de": "Senden Sie es in",
         "ko": "으로"
+      },
+      "revised": {
+        "en": "Submit",
+        "ru": "Отправить работу",
+        "fr": "Envoyer la création",
+        "de": "Einreichen",
+        "ko": "제출"
       }
     },
     {
       "sourceKey": "Send to the team",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Send to the team",
         "ru": "Отправляйте в команду",
         "fr": "Envoyer à l'équipe",
         "de": "Senden Sie an das Team",
         "ko": "팀에 보내기"
+      },
+      "revised": {
+        "en": "Submit to the team",
+        "ru": "Отправить команде",
+        "fr": "Envoyer à l’équipe",
+        "de": "Beim Team einreichen",
+        "ko": "개발팀에 제출"
       }
     },
     {
       "sourceKey": "Sending…",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Sending…",
         "ru": "Отправляем...",
         "fr": "Envoyer...",
         "de": "Versendung...",
         "ko": "의..."
+      },
+      "revised": {
+        "en": "Submitting…",
+        "ru": "Отправка…",
+        "fr": "Envoi…",
+        "de": "Wird gesendet…",
+        "ko": "제출 중…"
       }
     },
     {
@@ -4862,13 +5128,20 @@
     },
     {
       "sourceKey": "Sent in by players",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Sent in by players",
         "ru": "Отправлено игроками",
         "fr": "Envoyé par les joueurs",
         "de": "Gesendet von Spielern",
         "ko": "으로 전송"
+      },
+      "revised": {
+        "en": "Submitted by players",
+        "ru": "Работы игроков",
+        "fr": "Créations envoyées par les joueurs",
+        "de": "Von Spielern eingereicht",
+        "ko": "플레이어 제출작"
       }
     },
     {
@@ -4884,13 +5157,20 @@
     },
     {
       "sourceKey": "Shapes",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Shapes",
         "ru": "Формы",
         "fr": "Formes",
         "de": "Formen",
         "ko": "제품 정보"
+      },
+      "revised": {
+        "en": "Shapes",
+        "ru": "Фигуры",
+        "fr": "Formes",
+        "de": "Formen",
+        "ko": "도형"
       }
     },
     {
@@ -4924,8 +5204,15 @@
     },
     {
       "sourceKey": "Show",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Show",
+        "ru": "Показать",
+        "fr": "Afficher",
+        "de": "Einblenden",
+        "ko": "표시"
+      },
+      "revised": {
         "en": "Show",
         "ru": "Показать",
         "fr": "Afficher",
@@ -4935,35 +5222,56 @@
     },
     {
       "sourceKey": "Show 2 × 2",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Show 2 × 2",
         "ru": "Показать 2 × 2",
         "fr": "Afficher 2 × 2",
         "de": "Show 2 × 2",
         "ko": "2 × 2를 표시하십시오."
+      },
+      "revised": {
+        "en": "Show 2 × 2",
+        "ru": "Показать 2 × 2",
+        "fr": "Afficher 2 × 2",
+        "de": "2 × 2 anzeigen",
+        "ko": "2 × 2 표시"
       }
     },
     {
       "sourceKey": "Show everywhere",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Show everywhere",
         "ru": "Показать везде",
         "fr": "Montrez partout",
         "de": "Überall Shows",
         "ko": "모든 것"
+      },
+      "revised": {
+        "en": "Show everywhere",
+        "ru": "Показать везде",
+        "fr": "Afficher partout",
+        "de": "Überall anzeigen",
+        "ko": "모든 영역에 표시"
       }
     },
     {
       "sourceKey": "Show on gun",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Show on gun",
         "ru": "Показать пистолет",
         "fr": "Afficher sur une arme",
         "de": "Show on Gun auf",
         "ko": "총보기"
+      },
+      "revised": {
+        "en": "Show on weapon",
+        "ru": "Показать на оружии",
+        "fr": "Afficher sur l’arme",
+        "de": "Auf der Waffe anzeigen",
+        "ko": "무기에 표시"
       }
     },
     {
@@ -4979,52 +5287,87 @@
     },
     {
       "sourceKey": "Show this layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Show this layer",
         "ru": "Покажите этот слой",
         "fr": "Afficher ce calque",
         "de": "Zeigen Sie diese Schicht",
         "ko": "이 층을 표시"
+      },
+      "revised": {
+        "en": "Show this layer",
+        "ru": "Показать этот слой",
+        "fr": "Afficher ce calque",
+        "de": "Diese Ebene einblenden",
+        "ko": "이 레이어 표시"
       }
     },
     {
       "sourceKey": "Show where each part of the weapon sits on its texture (the UV map), and paint a full texture",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Show where each part of the weapon sits on its texture (the UV map), and paint a full texture",
         "ru": "Покажите, где каждая часть оружия находится на своей текстуре (УФ-карте), и нарисуйте полную текстуру.",
         "fr": "Afficher où chaque partie de l'arme se trouve sur sa texture (la carte UV), et peindre une texture complète",
         "de": "Zeigen Sie, wo jeder Teil der Waffe auf seiner Textur sitzt (die UV-Karte), und malen Sie eine vollständige Textur",
         "ko": "무기의 각 부분이 텍스처에 앉아있는 쇼 (UV지도), 전체 질감을 페인트"
+      },
+      "revised": {
+        "en": "View the UV map showing where each weapon part lies on its texture, and paint a complete texture",
+        "ru": "Просмотрите UV-развёртку, показывающую расположение деталей оружия на текстуре, и нарисуйте полную текстуру",
+        "fr": "Affichez la carte UV indiquant la position des pièces de l’arme sur la texture, puis peignez une texture complète",
+        "de": "Zeige das UV-Layout mit der Position aller Waffenteile auf der Textur an und bemale eine vollständige Textur",
+        "ko": "UV 맵에서 텍스처상의 각 무기 부품 위치를 확인하고 전체 텍스처를 그리세요"
       }
     },
     {
       "sourceKey": "Shuffle",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Shuffle",
         "ru": "Перетасовка",
         "fr": "Choux",
         "de": "Shuffle",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "Randomise",
+        "ru": "Случайный вариант",
+        "fr": "Générer aléatoirement",
+        "de": "Zufällig variieren",
+        "ko": "무작위 변경"
       }
     },
     {
       "sourceKey": "Sign in again to vote.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Sign in again to vote.",
         "ru": "Подпишитесь снова для голосования.",
         "fr": "Se connecter à nouveau pour voter.",
         "de": "Melden Sie sich erneut an, um abzustimmen.",
         "ko": "투표에 다시 로그인."
+      },
+      "revised": {
+        "en": "Sign in again to vote.",
+        "ru": "Войдите в аккаунт повторно, чтобы проголосовать.",
+        "fr": "Reconnectez-vous pour voter.",
+        "de": "Melde dich erneut an, um abzustimmen.",
+        "ko": "투표하려면 다시 로그인하세요."
       }
     },
     {
       "sourceKey": "Size",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Size",
+        "ru": "Размер",
+        "fr": "Taille",
+        "de": "Größe",
+        "ko": "크기"
+      },
+      "revised": {
         "en": "Size",
         "ru": "Размер",
         "fr": "Taille",
@@ -5034,13 +5377,20 @@
     },
     {
       "sourceKey": "Skin maker layout",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Skin maker layout",
         "ru": "Макет для изготовления кожи",
         "fr": "Mise en page du fabricant de peau",
         "de": "Skin Maker Layout",
         "ko": "피부 메이커 레이아웃"
+      },
+      "revised": {
+        "en": "Skin editor layout",
+        "ru": "Развёртка редактора скинов",
+        "fr": "Disposition de l’éditeur de skins",
+        "de": "Layout des Skin-Editors",
+        "ko": "스킨 편집기 레이아웃"
       }
     },
     {
@@ -5099,10 +5449,17 @@
     },
     {
       "sourceKey": "Solid",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Solid",
         "ru": "Однотонный",
+        "fr": "Uni",
+        "de": "Einfarbig",
+        "ko": "단색"
+      },
+      "revised": {
+        "en": "Solid",
+        "ru": "Сплошной",
         "fr": "Uni",
         "de": "Einfarbig",
         "ko": "단색"
@@ -5110,24 +5467,38 @@
     },
     {
       "sourceKey": "Solid colour",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Solid colour",
         "ru": "Твердый цвет",
         "fr": "Couleur solide",
         "de": "Vollfarbe",
         "ko": "단단한 색깔"
+      },
+      "revised": {
+        "en": "Solid colour",
+        "ru": "Сплошной цвет",
+        "fr": "Couleur unie",
+        "de": "Vollfarbe",
+        "ko": "단색"
       }
     },
     {
       "sourceKey": "Someone",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Someone",
         "ru": "Кто-то",
         "fr": "Quelqu'un",
         "de": "Jemand",
         "ko": "의 의"
+      },
+      "revised": {
+        "en": "Someone",
+        "ru": "Неизвестный автор",
+        "fr": "Quelqu’un",
+        "de": "Jemand",
+        "ko": "알 수 없는 사용자"
       }
     },
     {
@@ -5143,30 +5514,51 @@
     },
     {
       "sourceKey": "Spray",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Spray",
         "ru": "распылить",
         "fr": "Vaporisateur",
         "de": "Spray",
         "ko": "의약"
+      },
+      "revised": {
+        "en": "Spray",
+        "ru": "Распыление",
+        "fr": "Pulvérisation",
+        "de": "Sprühmodus",
+        "ko": "스프레이"
       }
     },
     {
       "sourceKey": "Stack up to 10 layers; the bottom one is the base.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Stack up to 10 layers; the bottom one is the base.",
         "ru": "Сложите до 10 слоев; нижний - основание.",
         "fr": "Piquer jusqu'à 10 couches; la base est la plus basse.",
         "de": "Stapeln Sie bis zu 10 Schichten; die untere ist die Basis.",
         "ko": "10개의 층까지 겹쳐 쌓이십시오; 바닥은 기초입니다."
+      },
+      "revised": {
+        "en": "Stack up to 10 layers; the bottom layer is the base.",
+        "ru": "Добавьте до 10 слоёв. Нижний слой служит основой.",
+        "fr": "Empilez jusqu’à 10 calques ; le calque inférieur constitue la base.",
+        "de": "Staple bis zu 10 Ebenen. Die unterste Ebene bildet die Basis.",
+        "ko": "레이어를 최대 10개까지 쌓을 수 있습니다. 맨 아래 레이어가 기본 레이어입니다."
       }
     },
     {
       "sourceKey": "Star",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Star",
+        "ru": "Звезда",
+        "fr": "Étoile",
+        "de": "Stern",
+        "ko": "별"
+      },
+      "revised": {
         "en": "Star",
         "ru": "Звезда",
         "fr": "Étoile",
@@ -5209,23 +5601,37 @@
     },
     {
       "sourceKey": "Steps",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Steps",
         "ru": "Шаги",
         "fr": "Étapes",
         "de": "Stufen",
         "ko": "Steps"
+      },
+      "revised": {
+        "en": "Steps",
+        "ru": "Шаги",
+        "fr": "Étapes",
+        "de": "Schritte",
+        "ko": "단계"
       }
     },
     {
       "sourceKey": "Stickers",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Stickers",
         "ru": "Стикеры",
         "fr": "Autocollants",
         "de": "Sticker",
+        "ko": "스티커"
+      },
+      "revised": {
+        "en": "Stickers",
+        "ru": "Наклейки",
+        "fr": "Autocollants",
+        "de": "Aufkleber",
         "ko": "스티커"
       }
     },
@@ -5242,8 +5648,15 @@
     },
     {
       "sourceKey": "Stripe",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Stripe",
+        "ru": "Полоса",
+        "fr": "Bande",
+        "de": "Streifen",
+        "ko": "줄무늬"
+      },
+      "revised": {
         "en": "Stripe",
         "ru": "Полоса",
         "fr": "Bande",
@@ -5253,30 +5666,51 @@
     },
     {
       "sourceKey": "Swap colour",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Swap colour",
         "ru": "Цвет своп",
         "fr": "Couleur d'échange",
         "de": "Farbe des Tauschs",
         "ko": "스왑 색상"
+      },
+      "revised": {
+        "en": "Replace colour",
+        "ru": "Заменить цвет",
+        "fr": "Remplacer la couleur",
+        "de": "Farbe ersetzen",
+        "ko": "색상 바꾸기"
       }
     },
     {
       "sourceKey": "Tap",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tap",
         "ru": "нажатие",
         "fr": "Touchez",
         "de": "Tape",
         "ko": "팟캐스트"
+      },
+      "revised": {
+        "en": "Tap",
+        "ru": "Коснуться",
+        "fr": "Toucher",
+        "de": "Antippen",
+        "ko": "탭"
       }
     },
     {
       "sourceKey": "Text",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Text",
+        "ru": "Текст",
+        "fr": "Texte",
+        "de": "Text",
+        "ko": "텍스트"
+      },
+      "revised": {
         "en": "Text",
         "ru": "Текст",
         "fr": "Texte",
@@ -5286,101 +5720,164 @@
     },
     {
       "sourceKey": "Text (up to 16 letters)",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Text (up to 16 letters)",
         "ru": "Текст (до 16 букв)",
         "fr": "Texte (jusqu'à 16 lettres)",
         "de": "Text (bis zu 16 Buchstaben)",
         "ko": "텍스트 (최대 16 글자)"
+      },
+      "revised": {
+        "en": "Text (up to 16 letters)",
+        "ru": "Текст (до 16 букв)",
+        "fr": "Texte (16 lettres maximum)",
+        "de": "Text (bis zu 16 Buchstaben)",
+        "ko": "텍스트(최대 16글자)"
       }
     },
     {
       "sourceKey": "Texture layout",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Texture layout",
         "ru": "Текстурная планировка",
         "fr": "Mise en page des textures",
         "de": "Texturgestaltung",
         "ko": "본문내용"
+      },
+      "revised": {
+        "en": "Texture layout",
+        "ru": "Развёртка текстуры",
+        "fr": "Disposition de la texture",
+        "de": "Texturlayout",
+        "ko": "텍스처 레이아웃"
       }
     },
     {
       "sourceKey": "That camo is too big to send. Save the PNGs and post them on Discord instead.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "That camo is too big to send. Save the PNGs and post them on Discord instead.",
         "ru": "Это камуфляж слишком большой, чтобы его отправлять. Сохраните PNG и разместите их на Discord.",
         "fr": "Ce camo est trop gros pour envoyer.",
         "de": "Diese Tarnung ist zu groß, um sie zu senden. Speichern Sie die PNGs und posten Sie sie stattdessen auf Discord.",
         "ko": "그 camo는 너무 크다. PNG를 저장하고 대신 Discord에 게시."
+      },
+      "revised": {
+        "en": "This camo is too large to submit. Save the PNGs and post them on Discord instead.",
+        "ru": "Камуфляж слишком велик для отправки. Сохраните изображения PNG и опубликуйте их в Discord.",
+        "fr": "Ce camouflage est trop volumineux pour être envoyé. Enregistrez les PNG et publiez-les sur Discord.",
+        "de": "Diese Tarnung ist zu groß zum Einreichen. Speichere die PNGs und veröffentliche sie auf Discord.",
+        "ko": "위장 무늬의 용량이 너무 커서 제출할 수 없습니다. PNG를 저장한 후 Discord에 게시하세요."
       }
     },
     {
       "sourceKey": "That code is too long to be a camo code.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "That code is too long to be a camo code.",
         "ru": "Этот код слишком длинный, чтобы быть кодом камуфляжа.",
         "fr": "Ce code est trop long pour être un code camo.",
         "de": "Dieser Code ist zu lang, um ein Camo-Code zu sein.",
         "ko": "그 코드도 너무 긴 캠코 코드입니다."
+      },
+      "revised": {
+        "en": "This code is too long to be a valid camo code.",
+        "ru": "Код слишком длинный для допустимого кода камуфляжа.",
+        "fr": "Ce code est trop long pour être un code de camouflage valide.",
+        "de": "Dieser Code ist zu lang für einen gültigen Tarnungscode.",
+        "ko": "유효한 위장 무늬 코드로 보기에는 너무 깁니다."
       }
     },
     {
       "sourceKey": "That picture is over 120 MB.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "That picture is over 120 MB.",
         "ru": "Эта фотография составляет более 120 Мб.",
         "fr": "Cette photo est de plus de 120 Mo.",
         "de": "Dieses Bild ist über 120 MB.",
         "ko": "그 사진은 120MB 이상입니다."
+      },
+      "revised": {
+        "en": "This image exceeds 120 MB.",
+        "ru": "Размер изображения превышает 120 МБ.",
+        "fr": "Cette image dépasse 120 Mo.",
+        "de": "Dieses Bild ist größer als 120 MB.",
+        "ko": "이미지 크기가 120MB를 초과합니다."
       }
     },
     {
       "sourceKey": "That picture is too big (120 MB at most).",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "That picture is too big (120 MB at most).",
         "ru": "Это слишком большая картина (120 Мб).",
         "fr": "Cette image est trop grande (120 Mo au maximum).",
         "de": "Dieses Bild ist zu groß (120 MB höchstens).",
         "ko": "그 그림은 너무 크다 (120 MB 대부분의)."
+      },
+      "revised": {
+        "en": "This image is too large (maximum 120 MB).",
+        "ru": "Изображение слишком большое (не более 120 МБ).",
+        "fr": "Cette image est trop volumineuse (120 Mo maximum).",
+        "de": "Dieses Bild ist zu groß (maximal 120 MB).",
+        "ko": "이미지가 너무 큽니다(최대 120MB)."
       }
     },
     {
       "sourceKey": "The UV map: where each part of the weapon sits on its texture",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The UV map: where each part of the weapon sits on its texture",
         "ru": "УФ-карта: где каждая часть оружия сидит на своей текстуре",
         "fr": "La carte UV : où chaque partie de l'arme se trouve sur sa texture",
         "de": "Die UV-Karte: Wo jeder Teil der Waffe auf seiner Textur sitzt",
         "ko": "UV지도: 무기의 각 부분이 그것의 짜임새에 앉는 곳에"
+      },
+      "revised": {
+        "en": "UV map: the position of each weapon part on its texture",
+        "ru": "UV-развёртка: расположение каждой детали оружия на текстуре",
+        "fr": "Carte UV : position de chaque pièce de l’arme sur sa texture",
+        "de": "UV-Layout: Position jedes Waffenteils auf der Textur",
+        "ko": "UV 맵: 텍스처상의 각 무기 부품 위치"
       }
     },
     {
       "sourceKey": "The Workshop is full right now. Post it on Discord instead.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The Workshop is full right now. Post it on Discord instead.",
         "ru": "Семинар полон, вместо этого опубликуйте его на Discord.",
         "fr": "L'atelier est plein maintenant.",
         "de": "Der Workshop ist jetzt voll. Poste ihn stattdessen auf Discord.",
         "ko": "워크샵은 지금 바로 가득합니다. 대신 Discord에 게시하십시오."
+      },
+      "revised": {
+        "en": "The Workshop is currently full. Post your creation on Discord instead.",
+        "ru": "Мастерская сейчас переполнена. Опубликуйте работу в Discord.",
+        "fr": "L’atelier est actuellement plein. Publiez votre création sur Discord.",
+        "de": "Der Workshop ist derzeit voll. Veröffentliche dein Design stattdessen auf Discord.",
+        "ko": "현재 Workshop이 가득 찼습니다. 대신 Discord에 작품을 게시하세요."
       }
     },
     {
       "sourceKey": "The camo tile, repeated 2 by 2",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The camo tile, repeated 2 by 2",
         "ru": "Камо плитка, повторенная 2 на 2",
         "fr": "La tuile camo, répétée 2 par 2",
         "de": "Die Camo-Kachel, 2 mal 2 wiederholt",
         "ko": "camo 타일, 반복 2 로 2"
+      },
+      "revised": {
+        "en": "Camo tile repeated in a 2 × 2 grid",
+        "ru": "Плитка камуфляжа, повторённая в сетке 2 × 2",
+        "fr": "Tuile de camouflage répétée en grille de 2 × 2",
+        "de": "Tarnungskachel in einem 2 × 2-Raster wiederholt",
+        "ko": "2 × 2 격자로 반복된 위장 무늬 타일"
       }
     },
     {
@@ -5396,68 +5893,110 @@
     },
     {
       "sourceKey": "The flat tile below still shows your camo.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The flat tile below still shows your camo.",
         "ru": "Плоская плитка внизу все еще показывает ваше камуфляж.",
         "fr": "La tuile plate ci-dessous montre encore votre camo.",
         "de": "Die flache Kachel unten zeigt immer noch Ihre Camo.",
         "ko": "아래 평면 타일은 여전히 당신의 camo를 보여줍니다."
+      },
+      "revised": {
+        "en": "The flat tile below still displays your camo.",
+        "ru": "На плоской плитке ниже по-прежнему отображается ваш камуфляж.",
+        "fr": "La tuile plane ci-dessous affiche toujours votre camouflage.",
+        "de": "Die flache Kachel unten zeigt weiterhin deine Tarnung.",
+        "ko": "아래의 평면 타일에는 위장 무늬가 계속 표시됩니다."
       }
     },
     {
       "sourceKey": "The gun is split into its real parts.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The gun is split into its real parts.",
         "ru": "Оружие разбивается на реальные части.",
         "fr": "Le pistolet est divisé en ses parties réelles.",
         "de": "Die Waffe ist in ihre realen Teile aufgeteilt.",
         "ko": "총은 실제 부품으로 나뉩니다."
+      },
+      "revised": {
+        "en": "The weapon is divided into its actual components.",
+        "ru": "Оружие разделено на отдельные реальные детали.",
+        "fr": "L’arme est divisée en ses véritables composants.",
+        "de": "Die Waffe ist in ihre tatsächlichen Bauteile unterteilt.",
+        "ko": "무기가 실제 구성 부품으로 분리되어 있습니다."
       }
     },
     {
       "sourceKey": "The launcher needs you to sign in again. Close and reopen it, then send.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The launcher needs you to sign in again. Close and reopen it, then send.",
         "ru": "Пусковая установка требует, чтобы вы снова вошли, закрыли и открыли, а затем отправили.",
         "fr": "Le lanceur a besoin que vous vous connectiez à nouveau. Fermer et rouvrir, puis envoyer.",
         "de": "Der Launcher braucht Sie, um sich erneut anzumelden. Schließen und wieder öffnen, dann senden.",
         "ko": "발사기는 다시 로그인해야합니다. 닫기 및 다시 열, 다음 보냅니다."
+      },
+      "revised": {
+        "en": "The launcher requires you to sign in again. Close and reopen it, then submit your creation.",
+        "ru": "Необходимо повторно войти в лаунчер. Закройте и снова откройте его, затем отправьте работу.",
+        "fr": "Le lanceur nécessite une nouvelle connexion. Fermez-le, rouvrez-le, puis envoyez votre création.",
+        "de": "Du musst dich erneut im Launcher anmelden. Schließe ihn, öffne ihn erneut und reiche dein Design ein.",
+        "ko": "런처에 다시 로그인해야 합니다. 런처를 닫았다가 다시 열고 작품을 제출하세요."
       }
     },
     {
       "sourceKey": "The main camo.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The main camo.",
         "ru": "Главное камуфляж.",
         "fr": "La camo principale.",
         "de": "Die Haupttarnung.",
         "ko": "주요 카모."
+      },
+      "revised": {
+        "en": "The main camo.",
+        "ru": "Основной камуфляж.",
+        "fr": "Le camouflage principal.",
+        "de": "Die Haupttarnung.",
+        "ko": "기본 위장 무늬입니다."
       }
     },
     {
       "sourceKey": "The picture",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The picture",
         "ru": "Картина",
         "fr": "La photo",
         "de": "Das Bild",
         "ko": "사진"
+      },
+      "revised": {
+        "en": "The image",
+        "ru": "Изображение",
+        "fr": "L’image",
+        "de": "Das Bild",
+        "ko": "이미지"
       }
     },
     {
       "sourceKey": "The picture to save",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The picture to save",
         "ru": "Картина, чтобы спасти",
         "fr": "L'image à enregistrer",
         "de": "Das Bild zum Speichern",
         "ko": "저장하는 그림"
+      },
+      "revised": {
+        "en": "Image to save",
+        "ru": "Изображение для сохранения",
+        "fr": "Image à enregistrer",
+        "de": "Zu speicherndes Bild",
+        "ko": "저장할 이미지"
       }
     },
     {
@@ -5473,13 +6012,20 @@
     },
     {
       "sourceKey": "The square texture the game uses",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The square texture the game uses",
         "ru": "Квадратная текстура, которую использует игра",
         "fr": "La texture carrée du jeu utilise",
         "de": "Die quadratische Textur, die das Spiel verwendet",
         "ko": "게임 사용의 광장 질감"
+      },
+      "revised": {
+        "en": "The square texture used by the game",
+        "ru": "Квадратная текстура, используемая игрой",
+        "fr": "Texture carrée utilisée par le jeu",
+        "de": "Quadratische Textur, die das Spiel verwendet",
+        "ko": "게임에서 사용하는 정사각형 텍스처"
       }
     },
     {
@@ -5495,13 +6041,20 @@
     },
     {
       "sourceKey": "The team reviews every camo before it goes in a launcher update.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The team reviews every camo before it goes in a launcher update.",
         "ru": "Команда просматривает каждое камуфляж, прежде чем он выйдет в обновлении пусковой установки.",
         "fr": "L'équipe examine chaque camo avant qu'il ne soit mis à jour par un lanceur.",
         "de": "Das Team überprüft jede Camo, bevor es in einem Launcher-Update geht.",
         "ko": "이 팀은 모든 camo를 검토하여 발사기 업데이트에 간다."
+      },
+      "revised": {
+        "en": "The team reviews each camo before including it in a launcher update.",
+        "ru": "Команда проверяет каждый камуфляж перед добавлением в обновление лаунчера.",
+        "fr": "L’équipe examine chaque camouflage avant de l’inclure dans une mise à jour du lanceur.",
+        "de": "Das Team prüft jede Tarnung, bevor sie in ein Launcher-Update aufgenommen wird.",
+        "ko": "개발팀은 런처 업데이트에 추가하기 전에 모든 위장 무늬를 검토합니다."
       }
     },
     {
@@ -5517,13 +6070,20 @@
     },
     {
       "sourceKey": "The workshop is full right now. Post it on Discord instead.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The workshop is full right now. Post it on Discord instead.",
         "ru": "Семинар сейчас полный, вместо этого опубликуйте его на Discord.",
         "fr": "L'atelier est plein maintenant.",
         "de": "Der Workshop ist jetzt voll. Poste ihn stattdessen auf Discord.",
         "ko": "워크샵은 지금 바로 가득합니다. 대신 Discord에 게시하십시오."
+      },
+      "revised": {
+        "en": "The Workshop is currently full. Post your creation on Discord instead.",
+        "ru": "Мастерская сейчас переполнена. Опубликуйте работу в Discord.",
+        "fr": "L’atelier est actuellement plein. Publiez votre création sur Discord.",
+        "de": "Der Workshop ist derzeit voll. Veröffentliche dein Design stattdessen auf Discord.",
+        "ko": "현재 Workshop이 가득 찼습니다. 대신 Discord에 작품을 게시하세요."
       }
     },
     {
@@ -5539,35 +6099,56 @@
     },
     {
       "sourceKey": "This browser can't show the 3D preview.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "This browser can't show the 3D preview.",
         "ru": "Этот браузер не может показывать 3D-предварительный просмотр.",
         "fr": "Ce navigateur ne peut pas afficher l'aperçu 3D.",
         "de": "Dieser Browser kann die 3D-Vorschau nicht anzeigen.",
         "ko": "이 브라우저는 3D 미리보기를 표시할 수 없습니다."
+      },
+      "revised": {
+        "en": "This browser cannot display the 3D preview.",
+        "ru": "Этот браузер не поддерживает 3D-предпросмотр.",
+        "fr": "Ce navigateur ne peut pas afficher l’aperçu 3D.",
+        "de": "Dieser Browser kann die 3D-Vorschau nicht anzeigen.",
+        "ko": "이 브라우저에서는 3D 미리보기를 표시할 수 없습니다."
       }
     },
     {
       "sourceKey": "This layer's mask",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "This layer's mask",
         "ru": "Маска этого слоя",
         "fr": "Le masque de cette couche",
         "de": "Die Maske dieser Schicht",
         "ko": "이 층의 마스크"
+      },
+      "revised": {
+        "en": "This layer’s mask",
+        "ru": "Маска этого слоя",
+        "fr": "Masque de ce calque",
+        "de": "Maske dieser Ebene",
+        "ko": "이 레이어의 마스크"
       }
     },
     {
       "sourceKey": "This page is view-only for you. Save the PNGs and post them on Discord instead.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "This page is view-only for you. Save the PNGs and post them on Discord instead.",
         "ru": "Эта страница предназначена только для просмотра. Сохраните PNG и опубликуйте их на Discord.",
         "fr": "Cette page est vue uniquement pour vous. Sauvegardez les PNG et postez-les sur Discord à la place.",
         "de": "Diese Seite ist nur für Sie sichtbar. Speichern Sie die PNGs und posten Sie sie stattdessen auf Discord.",
         "ko": "이 페이지는 당신을 위해 시청 전용입니다. PNG를 저장하고 대신 Discord에 게시하십시오."
+      },
+      "revised": {
+        "en": "You have read-only access to this page. Save the PNGs and post them on Discord instead.",
+        "ru": "Эта страница доступна вам только для просмотра. Сохраните изображения PNG и опубликуйте их в Discord.",
+        "fr": "Vous avez uniquement accès à cette page en lecture seule. Enregistrez les PNG et publiez-les sur Discord.",
+        "de": "Du hast nur Lesezugriff auf diese Seite. Speichere die PNGs und veröffentliche sie auf Discord.",
+        "ko": "이 페이지는 읽기 전용입니다. PNG를 저장한 후 Discord에 게시하세요."
       }
     },
     {
@@ -5583,13 +6164,20 @@
     },
     {
       "sourceKey": "This shape",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "This shape",
         "ru": "Эта форма",
         "fr": "Cette forme",
         "de": "Diese Form",
         "ko": "이 모양"
+      },
+      "revised": {
+        "en": "This shape",
+        "ru": "Эта фигура",
+        "fr": "Cette forme",
+        "de": "Diese Form",
+        "ko": "이 도형"
       }
     },
     {
@@ -5605,10 +6193,17 @@
     },
     {
       "sourceKey": "Tile",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tile",
         "ru": "Плитка",
+        "fr": "Tuile",
+        "de": "Kachel",
+        "ko": "타일"
+      },
+      "revised": {
+        "en": "Tile",
+        "ru": "Текстурная плитка",
         "fr": "Tuile",
         "de": "Kachel",
         "ko": "타일"
@@ -5616,30 +6211,51 @@
     },
     {
       "sourceKey": "Tint colour",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tint colour",
         "ru": "Оттенок",
         "fr": "Teinte",
         "de": "Farbton",
         "ko": "색조"
+      },
+      "revised": {
+        "en": "Tint colour",
+        "ru": "Цвет тонирования",
+        "fr": "Couleur de teinte",
+        "de": "Tönungsfarbe",
+        "ko": "색조 색상"
       }
     },
     {
       "sourceKey": "Tint strength",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tint strength",
         "ru": "Сила оттенка",
         "fr": "Intensité",
         "de": "Farbintensität",
         "ko": "색조 강도"
+      },
+      "revised": {
+        "en": "Tint strength",
+        "ru": "Интенсивность тонирования",
+        "fr": "Intensité de la teinte",
+        "de": "Tönungsstärke",
+        "ko": "색조 강도"
       }
     },
     {
       "sourceKey": "Tolerance",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Tolerance",
+        "ru": "Допуск",
+        "fr": "Tolérance",
+        "de": "Toleranz",
+        "ko": "허용 오차"
+      },
+      "revised": {
         "en": "Tolerance",
         "ru": "Допуск",
         "fr": "Tolérance",
@@ -5649,52 +6265,87 @@
     },
     {
       "sourceKey": "Turn the weapon slowly",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Turn the weapon slowly",
         "ru": "Медленно поверните оружие",
         "fr": "Tourne lentement l'arme",
         "de": "Drehen Sie die Waffe langsam",
         "ko": "무기를 천천히 켜십시오."
+      },
+      "revised": {
+        "en": "Rotate the weapon slowly",
+        "ru": "Медленно вращать оружие",
+        "fr": "Faire pivoter lentement l’arme",
+        "de": "Waffe langsam drehen",
+        "ko": "무기를 천천히 회전"
       }
     },
     {
       "sourceKey": "Twice the size: scroll to move around",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Twice the size: scroll to move around",
         "ru": "В два раза больше: прокрутка, чтобы двигаться",
         "fr": "Deux fois la taille : défiler pour se déplacer",
         "de": "Doppelt so groß: Scrollen, um sich zu bewegen",
         "ko": "크기를 Twice: 이동을 스크롤"
+      },
+      "revised": {
+        "en": "Double size: scroll to navigate",
+        "ru": "Двойной масштаб: прокручивайте для перемещения",
+        "fr": "Taille doublée : faites défiler pour vous déplacer",
+        "de": "Doppelte Größe: zum Navigieren scrollen",
+        "ko": "두 배 크기: 스크롤하여 이동"
       }
     },
     {
       "sourceKey": "UV · Импорт и экспорт слоёв",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "UV · Import and export layers",
         "ru": "UV · Импорт и экспорт слоёв",
         "fr": "UV · Import et export de calques",
         "de": "UV · Ebenen importieren und exportieren",
         "ko": "UV · 레이어 가져오기 및 내보내기"
+      },
+      "revised": {
+        "en": "UV · Layer import and export",
+        "ru": "UV · Импорт и экспорт слоёв",
+        "fr": "UV · Importation et exportation de calques",
+        "de": "UV · Ebenenimport und -export",
+        "ko": "UV · 레이어 가져오기 및 내보내기"
       }
     },
     {
       "sourceKey": "UV-карта",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "UV map",
         "ru": "UV-карта",
         "fr": "Carte UV",
         "de": "UV-Karte",
         "ko": "UV 맵"
+      },
+      "revised": {
+        "en": "UV map",
+        "ru": "UV-развёртка",
+        "fr": "Carte UV",
+        "de": "UV-Layout",
+        "ko": "UV 맵"
       }
     },
     {
       "sourceKey": "Undo",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Undo",
+        "ru": "Отменить",
+        "fr": "Annuler",
+        "de": "Rückgängig",
+        "ko": "실행 취소"
+      },
+      "revised": {
         "en": "Undo",
         "ru": "Отменить",
         "fr": "Annuler",
@@ -5704,33 +6355,54 @@
     },
     {
       "sourceKey": "Undo the last change",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Undo the last change",
         "ru": "Отмените последние изменения",
         "fr": "Annuler le dernier changement",
         "de": "Undo die letzte Änderung",
         "ko": "마지막 변경"
+      },
+      "revised": {
+        "en": "Undo the last change",
+        "ru": "Отменить последнее изменение",
+        "fr": "Annuler la dernière modification",
+        "de": "Letzte Änderung rückgängig machen",
+        "ko": "마지막 변경 사항 실행 취소"
       }
     },
     {
       "sourceKey": "Untitled",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Untitled",
         "ru": "Без названия",
         "fr": "Sans titre",
         "de": "Unbetitelt",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "Untitled",
+        "ru": "Без названия",
+        "fr": "Sans titre",
+        "de": "Unbenannt",
+        "ko": "제목 없음"
       }
     },
     {
       "sourceKey": "Upload",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Upload",
         "ru": "Загрузить",
         "fr": "Importer",
+        "de": "Hochladen",
+        "ko": "업로드"
+      },
+      "revised": {
+        "en": "Upload",
+        "ru": "Отправить файл",
+        "fr": "Téléverser",
         "de": "Hochladen",
         "ko": "업로드"
       }
@@ -5748,21 +6420,35 @@
     },
     {
       "sourceKey": "Use a full texture",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Use a full texture",
         "ru": "Используйте полную текстуру",
         "fr": "Utiliser une texture complète",
         "de": "Verwenden Sie eine vollständige Textur",
         "ko": "전체적인 질감 사용"
+      },
+      "revised": {
+        "en": "Use a full texture",
+        "ru": "Использовать полную текстуру",
+        "fr": "Utiliser une texture complète",
+        "de": "Vollständige Textur verwenden",
+        "ko": "전체 텍스처 사용"
       }
     },
     {
       "sourceKey": "Use a full texture…",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Use a full texture…",
         "ru": "Загрузить полную текстуру…",
+        "fr": "Utiliser une texture complète…",
+        "de": "Vollständige Textur verwenden…",
+        "ko": "전체 텍스처 사용…"
+      },
+      "revised": {
+        "en": "Use a full texture…",
+        "ru": "Использовать полную текстуру…",
         "fr": "Utiliser une texture complète…",
         "de": "Vollständige Textur verwenden…",
         "ko": "전체 텍스처 사용…"
@@ -5781,7 +6467,7 @@
     },
     {
       "sourceKey": "WEBKIT_EXT_texture_filter_anisotropic",
-      "status": "pending-language-review",
+      "status": "technical-candidate-do-not-integrate",
       "original": {
         "en": "WEBKIT_EXT_texture_filter_anisotropic",
         "ru": "WEBKIT_EXT_texture_filter_anisotropic",
@@ -5792,24 +6478,38 @@
     },
     {
       "sourceKey": "Waiting",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Waiting",
         "ru": "Ждать",
         "fr": "Attendre",
         "de": "Warten",
         "ko": "Waiting"
+      },
+      "revised": {
+        "en": "Waiting",
+        "ru": "Ожидание",
+        "fr": "En attente",
+        "de": "Wartend",
+        "ko": "대기 중"
       }
     },
     {
       "sourceKey": "Waiting for review",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Waiting for review",
         "ru": "Ждем обзора",
         "fr": "En attente d'un réexamen",
         "de": "Warten auf Überprüfung",
         "ko": "리뷰 보기"
+      },
+      "revised": {
+        "en": "Waiting for review",
+        "ru": "Ожидает проверки",
+        "fr": "En attente de validation",
+        "de": "Wartet auf Prüfung",
+        "ko": "검토 대기 중"
       }
     },
     {
@@ -5825,19 +6525,33 @@
     },
     {
       "sourceKey": "Warp",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Warp",
         "ru": "Винт",
         "fr": "Chaîne",
         "de": "Kettfaden",
         "ko": "힙합"
+      },
+      "revised": {
+        "en": "Warp",
+        "ru": "Деформация",
+        "fr": "Déformation",
+        "de": "Verzerrung",
+        "ko": "왜곡"
       }
     },
     {
       "sourceKey": "Wear",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Wear",
+        "ru": "Износ",
+        "fr": "Usure",
+        "de": "Abnutzung",
+        "ko": "마모"
+      },
+      "revised": {
         "en": "Wear",
         "ru": "Износ",
         "fr": "Usure",
@@ -5847,35 +6561,56 @@
     },
     {
       "sourceKey": "Which guns it suits, the idea behind it…",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Which guns it suits, the idea behind it…",
         "ru": "Какое оружие ему подходит, идея за ним...",
         "fr": "Quelles armes ça convient, l'idée derrière elle...",
         "de": "Welche Waffen es passt, die Idee dahinter...",
         "ko": "어떤 총 그것 정장, 그 뒤에 아이디어..."
+      },
+      "revised": {
+        "en": "Which weapons it suits, the inspiration behind it…",
+        "ru": "Для какого оружия подходит, идея дизайна…",
+        "fr": "Armes adaptées, inspiration du design…",
+        "de": "Passende Waffen, Inspiration für das Design…",
+        "ko": "어울리는 무기, 디자인의 영감…"
       }
     },
     {
       "sourceKey": "Whole picture",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Whole picture",
         "ru": "Вся картина",
         "fr": "Image entière",
         "de": "Gesamtbild",
         "ko": "전체 그림"
+      },
+      "revised": {
+        "en": "Whole image",
+        "ru": "Всё изображение",
+        "fr": "Image entière",
+        "de": "Gesamtes Bild",
+        "ko": "전체 이미지"
       }
     },
     {
       "sourceKey": "Withdraw",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Withdraw",
         "ru": "Отступать",
         "fr": "Retrait",
         "de": "Rücknahme",
         "ko": "관련 상품"
+      },
+      "revised": {
+        "en": "Withdraw",
+        "ru": "Отозвать заявку",
+        "fr": "Retirer la création",
+        "de": "Einreichung zurückziehen",
+        "ko": "제출 철회"
       }
     },
     {
@@ -5902,96 +6637,159 @@
     },
     {
       "sourceKey": "You have 8 camos waiting. Withdraw one or wait for the team to answer.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "You have 8 camos waiting. Withdraw one or wait for the team to answer.",
         "ru": "У вас 8 камуфляжей, отведите одну или ждите ответа команды.",
         "fr": "Vous avez 8 camos en attente. Retirez-en un ou attendez que l'équipe réponde.",
         "de": "Sie haben 8 Camos warten. Ziehen Sie eins zurück oder warten Sie, bis das Team antwortet.",
         "ko": "당신은 8 캠을 기다리고 있습니다. 한 번이나 대답하는 팀에 대한 대기."
+      },
+      "revised": {
+        "en": "You have 8 pending camos. Withdraw one or wait for the team’s response.",
+        "ru": "У вас 8 камуфляжей на рассмотрении. Отзовите один из них или дождитесь ответа команды.",
+        "fr": "Vous avez 8 camouflages en attente. Retirez-en un ou attendez la réponse de l’équipe.",
+        "de": "Du hast 8 ausstehende Tarnungen. Ziehe eine zurück oder warte auf die Antwort des Teams.",
+        "ko": "대기 중인 위장 무늬가 8개 있습니다. 하나를 철회하거나 개발팀의 답변을 기다리세요."
       }
     },
     {
       "sourceKey": "You have 8 camos waiting. Withdraw one or wait for the team to review them.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "You have 8 camos waiting. Withdraw one or wait for the team to review them.",
         "ru": "У вас 8 камуфляжей, отозвать одну или ждать, пока команда их просмотрит.",
         "fr": "Vous avez 8 camos en attente. Retirez-en un ou attendez que l'équipe les examine.",
         "de": "Sie haben 8 Camos warten. Ziehen Sie eins zurück oder warten Sie darauf, dass das Team sie überprüft.",
         "ko": "당신은 8 캠을 기다리고 있습니다. 하나를 철회하거나 팀에 대한 대기를 검토합니다."
+      },
+      "revised": {
+        "en": "You have 8 pending camos. Withdraw one or wait for the team to review them.",
+        "ru": "У вас 8 камуфляжей на рассмотрении. Отзовите один из них или дождитесь проверки командой.",
+        "fr": "Vous avez 8 camouflages en attente. Retirez-en un ou attendez que l’équipe les examine.",
+        "de": "Du hast 8 ausstehende Tarnungen. Ziehe eine zurück oder warte, bis das Team sie geprüft hat.",
+        "ko": "대기 중인 위장 무늬가 8개 있습니다. 하나를 철회하거나 개발팀의 검토를 기다리세요."
       }
     },
     {
       "sourceKey": "Your camos",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Your camos",
         "ru": "Твои камуфляжи",
         "fr": "Vos camos",
         "de": "Deine Camos",
         "ko": "당신의 camos"
+      },
+      "revised": {
+        "en": "Your camos",
+        "ru": "Ваши камуфляжи",
+        "fr": "Vos camouflages",
+        "de": "Deine Tarnungen",
+        "ko": "내 위장 무늬"
       }
     },
     {
       "sourceKey": "Your in-game name",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Your in-game name",
         "ru": "Ваше внутриигровое имя",
         "fr": "Votre nom dans le jeu",
         "de": "Dein In-Game-Name",
         "ko": "게임 이름"
+      },
+      "revised": {
+        "en": "Your in-game name",
+        "ru": "Ваше игровое имя",
+        "fr": "Votre pseudo en jeu",
+        "de": "Dein Spielername",
+        "ko": "게임 내 닉네임"
       }
     },
     {
       "sourceKey": "Your own work only:",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Your own work only:",
         "ru": "Только ваша собственная работа:",
         "fr": "Votre propre travail seulement:",
         "de": "Nur Ihre eigene Arbeit:",
         "ko": "당신의 자신의 일만:"
+      },
+      "revised": {
+        "en": "Original work only:",
+        "ru": "Только собственные работы:",
+        "fr": "Créations originales uniquement :",
+        "de": "Nur eigene Werke:",
+        "ko": "직접 제작한 작품만:"
       }
     },
     {
       "sourceKey": "Your picture",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Your picture",
         "ru": "Твоя фотография",
         "fr": "Votre photo",
         "de": "Dein Bild",
         "ko": "당신의 그림"
+      },
+      "revised": {
+        "en": "Your image",
+        "ru": "Ваше изображение",
+        "fr": "Votre image",
+        "de": "Dein Bild",
+        "ko": "내 이미지"
       }
     },
     {
       "sourceKey": "Zone",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Zone",
         "ru": "Зона",
         "fr": "Zone",
         "de": "Zone",
         "ko": "의 지역"
+      },
+      "revised": {
+        "en": "Zone",
+        "ru": "Зона",
+        "fr": "Zone",
+        "de": "Zone",
+        "ko": "영역"
       }
     },
     {
       "sourceKey": "Zone colours",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Zone colours",
         "ru": "Цвета зон",
         "fr": "Couleurs des zones",
         "de": "Zonenfarben",
         "ko": "지역 색깔"
+      },
+      "revised": {
+        "en": "Zone colours",
+        "ru": "Цвета зон",
+        "fr": "Couleurs des zones",
+        "de": "Zonenfarben",
+        "ko": "영역 색상"
       }
     },
     {
       "sourceKey": "Zones",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Zones",
+        "ru": "Зоны",
+        "fr": "Zones",
+        "de": "Zonen",
+        "ko": "영역"
+      },
+      "revised": {
         "en": "Zones",
         "ru": "Зоны",
         "fr": "Zones",
@@ -6001,13 +6799,20 @@
     },
     {
       "sourceKey": "Zoom 2×",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Zoom 2×",
         "ru": "Zoom 2×",
         "fr": "Zoom 2×",
         "de": "Zoom 2x",
         "ko": "줌 2×"
+      },
+      "revised": {
+        "en": "Zoom 2×",
+        "ru": "Масштаб 2×",
+        "fr": "Zoom 2×",
+        "de": "Zoom 2×",
+        "ko": "2배 확대"
       }
     },
     {
