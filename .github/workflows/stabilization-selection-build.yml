@@ -1,4 +1,4 @@
-name: Selection transaction candidate verification
+name: Selection transaction candidate verification (GPU identity and real texture failure)
 on:
   push:
     branches: [stabilization/104-selection-transaction]
