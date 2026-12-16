@@ -24,6 +24,10 @@ internal sealed class WorkshopWindow : Form
     private readonly string? reportPath;
     private readonly System.Windows.Forms.Timer smokeTimeout = new() { Interval = 290000 };
     private bool finished;
+    private readonly System.Windows.Forms.Timer memoryTimer = new() { Interval = 1000 };
+    private readonly System.Diagnostics.Stopwatch memoryClock = new();
+    private readonly List<object> memorySamples = new();
+    private CoreWebView2Environment? smokeEnvironment;
     private string? runtimeVersion;
     private string? smokeDocument;
     private readonly int catalogShard;
@@ -43,6 +47,7 @@ internal sealed class WorkshopWindow : Form
         }
         ExitCode = reportPath == null ? 0 : 1;
         smokeTimeout.Tick += (_, _) => FinishSmoke(false, null, "Desktop smoke test timed out.");
+        memoryTimer.Tick += (_, _) => SampleMemory();
         Text = "IronSight Workshop 105 - Test";
         Width = 1440;
         Height = 900;
@@ -83,6 +88,13 @@ internal sealed class WorkshopWindow : Form
             await view.EnsureCoreWebView2Async(env);
             if (IsDisposed) return;
             var core = view.CoreWebView2;
+            if (reportPath != null)
+            {
+                smokeEnvironment = env;
+                memoryClock.Start();
+                SampleMemory();
+                memoryTimer.Start();
+            }
             core.Settings.AreHostObjectsAllowed = false;
             core.Settings.IsWebMessageEnabled = false;
             core.Settings.AreDevToolsEnabled = true;
@@ -135,6 +147,39 @@ internal sealed class WorkshopWindow : Form
                 ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
+    }
+
+    // Diagnostic only: sampled process memory, not a leak verdict or an acceptance threshold.
+    // The smoke profile is unique, so GetProcessInfos refers to this WebView2 environment.
+    private void SampleMemory()
+    {
+        if (smokeEnvironment == null) return;
+        var elapsedMs = memoryClock.ElapsedMilliseconds;
+        try
+        {
+            using var host = System.Diagnostics.Process.GetCurrentProcess();
+            var processes = new List<object>();
+            long workingSetBytes = 0, privateBytes = 0;
+            int unavailable = 0;
+            var seen = new HashSet<int>();
+            foreach (var info in smokeEnvironment.GetProcessInfos())
+            {
+                if (!seen.Add(info.ProcessId)) continue;
+                try
+                {
+                    using var process = System.Diagnostics.Process.GetProcessById(info.ProcessId);
+                    var ws = process.WorkingSet64;
+                    var pb = process.PrivateMemorySize64;
+                    workingSetBytes += ws;
+                    privateBytes += pb;
+                    processes.Add(new { pid = info.ProcessId, kind = info.Kind.ToString(), workingSetBytes = ws, privateBytes = pb });
+                }
+                catch (Exception) { unavailable++; }
+            }
+            memorySamples.Add(new { elapsedMs, hostWorkingSetBytes = host.WorkingSet64, hostPrivateBytes = host.PrivateMemorySize64,
+                webViewWorkingSetBytes = workingSetBytes, webViewPrivateBytes = privateBytes, unavailable, processes });
+        }
+        catch (Exception ex) { memorySamples.Add(new { elapsedMs, error = ex.GetType().Name }); }
     }
 
     // Executed within the editor IIFE in the smoke-only document.
@@ -517,6 +562,16 @@ internal sealed class WorkshopWindow : Form
                   };
                   const w=256,h=256, bg=document.createElement('canvas');bg.width=w;bg.height=h;
                   const bgx=bg.getContext('2d',{willReadFrequently:true});
+                  // No forced GC: observe natural retention during sequential selections.
+                  const memoryStart=performance.now();
+                  const memory=()=>{
+                    const m=performance.memory;
+                    const used=m?.usedJSHeapSize,total=m?.totalJSHeapSize,limit=m?.jsHeapSizeLimit;
+                    return {elapsedMs:Math.round(performance.now()-memoryStart),registeredGuns:WS.guns.length,
+                      usedJSHeapBytes:Number.isFinite(used)?used:null,totalJSHeapBytes:Number.isFinite(total)?total:null,
+                      jsHeapLimitBytes:Number.isFinite(limit)?limit:null};
+                  };
+                  audit.memory={before:memory(),after:null};
                   viewer.spin(false);
                   for(const {row,index} of targets) {
                     const [key,cat]=row,id=(cat>=4?'mod90-':'game80-')+key.replace(/ /g,'-');
@@ -556,11 +611,12 @@ internal sealed class WorkshopWindow : Form
                       audit.passed++;
                     } catch(e) {
                       item.error=String(e);audit.failed.push({index,key,error:item.error});
-                    } finally {audit.samples.push(item);}
+                    } finally {item.memory=memory();audit.samples.push(item);}
                     if(game.hasAttribute('aria-busy')||!gl||gl.isContextLost())break;
                     if(game.open)el('exit80').click();
                   }
                   if(game.open&&!game.hasAttribute('aria-busy'))el('exit80').click();
+                  audit.memory.after=memory();
                   checks.gameModelsRenderShard=rows.length===563 && audit.expected===(renderShard<3?141:140) &&
                     audit.samples.length===audit.expected && audit.passed===audit.expected && audit.failed.length===0;
                 }
@@ -594,11 +650,13 @@ internal sealed class WorkshopWindow : Form
         if (finished || reportPath == null) return;
         finished = true;
         smokeTimeout.Stop();
+        memoryTimer.Stop();
+        SampleMemory();
         try
         {
             File.WriteAllText(reportPath, JsonSerializer.Serialize(new
             {
-                passed, runtimeVersion, probe, error
+                passed, runtimeVersion, probe, error, memorySamples
             }, new JsonSerializerOptions { WriteIndented = true }));
             ExitCode = passed ? 0 : 1;
         }
@@ -611,7 +669,7 @@ internal sealed class WorkshopWindow : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) smokeTimeout.Dispose();
+        if (disposing) { smokeTimeout.Dispose(); memoryTimer.Dispose(); }
         base.Dispose(disposing);
         if (disposing && smokeDocument != null)
         {
