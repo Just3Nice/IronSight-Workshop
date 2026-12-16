@@ -205,6 +205,68 @@ internal sealed class WorkshopWindow : Form
                     catalog.gameVisibleRows = game.querySelectorAll('#grid80 button[data-model]').length;
                     checks.gameModelsDialog = catalog.gameVisibleRows > 0;
                   }
+                  // Independent Game Models inventory and payload audit; not a render or fidelity claim.
+                  const gameShard=window.__workshop105CatalogShard;
+                  if(game?.open && Number.isInteger(gameShard) && gameShard>=0 && gameShard<4) {
+                    checks.gameModelsInventory=false; checks.gameModelsPayloadShard=false;
+                    const [rows,geometry,images]=pack;
+                    const audit={shard:gameShard,total:rows.length,expected:0,passed:0,failed:[],categories:[],samples:[]};
+                    catalog.gameAudit=audit;
+                    const nav=game.querySelector('nav');
+                    const grid=game.querySelector('#grid80');
+                    const keys=()=>Array.from(grid.querySelectorAll('button[data-model]'),b=>b.dataset.model).sort();
+                    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+                    search.value=''; search.dispatchEvent(new Event('input',{bubbles:true}));
+                    nav.children[0].click();
+                    const expectedKeys=rows.map(r=>r[0]).sort();
+                    const allMatch=same(keys(),expectedKeys);
+                    for(let cat=0;cat<8;cat++){
+                      nav.children[cat+1].click();
+                      const expected=rows.filter(r=>r[1]===cat).map(r=>r[0]).sort();
+                      audit.categories.push({cat,expected:expected.length,actual:keys().length,match:same(keys(),expected)});
+                    }
+                    nav.children[0].click();
+                    const generatedIds=rows.map(([key,cat])=>(cat>=4?'mod90-':'game80-')+key.replace(/ /g,'-'));
+                    audit.uniqueIds=new Set(generatedIds).size;
+                    checks.gameModelsInventory=rows.length===563 && allMatch && audit.uniqueIds===563 &&
+                      audit.categories.every(x=>x.match) && audit.categories.reduce((n,x)=>n+x.expected,0)===563;
+                    const targets=rows.map((row,index)=>({row,index})).filter(x=>x.index%4===gameShard);
+                    audit.expected=targets.length;
+                    const geometryCache=new Map(),imageCache=new Map();
+                    const readGeometry=async gi=>{
+                      if(!Number.isInteger(gi)||gi<0||gi>=geometry.length) throw Error('geometry reference out of range');
+                      if(!geometryCache.has(gi)){
+                        const stream=new Blob([b64buf(geometry[gi])]).stream().pipeThrough(new DecompressionStream('deflate'));
+                        const model=await new Response(stream).json();
+                        const decoded=decodeGeometry(model);
+                        if(!Array.isArray(model.pieces)||!model.pieces.length||!(decoded.nTri>0)||!Number.isFinite(decoded.L)||!(decoded.L>0)) throw Error('invalid decoded geometry');
+                        geometryCache.set(gi,decoded.nTri);
+                      }
+                      return geometryCache.get(gi);
+                    };
+                    const readImage=async src=>{
+                      if(typeof src!=='string'||!src.startsWith('data:image/')) throw Error('invalid image reference');
+                      const img=new Image();img.src=src;await img.decode();
+                      if(!(img.naturalWidth>0&&img.naturalHeight>0)) throw Error('empty decoded image');
+                      return [img.naturalWidth,img.naturalHeight];
+                    };
+                    for(const {row,index} of targets){
+                      const [key,cat,gi,ti,thumb]=row;
+                      const item={index,key,cat,gi,ti};
+                      try{
+                        if(typeof key!=='string'||!key||!Number.isInteger(cat)||cat<0||cat>7) throw Error('invalid catalog row');
+                        item.triangles=await readGeometry(gi);
+                        if(!Number.isInteger(ti)||ti<0||ti>=images.length) throw Error('texture reference out of range');
+                        if(!imageCache.has(ti)) imageCache.set(ti,await readImage(images[ti]));
+                        item.texture=imageCache.get(ti);
+                        item.thumbnail=await readImage(thumb);
+                        audit.passed++;
+                      }catch(e){item.error=String(e);audit.failed.push({index,key,error:item.error});}
+                      audit.samples.push(item);
+                    }
+                    checks.gameModelsPayloadShard=audit.expected===(gameShard<3?141:140) &&
+                      audit.samples.length===audit.expected && audit.passed===audit.expected && audit.failed.length===0;
+                  }
                   if (game?.open) el('exit80').click();
                   el('catalog94').click();
                   const skin = el('lib94');
