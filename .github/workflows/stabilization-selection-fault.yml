@@ -1,0 +1,42 @@
+name: Stabilization direct-selection failure acceptance
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-selection-fault.yml']
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare pinned production checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp qa/stabilization/selection-fault.cjs "$RUNNER_TEMP/selection-fault.cjs"
+          git checkout --detach 8ffa30ee02c13ea6f7f3293f4de3d83fdbfc151d
+          python3 prepare.py
+          cp "$RUNNER_TEMP/selection-fault.cjs" studio104/selection-fault.cjs
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+      - name: Assert direct selection does not commit when renderer fails
+        working-directory: studio104
+        run: WORKSHOP_BROWSER=${{ matrix.browser }} node selection-fault.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selection-fault-${{ matrix.browser }}
+          path: studio104/selection-fault-results.json
+          retention-days: 14
