@@ -21,7 +21,7 @@ jobs:
           cd studio104
           python3 -m py_compile build.py
           for f in *.js *.cjs; do node --check "$f"; done
-          npm install --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm test
           npm run stress
           node parameters.cjs
@@ -83,11 +83,26 @@ jobs:
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
           WORKSHOP_BROWSER=${{ matrix.browser }} node layers.cjs
           WORKSHOP_BROWSER=${{ matrix.browser }} node storage-failure.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-transaction.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-postcommit.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-cache.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-allocation.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node import-preflight-resources.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node effect-preflight-cache.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node effect-cache-budget.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: storage-${{ matrix.browser }}-${{ github.sha }}
-          path: studio104/storage-failure-results-*.json
+          path: |
+            studio104/storage-failure-results-*.json
+            studio104/selection-transaction-results.json
+            studio104/selection-postcommit-results.json
+            studio104/selection-cache-results.json
+            studio104/selection-allocation-results.json
+            studio104/import-preflight-results.json
+            studio104/effect-preflight-results.json
+            studio104/effect-cache-budget-results.json
   texture-memory:
     runs-on: ubuntu-latest
     timeout-minutes: 18

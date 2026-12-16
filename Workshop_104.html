@@ -1888,8 +1888,8 @@ return {VS,FS,derivs}
 function textures103(gl){
   const aniso = gl.getExtension("EXT_texture_filter_anisotropic") || gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
 
-  function makeTex(source, repeat, premul) {
-    const t = gl.createTexture();
+  function makeTex(source, repeat, premul, own104) {
+    const t = gl.createTexture();if(own104)own104(t);
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!premul);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -2681,10 +2681,17 @@ function limitProject104(ok, detail) {
 
 function base64Bytes104(value, maximum = PROJECT_LIMITS104.maxGeometryBufferBytes) {
   if (typeof value !== "string" || !value.length || value.length > Math.ceil(maximum/3)*4 ||
-      value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) return null;
-  const padding = (value.match(/=+$/) || [""])[0].length;
+      value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}(?![\s\S])/.test(value)) return null;
+  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
   if (padding && value.length % 4 !== 0) return null;
   const missing = (4 - value.length % 4) % 4;
+  // Legacy files may omit padding, but unused final sextet bits must be zero.
+  // Reject alternate encodings of the same bytes before decoder allocation.
+  const tail = padding || missing;
+  if (tail) {
+    const last = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".indexOf(value[value.length-padding-1]);
+    if (last < 0 || (last & (tail === 2 ? 15 : 3)) !== 0) return null;
+  }
   const bytes = Math.ceil(value.length / 4) * 3 - padding - missing;
   return Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= maximum ? bytes : null;
 }
@@ -2697,35 +2704,66 @@ function imageDimensions104(source) {
   const normalized = encoded.length % 4
     ? encoded + "=".repeat(4 - encoded.length % 4)
     : encoded;
-  const raw = atob(normalized.slice(0,source.startsWith("data:image/jpeg")?131072:64));
-  const byte = i => i >= 0 && i < raw.length ? raw.charCodeAt(i) : 0;
+  const mime = source.slice(5, source.indexOf(";")).toLowerCase();
+  // Decode only a small aligned window, even when JPEG APP metadata spans
+  // multiple 64 KiB segments. The existing compressed-byte cap still applies.
+  let offset = 0, raw = atob(normalized.slice(0, mime === "image/jpeg" ? 4096 : 64));
+  const byte = i => {
+    if (i < 0 || i >= bytes) return 0;
+    if (i < offset || i >= offset + raw.length) {
+      if (mime !== "image/jpeg") return 0;
+      offset = Math.floor(i / 3072) * 3072;
+      const start = offset / 3 * 4;
+      raw = atob(normalized.slice(start, start + 4096));
+    }
+    return raw.charCodeAt(i - offset) || 0;
+  };
   const u16be = i => byte(i) * 256 + byte(i + 1);
   const u16le = i => byte(i) + byte(i + 1) * 256;
   const u24le = i => byte(i) + byte(i + 1) * 256 + byte(i + 2) * 65536;
   const u32be = i => byte(i) * 16777216 + byte(i + 1) * 65536 + byte(i + 2) * 256 + byte(i + 3);
+  const u32le = i => byte(i) + byte(i+1)*256 + byte(i+2)*65536 + byte(i+3)*16777216;
   const fourcc = (i, value) => raw.slice(i, i + 4) === value;
-  const mime = source.slice(5, source.indexOf(";")).toLowerCase();
   let width = 0, height = 0;
 
   if (mime === "image/png") {
-    limitProject104(raw.length >= 24 &&
+    limitProject104(raw.length >= 33 &&
       [137,80,78,71,13,10,26,10].every((v,i) => byte(i) === v) &&
-      fourcc(12, "IHDR"), "заголовок PNG");
+      u32be(8) === 13 && fourcc(12, "IHDR"), "заголовок PNG");
+    const depths = {0:[1,2,4,8,16],2:[8,16],3:[1,2,4,8],4:[8,16],6:[8,16]};
+    limitProject104(depths[byte(25)]?.includes(byte(24)) &&
+      byte(26) === 0 && byte(27) === 0 && byte(28) <= 1, "поля IHDR PNG");
+    let crc = 0xffffffff;
+    for (let j=12;j<29;j++) {
+      crc ^= byte(j);
+      for (let k=0;k<8;k++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+    }
+    limitProject104(((crc ^ 0xffffffff) >>> 0) === u32be(29), "контрольная сумма IHDR PNG");
     width = u32be(16);
     height = u32be(20);
   } else if (mime === "image/jpeg") {
     limitProject104(byte(0) === 255 && byte(1) === 216, "заголовок JPEG");
     const sof = new Set([192,193,194,195,197,198,199,201,202,203,205,206,207]);
-    let i = 2;
-    while (i + 4 <= raw.length) {
-      if (byte(i) !== 255) { i++; continue; }
-      while (byte(i) === 255) i++;
+    let i = 2, segments = 0;
+    while (i + 2 <= bytes) {
+      limitProject104(++segments <= 4096 && byte(i++) === 255, "маркеры JPEG");
+      let fill = 0;
+      while (i < bytes && byte(i) === 255) {
+        limitProject104(++fill <= 4096, "заполнитель JPEG");
+        i++;
+      }
+      limitProject104(i < bytes, "маркер JPEG");
       const marker = byte(i++);
       if (marker === 217 || marker === 218) break;
-      if (marker === 0 || marker === 1 || (marker >= 208 && marker <= 215)) continue;
+      if (marker === 1) continue;
+      limitProject104(marker !== 0 && marker !== 216 &&
+        !(marker >= 208 && marker <= 215) && i + 2 <= bytes, "маркер JPEG");
       const length = u16be(i);
-      if (length < 2 || i + length > raw.length) break;
+      limitProject104(length >= 2 && i + length <= bytes, "длина сегмента JPEG");
       if (sof.has(marker)) {
+        limitProject104(length >= 11, "длина SOF JPEG");
+        const components = byte(i + 7);
+        limitProject104(components > 0 && length === 8 + 3 * components, "компоненты SOF JPEG");
         height = u16be(i + 3);
         width = u16be(i + 5);
         break;
@@ -2733,14 +2771,20 @@ function imageDimensions104(source) {
       i += length;
     }
   } else if (mime === "image/webp") {
-    limitProject104(raw.length >= 30 && fourcc(0, "RIFF") && fourcc(8, "WEBP"), "заголовок WebP");
+    limitProject104(raw.length >= 25 && fourcc(0, "RIFF") && fourcc(8, "WEBP"), "заголовок WebP");
+    const riffEnd = 8 + u32le(4), chunkSize = u32le(16);
+    limitProject104(riffEnd >= 20 && riffEnd <= bytes &&
+      20 + chunkSize + (chunkSize & 1) <= riffEnd, "размер контейнера WebP");
     if (fourcc(12, "VP8X")) {
+      limitProject104(chunkSize === 10 && raw.length >= 30 &&
+        (byte(20) & 0xc1) === 0 && u24le(21) === 0, "заголовок VP8X");
       width = 1 + u24le(24);
       height = 1 + u24le(27);
-    } else if (fourcc(12, "VP8 ") && byte(23) === 157 && byte(24) === 1 && byte(25) === 42) {
+    } else if (fourcc(12, "VP8 ") && chunkSize >= 10 && raw.length >= 30 &&
+      (byte(20) & 1) === 0 && byte(23) === 157 && byte(24) === 1 && byte(25) === 42) {
       width = u16le(26) & 16383;
       height = u16le(28) & 16383;
-    } else if (fourcc(12, "VP8L") && byte(20) === 47) {
+    } else if (fourcc(12, "VP8L") && chunkSize >= 5 && byte(20) === 47 && (byte(24) & 0xe0) === 0) {
       const b1 = byte(21), b2 = byte(22), b3 = byte(23), b4 = byte(24);
       width = 1 + b1 + ((b2 & 63) << 8);
       height = 1 + ((b2 >> 6) & 3) + (b3 << 2) + ((b4 & 15) << 10);
@@ -2752,40 +2796,115 @@ function imageDimensions104(source) {
   return { width, height, bytes };
 }
 
+// Validate geometry before import/export, including already-known model IDs.
+ // 12288 encoded characters = 9216 bytes, divisible by 4, 2 and 3.
+ // Keep the existing unpadded Base64 compatibility; no full decoded copy here.
+function geometryChunks104(encoded, visit) {
+  const block = 12288;
+  for (let offset = 0; offset < encoded.length; offset += block) {
+    let segment = encoded.slice(offset,offset+block);
+    if(segment.length%4)segment += "=".repeat(4-segment.length%4);
+    visit(atob(segment));
+  }
+}
+function validateGeometryValues104(model, part, vertices) {
+  geometryChunks104(part.pos, raw => {
+    for(let i=0;i<raw.length;i+=4) {
+      // Float32 little-endian exponent all ones is either Infinity or NaN.
+      const exponent=((raw.charCodeAt(i+3)&127)<<1)|(raw.charCodeAt(i+2)>>>7);
+      limitProject104(exponent!==255,"неконечные координаты геометрии");
+    }
+  });
+  geometryChunks104(part.idx,raw=>{
+    for(let i=0;i<raw.length;i+=2)
+      limitProject104((raw.charCodeAt(i)|(raw.charCodeAt(i+1)<<8))<vertices,"индекс вершины геометрии");
+  });
+  if(part.pid)geometryChunks104(part.pid,raw=>{
+    for(let i=0;i<raw.length;i++)
+      limitProject104(raw.charCodeAt(i)<model.pieces.length,"идентификатор детали геометрии");
+  });
+}
+// V6 stores encoded images once, but prepareStacks101 creates an independent
+// live layer for every reference. Apply the existing decoded-pixel limit to
+// the worst individual bank set before any image or canvas allocation.
+// Inactive sets are serialized; they do not all have resident canvases.
+function validatePoolBudget104(data,imagePixels,headers) {
+  if(data.version!==6)return;
+  const L=PROJECT_LIMITS104,saved=data.patternBank101;
+  limitProject104(saved&&Array.isArray(saved.pool)&&saved.pool.length<=L.maxImageCount&&
+    Array.isArray(saved.entries)&&saved.entries.length<L.maxModels,"структура пула изображений");
+  const pixels=saved.pool.map(src=>{
+    const info=headers.get(src);
+    limitProject104(!!info,"изображение пула");
+    return info.width*info.height;
+  });
+  function checkSet(set){
+    limitProject104(Array.isArray(set?.patterns)&&set.patterns.length===2,"структура набора слоёв");
+    const seen=new Set();
+    let expanded=imagePixels;
+    function charge(i){
+      limitProject104(Number.isInteger(i)&&i>=0&&i<pixels.length,"ссылка на изображение пула");
+      if(seen.has(i)){
+        expanded+=pixels[i];
+        limitProject104(expanded<=L.maxTotalImagePixels,"пиксели повторно используемых изображений");
+      }
+      seen.add(i);
+    }
+    for(const pattern of set.patterns){
+      limitProject104(Array.isArray(pattern?.layers)&&pattern.layers.length>0&&pattern.layers.length<=10,"число слоёв набора");
+      for(const layer of pattern.layers){
+        limitProject104(!!layer&&!!layer.up,"структура слоя пула");
+        charge(layer.pixels);
+        if(layer.up.image!=null)charge(layer.up.image);
+      }
+    }
+  }
+  checkSet({patterns:data.patterns});
+  if(saved.seed!=null)checkSet(saved.seed);
+  for(const entry of saved.entries){
+    limitProject104(Array.isArray(entry)&&entry.length===2,"запись банка слоёв");
+    checkSet(entry[1]);
+  }
+}
 function validateProjectLimits104(data) {
   limitProject104(!!data && typeof data === "object" && !Array.isArray(data), "корневой объект");
   const L = PROJECT_LIMITS104;
   let nodes = 0, imageCount = 0, imageBytes = 0, imagePixels = 0;
-  const seen = new Set(), stack = [[data, 0]];
-
-  while (stack.length) {
-    const [value, depth] = stack.pop();
-    nodes++;
+  // Traverse only one branch at a time, with a bounded recursion depth.
+  // Charge each serialized reference; reject cycles but permit shared objects.
+  const ancestors = new Set(),headers = new Map();
+  function visit(value,depth) {
+    limitProject104(++nodes <= L.maxNodes, "слишком много элементов данных");
     if(typeof value==="number")limitProject104(Number.isFinite(value),"некорректное число");
-    limitProject104(nodes <= L.maxNodes, "слишком много элементов данных");
     if (typeof value === "string") {
       if (/^data:image\//i.test(value)) {
-        const info = imageDimensions104(value);
-        imageCount++;
+        limitProject104(++imageCount <= L.maxImageCount, "слишком много изображений");
+        let info = headers.get(value);
+        if(!info){info=imageDimensions104(value);headers.set(value,info)}
         imageBytes += info.bytes;
         imagePixels += info.width * info.height;
-        limitProject104(imageCount <= L.maxImageCount, "слишком много изображений");
         limitProject104(imageBytes <= L.maxTotalImageBytes, "общий объём изображений");
         limitProject104(info.width <= L.maxImageDimension && info.height <= L.maxImageDimension,
           "размерность изображения");
         limitProject104(imagePixels <= L.maxTotalImagePixels, "суммарное число пикселей");
       }
-      continue;
+      return;
     }
-    if (!value || typeof value !== "object" || seen.has(value)) continue;
+    if (!value || typeof value !== "object") return;
     limitProject104(depth <= L.maxDepth, "слишком глубокая структура проекта");
-    seen.add(value);
-    if(Array.isArray(value))limitProject104(value.length<=L.maxNodes-nodes-stack.length,"размер массива");
-    for (const key in value)if(Object.hasOwn(value,key)){
-      limitProject104(nodes+stack.length<L.maxNodes,"объём структуры");
-      stack.push([value[key],depth+1]);
-    }
+    limitProject104(!ancestors.has(value), "циклическая структура проекта");
+    ancestors.add(value);
+    try {
+      if(Array.isArray(value)) {
+        // JSON serializes every array slot, including holes.
+        limitProject104(value.length<=L.maxNodes-nodes,"размер массива");
+        for(let i=0;i<value.length;i++)visit(value[i],depth+1);
+      } else {
+        for(const key in value)if(Object.hasOwn(value,key))visit(value[key],depth+1);
+      }
+    } finally { ancestors.delete(value); }
   }
+  visit(data,0);
 
   limitProject104(Array.isArray(data.models) && data.models.length > 0 &&
     data.models.length <= L.maxModels, "количество моделей");
@@ -2816,6 +2935,7 @@ function validateProjectLimits104(data) {
       limitProject104(vertices <= L.maxVertices, "общее число вершин");
       limitProject104(triangles <= L.maxTriangles, "общее число треугольников");
       limitProject104(geometryBytes <= L.maxGeometryBytes, "общий объём геометрии");
+      validateGeometryValues104(model,part,count);
     }
   }
 
@@ -2837,13 +2957,14 @@ function validateProjectLimits104(data) {
   if (data.design?.stickers) {
     limitProject104(data.design.stickers.length <= 2048, "число наклеек");
   }
+  validatePoolBudget104(data,imagePixels,headers);
   return true;
 }
 
 const exportId = value => typeof value === "string" && /^[a-z0-9_-]{1,64}$/.test(value);
 const exportImage = value => typeof value === "string" &&
   value.length <= PROJECT_LIMITS104.maxImageUrlChars &&
-  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value);
+  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}(?![\s\S])/i.test(value);
 
 function planWorkshopImport(pack, currentGuns) {
   if (!Array.isArray(pack?.index?.guns) || !Array.isArray(pack.index.variants) ||
@@ -3237,9 +3358,70 @@ const W93={
  fallback:['Still frame only in this browser','В этом браузере доступен только первый кадр','Image fixe uniquement dans ce navigateur','Nur Standbild in diesem Browser','이 브라우저에서는 첫 프레임만 지원됩니다']
 };
 const T93=k=>W93[k]?.[lang60]||t91(k),slots93=()=>[anim91().fx,...(anim91().others||[])].filter(Boolean);
-function decode93(src){
- if(frames93.has(src))return Promise.resolve(frames93.get(src));
- if(pending93.has(src))return pending93.get(src);
+// Limits refer to retained RGBA frame estimates, not native process or VRAM.
+const EFFECT_CACHE104=Object.freeze({bytes:128*1024*1024,entries:64});
+const frameBytes104=value=>value.frames.reduce((n,f)=>n+4*f.c.width*f.c.height,0);
+function effectSources104(d){
+ const out=new Set();
+ for(const item of [...(d?.stickers||[]),...Object.values(d?.motion91||{}).flatMap(m=>[m.fx,...(m.others||[])])]){
+  const src=item?.file93||item?.media93||ef93[item?.kind];if(src)out.add(src)
+ }
+ return out
+}
+function effectPins104(){
+ const out=effectSources104(design);
+ if(ui91.file93)out.add(ui91.file93);
+ const pic=files93.get(state.pendingPic);if(pic)out.add(pic);
+ return out
+}
+function effectBudget104(entries){
+ let bytes=0;for(const value of entries.values())bytes+=frameBytes104(value);
+ return {bytes,entries:entries.size}
+}
+function effectFits104(entries){
+ const b=effectBudget104(entries);return b.bytes<=EFFECT_CACHE104.bytes&&b.entries<=EFFECT_CACHE104.entries
+}
+// Plan admission without mutating the old cache; never evict protected sources.
+function effectPlan104(incoming,pins){
+ const combined=new Map(frames93);
+ for(const [src,value] of incoming)combined.set(src,frames93.get(src)||value);
+ const removed=[];
+ for(const [src,value] of combined){
+  if(effectFits104(combined))break;
+  if(pins.has(src)||incoming.has(src))continue;
+  combined.delete(src);removed.push([src,value])
+ }
+ if(!effectFits104(combined))throw Error(T93('limit'));
+ return {combined,removed}
+}
+function touchEffect104(src){
+ const value=frames93.get(src);if(value){frames93.delete(src);frames93.set(src,value)}return value
+}
+function stageEffect104(staged,src,value){
+ const old=staged.frames.get(src);staged.frames.set(src,value);
+ if(!effectFits104(staged.frames)){
+  if(old)staged.frames.set(src,old);else staged.frames.delete(src);
+  throw Error(T93('limit'))
+ }
+ return value
+}
+function admitEffect104(src,value){
+ const plan=effectPlan104(new Map([[src,value]]),effectPins104());
+ for(const [key,old] of plan.removed)if(frames93.get(key)===old)frames93.delete(key);
+ frames93.set(src,value);return value
+}
+const retryEffect104=new Map();
+function retryEffectLater104(src){
+ retryEffect104.delete(src);retryEffect104.set(src,performance.now()+5000);
+ if(retryEffect104.size>64)retryEffect104.delete(retryEffect104.keys().next().value)
+}
+
+function decode93(src,staged104=null){
+ const cache104=staged104?.frames||frames93,pending104=staged104?.pending||pending93;
+ if(cache104.has(src))return Promise.resolve(staged104?cache104.get(src):touchEffect104(src));
+ if(frames93.has(src)){const value=frames93.get(src);return Promise.resolve().then(()=>stageEffect104(staged104,src,value))}
+ if(pending93.has(src))return pending93.get(src).then(value=>staged104?stageEffect104(staged104,src,value):value);
+ if(pending104.has(src))return pending104.get(src);
  const p=(async()=>{
  if(!/^data:image\/(png|jpeg|webp|gif|avif|apng);base64,/i.test(src))throw Error(T93('fault'));
  const frames=[],type=src.slice(5,src.indexOf(';')).replace('apng','png');let ms=0;
@@ -3253,15 +3435,15 @@ function decode93(src){
   const decoder=new ImageDecoder({type,data:b64buf(src.split(',')[1]),preferAnimation:true});
   try{await decoder.tracks.ready;await decoder.completed;const count=decoder.tracks.selectedTrack.frameCount;
    if(count>180)throw Error(T93('limit'));
-   for(let i=0;i<count;i++){const {image}=await decoder.decode({frameIndex:i});add(image,image.displayWidth,image.displayHeight,image.duration/1000,count);image.close()}
+   for(let i=0;i<count;i++){const {image}=await decoder.decode({frameIndex:i});try{add(image,image.displayWidth,image.displayHeight,image.duration/1000,count)}finally{image.close()}}
   }finally{decoder.close()}
  }else{const img=await loadImg(src);add(img,img.naturalWidth,img.naturalHeight,100,1);fallback=true}
  if(!frames.length)throw Error(T93('fault'));
- const data={frames,ms,fallback};frames93.set(src,data);return data
- })();pending93.set(src,p);p.then(()=>pending93.delete(src),()=>pending93.delete(src));return p
+ const data={frames,ms,fallback};return staged104?stageEffect104(staged104,src,data):admitEffect104(src,data)
+ })();pending104.set(src,p);p.then(()=>pending104.delete(src),()=>pending104.delete(src));return p
 }
 function frame93(src,time){
- const a=frames93.get(src);if(!a){decode93(src).catch(()=>{});return}
+ const a=touchEffect104(src);if(!a){if((retryEffect104.get(src)||0)<=performance.now())decode93(src).catch(()=>retryEffectLater104(src));return}
  return (a.frames.find(x=>x.ms>time%a.ms)||a.frames[0]).c
 }
 function art93(s,preview104=null){
@@ -7048,6 +7230,11 @@ function captureSurfaces() {
   }));
 }
 async function readSurfaces(data,byName) {
+  const localImages104=new Map();
+  function baseImage104(src){
+    if(!localImages104.has(src))localImages104.set(src,imgCache.get(src)||decodeProjectImage(src));
+    return localImages104.get(src);
+  }
   const records = data.version === 1
     ? (data.full ? [{gun:data.full.gun,base:data.full.pixels,selected:0,layers:[]}] : [])
     : data.surfaces;
@@ -7057,7 +7244,7 @@ async function readSurfaces(data,byName) {
     const model = byName.get(record.gun);
     requireProject(model && !result.has(record.gun) && Array.isArray(record.layers) &&
       record.layers.length <= 8 && (data.version === 1 || isInt(record.selected,0,record.layers.length-1)));
-    const base = record.base ? await projectCanvas(record.base,GT) : await cachedImg(model.d);
+    const base = record.base ? await projectCanvas(record.base,GT) : await baseImage104(model.d);
     const layers = [];
     for (const layer of record.layers) {
       requireProject(typeof layer.name === 'string' && typeof layer.visible === 'boolean' && isInt(layer.opacity,0,100));
@@ -7070,7 +7257,7 @@ async function readSurfaces(data,byName) {
   placement:await checkPlacement(layer.placement), canvas:await projectCanvas(layer.pixels,GT)});
     }
     result.set(record.gun, layers.length ? {base,custom:!!record.base,selected:record.selected,layers,output:null} : newSurface(base,true));
-    if(record.base){const s=result.get(record.gun);s.original90=await cachedImg(model.d);s.alpha90=isInt(record.alpha90,0,100)?record.alpha90:100}
+    if(record.base){const s=result.get(record.gun);s.original90=await baseImage104(model.d);s.alpha90=isInt(record.alpha90,0,100)?record.alpha90:100}
   }
   return result;
 }
@@ -7217,6 +7404,7 @@ function create103(api,signal){
   const gl = cv.getContext("webgl", opts) || cv.getContext("experimental-webgl", opts);
   const noop = Object.assign(api, { setBake() {}, setGun() { $("#glLoading").hidden = true; return Promise.resolve(false); }, setZones() {}, setZoneParams() {},
     setZoneView() {}, setBase() {}, setHover() {}, pick() { return null; }, reset() {}, reverse() {}, spin() {}, capture() { return null; }, dirty() {} });
+  api.fallbackSetGun104=noop.setGun;
   if (!gl) { $("#noGL").hidden = false; $("#glLoading").hidden = true; return noop; }
   const {VS,FS,derivs}=surface103(gl);
   const PVS = `attribute vec3 aPos; attribute vec3 aId; uniform mat4 uMVP; varying vec3 vId;
@@ -7547,8 +7735,19 @@ api.drag91=(point,x,y)=>{
   [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST));
   [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
 
-  const cache = new Map();
-  const buf = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+  const cache = new Map(),readyCache104=new WeakMap();
+  function trimCache104(){
+    if(signal.aborted)return;
+    for(const [j,job] of cache){
+      if(cache.size<=7)break;
+      if(j===cur?.gi||j===want||!readyCache104.has(job))continue;
+      const old=readyCache104.get(job);
+      cache.delete(j);readyCache104.delete(job);
+      if(!old||old===cur)continue;
+      for(const p of old.parts)for(const k of ['pos','nrm','uv','ib','piece','zone','ppos','pid'])if(p[k])gl.deleteBuffer(p[k]);
+      for(const tex of [old.dTex,old.eTex,old.nTex])gl.deleteTexture(tex);
+    }
+  }
   api.discard104=i=>{
    const pending=cache.get(i);cache.delete(i);
    if(!pending)return;
@@ -7564,9 +7763,28 @@ api.drag91=(point,x,y)=>{
     const job = (async () => {
       const G = geo(i);
       const [d, e, nm] = await Promise.all([loadImg(G.g.d), loadImg(G.g.edge), G.g.nm ? loadImg(G.g.nm).catch(() => null) : null]);
-      if(signal.aborted)return null;
+      if(signal.aborted||gl.isContextLost())return null;
+      const allocated104={buffers:[],textures:[]};
+      const binding104=[
+        gl.ARRAY_BUFFER_BINDING,gl.ELEMENT_ARRAY_BUFFER_BINDING,gl.ACTIVE_TEXTURE,
+        gl.TEXTURE_BINDING_2D,gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL
+      ].map(key=>gl.getParameter(key));
+      const ownBuffer104=()=>{
+        const buffer=gl.createBuffer();
+        if(!buffer)throw Error("WebGL buffer allocation failed");
+        allocated104.buffers.push(buffer);return buffer;
+      };
+      const ownTexture104=texture=>{
+        if(!texture)throw Error("WebGL texture allocation failed");
+        allocated104.textures.push(texture);
+      };
+      const buf=data=>{
+        const buffer=ownBuffer104();
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return buffer;
+      };
+      try{
       const parts = G.parts.map(P => {
-        const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, P.idx, gl.STATIC_DRAW);
+        const ib = ownBuffer104(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, P.idx, gl.STATIC_DRAW);
         const o = { P, pos: buf(P.pos), nrm: buf(P.nrm), uv: buf(P.uv), ib, count: P.idx.length, camo: P.camo };
         if (P.camo) { o.piece = buf(P.pid); o.zdata = new Uint8Array(P.pid.length); o.zone = buf(o.zdata); }
         const n = P.idx.length, pp = new Float32Array(n * 3), id = new Uint8Array(n * 3);
@@ -7577,9 +7795,27 @@ api.drag91=(point,x,y)=>{
         o.ppos = buf(pp); o.pid = buf(id); o.pn = n;
         return o;
       });
-      return { gi: i, G, parts, dTex: makeTex(d, true), eTex: makeTex(e, false), nTex: makeTex(nm || nmFromDiffuse(d), true), bump: nm ? 1.0 : 0.45 };
+      return { gi: i, G, parts, dTex: makeTex(d,true,false,ownTexture104), eTex: makeTex(e,false,false,ownTexture104), nTex: makeTex(nm||nmFromDiffuse(d),true,false,ownTexture104), bump: nm ? 1.0 : 0.45 };
+      }catch(error){
+        // Context loss invalidates the whole generation; otherwise release
+        // even handles allocated before the faulting upload returned.
+        if(!signal.aborted&&!gl.isContextLost()){
+          const errors=[],attempt=fn=>{try{fn()}catch(e){errors.push(e)}};
+          for(const b of allocated104.buffers)attempt(()=>gl.deleteBuffer(b));
+          for(const t of allocated104.textures)attempt(()=>gl.deleteTexture(t));
+          const [array,element,active,texture,flip,premul]=binding104;
+          attempt(()=>gl.bindBuffer(gl.ARRAY_BUFFER,array));
+          attempt(()=>gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element));
+          attempt(()=>gl.activeTexture(active));
+          attempt(()=>gl.bindTexture(gl.TEXTURE_2D,texture));
+          attempt(()=>gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip));
+          attempt(()=>gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,premul));
+          if(errors.length)throw new AggregateError([error,...errors],"GPU allocation rollback failed");
+        }
+        throw error;
+      }
     })();
-    cache.set(i,job);job.catch(()=>{if(cache.get(i)===job)cache.delete(i)});
+    cache.set(i,job);job.then(g=>{if(cache.get(i)===job){readyCache104.set(job,g);trimCache104()}},()=>{if(cache.get(i)===job)cache.delete(i);trimCache104()});
     return job;
   }
   let baseOv = null;      // Nov 29: a full texture of the player's own (UV map panel), for one weapon
@@ -7838,7 +8074,7 @@ api.drag91=(point,x,y)=>{
   listen("wheel", e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0012), 0.35, 2.2); dirty = true; pickDirty = true; }, { passive: false });
   listen("dblclick", () => { if (api.mode === "view") api.reset(); });
   listen("contextmenu", e => { if (api.mode === "paint") e.preventDefault(); });
-  api.online103=true;
+  api.online103=true;api.hadRenderer104=true;
   signal.addEventListener('abort',()=>{
    api.online103=false;maps97.clear();cache.clear();cur=null;ptrs.clear();hoverEv=null;
    if(painting)api.onPaintEnd?.();
@@ -7853,27 +8089,23 @@ api.drag91=(point,x,y)=>{
       gl.generateMipmap(gl.TEXTURE_2D);
       dirty = true;
     },
-    async setGun(i,valid104) {
+    async setGun(i,valid104,before104,after104) {
+      if(valid104&&!valid104())return false;
       want = i; $("#glLoading").hidden = false;
+      try {
       const g = await build(i);
       if (signal.aborted || !g || want !== i || (valid104&&!valid104())) return false;
+      if(before104&&!before104())return false;
       const entering=WS.guns[g.gi]?.zone90||WS.guns[g.gi]?.id?.startsWith('game80-');
       if(entering||WS.guns[cur?.gi]?.module70){
        const drone=entering&&WS.guns[g.gi].cat==='Drones';
        yaw=drone?.48:entering?Math.PI:0;pitch=drone?.54:.12;zoom=drone?1.53:1;
       }
       cur = g;
-      for(const [j,job] of cache){
-       if(cache.size<=7)break;
-       if(j===g.gi)continue;
-       cache.delete(j);job.then(old=>{
-        if(signal.aborted||!old||old===cur)return;
-        for(const p of old.parts)for(const k of ['pos','nrm','uv','ib','piece','zone','ppos','pid'])if(p[k])gl.deleteBuffer(p[k]);
-        for(const tex of [old.dTex,old.eTex,old.nTex])gl.deleteTexture(tex);
-       }).catch(()=>{});
-      }
+      if(after104&&!after104())return false;
       dirty = true; pickDirty = true; $("#glLoading").hidden = true;
       return true;
+      } finally { trimCache104(); }
     },
     setZones(zm, gi) {
       if (!cur || cur.gi !== gi) return;
@@ -7899,6 +8131,14 @@ api.drag91=(point,x,y)=>{
       dirty = true;
     },
     pick,
+    selectionCheckpoint104() {
+      const previous=cur,view={yaw,pitch,zoom},generation=want;
+      return ()=>{
+        if(signal.aborted)throw Error("Renderer context lost during selection rollback");
+        cur=previous;want=previous?.gi??generation;
+        ({yaw,pitch,zoom}=view);dirty=pickDirty=true;
+      };
+    },
     camera() { return {yaw,pitch,zoom}; },
     restoreCamera(view) {
       yaw = view.yaw;
@@ -8732,87 +8972,155 @@ function syncGunMenu(i) {
   syncSkinMenu(i);studioRefresh100();
   workshopTools.refresh?.();
 }
+function selectionJournal104(target){
+  const savedState={...state},savedDesign=design,designData={...design};
+  // visit100 mutates these dictionaries in place, but not the stored values.
+  const books=['moduleZones','visits100','last100'].map(key=>[key,design[key],design[key]&&{...design[key]}]);
+  const savedBank=new Map(bank101),savedStacks=stacks.map(stack=>({stack,data:{...stack},pre:{...stack.pre}}));
+  const savedSurfaces=[...new Set([currentSurface(),surfaces.get(gunName(target))].filter(Boolean))].map(surface=>[surface,surface.output]);
+  const savedPaint={...paint},savedMode=viewer.mode,savedUI={...ui91},savedExplode=d92.explode,savedSpread=spread90;
+  const savedIds=[...partUI.ids],savedFilter=workshopTools.filter.value;
+  const savedDirty=projectDirty,savedStatus=projectStatus.textContent,savedMatView=$('#matView').value,savedMessage=inkMessage.textContent;
+  const savedHist=hist.slice(),savedFuture=future.slice(),savedFlow=flowT;
+  const restoreGPU=viewer.selectionCheckpoint104?.(),savedCamera=viewer.camera?.();
+  const restoreObject=(object,values)=>{
+    for(const key of Object.keys(object))if(!Object.hasOwn(values,key))delete object[key];
+    Object.assign(object,values);
+  };
+  return ()=>{
+    // Restore the same live objects and rasters rather than serializing and
+    // reopening the project. Keep async generation counters monotonic.
+    design=savedDesign;restoreObject(design,designData);
+    for(const [key,object,values] of books)if(object){restoreObject(object,values);design[key]=object}
+    Object.assign(state,savedState);
+    bank101.clear();for(const [name,set] of savedBank)bank101.set(name,set);
+    for(const {stack,data,pre} of savedStacks){
+      for(const layer of stack.layers)if(!data.layers.includes(layer)){layer.tok++;clearGenTimer(layer)}
+      const token=Math.max(stack.tok,data.tok)+1;
+      restoreObject(stack,data);stack.tok=token;Object.assign(stack.pre,pre);
+      stack.sig=null;stack.pre.idx=-1;
+    }
+    for(const [surface,output] of savedSurfaces)surface.output=output;
+    hist.splice(0,hist.length,...savedHist);future.splice(0,future.length,...savedFuture);
+    flowT=savedFlow;Object.assign(ui91,savedUI);d92.explode=savedExplode;spread90=savedSpread;
+    partUI.ids.clear();for(const id of savedIds)partUI.ids.add(id);
+    workshopTools.filter.value=savedFilter;
+    Object.assign(paint,savedPaint);viewer.mode=savedMode;
+    restoreGPU?.();if(savedCamera)viewer.restoreCamera?.(savedCamera);
+    $('#view').dataset.mode=savedMode;$('#paintBtn').setAttribute('aria-pressed',String(savedPaint.on));
+    $('#paintBar').hidden=!savedPaint.on;$('#matView').value=savedMatView;inkMessage.textContent=savedMessage;
+    $('#explode92').value=Math.round(savedExplode*100);$('#pct92').textContent=Math.round(savedExplode*100)+'%';
+    $('#spread90').textContent=tx90(savedSpread?'join':'spread');$('#spread90').setAttribute('aria-pressed',savedSpread);
+    abDirty=true;cached93=-1;
+    syncGunMenu(savedState.gun);syncLayerUI();setTab(savedState.tab,true);syncUndo();
+    viewer.reshape?.(geo(savedState.gun));showSurface();sync91();designChanged(true);
+    if(savedPaint.on)renderInk();
+    setHint();viewer.setHover([]);viewer.dirty();changed();requestBake(true);
+    // Reconcile any autosave scheduled by failed UI callbacks, never reuse
+    // an old generation number or leave the target document marked active.
+    clearTimeout(projectTimer);projectRevision++;
+    projectDirty=savedDirty;projectStatus.textContent=savedStatus;
+    if(savedDirty&&projectEnabled){const revision=projectRevision;projectTimer=setTimeout(()=>saveDraft(revision),2500)}
+    desk104?.refresh();
+  };
+}
 async function selectGun(i) {
-  cancelPattern104();
-  const my = ++gunWant, want = WS.guns[i];
-  if (!want) return false;
-  if (want.lazy) {
-    syncGunMenu(i);
-    const note = $("#glLoading"); note.textContent = `Loading the ${want.name}…`; note.hidden = false;
-    try { await loadGun(i); }
-    catch (e) {
-      if (my === gunWant) { note.textContent = `Couldn't load the ${want.name}. Check your connection and pick it again.`; syncGunMenu(state.gun); }
-      return false;
+  const my=++gunWant,want=WS.guns[i],origin104=state.gun,restoring104=restoringProject;
+  if(!want)return false;
+  const current104=()=>my===gunWant&&state.gun===origin104&&restoringProject===restoring104&&WS.guns[i]===want;
+  const fail104=(message=t100("openFailed"))=>{
+    if(current104()){
+      const note=$("#glLoading");note.hidden=false;note.textContent=message;
+      syncGunMenu(origin104);
     }
-    if (my !== gunWant) return false;
-    note.textContent = "Loading the gun…";
+    return false;
+  };
+  if(want.lazy){
+    const note=$("#glLoading");note.textContent="Loading the "+want.name+"…";note.hidden=false;
+    try{if(!await loadGun(i)||want.lazy)return fail104("Couldn't load the "+want.name+". Check your connection and pick it again.")}
+    catch{return fail104("Couldn't load the "+want.name+". Check your connection and pick it again.")}
+    if(!current104())return false;
+    note.textContent="Loading the gun…";
   }
-  let restore101=null;
-  if(seed101&&!restoringProject&&i!==state.gun){
-    try{restore101=await nextPatterns101(i,my)}
-    catch{
-      if(my===gunWant){syncGunMenu(state.gun);$('#glLoading').hidden=true;projectStatus.textContent=t100('unreadable')}
-      return false
+  let restore101=null,prepared104=false,commitStarted104=false,journal104=null,committed104=false,rolledBack104=false;
+  const rollback104=error=>{
+    if(!journal104)throw error;
+    rolledBack104=true;
+    try{journal104();return fail104()}
+    catch(rollbackError){
+      const failure=new Error("Не удалось полностью восстановить модель после ошибки переключения.");
+      failure.cause=error;failure.rollbackError=rollbackError;throw failure;
     }
-    if(my!==gunWant||!restore101)return false
-  }
-  if (paint && paint.on) stopPaint();
-  if(d92.explode)explode92(0);partUI.ids.clear();
-  let rendererReady104 = true;
-  if (restoringProject) {
-    try { rendererReady104 = await viewer.setGun(i,()=>my===gunWant) === true; }
-    catch (error) {
-      if (my === gunWant) {
-        $("#glLoading").hidden = false;
-        $("#glLoading").textContent = t100("openFailed");
-      }
-      return false;
+  };
+  try{
+    // Validate geometry even in the intentional 2D-only fallback.
+    geo(i);
+    if(seed101&&!restoring104&&i!==origin104){
+      const name=want.name,target=bank101.get(name)||seed101;
+      // Prepare the target before waiting for GPU readiness. The current
+      // document can still be edited while either resource is loading.
+      const prepared=await prepareStacks101(target);
+      if(!current104())return false;
+      restore101={name,target,prepared,live:null};
     }
-    if (my !== gunWant || !rendererReady104) {
-      if (my === gunWant) {
-        $("#glLoading").hidden = false;
-        $("#glLoading").textContent = t100("openFailed");
-        syncGunMenu(state.gun);
+    const before104=()=>{
+      if(prepared104)return true;
+      if(!current104()||(restore101&&(bank101.get(restore101.name)||seed101)!==restore101.target))return false;
+      // Run old-model UI cleanup only after successful GPU build,
+      // while the old GPU model is still active. Refresh the live pattern
+      // snapshot after cleanup so edits made during loading are not discarded.
+      // Active pointer/stencil previews own mutable pixels; never cancel them
+      // as a side effect of a transaction which might subsequently fail.
+      if(!restoring104&&(drag104||alpha104||pendingMask104||stencilImage||stampEdit))return false;
+      if(!restoring104){
+        if(seed101)finishGenerator101();
+        journal104=selectionJournal104(i);
       }
-      return false;
-    }
+      commitStarted104=true;
+      try{
+      if(restoring104)state.projectCommitHook104?.();
+      cancelPattern104();
+      if(paint&&paint.on)stopPaint();
+      if(d92.explode)explode92(0);
+      if(spread90)toggle90(false);
+      partUI.ids.clear();if(partUI.open)workshopTools.filter.value="";
+      if(restore101){
+        restore101.live=snapshot101();
+        if(equal101(restore101.live,restore101.target))restore101.prepared=null;
+      }
+      prepared104=true;
+      return true;
+      }catch(error){if(restoring104)throw error;return rollback104(error)}
+    };
+    const commit104=()=>{
+      try{
+        if(currentSurface())currentSurface().output=null;
+        if(restore101)switchPatterns101(restore101);
+        visit100(i);
+        state.gun=i;state.sel=-1;state.arm=null;
+        if(!restoring104)state.moving=!!anim91().playing;
+        ui91.arm=ui91.move=false;
+        syncGunMenu(i);desk104?.refresh();
+        if(restore101?.prepared){syncLayerUI();setTab(tabFor(LA()),true);changed()}
+        showSurface();sync91();designChanged(true);requestBake(true);
+        viewer.reshape?.(geo(i));
+        viewer.setZones(zmapFor(i),i);viewer.setHover([]);viewer.dirty();
+        committed104=true;return true;
+      }catch(error){if(restoring104)throw error;return rollback104(error)}
+    };
+    const fallback104=!restoring104&&!viewer.online103&&!viewer.hadRenderer104&&viewer.setGun===viewer.fallbackSetGun104;
+    const ready104=await viewer.setGun(i,current104,before104,restoring104?undefined:commit104);
+    if(committed104)return true;
+    if(rolledBack104)return false;
+    if(!current104())return false;
+    if(ready104!==true&&!fallback104)return journal104&&commitStarted104?rollback104(Error('Renderer refused after selection checkpoint')):fail104();
+    if(!prepared104&&!before104())return fail104();
+    return commit104();
+  }catch(error){
+    if(!restoring104&&journal104&&commitStarted104&&!committed104&&!rolledBack104&&my===gunWant)return rollback104(error);
+    if(commitStarted104)throw error;
+    return fail104();
   }
-  if(restoringProject)state.projectCommitHook104?.();
-  if(spread90)toggle90(false);if(partUI.open){partUI.ids.clear();workshopTools.filter.value=""}
-  if (currentSurface()) currentSurface().output = null;
-  if(restore101)switchPatterns101(restore101);
-  visit100(i);
-  state.gun = i; state.sel = -1; state.arm = null;
-  if(!restoringProject)state.moving=!!anim91().playing;
-  ui91.arm=ui91.move=false;
-  syncGunMenu(i);desk104?.refresh();
-  geo(i);
-  if(restore101?.prepared){syncLayerUI();setTab(tabFor(LA()),true);changed()}
-  showSurface();
-  sync91();designChanged(true);
-  requestBake(true);
-  if (restoringProject) {
-    viewer.setZones(zmapFor(i), i);
-    viewer.setHover([]);
-    viewer.dirty();
-  } else {
-    viewer.setGun(i).then(ok => {
-      if (ok && state.gun === i) {
-        viewer.setZones(zmapFor(i), i);
-        viewer.setHover([]);
-        viewer.dirty();
-      } else if (!ok && my === gunWant) {
-        $("#glLoading").hidden = false;
-        $("#glLoading").textContent = t100("openFailed");
-      }
-    }).catch(() => {
-      if (my === gunWant) {
-        $("#glLoading").hidden = false;
-        $("#glLoading").textContent = t100("openFailed");
-      }
-    });
-  }
-  return true;
 }
 
 /* sliders that edit the selected layer: one undo step per drag */
@@ -8982,19 +9290,35 @@ async function prepareProject(data) {
     }
   }
   const library101=await readBank101(data,byName);
+  const stagedEffects104={frames:new Map(),pending:new Map()};
   for(const item of [...d.stickers,...Object.values(d.motion91||{}).flatMap(m=>[m.fx,...(m.others||[])])]){
-    const src=item?.file93||item?.media93;if(item?.kind==='pcf'){const sample=particles96(item.spec96,.3);if(!Number.isFinite(sample.extent))throw Error('PCF')}if(src)await decode93(src)
+    const src=item?.file93||item?.media93;if(item?.kind==='pcf'){const sample=particles96(item.spec96,.3);if(!Number.isFinite(sample.extent))throw Error('PCF')}if(src)await decode93(src,stagedEffects104)
   }
   const full = await readSurfaces(data,byName);
-  return {library101, pictures, additions, full, known};
+  return {library101, pictures, additions, full, known, stagedEffects104};
 }
 
 async function openProject(data,tab=false,activation104=null) {
-  const {library101,pictures,additions,full,known} = await prepareProject(data);
-  if (!tab && projectDirty && !confirm('Открыть проект и заменить текущие правки? Сохраните нужные изменения в файл перед заменой.')) return false;
+  const approve104=()=>confirm('Открыть проект и заменить текущие правки? Сохраните нужные изменения в файл перед заменой.');
+  const initialDirty104=projectDirty,revision104=projectRevision,design104=design,gun104=state.gun;
+  if(!tab&&initialDirty104&&!approve104())return false;
+  const {library101,pictures,additions,full,known,stagedEffects104} = await prepareProject(data);
+  if(!tab&&projectDirty&&(!initialDirty104||projectRevision!==revision104||design!==design104||state.gun!==gun104)&&!approve104())return false;
+  effectPlan104(stagedEffects104.frames,effectPins104());
   stopPaint();
   const prior104={gun:state.gun,view:viewer.camera?.(),find:$('#gunFind').value,skin:$('#skinFind').value,loading:$('#glLoading').hidden,text:$('#glLoading').textContent};
   let committed104=false;
+  const publishedEffects104=new Map(),evictedEffects104=new Map();
+  const revertEffects104=()=>{
+    for(const [src,value] of publishedEffects104)if(frames93.get(src)===value)frames93.delete(src);
+    publishedEffects104.clear();
+    // Restore optional evicted records only when the bounded cache still fits.
+    // Active old-design entries were protected throughout the transaction.
+    for(const [src,value] of evictedEffects104)if(!frames93.has(src)){
+      frames93.set(src,value);if(!effectFits104(frames93))frames93.delete(src)
+    }
+    evictedEffects104.clear();
+  };
   const previousGunLength104 = WS.guns.length;
   const previousSlots104 = additions.map(({index}) => [index, WS.guns[index]]);
   try {
@@ -9015,6 +9339,13 @@ async function openProject(data,tab=false,activation104=null) {
     picSeq = Math.max(picSeq,Number(id.slice(1)));
   }
   state.pendingPic = null;state.recipe70=null;
+  const effectAdmission104=effectPlan104(stagedEffects104.frames,effectPins104());
+  for(const [src,value] of effectAdmission104.removed)if(frames93.get(src)===value){
+    frames93.delete(src);evictedEffects104.set(src,value)
+  }
+  for(const [src,value] of stagedEffects104.frames)if(!frames93.has(src)){
+    frames93.set(src,value);publishedEffects104.set(src,value);
+  }
   design = data.design;
   if(!design.visits100)design.visits100={};
   visit100(state.gun);
@@ -9035,6 +9366,7 @@ async function openProject(data,tab=false,activation104=null) {
   flush();
   designChanged();
   if(activation104)activation104.revertCatalog=()=>{
+   revertEffects104();
    for(const [index,previous] of previousSlots104){
     viewer.discard104?.(index);delete geoCache[index];
     if(previous===undefined)delete WS.guns[index];else WS.guns[index]=previous;
@@ -9045,6 +9377,7 @@ async function openProject(data,tab=false,activation104=null) {
   };
   return true;
   } catch (error) {
+    revertEffects104();
     if(committed104){
       let marked=error;
       if(!marked||(typeof marked!=="object"&&typeof marked!=="function")){marked=new Error(String(error));marked.cause=error;}
@@ -9117,6 +9450,7 @@ function downloadProject() {
   cancelInk104();
   try {
     const project = captureProject();
+    validateProjectLimits104(project);
     const payload=JSON.stringify(project);
     if(new Blob([payload]).size>PROJECT_LIMITS104.maxFileBytes)throw Error([
       'Export cancelled. The file exceeds the 64 MiB limit for reopening. Reduce the project size and try again.',
@@ -9125,7 +9459,6 @@ function downloadProject() {
       'Export abgebrochen. Die Datei überschreitet die Grenze von 64 MiB zum erneuten Öffnen. Verkleinere das Projekt und versuche es erneut.',
       '내보내기를 취소했습니다. 다시 열 수 있는 파일 크기는 최대 64 MiB입니다. 프로젝트 크기를 줄인 후 다시 시도하세요.'
     ][lang60]);
-    validateProjectLimits104(project);
     saveWorkshopFile(WS.guns[state.gun].id+'.workshop',payload,'application/octet-stream');
     projectDirty = false;desk104?.refresh();
     projectStatus.textContent = 'Файл проекта подготовлен';

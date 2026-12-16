@@ -29,10 +29,17 @@ function limitProject104(ok, detail) {
 
 function base64Bytes104(value, maximum = PROJECT_LIMITS104.maxGeometryBufferBytes) {
   if (typeof value !== "string" || !value.length || value.length > Math.ceil(maximum/3)*4 ||
-      value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) return null;
-  const padding = (value.match(/=+$/) || [""])[0].length;
+      value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}(?![\s\S])/.test(value)) return null;
+  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
   if (padding && value.length % 4 !== 0) return null;
   const missing = (4 - value.length % 4) % 4;
+  // Legacy files may omit padding, but unused final sextet bits must be zero.
+  // Reject alternate encodings of the same bytes before decoder allocation.
+  const tail = padding || missing;
+  if (tail) {
+    const last = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".indexOf(value[value.length-padding-1]);
+    if (last < 0 || (last & (tail === 2 ? 15 : 3)) !== 0) return null;
+  }
   const bytes = Math.ceil(value.length / 4) * 3 - padding - missing;
   return Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= maximum ? bytes : null;
 }
@@ -45,35 +52,66 @@ function imageDimensions104(source) {
   const normalized = encoded.length % 4
     ? encoded + "=".repeat(4 - encoded.length % 4)
     : encoded;
-  const raw = atob(normalized.slice(0,source.startsWith("data:image/jpeg")?131072:64));
-  const byte = i => i >= 0 && i < raw.length ? raw.charCodeAt(i) : 0;
+  const mime = source.slice(5, source.indexOf(";")).toLowerCase();
+  // Decode only a small aligned window, even when JPEG APP metadata spans
+  // multiple 64 KiB segments. The existing compressed-byte cap still applies.
+  let offset = 0, raw = atob(normalized.slice(0, mime === "image/jpeg" ? 4096 : 64));
+  const byte = i => {
+    if (i < 0 || i >= bytes) return 0;
+    if (i < offset || i >= offset + raw.length) {
+      if (mime !== "image/jpeg") return 0;
+      offset = Math.floor(i / 3072) * 3072;
+      const start = offset / 3 * 4;
+      raw = atob(normalized.slice(start, start + 4096));
+    }
+    return raw.charCodeAt(i - offset) || 0;
+  };
   const u16be = i => byte(i) * 256 + byte(i + 1);
   const u16le = i => byte(i) + byte(i + 1) * 256;
   const u24le = i => byte(i) + byte(i + 1) * 256 + byte(i + 2) * 65536;
   const u32be = i => byte(i) * 16777216 + byte(i + 1) * 65536 + byte(i + 2) * 256 + byte(i + 3);
+  const u32le = i => byte(i) + byte(i+1)*256 + byte(i+2)*65536 + byte(i+3)*16777216;
   const fourcc = (i, value) => raw.slice(i, i + 4) === value;
-  const mime = source.slice(5, source.indexOf(";")).toLowerCase();
   let width = 0, height = 0;
 
   if (mime === "image/png") {
-    limitProject104(raw.length >= 24 &&
+    limitProject104(raw.length >= 33 &&
       [137,80,78,71,13,10,26,10].every((v,i) => byte(i) === v) &&
-      fourcc(12, "IHDR"), "заголовок PNG");
+      u32be(8) === 13 && fourcc(12, "IHDR"), "заголовок PNG");
+    const depths = {0:[1,2,4,8,16],2:[8,16],3:[1,2,4,8],4:[8,16],6:[8,16]};
+    limitProject104(depths[byte(25)]?.includes(byte(24)) &&
+      byte(26) === 0 && byte(27) === 0 && byte(28) <= 1, "поля IHDR PNG");
+    let crc = 0xffffffff;
+    for (let j=12;j<29;j++) {
+      crc ^= byte(j);
+      for (let k=0;k<8;k++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+    }
+    limitProject104(((crc ^ 0xffffffff) >>> 0) === u32be(29), "контрольная сумма IHDR PNG");
     width = u32be(16);
     height = u32be(20);
   } else if (mime === "image/jpeg") {
     limitProject104(byte(0) === 255 && byte(1) === 216, "заголовок JPEG");
     const sof = new Set([192,193,194,195,197,198,199,201,202,203,205,206,207]);
-    let i = 2;
-    while (i + 4 <= raw.length) {
-      if (byte(i) !== 255) { i++; continue; }
-      while (byte(i) === 255) i++;
+    let i = 2, segments = 0;
+    while (i + 2 <= bytes) {
+      limitProject104(++segments <= 4096 && byte(i++) === 255, "маркеры JPEG");
+      let fill = 0;
+      while (i < bytes && byte(i) === 255) {
+        limitProject104(++fill <= 4096, "заполнитель JPEG");
+        i++;
+      }
+      limitProject104(i < bytes, "маркер JPEG");
       const marker = byte(i++);
       if (marker === 217 || marker === 218) break;
-      if (marker === 0 || marker === 1 || (marker >= 208 && marker <= 215)) continue;
+      if (marker === 1) continue;
+      limitProject104(marker !== 0 && marker !== 216 &&
+        !(marker >= 208 && marker <= 215) && i + 2 <= bytes, "маркер JPEG");
       const length = u16be(i);
-      if (length < 2 || i + length > raw.length) break;
+      limitProject104(length >= 2 && i + length <= bytes, "длина сегмента JPEG");
       if (sof.has(marker)) {
+        limitProject104(length >= 11, "длина SOF JPEG");
+        const components = byte(i + 7);
+        limitProject104(components > 0 && length === 8 + 3 * components, "компоненты SOF JPEG");
         height = u16be(i + 3);
         width = u16be(i + 5);
         break;
@@ -81,14 +119,20 @@ function imageDimensions104(source) {
       i += length;
     }
   } else if (mime === "image/webp") {
-    limitProject104(raw.length >= 30 && fourcc(0, "RIFF") && fourcc(8, "WEBP"), "заголовок WebP");
+    limitProject104(raw.length >= 25 && fourcc(0, "RIFF") && fourcc(8, "WEBP"), "заголовок WebP");
+    const riffEnd = 8 + u32le(4), chunkSize = u32le(16);
+    limitProject104(riffEnd >= 20 && riffEnd <= bytes &&
+      20 + chunkSize + (chunkSize & 1) <= riffEnd, "размер контейнера WebP");
     if (fourcc(12, "VP8X")) {
+      limitProject104(chunkSize === 10 && raw.length >= 30 &&
+        (byte(20) & 0xc1) === 0 && u24le(21) === 0, "заголовок VP8X");
       width = 1 + u24le(24);
       height = 1 + u24le(27);
-    } else if (fourcc(12, "VP8 ") && byte(23) === 157 && byte(24) === 1 && byte(25) === 42) {
+    } else if (fourcc(12, "VP8 ") && chunkSize >= 10 && raw.length >= 30 &&
+      (byte(20) & 1) === 0 && byte(23) === 157 && byte(24) === 1 && byte(25) === 42) {
       width = u16le(26) & 16383;
       height = u16le(28) & 16383;
-    } else if (fourcc(12, "VP8L") && byte(20) === 47) {
+    } else if (fourcc(12, "VP8L") && chunkSize >= 5 && byte(20) === 47 && (byte(24) & 0xe0) === 0) {
       const b1 = byte(21), b2 = byte(22), b3 = byte(23), b4 = byte(24);
       width = 1 + b1 + ((b2 & 63) << 8);
       height = 1 + ((b2 >> 6) & 3) + (b3 << 2) + ((b4 & 15) << 10);
@@ -100,40 +144,115 @@ function imageDimensions104(source) {
   return { width, height, bytes };
 }
 
+// Validate geometry before import/export, including already-known model IDs.
+ // 12288 encoded characters = 9216 bytes, divisible by 4, 2 and 3.
+ // Keep the existing unpadded Base64 compatibility; no full decoded copy here.
+function geometryChunks104(encoded, visit) {
+  const block = 12288;
+  for (let offset = 0; offset < encoded.length; offset += block) {
+    let segment = encoded.slice(offset,offset+block);
+    if(segment.length%4)segment += "=".repeat(4-segment.length%4);
+    visit(atob(segment));
+  }
+}
+function validateGeometryValues104(model, part, vertices) {
+  geometryChunks104(part.pos, raw => {
+    for(let i=0;i<raw.length;i+=4) {
+      // Float32 little-endian exponent all ones is either Infinity or NaN.
+      const exponent=((raw.charCodeAt(i+3)&127)<<1)|(raw.charCodeAt(i+2)>>>7);
+      limitProject104(exponent!==255,"неконечные координаты геометрии");
+    }
+  });
+  geometryChunks104(part.idx,raw=>{
+    for(let i=0;i<raw.length;i+=2)
+      limitProject104((raw.charCodeAt(i)|(raw.charCodeAt(i+1)<<8))<vertices,"индекс вершины геометрии");
+  });
+  if(part.pid)geometryChunks104(part.pid,raw=>{
+    for(let i=0;i<raw.length;i++)
+      limitProject104(raw.charCodeAt(i)<model.pieces.length,"идентификатор детали геометрии");
+  });
+}
+// V6 stores encoded images once, but prepareStacks101 creates an independent
+// live layer for every reference. Apply the existing decoded-pixel limit to
+// the worst individual bank set before any image or canvas allocation.
+// Inactive sets are serialized; they do not all have resident canvases.
+function validatePoolBudget104(data,imagePixels,headers) {
+  if(data.version!==6)return;
+  const L=PROJECT_LIMITS104,saved=data.patternBank101;
+  limitProject104(saved&&Array.isArray(saved.pool)&&saved.pool.length<=L.maxImageCount&&
+    Array.isArray(saved.entries)&&saved.entries.length<L.maxModels,"структура пула изображений");
+  const pixels=saved.pool.map(src=>{
+    const info=headers.get(src);
+    limitProject104(!!info,"изображение пула");
+    return info.width*info.height;
+  });
+  function checkSet(set){
+    limitProject104(Array.isArray(set?.patterns)&&set.patterns.length===2,"структура набора слоёв");
+    const seen=new Set();
+    let expanded=imagePixels;
+    function charge(i){
+      limitProject104(Number.isInteger(i)&&i>=0&&i<pixels.length,"ссылка на изображение пула");
+      if(seen.has(i)){
+        expanded+=pixels[i];
+        limitProject104(expanded<=L.maxTotalImagePixels,"пиксели повторно используемых изображений");
+      }
+      seen.add(i);
+    }
+    for(const pattern of set.patterns){
+      limitProject104(Array.isArray(pattern?.layers)&&pattern.layers.length>0&&pattern.layers.length<=10,"число слоёв набора");
+      for(const layer of pattern.layers){
+        limitProject104(!!layer&&!!layer.up,"структура слоя пула");
+        charge(layer.pixels);
+        if(layer.up.image!=null)charge(layer.up.image);
+      }
+    }
+  }
+  checkSet({patterns:data.patterns});
+  if(saved.seed!=null)checkSet(saved.seed);
+  for(const entry of saved.entries){
+    limitProject104(Array.isArray(entry)&&entry.length===2,"запись банка слоёв");
+    checkSet(entry[1]);
+  }
+}
 function validateProjectLimits104(data) {
   limitProject104(!!data && typeof data === "object" && !Array.isArray(data), "корневой объект");
   const L = PROJECT_LIMITS104;
   let nodes = 0, imageCount = 0, imageBytes = 0, imagePixels = 0;
-  const seen = new Set(), stack = [[data, 0]];
-
-  while (stack.length) {
-    const [value, depth] = stack.pop();
-    nodes++;
+  // Traverse only one branch at a time, with a bounded recursion depth.
+  // Charge each serialized reference; reject cycles but permit shared objects.
+  const ancestors = new Set(),headers = new Map();
+  function visit(value,depth) {
+    limitProject104(++nodes <= L.maxNodes, "слишком много элементов данных");
     if(typeof value==="number")limitProject104(Number.isFinite(value),"некорректное число");
-    limitProject104(nodes <= L.maxNodes, "слишком много элементов данных");
     if (typeof value === "string") {
       if (/^data:image\//i.test(value)) {
-        const info = imageDimensions104(value);
-        imageCount++;
+        limitProject104(++imageCount <= L.maxImageCount, "слишком много изображений");
+        let info = headers.get(value);
+        if(!info){info=imageDimensions104(value);headers.set(value,info)}
         imageBytes += info.bytes;
         imagePixels += info.width * info.height;
-        limitProject104(imageCount <= L.maxImageCount, "слишком много изображений");
         limitProject104(imageBytes <= L.maxTotalImageBytes, "общий объём изображений");
         limitProject104(info.width <= L.maxImageDimension && info.height <= L.maxImageDimension,
           "размерность изображения");
         limitProject104(imagePixels <= L.maxTotalImagePixels, "суммарное число пикселей");
       }
-      continue;
+      return;
     }
-    if (!value || typeof value !== "object" || seen.has(value)) continue;
+    if (!value || typeof value !== "object") return;
     limitProject104(depth <= L.maxDepth, "слишком глубокая структура проекта");
-    seen.add(value);
-    if(Array.isArray(value))limitProject104(value.length<=L.maxNodes-nodes-stack.length,"размер массива");
-    for (const key in value)if(Object.hasOwn(value,key)){
-      limitProject104(nodes+stack.length<L.maxNodes,"объём структуры");
-      stack.push([value[key],depth+1]);
-    }
+    limitProject104(!ancestors.has(value), "циклическая структура проекта");
+    ancestors.add(value);
+    try {
+      if(Array.isArray(value)) {
+        // JSON serializes every array slot, including holes.
+        limitProject104(value.length<=L.maxNodes-nodes,"размер массива");
+        for(let i=0;i<value.length;i++)visit(value[i],depth+1);
+      } else {
+        for(const key in value)if(Object.hasOwn(value,key))visit(value[key],depth+1);
+      }
+    } finally { ancestors.delete(value); }
   }
+  visit(data,0);
 
   limitProject104(Array.isArray(data.models) && data.models.length > 0 &&
     data.models.length <= L.maxModels, "количество моделей");
@@ -164,6 +283,7 @@ function validateProjectLimits104(data) {
       limitProject104(vertices <= L.maxVertices, "общее число вершин");
       limitProject104(triangles <= L.maxTriangles, "общее число треугольников");
       limitProject104(geometryBytes <= L.maxGeometryBytes, "общий объём геометрии");
+      validateGeometryValues104(model,part,count);
     }
   }
 
@@ -185,11 +305,12 @@ function validateProjectLimits104(data) {
   if (data.design?.stickers) {
     limitProject104(data.design.stickers.length <= 2048, "число наклеек");
   }
+  validatePoolBudget104(data,imagePixels,headers);
   return true;
 }
 
 const exportId = value => typeof value === "string" && /^[a-z0-9_-]{1,64}$/.test(value);
 const exportImage = value => typeof value === "string" &&
   value.length <= PROJECT_LIMITS104.maxImageUrlChars &&
-  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value);
+  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}(?![\s\S])/i.test(value);
 

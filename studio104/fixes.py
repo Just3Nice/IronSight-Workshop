@@ -75,7 +75,8 @@ change('  installBank101(library101);replaceStacks101(library101.prepared);','  
 change('    restoringProject = false;\n    for (const [index, previous]', '    if(committed104){\n      let marked=error;\n      if(!marked||(typeof marked!=="object"&&typeof marked!=="function")){marked=new Error(String(error));marked.cause=error;}\n      try{marked.committed104=true}catch{}\n      try{if(marked.committed104!==true){const wrapped=new Error(String(error));wrapped.cause=error;wrapped.committed104=true;marked=wrapped;}}catch{const wrapped=new Error(String(error));wrapped.cause=error;wrapped.committed104=true;marked=wrapped;}\n      error=marked;\n    }\n    restoringProject = false;\n    for (const [index, previous]')
 change("   storage.attach([], '');pick()\n  }finally", "   storage.attach([], '');pick()\n  }catch(e){report.textContent=e.message}finally")
 # Only accept files the editor can also reopen.
-change("    saveWorkshopFile(WS.guns[state.gun].id + '.workshop', JSON.stringify(project),'application/octet-stream');", """    const payload=JSON.stringify(project);
+change("    saveWorkshopFile(WS.guns[state.gun].id + '.workshop', JSON.stringify(project),'application/octet-stream');", """    validateProjectLimits104(project);
+    const payload=JSON.stringify(project);
     if(new Blob([payload]).size>PROJECT_LIMITS104.maxFileBytes)throw Error([
       'Export cancelled. The file exceeds the 64 MiB limit for reopening. Reduce the project size and try again.',
       'Экспорт отменён. Файл превышает лимит повторного открытия 64 МиБ. Уменьшите размер проекта и повторите попытку.',
@@ -83,7 +84,6 @@ change("    saveWorkshopFile(WS.guns[state.gun].id + '.workshop', JSON.stringify
       'Export abgebrochen. Die Datei überschreitet die Grenze von 64 MiB zum erneuten Öffnen. Verkleinere das Projekt und versuche es erneut.',
       '내보내기를 취소했습니다. 다시 열 수 있는 파일 크기는 최대 64 MiB입니다. 프로젝트 크기를 줄인 후 다시 시도하세요.'
     ][lang60]);
-    validateProjectLimits104(project);
     saveWorkshopFile(WS.guns[state.gun].id+'.workshop',payload,'application/octet-stream');""")
 change('  await draftStore({records,active:docs.indexOf(current)},key);',"""  for(const row of records)validateProjectLimits104(row.data);
   await draftStore({records,active:docs.indexOf(current)},key);""")

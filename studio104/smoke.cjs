@@ -15,6 +15,8 @@ Object.defineProperty(w,'crypto',{value:crypto});w.URL.createObjectURL=()=> 'blo
 // Trace the actual renderer in a browser-free integration run. Pixel correctness
 // of the same shaders is checked separately in Mesa by gpu.sh.
 const trace=[],makeGL=()=>new Proxy({
+ // Actual WebGL boolean, not generic Proxy object.
+ isContextLost:()=>false,
  SCISSOR_BOX:42,getParameter:k=>k===42?[5,4,19,12]:8,isEnabled:()=>false,getExtension:()=>null,getUniformLocation:(_,k)=>k,
  getAttribLocation:(_,name)=>({aPos:0,aNrm:1,aUv:2,aZone:3,aPiece:4}[name]??1),
  getShaderParameter:()=>true,getProgramParameter:()=>true,
@@ -37,7 +39,7 @@ Object.defineProperty(w.HTMLImageElement.prototype,'src',{set(x){this.setAttribu
 const errors=[];w.addEventListener('error',e=>errors.push(e.error));
 async function main(){
  w.eval(scripts[0]);w.pack80=[[],[],[],[]];w.opt=[[],[],[]];
- w.eval(scripts[1].replace('   if(d.ink){if(d.live)', '   if(window.testing.failAfterOpen){window.testing.failAfterOpen=false;throw Error("post-open")} if(d.ink){if(d.live)').replace('  surfaces = full;', '  if(window.testing?.failAfterSelect){window.testing.failAfterSelect=false;throw Error("after-select")} surfaces = full;').replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={runtime(){return [hist.slice(),future.slice(),projectDirty,flowT,[...PICS.keys()],state.gun,state.zone,state.step]},replaceLazy(fn){const old=loadGun;loadGun=fn;return old},draftStore,replaceStore(f){let old=draftStore;draftStore=f;return old},get desk(){return desk104},invalidate(){gunWant++},MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,downloadProject,replaceSave(f){const old=saveWorkshopFile;saveWorkshopFile=f;return old},get ready(){return projectEnabled}};'));
+ w.eval(scripts[1].replace('async function decodeProjectImage(src, size) {','async function decodeProjectImage(src, size) {window.testing.projectImageDecodes104++;').replace('   if(d.ink){if(d.live)', '   if(window.testing.failAfterOpen){window.testing.failAfterOpen=false;throw Error("post-open")} if(d.ink){if(d.live)').replace('  surfaces = full;', '  if(window.testing?.failAfterSelect){window.testing.failAfterSelect=false;throw Error("after-select")} surfaces = full;').replace('installWorkspace100();install101();initCaps();','installWorkspace100();install101();initCaps();window.testing={projectImageDecodes104:0,runtime(){return [hist.slice(),future.slice(),projectDirty,flowT,[...PICS.keys()],state.gun,state.zone,state.step]},replaceLazy(fn){const old=loadGun;loadGun=fn;return old},draftStore,replaceStore(f){let old=draftStore;draftStore=f;return old},get desk(){return desk104},invalidate(){gunWant++},MAX_LAYERS,refreshGunIndex,viewer,LA,stacks,edit91,slots93,stage101,split101,bank101,addLayer,dupLayer,anim91,setActive,files94,installCache100,t:t100,WS,state,get design(){return design},selectGun,selectBase100,selectZone,setStep,fillZones100,captureProject,openProject,navigateHistory,resource100,firstFill100,startPaint,stopPaint,paint,newSurface,gunName,get surfaces(){return surfaces},readProject,validateProjectLimits104,PROJECT_LIMITS104,budget104,texture98,readZip98,decodeGeometry,downloadProject,replaceSave(f){const old=saveWorkshopFile;saveWorkshopFile=f;return old},get ready(){return projectEnabled}};'));
  await new Promise(r=>setTimeout(r,120));
  const ctx=w.testing,{WS,state}=ctx;
  if(!process.env.TRACE_GL)ctx.viewer.setGun=async()=>true;
@@ -457,6 +459,52 @@ async function main(){
   ctx.replaceSave(nativeSave104);
  }
  console.log('PASS export guards reject oversized/invalid projects before download and accept the exact size boundary');
+
+ // Fault injection through actual .workshop import/export, including a model
+ // already present in the catalog that prepareProject would otherwise skip.
+ const digestGeometry104=()=>{const data=ctx.captureProject();delete data.saved;return JSON.stringify(data)};
+ const geomBaseline104=digestGeometry104(),geomRuntime104=ctx.runtime(),geomMenu104=q('#gunMenu').value;
+ const geomData104=JSON.parse(geomBaseline104);
+ const geomModel104=geomData104.models.find(g=>g.name===ctx.gunName());
+ assert(geomModel104?.parts.length);
+ const geomPart104=geomModel104.parts[0],geomGun104=WS.guns[state.gun],geomLive104=geomGun104.parts[0];
+ const corruptGeometry104=(part,key)=>{
+  const bytes=Buffer.from(part[key],'base64');
+  if(key==='pos')bytes.writeFloatLE(NaN,0);
+  else if(key==='idx')bytes.writeUInt16LE(Math.floor(Buffer.from(part.pos,'base64').length/12),0);
+  else bytes[0]=geomGun104.pieces.length;
+  return bytes.toString('base64');
+ };
+ const faultsGeometry104=['pos','idx'];
+ if(geomPart104.pid&&geomGun104.pieces.length<256)faultsGeometry104.push('pid');
+ for(const key of faultsGeometry104){
+  const corrupted=JSON.parse(geomBaseline104);
+  const part=corrupted.models.find(g=>g.name===ctx.gunName()).parts[0];
+  part[key]=corruptGeometry104(part,key);
+  await assert.rejects(ctx.openProject(corrupted,true),/лимит ресурсов проекта/i);
+  assert.equal(digestGeometry104(),geomBaseline104);assert.deepEqual(ctx.runtime(),geomRuntime104);assert.equal(q('#gunMenu').value,geomMenu104);
+  let calls=0;const originalSave=ctx.replaceSave(()=>{calls++}),originalValue=geomLive104[key];
+  try{geomLive104[key]=part[key];ctx.downloadProject();assert.equal(calls,0);assert.match(q('#projectStatus').textContent,/лимит ресурсов проекта/i)}
+  finally{geomLive104[key]=originalValue;ctx.replaceSave(originalSave)}
+  assert.equal(digestGeometry104(),geomBaseline104);
+ }
+ console.log('PASS geometry contents rejected by actual import and export for known models; live state unchanged: '+faultsGeometry104.join(','));
+
+ const poolProject104=JSON.parse(geomBaseline104),poolHeader104=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGPkz7vHAANMDEgANwcAQ/sBY3HH/b0AAAAASUVORK5CYII=','base64');
+ poolHeader104.writeUInt32BE(8192,16);poolHeader104.writeUInt32BE(8192,20);
+ let poolCrc104=0xffffffff;for(let i=12;i<29;i++){poolCrc104^=poolHeader104[i];for(let k=0;k<8;k++)poolCrc104=(poolCrc104>>>1)^((poolCrc104&1)?0xedb88320:0)}
+ poolHeader104.writeUInt32BE((poolCrc104^0xffffffff)>>>0,29);
+ const largePoolIndex104=poolProject104.patternBank101.pool.push('data:image/png;base64,'+poolHeader104.toString('base64'))-1;
+ const aliasLayer104=pattern=>({...JSON.parse(JSON.stringify(pattern.layers[0])),up:{...pattern.layers[0].up,image:largePoolIndex104}});
+ poolProject104.patterns[0]={selected:0,layers:[aliasLayer104(poolProject104.patterns[0]),aliasLayer104(poolProject104.patterns[0])]};
+ poolProject104.patterns[1]={selected:0,layers:[aliasLayer104(poolProject104.patterns[1])]};
+ const beforePoolDecodes104=ctx.projectImageDecodes104;
+ await assert.rejects(ctx.openProject(poolProject104,true),/пиксели повторно используемых изображений/i);
+ assert.equal(ctx.projectImageDecodes104,beforePoolDecodes104,'must reject before project image decoding');
+ assert.equal(digestGeometry104(),geomBaseline104);
+ console.log('PASS V6 pool aliases rejected before actual image decoder and live project unchanged');
+
+
 
  const brushKey104=ctx.gunName(),oldSurface104=ctx.surfaces.get(brushKey104);
  const brushSurface104=ctx.newSurface(d.createElement('canvas'),false);
