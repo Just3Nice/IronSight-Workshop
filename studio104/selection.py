@@ -21,6 +21,42 @@ change('    camera() { return {yaw,pitch,zoom}; },', '''    selectionCheckpoint1
       };
     },
     camera() { return {yaw,pitch,zoom}; },''')
+# STAB-010: trim settled GPU entries on EVERY exit, not only successful commits.
+# Pending builds must remain addressable until settled; do not evict a live
+# renderer or the latest requested model. WeakMap does not retain evicted jobs.
+change('  const cache = new Map();\n  const buf = data =>', '''  const cache = new Map(),readyCache104=new WeakMap();
+  function trimCache104(){
+    if(signal.aborted)return;
+    for(const [j,job] of cache){
+      if(cache.size<=7)break;
+      if(j===cur?.gi||j===want||!readyCache104.has(job))continue;
+      const old=readyCache104.get(job);
+      cache.delete(j);readyCache104.delete(job);
+      if(!old||old===cur)continue;
+      for(const p of old.parts)for(const k of ['pos','nrm','uv','ib','piece','zone','ppos','pid'])if(p[k])gl.deleteBuffer(p[k]);
+      for(const tex of [old.dTex,old.eTex,old.nTex])gl.deleteTexture(tex);
+    }
+  }
+  const buf = data =>''')
+change('    cache.set(i,job);job.catch(()=>{if(cache.get(i)===job)cache.delete(i)});',
+       '    cache.set(i,job);job.then(g=>{if(cache.get(i)===job){readyCache104.set(job,g);trimCache104()}},()=>{if(cache.get(i)===job)cache.delete(i);trimCache104()});')
+change('      const g = await build(i);\n      if (signal.aborted || !g || want !== i || (valid104&&!valid104())) return false;',
+       '      try {\n      const g = await build(i);\n      if (signal.aborted || !g || want !== i || (valid104&&!valid104())) return false;')
+change('''      for(const [j,job] of cache){
+       if(cache.size<=7)break;
+       if(j===g.gi)continue;
+       cache.delete(j);job.then(old=>{
+        if(signal.aborted||!old||old===cur)return;
+        for(const p of old.parts)for(const k of ['pos','nrm','uv','ib','piece','zone','ppos','pid'])if(p[k])gl.deleteBuffer(p[k]);
+        for(const tex of [old.dTex,old.eTex,old.nTex])gl.deleteTexture(tex);
+       }).catch(()=>{});
+      }
+      dirty = true; pickDirty = true; $("#glLoading").hidden = true;
+      return true;
+    },''','''      dirty = true; pickDirty = true; $("#glLoading").hidden = true;
+      return true;
+      } finally { trimCache104(); }
+    },''')
 start=s.index('async function selectGun(i) {')
 end=s.index('\n/* sliders that edit the selected layer:',start)
 s=s[:start]+'''function selectionJournal104(target){
