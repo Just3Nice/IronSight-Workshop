@@ -12,10 +12,22 @@ const candidate = path.resolve(candidateArg), root = path.dirname(candidate), ou
 fs.mkdirSync(out, {recursive:true});
 const locales = ['en','ru','fr','de','ko'];
 const html = fs.readFileSync(candidate,'utf8');
+// Standalone CI has no launcher server. Replay the pinned original embedded index,
+// not a fabricated catalogue or a blanket HTTP-error suppression.
+function embeddedIndex(source){
+  const matches=[...source.matchAll(/^const GUN_INDEX = (\{[^\r\n]*\});\s*$/gm)];
+  assert.equal(matches.length,1,'unique embedded gun index');
+  const value=JSON.parse(matches[0][1]);
+  assert.ok(Array.isArray(value.guns)&&value.guns.length>0,'nonempty embedded gun index');
+  return value;
+}
+const originalIndex=embeddedIndex(fs.readFileSync(path.join(root,'Workshop_104.html'),'utf8'));
+assert.deepEqual(embeddedIndex(html),originalIndex,'localization changed embedded gun index');
+const indexBody=JSON.stringify(originalIndex);
 const marker = 'installLanguage();install80();install90();install91();install92();install93();install94();installPalette94();install96();installWorkspace100();install101();initCaps();';
 assert.equal(html.split(marker).length,2,'unique instrumentation marker');
 const instrumented = html.replace(marker, marker + '\nwindow.__loc16 = { data:loc15Data, format:loc15Format, set:loc15Set, registry:loc15Registry };');
-const report = {candidate:path.basename(candidate), browser:null, checks:[], errors:[], requests:[]};
+const report = {candidate:path.basename(candidate), browser:null, checks:[], errors:[], requests:[], catalogFixture:{source:'pinned original Workshop_104.html GUN_INDEX (not live server)',guns:originalIndex.guns.length,hits:0}};
 const server = http.createServer((req,res)=>{
   const url = new URL(req.url,'http://localhost');
   const name = url.pathname;
@@ -23,6 +35,11 @@ const server = http.createServer((req,res)=>{
   if(name==='/candidate.html'||name==='/instrumented.html'){
     res.writeHead(200,{...headers,'content-type':'text/html; charset=utf-8'});
     return res.end(name==='/candidate.html'?html:instrumented);
+  }
+  if(name==='/guns/index.json'){
+    report.catalogFixture.hits++;
+    res.writeHead(200,{...headers,'content-type':'application/json; charset=utf-8'});
+    return res.end(indexBody);
   }
   if(name==='/gallery90.js'||name==='/opt90.js'){
     const file=path.join(root,name.slice(1));
@@ -125,6 +142,6 @@ async function main(){
     fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(report,null,2));
   }
   console.log(JSON.stringify(report,null,2));
-  if(report.errors.length||report.checks.some(x=>!x.pass)||!report.templateResults||report.templateResults.failures.length)process.exitCode=1;
+  if(report.errors.length||report.requests.length||report.checks.some(x=>!x.pass)||!report.templateResults||report.templateResults.failures.length||report.catalogFixture.hits<2)process.exitCode=1;
 }
 main().catch(e=>{console.error(e);process.exitCode=1;server.close()});
