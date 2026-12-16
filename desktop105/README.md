@@ -1,0 +1,23 @@
+# Workshop 105 desktop candidate
+
+Baseline: integrated 0.104 stabilization PR #176, exact commit 9095dba6f63e89f5513337d3cb9e77de157fa899. Existing editor HTML, renderer, serialization and project formats are intentionally unchanged. This is a test branch, not a release or a claim that every historical PR is integrated.
+
+## Windows x64
+
+Install the .NET 8 SDK and Microsoft Edge WebView2 Evergreen Runtime using Microsoft's official installers if missing. From the repository checkout run:
+
+    powershell -NoProfile -File .\desktop105\Build-Workshop105.ps1
+
+Open Workshop105.exe in the new dist105-* directory. Keep content and runtime DLLs next to it. The packaged editor retains its 0.104 internal format; 105 names the integration candidate and desktop host. A separate persistent WebView2 profile uses %LOCALAPPDATA%\IronSightWorkshop\105-test\WebView2. Export existing projects first; browser storage is not automatically migrated. Do not distribute local game assets without permission.
+
+The host maps only the content directory to https://workshop105.test, blocks external top-level navigation, new windows and permission requests, and exposes no native object or web-message bridge. External fonts may still be requested by the existing editor; this is not a verified offline or fully network-isolated build. No change to GPU flags. Native close confirmation is not a guarantee of autosave completion.
+
+## Integration and acceptance
+
+- Inherited: the exact stabilization candidate; prior CI run 49730328511 passed, not a new desktop result.
+- Pending: inventory and dependency review of other branches, only integrate verified compatible changes after joint review. Do not import Stage 39 or stages 40-43; do not merge to main or modify Qwen's branch.
+- Models, skins, textures and effects already in the baseline remain available subject to their original asset paths. Private/local catalogs remain local; no additional assets are published.
+- Desktop gate: Windows build, runtime launch, GPU renderer identification, catalog load, model rotation, layers/effects, save/reopen, IRC2 regression, download/export, local profile persistence, context loss and clean close.
+- No desktop runtime, GPU parity or complete catalog claim until the tests are performed. The native window is a candidate, not an official game client or launcher.
+
+Microsoft docs: https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/working-with-local-content
