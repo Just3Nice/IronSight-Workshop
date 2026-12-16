@@ -1,4 +1,4 @@
-name: Selection rollback candidate gate (GPU cache release and concurrency)
+name: Selection rollback candidate gate (integrated cache and allocation ownership)
 on:
   push:
     branches: [stabilization/104-selection-transaction]
@@ -50,6 +50,7 @@ jobs:
           WORKSHOP_BROWSER=${{ matrix.browser }} node selection-postcommit.cjs
           WORKSHOP_BROWSER=${{ matrix.browser }} node selection-transaction.cjs
           WORKSHOP_BROWSER=${{ matrix.browser }} node selection-cache.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-allocation.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -58,6 +59,7 @@ jobs:
             studio104/selection-postcommit-results.json
             studio104/selection-transaction-results.json
             studio104/selection-cache-results.json
+            studio104/selection-allocation-results.json
   generated:
     needs: [smoke, browser]
     runs-on: ubuntu-latest
