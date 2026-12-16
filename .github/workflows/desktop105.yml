@@ -2,10 +2,10 @@ name: Workshop 105 desktop build
 on:
   push:
     branches: ['test/workshop-105']
-    paths: ['desktop105/**', '.github/workflows/desktop105.yml', 'Workshop_104.html', 'opt90.js', 'gallery90.js']
+    paths: ['desktop105/**', '.github/workflows/desktop105.yml', 'Workshop_104.html', 'opt90.js', 'gallery90.js', 'gallery.part*', 'prepare.py']
   pull_request:
     branches: ['stabilization/104-integrated-candidate']
-    paths: ['desktop105/**', '.github/workflows/desktop105.yml', 'Workshop_104.html', 'opt90.js', 'gallery90.js']
+    paths: ['desktop105/**', '.github/workflows/desktop105.yml', 'Workshop_104.html', 'opt90.js', 'gallery90.js', 'gallery.part*', 'prepare.py']
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
           & ./desktop105/Build-Workshop105.ps1
           $dir = Get-ChildItem -Directory -Filter 'dist105-*' | Sort-Object Name -Descending | Select-Object -First 1
           if (-not $dir) { throw 'No distribution directory' }
-          foreach ($file in @('Workshop105.exe','content/Workshop_104.html','content/opt90.js')) {
+          foreach ($file in @('Workshop105.exe','content/Workshop_104.html','content/opt90.js','content/gallery90.js')) {
             if (-not (Test-Path -LiteralPath (Join-Path $dir.FullName $file) -PathType Leaf)) {
               throw "Missing publish output: $file"
             }
@@ -32,6 +32,8 @@ jobs:
           $copy = (Get-FileHash (Join-Path $dir.FullName 'content/Workshop_104.html') -Algorithm SHA256).Hash
           if ($source -ne $copy) { throw 'Editor bytes changed during packaging' }
           Write-Host "Editor byte parity: $source"
+          $galleryHash = (Get-FileHash (Join-Path $dir.FullName 'content/gallery90.js') -Algorithm SHA256).Hash
+          if ($galleryHash -ne 'dd23063e8e4c9e2fc189f5df23d56b021368bba47da59a0f831c162324bc1f49') { throw 'Gallery bytes mismatch' }
           $optSource = (Get-FileHash opt90.js -Algorithm SHA256).Hash
           $optCopy = (Get-FileHash (Join-Path $dir.FullName 'content/opt90.js') -Algorithm SHA256).Hash
           if ($optSource -ne $optCopy) { throw 'opt90.js bytes changed during packaging' }

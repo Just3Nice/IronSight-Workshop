@@ -16,17 +16,30 @@ New-Item -ItemType Directory -Path $content | Out-Null
 foreach ($relative in $required) {
     Copy-Item -LiteralPath (Join-Path $root $relative) -Destination $content
 }
-# Gallery assets are optional in the current baseline; report missing content.
-$gallery = Join-Path $root 'gallery90.js'
-if (Test-Path -LiteralPath $gallery -PathType Leaf) {
-    Copy-Item -LiteralPath $gallery -Destination $content
-} else {
-    Write-Warning 'gallery90.js is absent in this checkout. Gallery-dependent functions require separate validation.'
+# Reassemble the existing tracked gallery directly into the distribution.
+# Use the exact same byte order and SHA-256 as prepare.py; do not change the checkout.
+$gallery = Join-Path $content 'gallery90.js'
+$stream = [System.IO.File]::Open($gallery, [System.IO.FileMode]::CreateNew)
+try {
+    foreach ($i in 0..2) {
+        $part = Join-Path $root ('gallery.part{0:D2}' -f $i)
+        $inputStream = [System.IO.File]::OpenRead($part)
+        try { $inputStream.CopyTo($stream) } finally { $inputStream.Dispose() }
+    }
+} finally { $stream.Dispose() }
+$expected = 'dd23063e8e4c9e2fc189f5df23d56b021368bba47da59a0f831c162324bc1f49'
+if ((Get-FileHash -LiteralPath $gallery -Algorithm SHA256).Hash -ne $expected) {
+    Remove-Item -LiteralPath $gallery -Force
+    throw 'Gallery SHA-256 verification failed'
 }
+Write-Host "Gallery verified: $expected"
 # Only package the user's existing local catalog, never upload it.
 $guns = Join-Path $root 'guns'
 if (Test-Path -LiteralPath $guns -PathType Container) {
     Copy-Item -LiteralPath $guns -Destination $content -Recurse
+    if (-not (Test-Path -LiteralPath (Join-Path $content 'guns/index.json') -PathType Leaf)) {
+        Write-Warning 'Local guns folder has no index.json. File-based catalog import remains available.'
+    }
 } else {
     Write-Warning 'No local guns folder. Only embedded editor assets will be available.'
 }

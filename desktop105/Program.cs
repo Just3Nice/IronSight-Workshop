@@ -126,7 +126,8 @@ internal sealed class WorkshopWindow : Form
                 editor: document.readyState === 'complete' && ['gl','projects','guns','saveProject','spinBtn'].every(id => !!el(id)),
                 loadingFinished: el('glLoading')?.hidden === true,
                 noGpuWarning: el('noGL')?.hidden === true,
-                webgl: false, localStorage: false, indexedDB: false, opt90: false
+                webgl: false, localStorage: false, indexedDB: false, opt90: false,
+                galleryResource: false, galleryInitialized: false, gameModelsDialog: false, skinCatalogDialog: false
               };
               let renderer = null, vendor = null, storageError = null;
               try {
@@ -160,9 +161,35 @@ internal sealed class WorkshopWindow : Form
                 });
               } catch (e) { storageError = String(e); }
               try { checks.opt90 = (await fetch('./opt90.js', {cache:'no-store'})).ok; } catch (e) {}
-              let galleryPresent = false;
-              try { galleryPresent = (await fetch('./gallery90.js', {cache:'no-store'})).ok; } catch (e) {}
-              return {pass: Object.values(checks).every(Boolean), checks, renderer, vendor, storageError, galleryPresent};
+              try { checks.galleryResource = (await fetch('./gallery90.js', {cache:'no-store'})).ok; } catch (e) {}
+              const catalog = {gameRows: 0, gameVisibleRows: 0, skinVisibleRows: 0, gunsIndexPresent: false};
+              let catalogError = null;
+              try {
+                const pack = window.pack80;
+                catalog.gameRows = Array.isArray(pack?.[0]) ? pack[0].length : 0;
+                checks.galleryInitialized = catalog.gameRows > 0 && !!el('open80') && !!el('catalog94');
+                if (checks.galleryInitialized) {
+                  el('open80').click();
+                  const game = el('collection80');
+                  const search = el('search80');
+                  if (game?.open && search) {
+                    search.value = String(pack[0][0][0]).replaceAll('_', ' ');
+                    search.dispatchEvent(new Event('input', {bubbles:true}));
+                    catalog.gameVisibleRows = game.querySelectorAll('#grid80 button[data-model]').length;
+                    checks.gameModelsDialog = catalog.gameVisibleRows > 0;
+                  }
+                  if (game?.open) el('exit80').click();
+                  el('catalog94').click();
+                  const skin = el('lib94');
+                  if (skin?.open) {
+                    catalog.skinVisibleRows = skin.querySelectorAll('.list94 button').length;
+                    checks.skinCatalogDialog = catalog.skinVisibleRows > 0;
+                    el('exit94').click();
+                  }
+                }
+              } catch (e) { catalogError = String(e); }
+              try { catalog.gunsIndexPresent = (await fetch('./guns/index.json', {cache:'no-store'})).ok; } catch (e) {}
+              return {pass: Object.values(checks).every(Boolean), checks, renderer, vendor, storageError, catalog, catalogError};
             })()
             """;
         try
