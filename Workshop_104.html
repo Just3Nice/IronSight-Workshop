@@ -7548,7 +7548,19 @@ api.drag91=(point,x,y)=>{
   [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST));
   [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
 
-  const cache = new Map();
+  const cache = new Map(),readyCache104=new WeakMap();
+  function trimCache104(){
+    if(signal.aborted)return;
+    for(const [j,job] of cache){
+      if(cache.size<=7)break;
+      if(j===cur?.gi||j===want||!readyCache104.has(job))continue;
+      const old=readyCache104.get(job);
+      cache.delete(j);readyCache104.delete(job);
+      if(!old||old===cur)continue;
+      for(const p of old.parts)for(const k of ['pos','nrm','uv','ib','piece','zone','ppos','pid'])if(p[k])gl.deleteBuffer(p[k]);
+      for(const tex of [old.dTex,old.eTex,old.nTex])gl.deleteTexture(tex);
+    }
+  }
   const buf = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
   api.discard104=i=>{
    const pending=cache.get(i);cache.delete(i);
@@ -7580,7 +7592,7 @@ api.drag91=(point,x,y)=>{
       });
       return { gi: i, G, parts, dTex: makeTex(d, true), eTex: makeTex(e, false), nTex: makeTex(nm || nmFromDiffuse(d), true), bump: nm ? 1.0 : 0.45 };
     })();
-    cache.set(i,job);job.catch(()=>{if(cache.get(i)===job)cache.delete(i)});
+    cache.set(i,job);job.then(g=>{if(cache.get(i)===job){readyCache104.set(job,g);trimCache104()}},()=>{if(cache.get(i)===job)cache.delete(i);trimCache104()});
     return job;
   }
   let baseOv = null;      // Nov 29: a full texture of the player's own (UV map panel), for one weapon
@@ -7857,6 +7869,7 @@ api.drag91=(point,x,y)=>{
     async setGun(i,valid104,before104,after104) {
       if(valid104&&!valid104())return false;
       want = i; $("#glLoading").hidden = false;
+      try {
       const g = await build(i);
       if (signal.aborted || !g || want !== i || (valid104&&!valid104())) return false;
       if(before104&&!before104())return false;
@@ -7867,17 +7880,9 @@ api.drag91=(point,x,y)=>{
       }
       cur = g;
       if(after104&&!after104())return false;
-      for(const [j,job] of cache){
-       if(cache.size<=7)break;
-       if(j===g.gi)continue;
-       cache.delete(j);job.then(old=>{
-        if(signal.aborted||!old||old===cur)return;
-        for(const p of old.parts)for(const k of ['pos','nrm','uv','ib','piece','zone','ppos','pid'])if(p[k])gl.deleteBuffer(p[k]);
-        for(const tex of [old.dTex,old.eTex,old.nTex])gl.deleteTexture(tex);
-       }).catch(()=>{});
-      }
       dirty = true; pickDirty = true; $("#glLoading").hidden = true;
       return true;
+      } finally { trimCache104(); }
     },
     setZones(zm, gi) {
       if (!cur || cur.gi !== gi) return;
