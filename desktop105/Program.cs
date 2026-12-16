@@ -573,6 +573,8 @@ internal sealed class WorkshopWindow : Form
                   };
                   audit.memory={before:memory(),after:null};
                   viewer.spin(false);
+                  // Reuse the exact same UI/render checks for the original shard and the long-session audit.
+                  const renderTargets=async(targets,audit,compact=false)=>{
                   for(const {row,index} of targets) {
                     const [key,cat]=row,id=(cat>=4?'mod90-':'game80-')+key.replace(/ /g,'-');
                     const item={index,key,id,cat};
@@ -611,14 +613,58 @@ internal sealed class WorkshopWindow : Form
                       audit.passed++;
                     } catch(e) {
                       item.error=String(e);audit.failed.push({index,key,error:item.error});
-                    } finally {item.memory=memory();audit.samples.push(item);}
+                    } finally {
+                      item.memory=memory();
+                      if(compact){
+                        audit.visited.push(index);
+                        if(item.error || audit.visited.length===1 || audit.visited.length%20===0 || audit.visited.length===targets.length)
+                          audit.samples.push(item);
+                      } else audit.samples.push(item);
+                    }
                     if(game.hasAttribute('aria-busy')||!gl||gl.isContextLost())break;
                     if(game.open)el('exit80').click();
                   }
                   if(game.open&&!game.hasAttribute('aria-busy'))el('exit80').click();
                   audit.memory.after=memory();
+                  };
+                  await renderTargets(targets,audit);
                   checks.gameModelsRenderShard=rows.length===563 && audit.expected===(renderShard<3?141:140) &&
                     audit.samples.length===audit.expected && audit.passed===audit.expected && audit.failed.length===0;
+                  // One job exercises all 563 models twice in the same WebView2/profile, without
+                  // forcing garbage collection. Keep the normal four disjoint shard gates intact.
+                  if(renderShard===0){
+                    checks.gameModelsLongSession=false;
+                    const all=rows.map((row,index)=>({row,index}));
+                    const ids=()=>WS.guns.map(g=>g.id);
+                    const stress={expected:563,cycles:[],registrationStable:false};
+                    catalog.gameLongSession=stress;
+                    const initialIds=ids(),initialSet=new Set(initialIds);
+                    const expectedIds=rows.map(([key,cat])=>(cat>=4?'mod90-':'game80-')+key.replace(/ /g,'-'));
+                    const expectedNew=expectedIds.filter(id=>!initialSet.has(id)).length;
+                    const complete=cycle=>cycle.expected===563 && cycle.passed===563 && cycle.failed.length===0 &&
+                      cycle.visited.length===563 && cycle.visited.every((idx,k)=>idx===k);
+                    if(checks.gameModelsRenderShard){
+                      for(let n=1;n<=2;n++){
+                        const cycle={cycle:n,expected:all.length,passed:0,failed:[],visited:[],samples:[],memory:{before:memory(),after:null}};
+                        stress.cycles.push(cycle);
+                        await renderTargets(all,cycle,true);
+                        const currentIds=ids(),currentSet=new Set(currentIds);
+                        cycle.registeredCount=currentIds.length;
+                        cycle.uniqueRegisteredIds=currentSet.size;
+                        cycle.allExpectedRegistered=expectedIds.every(id=>currentSet.has(id));
+                        cycle.initialIdsRetained=initialIds.every(id=>currentSet.has(id));
+                        if(n===1)stress.firstIds=currentIds;
+                        else stress.registrationStable=currentIds.length===stress.firstIds.length &&
+                          currentSet.size===currentIds.length && stress.firstIds.every(id=>currentSet.has(id));
+                        if(!complete(cycle))break;
+                      }
+                      checks.gameModelsLongSession=stress.cycles.length===2 &&
+                        stress.cycles.every(c=>complete(c)&&c.allExpectedRegistered&&c.initialIdsRetained&&c.uniqueRegisteredIds===c.registeredCount) &&
+                        stress.cycles[0].registeredCount===initialIds.length+expectedNew && stress.registrationStable;
+                      // Do not retain a second large copy of the IDs in the JSON report.
+                      delete stress.firstIds;
+                    }
+                  }
                 }
               } catch (e) { catalogError = String(e); }
               try { catalog.gunsIndexPresent = (await fetch('./guns/index.json', {cache:'no-store'})).ok; } catch (e) {}
