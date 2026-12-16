@@ -22,7 +22,7 @@ internal sealed class WorkshopWindow : Form
     private readonly WebView2 view = new() { Dock = DockStyle.Fill };
     private bool ready;
     private readonly string? reportPath;
-    private readonly System.Windows.Forms.Timer smokeTimeout = new() { Interval = 110000 };
+    private readonly System.Windows.Forms.Timer smokeTimeout = new() { Interval = 290000 };
     private bool finished;
     private string? runtimeVersion;
     public int ExitCode { get; private set; }
@@ -262,6 +262,51 @@ internal sealed class WorkshopWindow : Form
                     filter('qbz95');
                     el('exit94').click();
                     checks.catalogCloseReset = await waitFor(()=>gate.disabled && !canvas.dataset.ready);
+                    // CI-only fixtures from the pinned existing asset branch.
+                    const fixture = await fetch('./ci-guns/guns.zip', {method:'HEAD',cache:'no-store'});
+                    if (fixture.ok) {
+                      checks.catalogValidFolder = false; checks.catalogValidZip = false;
+                      checks.catalogImportedPreview = false;
+                      el('catalog94').click();
+                      scope.value='all'; scope.dispatchEvent(new Event('change',{bubbles:true}));
+                      filter('m93r');
+                      const files = new DataTransfer();
+                      const modelResponse = await fetch('./ci-guns/guns/m93r.js');
+                      if (!modelResponse.ok) throw Error('CI folder fixture missing');
+                      files.items.add(new File([await modelResponse.blob()],'m93r.js'));
+                      folder.files=files.files; folder.dispatchEvent(new Event('change',{bubbles:true}));
+                      const imported = await waitFor(()=>!el('folder94').disabled && !!find('m93r') && !find('m93r').disabled,30000);
+                      if (imported) {
+                        find('m93r').click();
+                        checks.catalogValidFolder = await waitFor(()=>canvas.dataset.ready==='m93r' && !gate.disabled);
+                        if (checks.catalogValidFolder) {
+                          const m = pixels(); checks.catalogValidFolder = m.covered>0 && m.colours>1;
+                        }
+                      }
+                      filter('acr');
+                      const zipResponse = await fetch('./ci-guns/guns.zip');
+                      if (!zipResponse.ok) throw Error('CI ZIP fixture missing');
+                      const zipFiles = new DataTransfer();
+                      zipFiles.items.add(new File([await zipResponse.blob()],'guns.zip',{type:'application/zip'}));
+                      archive.files=zipFiles.files; archive.dispatchEvent(new Event('change',{bubbles:true}));
+                      const complete = await waitFor(()=>!el('zip103').disabled && !el('folder94').disabled,180000);
+                      filter('');
+                      catalog.realAssets = {complete, enabled:skin.querySelectorAll('.list94 button:enabled').length,
+                        disabled:skin.querySelectorAll('.list94 button:disabled').length, samples:[]};
+                      checks.catalogValidZip = complete && catalog.realAssets.enabled===369 && catalog.realAssets.disabled===0;
+                      for (const id of ['acr','v-acr-33133']) {
+                        filter(id); const b=find(id);
+                        const sample={id,ready:false};
+                        if(b && !b.disabled) {
+                          b.scrollIntoView({block:'nearest'}); b.click();
+                          sample.ready=await waitFor(()=>canvas.dataset.ready===id && !gate.disabled,15000);
+                          if(sample.ready){sample.pixels=pixels();sample.facts=el('facts103').textContent;}
+                        }
+                        catalog.realAssets.samples.push(sample);
+                      }
+                      checks.catalogImportedPreview=catalog.realAssets.samples.every(x=>x.ready && x.pixels?.covered>0 && x.pixels?.colours>1);
+                      el('exit94').click();
+                    }
                   }
                 }
               } catch (e) { catalogError = String(e); }

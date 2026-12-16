@@ -37,6 +37,22 @@ jobs:
           $optSource = (Get-FileHash opt90.js -Algorithm SHA256).Hash
           $optCopy = (Get-FileHash (Join-Path $dir.FullName 'content/opt90.js') -Algorithm SHA256).Hash
           if ($optSource -ne $optCopy) { throw 'opt90.js bytes changed during packaging' }
+      - name: Checkout pinned internal catalog fixture
+        uses: actions/checkout@v4
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: ci-guns-assets
+          persist-credentials: false
+      - name: Verify catalog fixture and stage temporary local test files
+        shell: pwsh
+        run: |
+          python ./ci-guns-assets/unpack_guns.py
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog archive verification failed' }
+          $dir = Get-ChildItem -Directory -Filter 'dist105-*' | Sort-Object Name -Descending | Select-Object -First 1
+          $fixture = Join-Path $dir.FullName 'content/ci-guns'
+          New-Item -ItemType Directory -Path (Join-Path $fixture 'guns') -Force | Out-Null
+          Copy-Item -LiteralPath './ci-guns-assets/guns.zip' -Destination $fixture
+          Copy-Item -LiteralPath './ci-guns-assets/guns/m93r.js' -Destination (Join-Path $fixture 'guns')
       - name: Launch actual WebView2 host and verify editor smoke checks
         shell: pwsh
         run: |
@@ -44,12 +60,15 @@ jobs:
           $report = Join-Path $env:RUNNER_TEMP 'workshop105-smoke.json'
           Remove-Item -LiteralPath $report -ErrorAction SilentlyContinue
           $proc = Start-Process -FilePath (Join-Path $dir.FullName 'Workshop105.exe') -ArgumentList @('--smoke-test', ('"' + $report + '"')) -PassThru
-          if (-not $proc.WaitForExit(120000)) {
+          if (-not $proc.WaitForExit(300000)) {
             Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-            throw 'Workshop105 did not exit within 120 seconds'
+            throw 'Workshop105 did not exit within 300 seconds'
           }
           if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw "No smoke report; exit code $($proc.ExitCode)" }
           Get-Content -LiteralPath $report -Raw | Write-Host
           $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
           if ($proc.ExitCode -ne 0 -or $result.passed -ne $true) { throw 'Desktop smoke test failed' }
+          foreach ($check in @('catalogValidFolder','catalogValidZip','catalogImportedPreview')) {
+            if ($result.probe.checks.$check -ne $true) { throw "Real catalog check failed: $check" }
+          }
       # No game assets or distribution binaries are uploaded.
