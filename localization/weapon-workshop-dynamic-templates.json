@@ -1,0 +1,843 @@
+{
+  "schemaVersion": 1,
+  "status": "contextual translation drafts; not integrated or runtime-tested",
+  "source": {
+    "commit": "6fdc1ffbe43f0a63d6d310288336fed91fb80779",
+    "path": "Workshop_104.html",
+    "lines": [
+      10898,
+      10901
+    ]
+  },
+  "locales": [
+    "en",
+    "ru",
+    "fr",
+    "de",
+    "ko"
+  ],
+  "coverage": {
+    "sourceFragments": 31,
+    "templates": 38,
+    "translations": 190
+  },
+  "integrationNotes": [
+    "Use semantic IDs and whole-message variants, not fragment replacement. Choose mouse/touch, square/nonSquare, paired/move, wide/tile and optional-model variants at original call sites.",
+    "Pass model names, filenames and user names verbatim; use localized labels for sticker, zone and match. Keep original stable enum values and IRC codes unchanged.",
+    "All translations are plain text; preserve original emphasis and code formatting with safe DOM text nodes and structured rendering when integrating. Never interpolate untrusted values into innerHTML.",
+    "Count labels avoid inflected nouns following arbitrary numbers. Keep source conditions for empty states and singular/plural behavior where relevant.",
+    "Check terminology against the existing reviewed dictionary before shipping; native review and browser tests pending."
+  ],
+  "labels": {
+    "match": {
+      "exact": {
+        "en": "shared geometry",
+        "ru": "общая геометрия",
+        "fr": "géométrie commune",
+        "de": "gemeinsame Geometrie",
+        "ko": "공통 형상"
+      },
+      "shape": {
+        "en": "by shape",
+        "ru": "по форме",
+        "fr": "par forme",
+        "de": "nach Form",
+        "ko": "형태 기준"
+      }
+    },
+    "sticker": {
+      "move": {
+        "en": "Sticker",
+        "ru": "Наклейка",
+        "fr": "Autocollant",
+        "de": "Sticker",
+        "ko": "스티커"
+      },
+      "star": {
+        "en": "Star",
+        "ru": "Звезда",
+        "fr": "Étoile",
+        "de": "Stern",
+        "ko": "별"
+      },
+      "circle": {
+        "en": "Circle",
+        "ru": "Круг",
+        "fr": "Cercle",
+        "de": "Kreis",
+        "ko": "원"
+      },
+      "stripe": {
+        "en": "Stripe",
+        "ru": "Полоса",
+        "fr": "Bande",
+        "de": "Streifen",
+        "ko": "줄무늬"
+      },
+      "chevron": {
+        "en": "Chevron",
+        "ru": "Шеврон",
+        "fr": "Chevron",
+        "de": "Winkel",
+        "ko": "갈매기형"
+      },
+      "number": {
+        "en": "Number",
+        "ru": "Число",
+        "fr": "Nombre",
+        "de": "Zahl",
+        "ko": "숫자"
+      },
+      "text": {
+        "en": "Text",
+        "ru": "Текст",
+        "fr": "Texte",
+        "de": "Text",
+        "ko": "텍스트"
+      },
+      "picture": {
+        "en": "Picture",
+        "ru": "Изображение",
+        "fr": "Image",
+        "de": "Bild",
+        "ko": "이미지"
+      }
+    },
+    "zone": {
+      "Main": {
+        "en": "Main",
+        "ru": "Основная",
+        "fr": "Principale",
+        "de": "Hauptzone",
+        "ko": "주 영역"
+      },
+      "Accent": {
+        "en": "Accent",
+        "ru": "Акцент",
+        "fr": "Accent",
+        "de": "Akzent",
+        "ko": "강조 영역"
+      },
+      "Detail": {
+        "en": "Detail",
+        "ru": "Детали",
+        "fr": "Détail",
+        "de": "Detail",
+        "ko": "세부 영역"
+      },
+      "Extra": {
+        "en": "Extra",
+        "ru": "Дополнительная",
+        "fr": "Supplémentaire",
+        "de": "Extra",
+        "ko": "추가 영역"
+      }
+    }
+  },
+  "templates": {
+    "uv.instructions": {
+      "sourceLines": [
+        885
+      ],
+      "fragments": [
+        "save the game texture and the UV map, paint at full size in any art program (Krita is free) with the UV map as a top layer, then load your painting with"
+      ],
+      "params": [],
+      "translations": {
+        "en": "Cyan lines mark camouflaged parts; grey lines mark the rest. For the finest detail: save the game texture and UV map, paint at full size in an art program (Krita is free) with the UV map as the top layer, then load the painting with Use a full texture. A square 4096 × 4096 texture is best (2048 works too).",
+        "ru": "Голубые линии обозначают детали с камуфляжем, серые — остальные. Для максимальной детализации сохраните игровую текстуру и UV-развёртку, рисуйте в исходном разрешении в графическом редакторе (например, бесплатном Krita), используя UV-развёртку как верхний слой, затем загрузите рисунок через «Использовать полную текстуру». Лучше всего квадратная текстура 4096 × 4096 (2048 тоже подходит).",
+        "fr": "Les lignes cyan indiquent les pièces camouflées, les lignes grises les autres. Pour un maximum de détails, enregistrez la texture du jeu et la carte UV, peignez à la résolution d’origine dans un logiciel de dessin (Krita est gratuit) avec la carte UV en calque supérieur, puis chargez le dessin via Utiliser une texture complète. Une texture carrée de 4096 × 4096 est idéale (2048 convient aussi).",
+        "de": "Türkisfarbene Linien markieren tarnbare Teile, graue die übrigen. Für feinste Details speichere die Spieltextur und die UV-Map, male in voller Auflösung in einem Grafikprogramm (Krita ist kostenlos) mit der UV-Map als oberster Ebene und lade das Bild über Vollständige Textur verwenden. Eine quadratische Textur mit 4096 × 4096 ist ideal (2048 geht auch).",
+        "ko": "청록색 선은 위장이 적용되는 부품, 회색 선은 나머지 부품을 나타냅니다. 세밀하게 작업하려면 게임 텍스처와 UV 맵을 저장하고, UV 맵을 최상단 레이어로 둔 채 그래픽 프로그램(Krita는 무료)에서 원본 해상도로 그린 다음 전체 텍스처 사용으로 그림을 불러오세요. 4096 × 4096 정사각형 텍스처를 권장합니다(2048도 가능)."
+      }
+    },
+    "zones.instructions": {
+      "sourceLines": [
+        1131
+      ],
+      "fragments": [
+        "to move it into the selected zone;"
+      ],
+      "params": [],
+      "translations": {
+        "en": "The gun is split into its actual parts. Click a part on the gun to move it into the selected zone; Shift-drag to paint several. Each zone has its own fill and placement.",
+        "ru": "Оружие разделено на реальные детали. Нажмите на деталь, чтобы переместить её в выбранную зону; удерживайте Shift и перетаскивайте, чтобы закрасить несколько деталей. У каждой зоны свои заливка и размещение.",
+        "fr": "L’arme est divisée en pièces réelles. Cliquez sur une pièce pour l’affecter à la zone sélectionnée ; faites glisser en maintenant Maj pour en peindre plusieurs. Chaque zone a son propre remplissage et placement.",
+        "de": "Die Waffe ist in ihre tatsächlichen Teile unterteilt. Klicke auf ein Teil, um es der gewählten Zone zuzuweisen; mit Umschalt und Ziehen bemalst du mehrere. Jede Zone hat eine eigene Füllung und Platzierung.",
+        "ko": "총기는 실제 부품으로 나뉩니다. 부품을 클릭하면 선택한 영역으로 이동하며, Shift 키를 누른 채 드래그하면 여러 부품을 칠할 수 있습니다. 각 영역에는 고유한 채우기와 배치 설정이 있습니다."
+      }
+    },
+    "stickers.instructions": {
+      "sourceLines": [
+        1179
+      ],
+      "fragments": [
+        "should go.",
+        "where it should go. No logos, real brands or other people's art."
+      ],
+      "params": [],
+      "translations": {
+        "en": "Emblems, text and your own pictures are drawn into this weapon’s texture. Pick one, then click the weapon where it should go. No logos, real brands or other people’s art.",
+        "ru": "Эмблемы, текст и ваши изображения наносятся на текстуру оружия. Выберите элемент и нажмите на оружие в нужном месте. Запрещены логотипы, реальные бренды и чужие работы.",
+        "fr": "Les emblèmes, textes et images personnelles sont intégrés à la texture de l’arme. Choisissez un élément, puis cliquez à l’endroit voulu sur l’arme. Aucun logo, marque réelle ni œuvre d’autrui.",
+        "de": "Embleme, Texte und eigene Bilder werden in die Waffentextur gezeichnet. Wähle ein Element und klicke auf die gewünschte Stelle der Waffe. Keine Logos, echten Marken oder fremden Werke.",
+        "ko": "문양, 텍스트 및 직접 만든 이미지는 무기 텍스처에 그려집니다. 항목을 선택한 후 무기의 원하는 위치를 클릭하세요. 로고, 실제 브랜드 및 타인의 작품은 사용할 수 없습니다."
+      }
+    },
+    "submission.ownWork": {
+      "sourceLines": [
+        1228
+      ],
+      "fragments": [
+        "s my own work: no logos, brands or other people"
+      ],
+      "params": [],
+      "translations": {
+        "en": "It’s my own work: no logos, brands or other people’s art.",
+        "ru": "Это моя собственная работа: без логотипов, брендов и чужих произведений.",
+        "fr": "C’est ma propre création : aucun logo, aucune marque ni œuvre d’autrui.",
+        "de": "Dies ist mein eigenes Werk: keine Logos, Marken oder fremden Werke.",
+        "ko": "직접 만든 작품입니다. 로고, 브랜드 및 타인의 작품을 포함하지 않습니다."
+      }
+    },
+    "codes.footer": {
+      "sourceLines": [
+        1281
+      ],
+      "fragments": [
+        "(older"
+      ],
+      "params": [],
+      "translations": {
+        "en": "Camo codes start with IRC2- (older IRC1- codes still load).",
+        "ru": "Коды камуфляжа начинаются с IRC2- (старые коды IRC1- также загружаются).",
+        "fr": "Les codes de camouflage commencent par IRC2- (les anciens codes IRC1- restent compatibles).",
+        "de": "Tarncodes beginnen mit IRC2- (ältere IRC1- Codes lassen sich weiterhin laden).",
+        "ko": "위장 코드는 IRC2-로 시작합니다(이전 IRC1- 코드도 불러올 수 있습니다)."
+      }
+    },
+    "transfer.summary": {
+      "sourceLines": [
+        3225
+      ],
+      "fragments": [
+        "· изменится",
+        "из"
+      ],
+      "params": [
+        "model",
+        "match",
+        "changed",
+        "total"
+      ],
+      "translations": {
+        "en": "{model} · {match} · parts to change: {changed} / {total}",
+        "ru": "{model} · {match} · изменяемые детали: {changed} из {total}",
+        "fr": "{model} · {match} · pièces à modifier : {changed} sur {total}",
+        "de": "{model} · {match} · zu ändernde Teile: {changed} von {total}",
+        "ko": "{model} · {match} · 변경할 부품: {changed}/{total}"
+      }
+    },
+    "shape.editCount": {
+      "sourceLines": [
+        6078
+      ],
+      "fragments": [
+        "on Layer"
+      ],
+      "params": [
+        "count",
+        "layer"
+      ],
+      "translations": {
+        "en": "Layer {layer} — shape edits: {count}.",
+        "ru": "Слой {layer} — правки формы: {count}.",
+        "fr": "Calque {layer} — modifications de forme : {count}.",
+        "de": "Ebene {layer} — Formänderungen: {count}.",
+        "ko": "레이어 {layer} — 형태 편집: {count}개."
+      }
+    },
+    "layer.paint": {
+      "sourceLines": [
+        6322
+      ],
+      "fragments": [
+        "on Layer"
+      ],
+      "params": [
+        "layer"
+      ],
+      "translations": {
+        "en": "Paint on Layer {layer}: where you haven’t painted, the layers below show through.",
+        "ru": "Рисуйте на слое {layer}: в незакрашенных местах видны нижние слои.",
+        "fr": "Peignez sur le calque {layer} : les calques inférieurs restent visibles dans les zones non peintes.",
+        "de": "Male auf Ebene {layer}: An unbemalten Stellen bleiben darunterliegende Ebenen sichtbar.",
+        "ko": "레이어 {layer}에 칠하세요. 칠하지 않은 곳에는 아래 레이어가 보입니다."
+      }
+    },
+    "layer.cover": {
+      "sourceLines": [
+        6323
+      ],
+      "fragments": [],
+      "params": [
+        "layer"
+      ],
+      "translations": {
+        "en": "Layer {layer} covers the layers below it. In Blend & mask, lower its opacity, pick a blend or give it a mask to let them show.",
+        "ru": "Слой {layer} перекрывает нижние слои. В разделе «Смешивание и маска» уменьшите непрозрачность, выберите режим смешивания или добавьте маску, чтобы они стали видны.",
+        "fr": "Le calque {layer} recouvre les calques inférieurs. Dans Fusion et masque, réduisez son opacité, choisissez un mode de fusion ou ajoutez un masque pour les rendre visibles.",
+        "de": "Ebene {layer} verdeckt die darunterliegenden Ebenen. Verringere unter Mischen und Maske die Deckkraft, wähle einen Mischmodus oder füge eine Maske hinzu, um sie sichtbar zu machen.",
+        "ko": "레이어 {layer}가 아래 레이어를 가립니다. 혼합 및 마스크에서 불투명도를 낮추거나 혼합 모드를 선택하거나 마스크를 추가하면 아래 레이어가 보입니다."
+      }
+    },
+    "texture.square": {
+      "sourceLines": [
+        7345,
+        7346,
+        7347
+      ],
+      "fragments": [
+        "Using your",
+        "texture on the",
+        "t square, so it was stretched to fit: the game"
+      ],
+      "params": [
+        "width",
+        "height",
+        "model"
+      ],
+      "translations": {
+        "en": "Using your {width} × {height} texture on {model}. Camo zones still draw over it: set them to Plain to see it alone.",
+        "ru": "Используется ваша текстура {width} × {height} на модели {model}. Зоны камуфляжа по-прежнему накладываются поверх неё: выберите для них режим «Однотонный», чтобы видеть только текстуру.",
+        "fr": "Votre texture de {width} × {height} est utilisée sur {model}. Les zones de camouflage la recouvrent toujours : réglez-les sur Uni pour afficher uniquement la texture.",
+        "de": "Deine Textur mit {width} × {height} wird auf {model} verwendet. Tarnzonen werden darüber gezeichnet: Stelle sie auf Einfarbig, um nur die Textur zu sehen.",
+        "ko": "{model}에 사용자 텍스처({width} × {height})를 적용했습니다. 위장 영역은 계속 그 위에 표시됩니다. 텍스처만 보려면 영역을 단색으로 설정하세요."
+      }
+    },
+    "texture.nonSquare": {
+      "sourceLines": [
+        7345,
+        7346,
+        7347
+      ],
+      "fragments": [
+        "Using your",
+        "texture on the",
+        "t square, so it was stretched to fit: the game"
+      ],
+      "params": [
+        "width",
+        "height",
+        "model"
+      ],
+      "translations": {
+        "en": "Using your {width} × {height} texture on {model}. It was stretched to fit because game textures are square. Camo zones still draw over it: set them to Plain to see it alone.",
+        "ru": "Используется ваша текстура {width} × {height} на модели {model}. Она растянута до квадратного формата, поскольку игровые текстуры квадратные. Зоны камуфляжа накладываются поверх неё: выберите режим «Однотонный», чтобы видеть только текстуру.",
+        "fr": "Votre texture de {width} × {height} est utilisée sur {model}. Elle a été étirée, car les textures du jeu sont carrées. Les zones de camouflage la recouvrent : réglez-les sur Uni pour afficher uniquement la texture.",
+        "de": "Deine Textur mit {width} × {height} wird auf {model} verwendet. Sie wurde gestreckt, da Spieltexturen quadratisch sind. Tarnzonen werden darüber gezeichnet: Stelle sie auf Einfarbig, um nur die Textur zu sehen.",
+        "ko": "{model}에 사용자 텍스처({width} × {height})를 적용했습니다. 게임 텍스처는 정사각형이므로 크기를 늘려 맞췄습니다. 위장 영역은 그 위에 표시됩니다. 텍스처만 보려면 영역을 단색으로 설정하세요."
+      }
+    },
+    "part.zone": {
+      "sourceLines": [
+        8242,
+        8243
+      ],
+      "fragments": [
+        "paired)",
+        "· in",
+        "· click to move it to"
+      ],
+      "params": [
+        "part",
+        "zone"
+      ],
+      "translations": {
+        "en": "Part {part} · zone: {zone}",
+        "ru": "Деталь {part} · зона: {zone}",
+        "fr": "Pièce {part} · zone : {zone}",
+        "de": "Teil {part} · Zone: {zone}",
+        "ko": "부품 {part} · 영역: {zone}"
+      }
+    },
+    "part.zonePaired": {
+      "sourceLines": [
+        8242,
+        8243
+      ],
+      "fragments": [
+        "paired)",
+        "· in"
+      ],
+      "params": [
+        "part",
+        "paired",
+        "zone"
+      ],
+      "translations": {
+        "en": "Part {part} (+{paired} linked) · zone: {zone}",
+        "ru": "Деталь {part} (связано ещё: {paired}) · зона: {zone}",
+        "fr": "Pièce {part} (+{paired} associées) · zone : {zone}",
+        "de": "Teil {part} (+{paired} gekoppelt) · Zone: {zone}",
+        "ko": "부품 {part} (연결된 부품 +{paired}개) · 영역: {zone}"
+      }
+    },
+    "part.move": {
+      "sourceLines": [
+        8242,
+        8243
+      ],
+      "fragments": [
+        "· click to move it to",
+        "· in"
+      ],
+      "params": [
+        "part",
+        "zone",
+        "target"
+      ],
+      "translations": {
+        "en": "Part {part} · zone: {zone} · click to move to {target}",
+        "ru": "Деталь {part} · зона: {zone} · нажмите для перемещения в «{target}»",
+        "fr": "Pièce {part} · zone : {zone} · cliquez pour déplacer vers « {target} »",
+        "de": "Teil {part} · Zone: {zone} · zum Verschieben nach „{target}“ klicken",
+        "ko": "부품 {part} · 영역: {zone} · 클릭하여 {target} 영역으로 이동"
+      }
+    },
+    "part.movePaired": {
+      "sourceLines": [
+        8242,
+        8243
+      ],
+      "fragments": [
+        "paired)",
+        "· click to move it to",
+        "· in"
+      ],
+      "params": [
+        "part",
+        "paired",
+        "zone",
+        "target"
+      ],
+      "translations": {
+        "en": "Part {part} (+{paired} linked) · zone: {zone} · click to move to {target}",
+        "ru": "Деталь {part} (связано ещё: {paired}) · зона: {zone} · нажмите для перемещения в «{target}»",
+        "fr": "Pièce {part} (+{paired} associées) · zone : {zone} · cliquez pour déplacer vers « {target} »",
+        "de": "Teil {part} (+{paired} gekoppelt) · Zone: {zone} · zum Verschieben nach „{target}“ klicken",
+        "ko": "부품 {part} (연결된 부품 +{paired}개) · 영역: {zone} · 클릭하여 {target} 영역으로 이동"
+      }
+    },
+    "sticker.placeHere": {
+      "sourceLines": [
+        8251
+      ],
+      "fragments": [
+        "Click to place the"
+      ],
+      "params": [
+        "sticker"
+      ],
+      "translations": {
+        "en": "Click here to place: {sticker}",
+        "ru": "Нажмите здесь, чтобы разместить элемент «{sticker}»",
+        "fr": "Cliquez ici pour placer : {sticker}",
+        "de": "Hier klicken zum Platzieren: {sticker}",
+        "ko": "여기를 클릭하여 배치: {sticker}"
+      }
+    },
+    "zones.mouse": {
+      "sourceLines": [
+        8259
+      ],
+      "fragments": [
+        "a part to move it to"
+      ],
+      "params": [
+        "zone"
+      ],
+      "translations": {
+        "en": "Click a part to move it to {zone} · Shift-drag to paint · drag to turn",
+        "ru": "Нажмите на деталь для перемещения в «{zone}» · Shift + перетаскивание для окраски · перетаскивание для вращения",
+        "fr": "Cliquez sur une pièce pour la déplacer vers « {zone} » · Maj + glisser pour peindre · glisser pour tourner",
+        "de": "Klicke auf ein Teil zum Verschieben nach „{zone}“ · Umschalt + Ziehen zum Malen · Ziehen zum Drehen",
+        "ko": "부품을 클릭하여 {zone} 영역으로 이동 · Shift + 드래그로 칠하기 · 드래그로 회전"
+      }
+    },
+    "zones.touch": {
+      "sourceLines": [
+        8259
+      ],
+      "fragments": [
+        "a part to move it to"
+      ],
+      "params": [
+        "zone"
+      ],
+      "translations": {
+        "en": "Tap a part to move it to {zone} · drag to turn",
+        "ru": "Коснитесь детали для перемещения в «{zone}» · перетаскивайте для вращения",
+        "fr": "Touchez une pièce pour la déplacer vers « {zone} » · glissez pour tourner",
+        "de": "Tippe auf ein Teil zum Verschieben nach „{zone}“ · Ziehen zum Drehen",
+        "ko": "부품을 터치하여 {zone} 영역으로 이동 · 드래그로 회전"
+      }
+    },
+    "finish.mouse": {
+      "sourceLines": [
+        8260
+      ],
+      "fragments": [
+        "a part to pick its zone · drag to turn"
+      ],
+      "params": [],
+      "translations": {
+        "en": "Click a part to pick its zone · drag to turn",
+        "ru": "Нажмите на деталь, чтобы выбрать её зону · перетаскивайте для вращения",
+        "fr": "Cliquez sur une pièce pour sélectionner sa zone · glissez pour tourner",
+        "de": "Klicke auf ein Teil, um seine Zone auszuwählen · Ziehen zum Drehen",
+        "ko": "부품을 클릭하여 해당 영역 선택 · 드래그로 회전"
+      }
+    },
+    "finish.touch": {
+      "sourceLines": [
+        8260
+      ],
+      "fragments": [
+        "a part to pick its zone · drag to turn"
+      ],
+      "params": [],
+      "translations": {
+        "en": "Tap a part to pick its zone · drag to turn",
+        "ru": "Коснитесь детали, чтобы выбрать её зону · перетаскивайте для вращения",
+        "fr": "Touchez une pièce pour sélectionner sa zone · glissez pour tourner",
+        "de": "Tippe auf ein Teil, um seine Zone auszuwählen · Ziehen zum Drehen",
+        "ko": "부품을 터치하여 해당 영역 선택 · 드래그로 회전"
+      }
+    },
+    "sticker.armedMouse": {
+      "sourceLines": [
+        8263
+      ],
+      "fragments": [
+        "the gun to place the"
+      ],
+      "params": [
+        "sticker"
+      ],
+      "translations": {
+        "en": "Click the gun to place: {sticker} · drag to turn",
+        "ru": "Нажмите на оружие, чтобы разместить элемент «{sticker}» · перетаскивайте для вращения",
+        "fr": "Cliquez sur l’arme pour placer : {sticker} · glissez pour tourner",
+        "de": "Klicke auf die Waffe zum Platzieren: {sticker} · Ziehen zum Drehen",
+        "ko": "총기를 클릭하여 배치: {sticker} · 드래그로 회전"
+      }
+    },
+    "sticker.armedTouch": {
+      "sourceLines": [
+        8263
+      ],
+      "fragments": [
+        "the gun to place the"
+      ],
+      "params": [
+        "sticker"
+      ],
+      "translations": {
+        "en": "Tap the gun to place: {sticker} · drag to turn",
+        "ru": "Коснитесь оружия, чтобы разместить элемент «{sticker}» · перетаскивайте для вращения",
+        "fr": "Touchez l’arme pour placer : {sticker} · glissez pour tourner",
+        "de": "Tippe auf die Waffe zum Platzieren: {sticker} · Ziehen zum Drehen",
+        "ko": "총기를 터치하여 배치: {sticker} · 드래그로 회전"
+      }
+    },
+    "sticker.pickMouse": {
+      "sourceLines": [
+        8263
+      ],
+      "fragments": [
+        "Pick a sticker type, then",
+        "the gun · drag to turn"
+      ],
+      "params": [],
+      "translations": {
+        "en": "Pick a sticker type, then click the gun · drag to turn",
+        "ru": "Выберите тип наклейки, затем нажмите на оружие · перетаскивайте для вращения",
+        "fr": "Choisissez un type d’autocollant, puis cliquez sur l’arme · glissez pour tourner",
+        "de": "Wähle einen Stickertyp und klicke auf die Waffe · Ziehen zum Drehen",
+        "ko": "스티커 유형을 선택한 후 총기를 클릭 · 드래그로 회전"
+      }
+    },
+    "sticker.pickTouch": {
+      "sourceLines": [
+        8263
+      ],
+      "fragments": [
+        "Pick a sticker type, then",
+        "the gun · drag to turn"
+      ],
+      "params": [],
+      "translations": {
+        "en": "Pick a sticker type, then tap the gun · drag to turn",
+        "ru": "Выберите тип наклейки, затем коснитесь оружия · перетаскивайте для вращения",
+        "fr": "Choisissez un type d’autocollant, puis touchez l’arme · glissez pour tourner",
+        "de": "Wähle einen Stickertyp und tippe auf die Waffe · Ziehen zum Drehen",
+        "ko": "스티커 유형을 선택한 후 총기를 터치 · 드래그로 회전"
+      }
+    },
+    "zones.reset": {
+      "sourceLines": [
+        8784
+      ],
+      "fragments": [
+        "Reset zones on"
+      ],
+      "params": [
+        "model"
+      ],
+      "translations": {
+        "en": "Reset zones on {model}",
+        "ru": "Сбросить зоны модели {model}",
+        "fr": "Réinitialiser les zones de {model}",
+        "de": "Zonen von {model} zurücksetzen",
+        "ko": "{model} 영역 초기화"
+      }
+    },
+    "skins.count": {
+      "sourceLines": [
+        8962
+      ],
+      "fragments": [
+        "скинов для"
+      ],
+      "params": [
+        "count",
+        "model"
+      ],
+      "translations": {
+        "en": "Skins for {model}: {count}",
+        "ru": "Скины для {model}: {count}",
+        "fr": "Skins pour {model} : {count}",
+        "de": "Skins für {model}: {count}",
+        "ko": "{model} 스킨: {count}개"
+      }
+    },
+    "skins.select": {
+      "sourceLines": [
+        8967
+      ],
+      "fragments": [
+        "Start from one of the"
+      ],
+      "params": [
+        "count",
+        "model"
+      ],
+      "translations": {
+        "en": "Choose a base skin for {model} (available: {count})",
+        "ru": "Выберите исходный скин для {model} (доступно: {count})",
+        "fr": "Choisissez un skin de base pour {model} (disponibles : {count})",
+        "de": "Wähle einen Basisskin für {model} (verfügbar: {count})",
+        "ko": "{model}의 기본 스킨 선택(사용 가능: {count}개)"
+      }
+    },
+    "skins.selectNoModel": {
+      "sourceLines": [
+        8967
+      ],
+      "fragments": [
+        "Start from one of the"
+      ],
+      "params": [
+        "count"
+      ],
+      "translations": {
+        "en": "Choose a base skin (available: {count})",
+        "ru": "Выберите исходный скин (доступно: {count})",
+        "fr": "Choisissez un skin de base (disponibles : {count})",
+        "de": "Wähle einen Basisskin (verfügbar: {count})",
+        "ko": "기본 스킨 선택(사용 가능: {count}개)"
+      }
+    },
+    "sticker.place": {
+      "sourceLines": [
+        10025,
+        10053
+      ],
+      "fragments": [
+        "Now click the gun where the",
+        "should go."
+      ],
+      "params": [
+        "sticker"
+      ],
+      "translations": {
+        "en": "Now click the desired position on the gun to place: {sticker}.",
+        "ru": "Теперь нажмите на нужное место оружия, чтобы разместить элемент «{sticker}».",
+        "fr": "Cliquez maintenant à l’endroit voulu sur l’arme pour placer : {sticker}.",
+        "de": "Klicke nun auf die gewünschte Stelle der Waffe zum Platzieren: {sticker}.",
+        "ko": "이제 총기의 원하는 위치를 클릭하여 배치하세요: {sticker}."
+      }
+    },
+    "sticker.picturePlace": {
+      "sourceLines": [
+        10038
+      ],
+      "fragments": [
+        "should go."
+      ],
+      "params": [],
+      "translations": {
+        "en": "Now click the desired position on the weapon to place the picture. Your own pictures only: no logos, brands or other people’s art.",
+        "ru": "Теперь нажмите на нужное место оружия для размещения изображения. Только собственные изображения: без логотипов, брендов и чужих работ.",
+        "fr": "Cliquez maintenant à l’endroit voulu sur l’arme pour placer l’image. Uniquement vos propres images : aucun logo, marque ni œuvre d’autrui.",
+        "de": "Klicke nun auf die gewünschte Stelle der Waffe, um das Bild zu platzieren. Nur eigene Bilder: keine Logos, Marken oder fremden Werke.",
+        "ko": "이제 무기의 원하는 위치를 클릭하여 이미지를 배치하세요. 직접 만든 이미지만 허용됩니다. 로고, 브랜드 및 타인의 작품은 사용할 수 없습니다."
+      }
+    },
+    "code.loadedLayers": {
+      "sourceLines": [
+        10104
+      ],
+      "fragments": [
+        "layers)."
+      ],
+      "params": [
+        "a",
+        "b"
+      ],
+      "translations": {
+        "en": "Loaded (layers: {a} + {b}).",
+        "ru": "Загружено (слои: {a} + {b}).",
+        "fr": "Chargé (calques : {a} + {b}).",
+        "de": "Geladen (Ebenen: {a} + {b}).",
+        "ko": "불러오기 완료(레이어: {a} + {b})."
+      }
+    },
+    "save.fullTexture": {
+      "sourceLines": [
+        10182
+      ],
+      "fragments": [
+        "s this gun"
+      ],
+      "params": [
+        "filename"
+      ],
+      "translations": {
+        "en": "Right-click (or long-press) the picture and save it as {filename}. It’s this gun’s full 2048 × 1024 texture.",
+        "ru": "Щёлкните правой кнопкой мыши (или удерживайте касание) по изображению и сохраните его как {filename}. Это полная текстура оружия размером 2048 × 1024.",
+        "fr": "Faites un clic droit (ou un appui long) sur l’image et enregistrez-la sous {filename}. Il s’agit de la texture complète de l’arme (2048 × 1024).",
+        "de": "Klicke mit der rechten Maustaste auf das Bild (oder halte es gedrückt) und speichere es als {filename}. Dies ist die vollständige Waffentextur mit 2048 × 1024.",
+        "ko": "이미지를 마우스 오른쪽 버튼으로 클릭하거나 길게 눌러 {filename}으로 저장하세요. 총기의 전체 2048 × 1024 텍스처입니다."
+      }
+    },
+    "save.tile": {
+      "sourceLines": [
+        10182
+      ],
+      "fragments": [
+        "s this gun"
+      ],
+      "params": [
+        "filename"
+      ],
+      "translations": {
+        "en": "Right-click (or long-press) the picture and save it as {filename}. It’s the full 1024 × 1024 tile.",
+        "ru": "Щёлкните правой кнопкой мыши (или удерживайте касание) по изображению и сохраните его как {filename}. Это полная плитка размером 1024 × 1024.",
+        "fr": "Faites un clic droit (ou un appui long) sur l’image et enregistrez-la sous {filename}. Il s’agit du motif complet de 1024 × 1024.",
+        "de": "Klicke mit der rechten Maustaste auf das Bild (oder halte es gedrückt) und speichere es als {filename}. Dies ist die vollständige Kachel mit 1024 × 1024.",
+        "ko": "이미지를 마우스 오른쪽 버튼으로 클릭하거나 길게 눌러 {filename}으로 저장하세요. 전체 1024 × 1024 타일입니다."
+      }
+    },
+    "submission.sent": {
+      "sourceLines": [
+        10644
+      ],
+      "fragments": [
+        "ll see the team"
+      ],
+      "params": [],
+      "translations": {
+        "en": "Sent. You’ll see the team’s answer under Your camos.",
+        "ru": "Отправлено. Ответ команды появится в разделе «Ваши камуфляжи».",
+        "fr": "Envoyé. La réponse de l’équipe apparaîtra dans Vos camouflages.",
+        "de": "Gesendet. Die Antwort des Teams findest du unter Deine Tarnungen.",
+        "ko": "전송되었습니다. 내 위장에서 팀의 답변을 확인할 수 있습니다."
+      }
+    },
+    "gallery.designAlt": {
+      "sourceLines": [
+        10669
+      ],
+      "fragments": [
+        "The design on the"
+      ],
+      "params": [
+        "model"
+      ],
+      "translations": {
+        "en": "Design on {model}",
+        "ru": "Дизайн на модели {model}",
+        "fr": "Création sur {model}",
+        "de": "Design auf {model}",
+        "ko": "{model}에 적용된 디자인"
+      }
+    },
+    "gallery.senderModel": {
+      "sourceLines": [
+        10746
+      ],
+      "fragments": [
+        "· tried on"
+      ],
+      "params": [
+        "sender",
+        "model"
+      ],
+      "translations": {
+        "en": "Sent by {sender} · tried on {model}",
+        "ru": "Отправитель: {sender} · испытано на модели {model}",
+        "fr": "Envoyé par {sender} · essayé sur {model}",
+        "de": "Gesendet von {sender} · getestet auf {model}",
+        "ko": "보낸 사람: {sender} · 적용해 본 모델: {model}"
+      }
+    },
+    "gallery.sender": {
+      "sourceLines": [
+        10746
+      ],
+      "fragments": [
+        "· tried on"
+      ],
+      "params": [
+        "sender"
+      ],
+      "translations": {
+        "en": "Sent by {sender}",
+        "ru": "Отправитель: {sender}",
+        "fr": "Envoyé par {sender}",
+        "de": "Gesendet von {sender}",
+        "ko": "보낸 사람: {sender}"
+      }
+    },
+    "submission.reviewInfo": {
+      "sourceLines": [
+        10853
+      ],
+      "fragments": [
+        "The team reviews every camo and answers under Your camos. Rather use Discord? Save the PNGs and post them in"
+      ],
+      "params": [
+        "channel"
+      ],
+      "translations": {
+        "en": "The team reviews every camo and answers under Your camos. Rather use Discord? Save the PNGs and post them in {channel}.",
+        "ru": "Команда проверяет каждый камуфляж и отвечает в разделе «Ваши камуфляжи». Предпочитаете Discord? Сохраните PNG-файлы и опубликуйте их в {channel}.",
+        "fr": "L’équipe examine chaque camouflage et répond dans Vos camouflages. Vous préférez Discord ? Enregistrez les PNG et publiez-les dans {channel}.",
+        "de": "Das Team prüft jede Tarnung und antwortet unter Deine Tarnungen. Lieber Discord? Speichere die PNG-Dateien und poste sie in {channel}.",
+        "ko": "팀은 모든 위장을 검토하고 내 위장에서 답변합니다. Discord를 선호하시나요? PNG 파일을 저장하여 {channel}에 게시하세요."
+      }
+    }
+  }
+}
