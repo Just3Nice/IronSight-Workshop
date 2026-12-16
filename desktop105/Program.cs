@@ -22,7 +22,7 @@ internal sealed class WorkshopWindow : Form
     private readonly WebView2 view = new() { Dock = DockStyle.Fill };
     private bool ready;
     private readonly string? reportPath;
-    private readonly System.Windows.Forms.Timer smokeTimeout = new() { Interval = 90000 };
+    private readonly System.Windows.Forms.Timer smokeTimeout = new() { Interval = 110000 };
     private bool finished;
     private string? runtimeVersion;
     public int ExitCode { get; private set; }
@@ -127,7 +127,9 @@ internal sealed class WorkshopWindow : Form
                 loadingFinished: el('glLoading')?.hidden === true,
                 noGpuWarning: el('noGL')?.hidden === true,
                 webgl: false, localStorage: false, indexedDB: false, opt90: false,
-                galleryResource: false, galleryInitialized: false, gameModelsDialog: false, skinCatalogDialog: false
+                galleryResource: false, galleryInitialized: false, gameModelsDialog: false, skinCatalogDialog: false,
+                catalogEmbeddedPreview: false, catalogThumbnails: false, catalogMissingDisabled: false,
+                catalogFolderRejectsInvalid: false, catalogZipRejectsInvalid: false
               };
               let renderer = null, vendor = null, storageError = null;
               try {
@@ -184,6 +186,70 @@ internal sealed class WorkshopWindow : Form
                   if (skin?.open) {
                     catalog.skinVisibleRows = skin.querySelectorAll('.list94 button').length;
                     checks.skinCatalogDialog = catalog.skinVisibleRows > 0;
+                    // Verify actual preview output, not merely presence of metadata.
+                    const waitFor = async (predicate, ms = 10000) => {
+                      const until = Date.now() + ms;
+                      do { if (predicate()) return true; await delay(100); } while (Date.now() < until);
+                      return false;
+                    };
+                    const search = skin.querySelector('input[type=search]');
+                    const canvas = skin.querySelector('article canvas');
+                    const scope = skin.querySelector('#filters103 select');
+                    const find = id => [...skin.querySelectorAll('.list94 button')].find(b => b.dataset.id === id);
+                    const filter = value => { search.value = value; search.dispatchEvent(new Event('input', {bubbles:true})); };
+                    const pixels = () => {
+                      const copy = document.createElement('canvas'); copy.width = 160; copy.height = 80;
+                      const ctx = copy.getContext('2d'); ctx.drawImage(canvas,0,0,160,80);
+                      const data = ctx.getImageData(0,0,160,80).data;
+                      let covered = 0, colours = new Set();
+                      for (let i=0;i<data.length;i+=4) if(data[i+3]>0) {
+                        covered++; colours.add((data[i]<<16)|(data[i+1]<<8)|data[i+2]);
+                      }
+                      return {covered, colours:colours.size};
+                    };
+                    catalog.enabledRows = skin.querySelectorAll('.list94 button:enabled').length;
+                    catalog.disabledRows = skin.querySelectorAll('.list94 button:disabled').length;
+                    catalog.previews = [];
+                    for (const id of ['qbz95','v-m4a1-ice']) {
+                      filter(id);
+                      const button = find(id);
+                      const sample = {id, available:!!button && !button.disabled, ready:false, thumbnail:false};
+                      if(sample.available) {
+                        button.scrollIntoView({block:'nearest'}); button.click();
+                        sample.ready = await waitFor(()=>canvas.dataset.ready === id);
+                        if(sample.ready) {
+                          sample.pixels = pixels();
+                          sample.facts = el('facts103').textContent;
+                          sample.openEnabled = !el('go94').disabled;
+                          el('controls103').querySelector('[data-l103=raw]').click();
+                          sample.rawPixels = pixels();
+                          el('controls103').querySelector('[data-l103=light]').click();
+                        }
+                        sample.thumbnail = await waitFor(()=> {
+                          const img = button.querySelector('img');
+                          return !!img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0;
+                        });
+                      }
+                      catalog.previews.push(sample);
+                    }
+                    checks.catalogEmbeddedPreview = catalog.previews.every(x=>x.available && x.ready && x.openEnabled &&
+                      x.pixels?.covered>0 && x.pixels?.colours>1 && x.rawPixels?.covered>0 && x.rawPixels?.colours>1 &&
+                      /[1-9][0-9]* × [1-9][0-9]*.*[1-9][0-9]* △/.test(x.facts));
+                    checks.catalogThumbnails = catalog.previews.every(x=>x.thumbnail);
+                    filter('m93r');
+                    checks.catalogMissingDisabled = !!find('m93r') && find('m93r').disabled;
+                    const folder = skin.querySelector('input[webkitdirectory]');
+                    const bad = new DataTransfer(); bad.items.add(new File(['invalid'],'m93r.js'));
+                    folder.files = bad.files; folder.dispatchEvent(new Event('change',{bubbles:true}));
+                    const folderDone = await waitFor(()=>!el('folder94').disabled && !el('zip103').disabled);
+                    scope.value='err'; scope.dispatchEvent(new Event('change',{bubbles:true}));
+                    checks.catalogFolderRejectsInvalid = folderDone && !!find('m93r') && find('m93r').disabled;
+                    const archive = el('archive103'), zipData = new DataTransfer();
+                    zipData.items.add(new File(['invalid ZIP'],'invalid.zip',{type:'application/zip'}));
+                    archive.files=zipData.files; archive.dispatchEvent(new Event('change',{bubbles:true}));
+                    const zipDone = await waitFor(()=>!el('zip103').disabled && !el('folder94').disabled);
+                    catalog.invalidZipMessage = skin.querySelector('footer').textContent;
+                    checks.catalogZipRejectsInvalid = zipDone && /Check the ZIP and file versions|Проверьте ZIP и версии файлов|Vérifiez le ZIP|ZIP und Dateiversionen|ZIP과 파일 버전/.test(catalog.invalidZipMessage);
                     el('exit94').click();
                   }
                 }
