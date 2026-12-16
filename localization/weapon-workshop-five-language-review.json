@@ -14,11 +14,11 @@
     "de",
     "ko"
   ],
-  "status": "Partial linguistic revision; not runtime-ready. Technical candidates require contextual confirmation. Supplementary strings are not included. English source keys must remain unchanged. No native-speaker or UI verification yet.",
+  "status": "Main dictionary classified; language drafts are not runtime-ready. Context-required fragments and technical candidates must be checked against call sites; supplemental entries remain pending.",
   "counts": {
-    "technical-candidate-do-not-integrate": 69,
-    "language-reviewed-draft": 859,
-    "pending-language-review": 86
+    "technical-candidate-do-not-integrate": 59,
+    "language-reviewed-draft": 914,
+    "context-required": 41
   },
   "entries": [
     {
@@ -70,14 +70,15 @@
     },
     {
       "sourceKey": "(older",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "(older",
         "ru": "(старший)",
         "fr": "(plus âgé)",
         "de": "(älter)",
         "ko": "(오래)"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "(pointer: coarse)",
@@ -169,14 +170,22 @@
     },
     {
       "sourceKey": "+ Add layer",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "+ Add layer",
         "ru": "+ Добавить слой",
         "fr": "+ Ajouter un calque",
         "de": "+ Fügen Sie Schicht",
         "ko": "+ 층 추가"
-      }
+      },
+      "revised": {
+        "en": "+ Add layer",
+        "ru": "+ Добавить слой",
+        "fr": "+ Ajouter un calque",
+        "de": "+ Ebene hinzufügen",
+        "ko": "+ 레이어 추가"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "+ Ly.op +",
@@ -268,14 +277,22 @@
     },
     {
       "sourceKey": "+ Слой",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "+ Layer",
         "ru": "+ Слой",
         "fr": "+ Calque",
         "de": "+ Ebene",
         "ko": "+ 레이어"
-      }
+      },
+      "revised": {
+        "en": "+ Layer",
+        "ru": "+ Слой",
+        "fr": "+ Calque",
+        "de": "+ Ebene",
+        "ko": "+ 레이어"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": ", image: Ly.from ||",
@@ -345,80 +362,136 @@
     },
     {
       "sourceKey": ", геометрия, UV, маски и итоговая текстура.",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Geometry, UV, masks and final texture.",
         "ru": ", геометрия, UV, маски и итоговая текстура.",
         "fr": "Géométrie, UV, masques et texture finale.",
         "de": "Geometrie, UV, Masken und endgültige Textur.",
         "ko": "기하학, UV, 가면 및 최종 질감."
-      }
+      },
+      "revised": {
+        "en": ", geometry, UVs, masks and final texture.",
+        "ru": ", геометрия, UV-развёртки, маски и итоговая текстура.",
+        "fr": ", géométrie, UV, masques et texture finale.",
+        "de": ", Geometrie, UVs, Masken und endgültige Textur.",
+        "ko": ", 지오메트리, UV, 마스크 및 최종 텍스처."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": ". Check your connection and pick it again.",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": ". Check your connection and pick it again.",
         "ru": "Проверьте соединение и выберите его снова.",
         "fr": ". Vérifiez votre connexion et choisissez-la à nouveau.",
         "de": "Überprüfen Sie Ihre Verbindung und wählen Sie sie erneut aus.",
         "ko": ". 연결 확인 및 다시 선택."
-      }
+      },
+      "revised": {
+        "en": ". Check your connection and select it again.",
+        "ru": ". Проверьте подключение и выберите элемент повторно.",
+        "fr": ". Vérifiez votre connexion et sélectionnez de nouveau l’élément.",
+        "de": ". Prüfe deine Verbindung und wähle das Element erneut aus.",
+        "ko": ". 연결을 확인한 후 다시 선택하세요."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": ". Square, 4096 × 4096 is best (2048 works too).",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": ". Square, 4096 × 4096 is best (2048 works too).",
         "ru": "Площадь 4096 × 4096 лучше всего (2048 работ тоже).",
         "fr": ". Square, 4096 × 4096 est le meilleur (2048 fonctionne aussi).",
         "de": "Platz 4096 × 4096 ist am besten (2048 Werke auch).",
         "ko": ". 광장, 4096 × 4096은 최고 (2048 작품도)."
-      }
+      },
+      "revised": {
+        "en": ". A square image of 4096 × 4096 is recommended (2048 × 2048 also works).",
+        "ru": ". Рекомендуется квадратное изображение 4096 × 4096 (2048 × 2048 также подходит).",
+        "fr": ". Une image carrée de 4096 × 4096 est recommandée (2048 × 2048 convient également).",
+        "de": ". Empfohlen wird ein quadratisches Bild mit 4096 × 4096 Pixeln (2048 × 2048 funktioniert ebenfalls).",
+        "ko": ". 4096 × 4096 정사각형 이미지를 권장합니다(2048 × 2048도 가능)."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": ". Выберите меньше файлов.",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Choose fewer files.",
         "ru": ". Выберите меньше файлов.",
         "fr": "Choisissez moins de fichiers.",
         "de": "Wählen Sie weniger Dateien.",
         "ko": "몇 가지 파일을 선택하십시오."
-      }
+      },
+      "revised": {
+        "en": ". Select fewer files.",
+        "ru": ". Выберите меньше файлов.",
+        "fr": ". Sélectionnez moins de fichiers.",
+        "de": ". Wähle weniger Dateien aus.",
+        "ko": ". 파일 수를 줄여 선택하세요."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": ". Кнопка Undo отменит всю операцию.",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The Undo button will cancel the entire operation.",
         "ru": ". Кнопка Undo отменит всю операцию.",
         "fr": "Le bouton Annuler annulera l'opération entière.",
         "de": "Der Undo-Button storniert den gesamten Vorgang.",
         "ko": "Undo 버튼은 전체 작업을 취소합니다."
-      }
+      },
+      "revised": {
+        "en": ". Undo reverses the entire operation.",
+        "ru": ". Кнопка «Отменить» отменит всю операцию.",
+        "fr": ". La commande Annuler annule toute l’opération.",
+        "de": ". Rückgängig macht den gesamten Vorgang rückgängig.",
+        "ko": ". 실행 취소를 누르면 전체 작업이 취소됩니다."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": ". Нажмите «Сохранить проект», чтобы сохранить все слои.",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Click Save Project to save all the layers.",
         "ru": ". Нажмите «Сохранить проект», чтобы сохранить все слои.",
         "fr": "Cliquez sur Enregistrer le projet pour enregistrer tous les calques.",
         "de": "Klicken Sie auf Projekt speichern, um alle Ebenen zu speichern.",
         "ko": "Save Project를 클릭하여 모든 레이어를 저장하십시오."
-      }
+      },
+      "revised": {
+        "en": ". Click Save project to preserve all layers.",
+        "ru": ". Нажмите «Сохранить проект», чтобы сохранить все слои.",
+        "fr": ". Cliquez sur Enregistrer le projet pour conserver tous les calques.",
+        "de": ". Klicke auf Projekt speichern, um alle Ebenen zu sichern.",
+        "ko": ". 모든 레이어를 유지하려면 프로젝트 저장을 클릭하세요."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": ". Скины со своей геометрией:",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Skins with their own geometry:",
         "ru": ". Скины со своей геометрией:",
         "fr": "Peaux avec leur propre géométrie:",
         "de": "Haut mit eigener Geometrie:",
         "ko": "자신의 기하학을 가진 피부:"
-      }
+      },
+      "revised": {
+        "en": ". Skins with their own geometry:",
+        "ru": ". Скины с собственной геометрией:",
+        "fr": ". Skins dotés de leur propre géométrie :",
+        "de": ". Skins mit eigener Geometrie:",
+        "ko": ". 고유 지오메트리를 사용하는 스킨:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": ".json",
@@ -520,25 +593,41 @@
     },
     {
       "sourceKey": ": too many, the design has no code",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": ": too many, the design has no code",
         "ru": "Слишком много, дизайн не имеет кода",
         "fr": ": trop, le design n'a pas de code",
         "de": ": zu viele, das Design hat keinen Code",
         "ko": ": 너무 많은, 디자인은 코드가 없습니다"
-      }
+      },
+      "revised": {
+        "en": ": too many elements; the design cannot be encoded",
+        "ru": ": слишком много элементов; код дизайна недоступен",
+        "fr": " : trop d’éléments ; le design ne peut pas être encodé",
+        "de": ": zu viele Elemente; das Design kann nicht codiert werden",
+        "ko": ": 요소가 너무 많아 디자인을 코드로 변환할 수 없습니다"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": ": where you haven't painted, the layers below show through.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": ": where you haven't painted, the layers below show through.",
         "ru": ": где вы не рисовали, слои ниже показывают через.",
         "fr": ": où vous n'avez pas peint, les couches ci-dessous apparaissent.",
         "de": ": wo Sie nicht gemalt haben, zeigen sich die Schichten unten durch.",
         "ko": ": 페인트하지 않은 곳에, 아래 층은 보여줍니다."
-      }
+      },
+      "revised": {
+        "en": ": unpainted areas reveal the underlying layers.",
+        "ru": ": незакрашенные области показывают нижележащие слои.",
+        "fr": " : les zones non peintes laissent apparaître les calques inférieurs.",
+        "de": ": Unbemalte Bereiche lassen die darunterliegenden Ebenen durchscheinen.",
+        "ko": ": 그리지 않은 영역에는 아래 레이어가 표시됩니다."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "A + B mix",
@@ -1478,14 +1567,15 @@
     },
     {
       "sourceKey": "Click to place the",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "Click to place the",
         "ru": "Нажмите, чтобы разместить",
         "fr": "Cliquez pour placer le",
         "de": "Klicken Sie, um die",
         "ko": "을 클릭"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "Code & send",
@@ -1561,14 +1651,22 @@
     },
     {
       "sourceKey": "Colours it goes on · up to 4",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Colours it goes on · up to 4",
         "ru": "Цвета, которые он имеет; до 4",
         "fr": "Couleurs qu'il continue · jusqu'à 4",
         "de": "Farben, die es gibt · bis zu 4",
         "ko": "색상은 · 최대 4까지"
-      }
+      },
+      "revised": {
+        "en": "Target colours · up to 4",
+        "ru": "Цвета применения · до 4",
+        "fr": "Couleurs cibles · 4 maximum",
+        "de": "Zielfarben · bis zu 4",
+        "ko": "대상 색상 · 최대 4개"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Contrast",
@@ -1680,14 +1778,22 @@
     },
     {
       "sourceKey": "Couldn't load the",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Couldn't load the",
         "ru": "Не смог загрузить",
         "fr": "Impossible de charger le",
         "de": "Konnte nicht laden die",
         "ko": "적재할 수 없습니다"
-      }
+      },
+      "revised": {
+        "en": "Could not load",
+        "ru": "Не удалось загрузить",
+        "fr": "Impossible de charger",
+        "de": "Laden fehlgeschlagen:",
+        "ko": "불러오기 실패:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Coverage",
@@ -2314,14 +2420,22 @@
     },
     {
       "sourceKey": "Fill of",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Fill of",
         "ru": "Наполнить",
         "fr": "Remplir",
         "de": "Füllung",
         "ko": "의논하기"
-      }
+      },
+      "revised": {
+        "en": "Fill of",
+        "ru": "Заливка",
+        "fr": "Remplissage de",
+        "de": "Füllung von",
+        "ko": "채우기:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Find a weapon",
@@ -3045,14 +3159,22 @@
     },
     {
       "sourceKey": "Loaded (",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Loaded (",
         "ru": "Загруженный ()",
         "fr": "Charges (",
         "de": "Beladen ()",
         "ko": "로드 (Loaded)"
-      }
+      },
+      "revised": {
+        "en": "Loaded (",
+        "ru": "Загружено (",
+        "fr": "Chargé (",
+        "de": "Geladen (",
+        "ko": "불러왔습니다("
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Loaded an IRC1 code (one pattern on the main zone).",
@@ -3092,14 +3214,22 @@
     },
     {
       "sourceKey": "Loading the",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Loading the",
         "ru": "Загрузить",
         "fr": "Chargement de la",
         "de": "Beladen des",
         "ko": "Loading the"
-      }
+      },
+      "revised": {
+        "en": "Loading",
+        "ru": "Загрузка",
+        "fr": "Chargement de",
+        "de": "Wird geladen:",
+        "ko": "불러오는 중:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Loading the gun…",
@@ -3175,14 +3305,22 @@
     },
     {
       "sourceKey": "Made from",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Made from",
         "ru": "Изготовлен из",
         "fr": "Fait à partir de",
         "de": "hergestellt aus",
         "ko": "으로"
-      }
+      },
+      "revised": {
+        "en": "Made from",
+        "ru": "Создано из",
+        "fr": "Créé à partir de",
+        "de": "Erstellt aus",
+        "ko": "제작 원본:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Main",
@@ -3672,14 +3810,15 @@
     },
     {
       "sourceKey": "Now click the gun where the",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "Now click the gun where the",
         "ru": "Теперь нажмите на пистолет, где",
         "fr": "Maintenant cliquez sur le pistolet où le",
         "de": "Klicken Sie auf die Waffe, wo die",
         "ko": "이제 총을 클릭"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "Now click the gun where the sticker should go.",
@@ -3802,14 +3941,22 @@
     },
     {
       "sourceKey": "On colours below",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "On colours below",
         "ru": "На цветах ниже",
         "fr": "Sur les couleurs ci-dessous",
         "de": "Auf den Farben unten",
         "ko": "아래 색상"
-      }
+      },
+      "revised": {
+        "en": "On underlying colours",
+        "ru": "На нижележащих цветах",
+        "fr": "Sur les couleurs sous-jacentes",
+        "de": "Auf darunterliegenden Farben",
+        "ko": "아래 색상에 적용"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "One flat colour over the whole layer. On its own it covers everything, so pair it with a mask (to recolour one colour of the camo) or a blend like Colour or Multiply.",
@@ -4281,14 +4428,15 @@
     },
     {
       "sourceKey": "Pick a sticker type, then",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "Pick a sticker type, then",
         "ru": "Выберите тип наклейки, затем",
         "fr": "Choisissez un type d'autocollant, puis",
         "de": "Wählen Sie einen Aufklebertyp, dann",
         "ko": "스티커 유형을 선택, 그 후에"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "Pick any colour",
@@ -4616,14 +4764,15 @@
     },
     {
       "sourceKey": "Reset zones on",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "Reset zones on",
         "ru": "Зоны сброса на",
         "fr": "Zones de remise en état",
         "de": "Zurücksetzen der Zonen am",
         "ko": "재설정 영역"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "Review queue",
@@ -4681,14 +4830,22 @@
     },
     {
       "sourceKey": "Right-click (or long-press) the picture and save it as",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Right-click (or long-press) the picture and save it as",
         "ru": "Нажмите правой кнопкой мыши (или нажмите долго) изображение и сохраните его как",
         "fr": "Cliquez-droit (ou appuyez-long) sur l'image et enregistrez-la comme",
         "de": "Rechtsklick (oder lange drücken) das Bild und speichern Sie es als",
         "ko": "오른쪽 클릭 (또는 긴 압박) 그림과 저장"
-      }
+      },
+      "revised": {
+        "en": "Right-click (or long-press) the image and save it as",
+        "ru": "Нажмите на изображение правой кнопкой мыши (или удерживайте палец) и сохраните его как",
+        "fr": "Cliquez avec le bouton droit sur l’image (ou faites un appui long), puis enregistrez-la sous",
+        "de": "Klicke mit der rechten Maustaste auf das Bild (oder halte es gedrückt) und speichere es unter",
+        "ko": "이미지를 마우스 오른쪽 버튼으로 클릭하거나 길게 눌러 다른 이름으로 저장:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Right-click (or long-press) the picture and save it.",
@@ -4926,14 +5083,22 @@
     },
     {
       "sourceKey": "Save the PNGs, copy the camo code, and post them in",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save the PNGs, copy the camo code, and post them in",
         "ru": "Сохраните PNG, скопируйте код камуфляжа и разместите их в",
         "fr": "Enregistrez les PNG, copiez le code de camo, et postez-les dans",
         "de": "Speichern Sie die PNGs, kopieren Sie den Camo-Code und posten Sie sie in",
         "ko": "PNG를 저장하고, 위장 코드를 복사하고, 그 후"
-      }
+      },
+      "revised": {
+        "en": "Save the PNGs, copy the camo code and post them in",
+        "ru": "Сохраните изображения PNG, скопируйте код камуфляжа и опубликуйте их в",
+        "fr": "Enregistrez les PNG, copiez le code de camouflage et publiez-les dans",
+        "de": "Speichere die PNGs, kopiere den Tarnungscode und veröffentliche beides in",
+        "ko": "PNG를 저장하고 위장 무늬 코드를 복사한 후 다음에 게시하세요:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Save the UV map as a PNG",
@@ -5117,14 +5282,22 @@
     },
     {
       "sourceKey": "Second",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Second",
         "ru": "Второй",
         "fr": "Deuxième",
         "de": "Zweit",
         "ko": "2월 2일"
-      }
+      },
+      "revised": {
+        "en": "Second",
+        "ru": "Второй",
+        "fr": "Deuxième",
+        "de": "Zweiter",
+        "ko": "두 번째"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Seed",
@@ -5236,14 +5409,22 @@
     },
     {
       "sourceKey": "Sent as",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Sent as",
         "ru": "Отправлено как",
         "fr": "Envoyé comme",
         "de": "Gesendet als",
         "ko": "으로 이동"
-      }
+      },
+      "revised": {
+        "en": "Submitted as",
+        "ru": "Отправлено как",
+        "fr": "Envoyé sous",
+        "de": "Eingereicht als",
+        "ko": "제출 이름:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Sent in by players",
@@ -5409,14 +5590,22 @@
     },
     {
       "sourceKey": "Show the UV map over",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Show the UV map over",
         "ru": "Показать карту UV",
         "fr": "Afficher la carte UV sur",
         "de": "Zeigen Sie die UV-Karte über",
         "ko": "UV 지도를 보기"
-      }
+      },
+      "revised": {
+        "en": "Overlay the UV map on",
+        "ru": "Наложить UV-развёртку на",
+        "fr": "Superposer la carte UV sur",
+        "de": "UV-Layout einblenden über",
+        "ko": "UV 맵 오버레이 대상:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Show this layer",
@@ -5708,14 +5897,15 @@
     },
     {
       "sourceKey": "Start from one of the",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "Start from one of the",
         "ru": "Начнем с одного из",
         "fr": "Commencer par l'un des",
         "de": "Beginnen Sie mit einem der",
         "ko": "시작 중 하나"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "Start from one of the ten Revival camos, then tune it, recolour its shapes, paint over it or rotate it.",
@@ -6036,14 +6226,15 @@
     },
     {
       "sourceKey": "The design on the",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "The design on the",
         "ru": "Дизайн на шее",
         "fr": "Le dessin sur le",
         "de": "Das Design auf der",
         "ko": "디자인에"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "The flat tile below still shows your camo.",
@@ -6191,14 +6382,15 @@
     },
     {
       "sourceKey": "The team reviews every camo and answers under Your camos. Rather use Discord? Save the PNGs and post them in",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "The team reviews every camo and answers under Your camos. Rather use Discord? Save the PNGs and post them in",
         "ru": "Команда просматривает каждое камуфляж и отвечает под Вашим камуфляжем. Скорее используйте Discord? Сохраните PNG и разместите их в",
         "fr": "L'équipe examine chaque camo et les réponses sous Votre camo. Plutôt utiliser Discord? Enregistrer les PNG et les poster dans",
         "de": "Das Team überprüft jede Tarnung und Antworten unter Deine Tarnungen.",
         "ko": "팀은 모든 camo를 검토하고 당신의 camos의 답변을. Rather use Discord? PNG를 저장하고 그들에 게시"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "The team reviews every camo before it goes in a launcher update.",
@@ -6256,14 +6448,22 @@
     },
     {
       "sourceKey": "Third",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Third",
         "ru": "Третий",
         "fr": "Troisième",
         "de": "Dritte",
         "ko": "3월 3일"
-      }
+      },
+      "revised": {
+        "en": "Third",
+        "ru": "Третий",
+        "fr": "Troisième",
+        "de": "Dritter",
+        "ko": "세 번째"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "This browser can't show the 3D preview.",
@@ -6321,14 +6521,22 @@
     },
     {
       "sourceKey": "This part shares its texture with",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "This part shares its texture with",
         "ru": "Эта часть разделяет его текстуру с",
         "fr": "Cette partie partage sa texture avec",
         "de": "Dieser Teil teilt seine Textur mit",
         "ko": "이 부분은 텍스처를 공유합니다."
-      }
+      },
+      "revised": {
+        "en": "This part shares its texture with",
+        "ru": "Эта деталь использует общую текстуру с",
+        "fr": "Cette pièce partage sa texture avec",
+        "de": "Dieses Bauteil verwendet dieselbe Textur wie",
+        "ko": "이 부품과 텍스처를 공유하는 대상:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "This shape",
@@ -6638,14 +6846,15 @@
     },
     {
       "sourceKey": "Using your",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "Using your",
         "ru": "Используя свой",
         "fr": "En utilisant votre",
         "de": "Mit Ihrer",
         "ko": "당신의 이름"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "WEBKIT_EXT_texture_filter_anisotropic",
@@ -7031,47 +7240,65 @@
     },
     {
       "sourceKey": "a gentler overlay.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "a gentler overlay.",
         "ru": "Более мягкое наложение.",
         "fr": "une superposition plus douce.",
         "de": "eine sanftere Überlagerung.",
         "ko": "더 부드러운 오버레이."
-      }
+      },
+      "revised": {
+        "en": "a softer overlay.",
+        "ru": "более мягкое перекрытие.",
+        "fr": "une incrustation plus douce.",
+        "de": "eine weichere Überblendung.",
+        "ko": "더 부드러운 오버레이입니다."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "a part to move it to",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "a part to move it to",
         "ru": "Часть, чтобы переместить его в",
         "fr": "une partie pour le déplacer à",
         "de": "Ein Teil, um es zu bewegen",
         "ko": "그것을 이동 하는 부분"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "a part to pick its zone · drag to turn",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "a part to pick its zone · drag to turn",
         "ru": "Часть, чтобы выбрать свою зону · перетащить, чтобы повернуть",
         "fr": "une partie pour choisir sa zone · glisser pour tourner",
         "de": "ein Teil, um seine Zone zu wählen · ziehen Sie sich um",
         "ko": "그 영역을 선택하기 위해 부분 · 턴을 드래그"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "a second pattern",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "a second pattern",
         "ru": "второй шаблон",
         "fr": "un deuxième schéma",
         "de": "ein zweites Muster",
         "ko": "두 번째 패턴"
-      }
+      },
+      "revised": {
+        "en": "a second pattern",
+        "ru": "второй узор",
+        "fr": "un deuxième motif",
+        "de": "ein zweites Muster",
+        "ko": "두 번째 패턴"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "adds contrast: its light and dark parts push the layers below lighter and darker.",
@@ -7147,14 +7374,22 @@
     },
     {
       "sourceKey": "brush points in the code",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "brush points in the code",
         "ru": "Точки кисти в коде",
         "fr": "points de brosse dans le code",
         "de": "Pinselpunkte im Code",
         "ko": "코드에 브러시 포인트"
-      }
+      },
+      "revised": {
+        "en": "brush points in the code",
+        "ru": "точки мазков в коде",
+        "fr": "points de pinceau dans le code",
+        "de": "Pinselpunkte im Code",
+        "ko": "코드 내 브러시 포인트"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "btn primary",
@@ -7224,14 +7459,15 @@
     },
     {
       "sourceKey": "by",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "by",
         "ru": "через",
         "fr": "par",
         "de": "durch",
         "ko": "으로"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "can we add all the weapons",
@@ -7282,14 +7518,22 @@
     },
     {
       "sourceKey": "codes still load)",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "codes still load)",
         "ru": "Коды все еще загружаются",
         "fr": "codes toujours chargés)",
         "de": "Codes noch geladen",
         "ko": "코드는 아직도 짐)"
-      }
+      },
+      "revised": {
+        "en": "codes can still be loaded)",
+        "ru": "коды по-прежнему загружаются)",
+        "fr": "les codes restent importables)",
+        "de": "Codes lassen sich weiterhin laden)",
+        "ko": "코드는 계속 불러올 수 있음)"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "colour",
@@ -7466,14 +7710,22 @@
     },
     {
       "sourceKey": "except",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "except",
         "ru": "кроме",
         "fr": "sauf",
         "de": "außer",
         "ko": "을 잊으 셨나요?"
-      }
+      },
+      "revised": {
+        "en": "except",
+        "ru": "кроме",
+        "fr": "sauf",
+        "de": "außer",
+        "ko": "제외"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "field full",
@@ -7744,25 +7996,27 @@
     },
     {
       "sourceKey": "images (a canvas each, at most 1024 px), by the sticker",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "images (a canvas each, at most 1024 px), by the sticker",
         "ru": "изображения (каждый холст, максимум 1024 px), наклейкой",
         "fr": "images (chaque toile, au plus 1024 px), par l'autocollant",
         "de": "Bilder (jeweils eine Leinwand, höchstens 1024 px), durch den Aufkleber",
         "ko": "이미지 (각 캔버스, 대부분의 1024 px), 스티커에"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "in",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "in",
         "ru": "в",
         "fr": "dans",
         "de": "in",
         "ko": "으로"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "in use",
@@ -7784,14 +8038,22 @@
     },
     {
       "sourceKey": "is a copy of Layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "is a copy of Layer",
         "ru": "является копией слоя",
         "fr": "est une copie de Layer",
         "de": "ist eine Kopie von Layer",
         "ko": "층의 복사"
-      }
+      },
+      "revised": {
+        "en": "is a copy of Layer",
+        "ru": "является копией слоя",
+        "fr": "est une copie du calque",
+        "de": "ist eine Kopie von Ebene",
+        "ko": "다음 레이어의 복사본:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "keeps whichever colour is darker, its own or the one below.",
@@ -7885,36 +8147,46 @@
     },
     {
       "sourceKey": "layers).",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "layers).",
         "ru": "слои).",
         "fr": "les couches).",
         "de": "Schichten.",
         "ko": "층)."
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "layers.",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "layers.",
         "ru": "слои.",
         "fr": "les couches.",
         "de": "Schichten.",
         "ko": "층."
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "layers. Delete one to add another.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "layers. Delete one to add another.",
         "ru": "Удалить один, чтобы добавить другой.",
         "fr": "calques. Supprimer l'un pour ajouter l'autre.",
         "de": "Layers. Löschen Sie eine, um eine andere hinzuzufügen.",
         "ko": "레이어. 다른 추가하기 위해 하나를 삭제합니다."
-      }
+      },
+      "revised": {
+        "en": "layers. Delete one to add another.",
+        "ru": "слоёв. Удалите один, чтобы добавить новый.",
+        "fr": "calques. Supprimez-en un pour en ajouter un autre.",
+        "de": "Ebenen. Lösche eine, um eine weitere hinzuzufügen.",
+        "ko": "레이어입니다. 하나를 삭제한 후 새 레이어를 추가하세요."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "left",
@@ -7990,14 +8262,15 @@
     },
     {
       "sourceKey": "ll see the team",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "ll see the team",
         "ru": "Увидим команду",
         "fr": "- Je vais voir l'équipe.",
         "de": "Wir sehen das Team",
         "ko": "ll는 팀을 볼"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "low",
@@ -8095,14 +8368,22 @@
     },
     {
       "sourceKey": "moved",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "moved",
         "ru": "перемещаться",
         "fr": "déplacé",
         "de": "Umzug",
         "ko": "뚱 베어"
-      }
+      },
+      "revised": {
+        "en": "moved",
+        "ru": "перемещено",
+        "fr": "déplacé",
+        "de": "verschoben",
+        "ko": "이동됨"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "new",
@@ -8178,14 +8459,15 @@
     },
     {
       "sourceKey": "of",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "of",
         "ru": "из",
         "fr": "des",
         "de": "von",
         "ko": "of"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "off",
@@ -8225,25 +8507,34 @@
     },
     {
       "sourceKey": "on Layer",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "on Layer",
         "ru": "на уровне",
         "fr": "sur la couche",
         "de": "über Schicht",
         "ko": "층의"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "on the Ironsight Revival Discord.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "on the Ironsight Revival Discord.",
         "ru": "О герметичном противоречии Ironsight Revival Discord",
         "fr": "sur le désaccord de la renaissance de Ironsight.",
         "de": "Die Ironsight Revival Discord",
         "ko": "Ironsight Revival Discord에 대한 의견"
-      }
+      },
+      "revised": {
+        "en": "on the Ironsight Revival Discord.",
+        "ru": "на сервере Discord Ironsight Revival.",
+        "fr": "sur le Discord d’Ironsight Revival.",
+        "de": "auf dem Discord-Server von Ironsight Revival.",
+        "ko": "Ironsight Revival Discord에서."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "on the picked colours of the layers below.\" : \"This layer shows",
@@ -8438,25 +8729,34 @@
     },
     {
       "sourceKey": "paints several. Each zone has its own fill and placement.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "paints several. Each zone has its own fill and placement.",
         "ru": "краски несколько. Каждая зона имеет свое наполнение и размещение.",
         "fr": "Chaque zone a son propre remplissage et emplacement.",
         "de": "Jede Zone hat ihre eigene Füllung und Platzierung.",
         "ko": "몇몇을 페인트하십시오. 각 지역에는 그것의 자신의 충분한 양 및 배치가 있습니다."
-      }
+      },
+      "revised": {
+        "en": "applies to several zones. Each zone has its own fill and placement.",
+        "ru": "применяется к нескольким зонам. У каждой зоны своя заливка и размещение.",
+        "fr": "s’applique à plusieurs zones. Chaque zone possède son propre remplissage et placement.",
+        "de": "Wird auf mehrere Zonen angewendet. Jede Zone hat eine eigene Füllung und Platzierung.",
+        "ko": "여러 영역에 적용됩니다. 각 영역에는 개별 채우기 및 배치 설정이 있습니다."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "paired)",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "paired)",
         "ru": "в паре",
         "fr": "jumelé)",
         "de": "gepaart",
         "ko": "묶음)"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "part",
@@ -8612,80 +8912,87 @@
     },
     {
       "sourceKey": "s box in the texture, inside the triangle",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "s box in the texture, inside the triangle",
         "ru": "s коробка в текстуре, внутри треугольника",
         "fr": "s boîte dans la texture, à l'intérieur du triangle",
         "de": "s Box in der Textur, innerhalb des Dreiecks",
         "ko": "텍스처에 상자, 삼각형 내부"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "s light and dark (crevices low), for weapons without the game",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "s light and dark (crevices low), for weapons without the game",
         "ru": "Свет и тьма (нижние кости) для оружия без игры",
         "fr": "s lumière et sombre (crévices bas), pour les armes sans le jeu",
         "de": "s hell und dunkel (spalten niedrig), für Waffen ohne das Spiel",
         "ko": "s 빛과 어두운 (낮은 장치), 게임없이 무기"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "s my own work: no logos, brands or other people",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "s my own work: no logos, brands or other people",
         "ru": "Моя собственная работа: никаких логотипов, брендов или других людей",
         "fr": "s mon propre travail: pas de logos, marques ou autres personnes",
         "de": "s meine eigene Arbeit: keine Logos, Marken oder andere Menschen",
         "ko": "s 나의 자신의 일: 로고 없음, 상표 또는 다른 사람"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "s texture (or the player",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "s texture (or the player",
         "ru": "текстура (или игрок)",
         "fr": "s texture (ou le lecteur",
         "de": "Textur (oder der Spieler)",
         "ko": "s 짜임새 (또는 플레이어"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "s this gun",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "s this gun",
         "ru": "Этот пистолет",
         "fr": "Cette arme",
         "de": "S this gun",
         "ko": "s 이 총"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "s update service) load the first time they",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "s update service) load the first time they",
         "ru": "s Update Service) загрузить в первый раз",
         "fr": "s mise à jour service) charger la première fois qu'ils",
         "de": "s Update-Service) laden Sie das erste Mal, wenn sie",
         "ko": "s 갱신 서비스)는 첫번째로 그(것)들을 적재합니다"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "save the game texture and the UV map, paint at full size in any art program (Krita is free) with the UV map as a top layer, then load your painting with",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "save the game texture and the UV map, paint at full size in any art program (Krita is free) with the UV map as a top layer, then load your painting with",
         "ru": "сохранить текстуру игры и УФ-карту, нарисовать в полном размере в любой художественной программе (Krita бесплатна) с УФ-картой в качестве верхнего слоя, затем загрузить свою картину с помощью",
         "fr": "enregistrer la texture du jeu et la carte UV, peindre à pleine dimension dans tout programme d'art (Krita est gratuit) avec la carte UV comme couche supérieure, puis charger votre peinture avec",
         "de": "Speichern Sie die Spieltextur und die UV-Karte, malen Sie in voller Größe in jedem Kunstprogramm (Krita ist kostenlos) mit der UV-Karte als oberste Schicht und laden Sie dann Ihr Gemälde mit",
         "ko": "게임 질감과 UV지도를 저장하고, 모든 예술 프로그램에 있는 풀 사이즈에 페인트 (Krita는 자유롭습니다) UV 지도로 최고 층으로, 그 후에 당신의 회화를 적재하십시오"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "see-through",
@@ -8707,14 +9014,22 @@
     },
     {
       "sourceKey": "sent by",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "sent by",
         "ru": "посланный",
         "fr": "envoyé par",
         "de": "übersendet von",
         "ko": "으로"
-      }
+      },
+      "revised": {
+        "en": "submitted by",
+        "ru": "автор",
+        "fr": "envoyé par",
+        "de": "eingereicht von",
+        "ko": "제출자"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "shape edit",
@@ -8754,14 +9069,22 @@
     },
     {
       "sourceKey": "share it, load it back",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "share it, load it back",
         "ru": "Поделитесь им, загрузите его обратно",
         "fr": "partagez-le, chargez-le en arrière",
         "de": "Teilen Sie es, laden Sie es zurück",
         "ko": "그것을 공유, 그것을 다시로드"
-      }
+      },
+      "revised": {
+        "en": "share it and load it again",
+        "ru": "поделиться и повторно загрузить",
+        "fr": "partager et recharger",
+        "de": "Teilen und erneut laden",
+        "ko": "공유 및 다시 불러오기"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "shift-drag",
@@ -8801,14 +9124,15 @@
     },
     {
       "sourceKey": "should go.",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "should go.",
         "ru": "Пойдем.",
         "fr": "Je devrais y aller.",
         "de": "sollte gehen.",
         "ko": "should go."
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "show it",
@@ -8920,14 +9244,22 @@
     },
     {
       "sourceKey": "so far",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "so far",
         "ru": "пока",
         "fr": "Jusqu'à présent",
         "de": "Bislang",
         "ko": "뚱 베어"
-      }
+      },
+      "revised": {
+        "en": "so far",
+        "ru": "на данный момент",
+        "fr": "jusqu’à présent",
+        "de": "bisher",
+        "ko": "현재까지"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "soft",
@@ -8985,14 +9317,22 @@
     },
     {
       "sourceKey": "stickers. Delete one first.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "stickers. Delete one first.",
         "ru": "Сначала удалите одну.",
         "fr": "les autocollants.",
         "de": "Aufkleber. Löschen Sie zuerst einen.",
         "ko": "스티커. 1을 먼저 삭제합니다."
-      }
+      },
+      "revised": {
+        "en": "stickers. Delete one first.",
+        "ru": "наклеек. Сначала удалите одну.",
+        "fr": "autocollants. Supprimez-en un d’abord.",
+        "de": "Aufkleber. Lösche zuerst einen.",
+        "ko": "스티커입니다. 먼저 하나를 삭제하세요."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "subs/",
@@ -9007,14 +9347,15 @@
     },
     {
       "sourceKey": "t square, so it was stretched to fit: the game",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "t square, so it was stretched to fit: the game",
         "ru": "t квадрат, так что он был растянут в соответствии: игра",
         "fr": "t carré, donc il était tendu pour s'adapter: le jeu",
         "de": "t Quadrat, so wurde es gestreckt, um zu passen: das Spiel",
         "ko": "t 평방, 그래서 그것은 적합 스트레칭했다 : 게임"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "tag",
@@ -9051,91 +9392,120 @@
     },
     {
       "sourceKey": "texture on the",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "texture on the",
         "ru": "текстура на",
         "fr": "texture sur le",
         "de": "Textur auf der",
         "ko": "텍스처"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "the composite below i",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "the composite below i",
         "ru": "Композит ниже i",
         "fr": "le composite ci-dessous i",
         "de": "der Verbundwerkstoff unter i",
         "ko": "아래 복합물"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "the gun to place the",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "the gun to place the",
         "ru": "Оружие, чтобы поместить",
         "fr": "le pistolet pour placer le",
         "de": "Die Waffe, um die",
         "ko": "총을 배치"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "the gun · drag to turn",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "the gun · drag to turn",
         "ru": "Оружие: перетаскивать",
         "fr": "le pistolet · glisser pour tourner",
         "de": "Die Waffe · Drag to Turn",
         "ko": "총 · 턴"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "the main camo",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "the main camo",
         "ru": "Главная Камо",
         "fr": "le camo principal",
         "de": "Die Haupt-Camo",
         "ko": "메인 카모"
-      }
+      },
+      "revised": {
+        "en": "the main camo",
+        "ru": "основной камуфляж",
+        "fr": "le camouflage principal",
+        "de": "die Haupttarnung",
+        "ko": "기본 위장 무늬"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "the tile or a swatch to pick a colour, again to drop it.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "the tile or a swatch to pick a colour, again to drop it.",
         "ru": "плитка или часы, чтобы выбрать цвет, снова бросить его.",
         "fr": "la tuile ou une montre pour choisir une couleur, encore pour la déposer.",
         "de": "die Kachel oder ein Swatch, um eine Farbe auszuwählen, wieder fallen zu lassen.",
         "ko": "타일 또는 견본을 선택하여 색상을 다시 드롭하십시오."
-      }
+      },
+      "revised": {
+        "en": "the tile or a swatch to pick a colour; click again to apply it.",
+        "ru": "плитку или образец, чтобы выбрать цвет; нажмите повторно, чтобы применить его.",
+        "fr": "la tuile ou un échantillon pour choisir une couleur ; cliquez de nouveau pour l’appliquer.",
+        "de": "die Kachel oder ein Farbfeld zur Farbauswahl; erneut klicken, um die Farbe anzuwenden.",
+        "ko": "타일 또는 색상 견본에서 색상을 선택한 후 다시 클릭하여 적용하세요."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "to edit its finish",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "to edit its finish",
         "ru": "Редактировать его финиш",
         "fr": "pour modifier sa finition",
         "de": "um sein Finish zu bearbeiten",
         "ko": "그 끝을 편집"
-      }
+      },
+      "revised": {
+        "en": "to edit its finish",
+        "ru": "для изменения отделки",
+        "fr": "pour modifier sa finition",
+        "de": "um das Oberflächenfinish zu bearbeiten",
+        "ko": "표면 마감을 편집하려면"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "to move it into the selected zone;",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "to move it into the selected zone;",
         "ru": "переместить его в выбранную зону;",
         "fr": "pour le déplacer dans la zone sélectionnée;",
         "de": "Um es in die ausgewählte Zone zu bewegen;",
         "ko": "선택한 영역으로 이동하기;"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "too big",
@@ -9240,14 +9610,15 @@
     },
     {
       "sourceKey": "where it should go. No logos, real brands or other people's art.",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "where it should go. No logos, real brands or other people's art.",
         "ru": "Там, где должно быть. Никаких логотипов, настоящих брендов или чужого искусства.",
         "fr": "Pas de logos, de vraies marques ou d'autres oeuvres d'art.",
         "de": "Keine Logos, echte Marken oder Kunst anderer Leute.",
         "ko": "어디로 가야. 로고, 실제 브랜드 또는 다른 사람의 예술이 없습니다."
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "where you paint.\" : \"This layer shows",
@@ -9291,14 +9662,22 @@
     },
     {
       "sourceKey": "with your name in the credits.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "with your name in the credits.",
         "ru": "С твоим именем в титрах.",
         "fr": "avec votre nom dans les crédits.",
         "de": "Dein Name in den Credits.",
         "ko": "신용의 이름으로."
-      }
+      },
+      "revised": {
+        "en": "with your name in the credits.",
+        "ru": "с указанием вашего имени в списке авторов.",
+        "fr": "avec votre nom dans les crédits.",
+        "de": "mit deinem Namen in den Mitwirkenden.",
+        "ko": "제작진 명단에 이름이 표시됩니다."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "workshop_",
@@ -9331,25 +9710,34 @@
     },
     {
       "sourceKey": "· Layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "· Layer",
         "ru": "· Слой",
         "fr": "· Couche",
         "de": "· Schicht",
         "ko": "· 층"
-      }
+      },
+      "revised": {
+        "en": "· Layer",
+        "ru": "· Слой",
+        "fr": "· Calque",
+        "de": "· Ebene",
+        "ko": "· 레이어"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "· click to move it to",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "· click to move it to",
         "ru": "• Нажмите, чтобы переместить его",
         "fr": "· cliquez pour le déplacer vers",
         "de": "· Klicken Sie, um es zu verschieben",
         "ko": "· 이동을 클릭합니다"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "· drag to turn",
@@ -9371,14 +9759,15 @@
     },
     {
       "sourceKey": "· in",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "· in",
         "ru": "· в",
         "fr": "· en",
         "de": "· in",
         "ko": "·"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "· shift-drag to paint · drag to turn",
@@ -9400,14 +9789,15 @@
     },
     {
       "sourceKey": "· tried on",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "· tried on",
         "ru": "· Попробовал",
         "fr": "· essayés",
         "de": "· probiert",
         "ko": "· 에 시도"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "· Выбрано:",
@@ -9429,58 +9819,91 @@
     },
     {
       "sourceKey": "· изменится",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "change",
         "ru": "· изменится",
         "fr": "changement",
         "de": "Änderung",
         "ko": "change"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "· правка",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "• editing",
         "ru": "· правка",
         "fr": "• édition",
         "de": "• Editing",
         "ko": "• 편집"
-      }
+      },
+      "revised": {
+        "en": "· Editing",
+        "ru": "· Редактирование",
+        "fr": "· Modification",
+        "de": "· Bearbeitung",
+        "ko": "· 편집"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "· пропущена:",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "omitted:",
         "ru": "· пропущена:",
         "fr": "omis:",
         "de": "nicht:",
         "ko": "omitted:"
-      }
+      },
+      "revised": {
+        "en": "· Skipped:",
+        "ru": "· Пропущено:",
+        "fr": "· Ignoré :",
+        "de": "· Übersprungen:",
+        "ko": "· 건너뜀:"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "» со всеми мазками?",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "\"with all the strokes\"?",
         "ru": "» со всеми мазками?",
         "fr": "\"avec toutes les coups\" ?",
         "de": "\"Mit all den Schlägen\"?",
         "ko": "\"모든 스트로크\"?"
-      }
+      },
+      "revised": {
+        "en": "” including all painted strokes?",
+        "ru": "» со всеми мазками?",
+        "fr": " » avec tous les coups de pinceau ?",
+        "de": "“ einschließlich aller Pinselstriche?",
+        "ko": "” 및 모든 브러시 획을 포함할까요?"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "»? История мазков этой маски будет очищена.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "\"The history of the smears of this mask will be cleared.\"",
         "ru": "»? История мазков этой маски будет очищена.",
         "fr": "\"L'histoire des frottis de ce masque sera effacée.\"",
         "de": "\"Die Geschichte der Abstriche dieser Maske wird geklärt werden.\"",
         "ko": "\"이 마스크의 얼룩의 역사는 명확하게 될 것입니다.\""
-      }
+      },
+      "revised": {
+        "en": "”? The brush stroke history of this mask will be cleared.",
+        "ru": "»? История мазков этой маски будет очищена.",
+        "fr": " » ? L’historique des coups de pinceau de ce masque sera effacé.",
+        "de": "“? Der Pinselstrichverlauf dieser Maske wird gelöscht.",
+        "ko": "”? 이 마스크의 브러시 획 기록이 지워집니다."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Автосохранение недоступно. Скачайте файл проекта.",
@@ -10168,14 +10591,22 @@
     },
     {
       "sourceKey": "Заменить маску слоя «",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Replace the mask of the layer “",
         "ru": "Заменить маску слоя «",
         "fr": "Remplacer le masque du calque -",
         "de": "Ersetzen Sie die Maske der Schicht",
         "ko": "층의 마스크를 대체 “"
-      }
+      },
+      "revised": {
+        "en": "Replace the mask of layer “",
+        "ru": "Заменить маску слоя «",
+        "fr": "Remplacer le masque du calque «",
+        "de": "Maske der Ebene „ ersetzen:",
+        "ko": "레이어 마스크 교체: “"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Зона для выбранных деталей",
@@ -12447,14 +12878,22 @@
     },
     {
       "sourceKey": "Удалить слой «",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Remove the layer",
         "ru": "Удалить слой «",
         "fr": "Supprimer le calque",
         "de": "Entfernen der Schicht",
         "ko": "층 제거"
-      }
+      },
+      "revised": {
+        "en": "Delete layer “",
+        "ru": "Удалить слой «",
+        "fr": "Supprimer le calque «",
+        "de": "Ebene löschen: „",
+        "ko": "레이어 삭제: “"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Узор зон может закрывать мазки. Нажмите «Убрать узор зон», чтобы увидеть рисунок целиком.",
@@ -12674,47 +13113,72 @@
     },
     {
       "sourceKey": "деталей с учётом общих UV.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "details, taking into account the general UV.",
         "ru": "деталей с учётом общих UV.",
         "fr": "détails, en tenant compte des UV généraux.",
         "de": "Details, unter Berücksichtigung des allgemeinen UV.",
         "ko": "일반 UV로 고려하는 세부 사항."
-      }
+      },
+      "revised": {
+        "en": "parts, accounting for shared UVs.",
+        "ru": "деталей с учётом общих UV-развёрток.",
+        "fr": "pièces, en tenant compte des UV partagés.",
+        "de": "Bauteile unter Berücksichtigung gemeinsamer UVs.",
+        "ko": "공유 UV를 고려한 부품."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "деталей.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "details.",
         "ru": "деталей.",
         "fr": "détails.",
         "de": "Einzelheiten.",
         "ko": "details."
-      }
+      },
+      "revised": {
+        "en": "parts.",
+        "ru": "деталей.",
+        "fr": "pièces.",
+        "de": "Bauteile.",
+        "ko": "개 부품."
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "из",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "from",
         "ru": "из",
         "fr": "à partir de",
         "de": "von",
         "ko": "으로"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "моделей и скинов,",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "models and skins,",
         "ru": "моделей и скинов,",
         "fr": "modèles et peaux,",
         "de": "Modelle und Skins,",
         "ko": "모형과 피부,"
-      }
+      },
+      "revised": {
+        "en": "models and skins,",
+        "ru": "моделей и скинов,",
+        "fr": "modèles et skins,",
+        "de": "Modelle und Skins,",
+        "ko": "개 모델 및 스킨,"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "общая геометрия",
@@ -12772,25 +13236,34 @@
     },
     {
       "sourceKey": "скинов",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "skins",
         "ru": "скинов",
         "fr": "peau",
         "de": "Felle",
         "ko": "의약"
-      }
+      },
+      "revised": {
+        "en": "skins",
+        "ru": "скинов",
+        "fr": "skins",
+        "de": "Skins",
+        "ko": "개 스킨"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "скинов для",
-      "status": "pending-language-review",
+      "status": "context-required",
       "original": {
         "en": "skin",
         "ru": "скинов для",
         "fr": "peau",
         "de": "Haut",
         "ko": "뚱 베어"
-      }
+      },
+      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
     },
     {
       "sourceKey": "↑ Up",
@@ -14264,14 +14737,22 @@
     },
     {
       "sourceKey": "+ Layer",
-      "status": "technical-candidate-do-not-integrate",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "+ Layer",
         "ru": "+ Слой",
         "fr": "+ Calque",
         "de": "+ Ebene",
         "ko": "+ 레이어"
-      }
+      },
+      "revised": {
+        "en": "+ Layer",
+        "ru": "+ Слой",
+        "fr": "+ Calque",
+        "de": "+ Ebene",
+        "ko": "+ 레이어"
+      },
+      "reviewNote": "Fragment or label; verify composition at call site before runtime integration."
     },
     {
       "sourceKey": "Слои ·",
