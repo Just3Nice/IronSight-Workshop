@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 1,
+  "status": "stage14 terminology patch candidate; not runtime integrated; native-language and full contextual review pending",
+  "source": {
+    "commit": "92344a635815b1f69fd8311cfece693aca55b62c",
+    "originalSource": "6fdc1ffbe43f0a63d6d310288336fed91fb80779",
+    "paths": [
+      "localization/weapon-workshop-stage13-cleanup.json",
+      "localization/weapon-workshop-supplemental-review.json",
+      "localization/weapon-workshop-dynamic-templates.json"
+    ]
+  },
+  "locales": [
+    "en",
+    "ru",
+    "fr",
+    "de",
+    "ko"
+  ],
+  "glossary": {
+    "Layer": {
+      "en": "Layer",
+      "ru": "Слой",
+      "fr": "Calque",
+      "de": "Ebene",
+      "ko": "레이어"
+    },
+    "Mask": {
+      "en": "Mask",
+      "ru": "Маска",
+      "fr": "Masque",
+      "de": "Maske",
+      "ko": "마스크"
+    },
+    "Part": {
+      "en": "Part",
+      "ru": "Деталь",
+      "fr": "Pièce",
+      "de": "Bauteil",
+      "ko": "부품"
+    },
+    "Pattern": {
+      "en": "Pattern",
+      "ru": "Узор",
+      "fr": "Motif",
+      "de": "Muster",
+      "ko": "패턴"
+    },
+    "Stickers": {
+      "en": "Stickers",
+      "ru": "Наклейки",
+      "fr": "Autocollants",
+      "de": "Aufkleber",
+      "ko": "스티커"
+    },
+    "Zone": {
+      "en": "Zone",
+      "ru": "Зона",
+      "fr": "Zone",
+      "de": "Zone",
+      "ko": "영역"
+    },
+    "Main": {
+      "en": "Main",
+      "ru": "Основное",
+      "fr": "Principal",
+      "de": "Hauptbereich",
+      "ko": "주 영역"
+    },
+    "Accent": {
+      "en": "Accent",
+      "ru": "Акценты",
+      "fr": "Accents",
+      "de": "Akzente",
+      "ko": "강조 영역"
+    },
+    "Detail": {
+      "en": "Detail",
+      "ru": "Детали",
+      "fr": "Détails",
+      "de": "Details",
+      "ko": "세부 영역"
+    },
+    "Extra": {
+      "en": "Extra",
+      "ru": "Дополнительно",
+      "fr": "Extras",
+      "de": "Extras",
+      "ko": "추가 영역"
+    },
+    "UV map": {
+      "en": "UV map",
+      "ru": "UV-развёртка",
+      "fr": "Carte UV",
+      "de": "UV-Layout",
+      "ko": "UV 맵"
+    },
+    "Metallic": {
+      "en": "Metallic",
+      "ru": "Металличность",
+      "fr": "Métallicité",
+      "de": "Metallizität",
+      "ko": "금속성"
+    },
+    "Roughness": {
+      "en": "Roughness",
+      "ru": "Шероховатость",
+      "fr": "Rugosité",
+      "de": "Rauheit",
+      "ko": "거칠기"
+    },
+    "Opacity": {
+      "en": "Opacity",
+      "ru": "Непрозрачность",
+      "fr": "Opacité",
+      "de": "Deckkraft",
+      "ko": "불투명도"
+    },
+    "Height": {
+      "en": "Height",
+      "ru": "Высота",
+      "fr": "Hauteur",
+      "de": "Höhe",
+      "ko": "높이"
+    },
+    "Finish": {
+      "en": "Finish",
+      "ru": "Отделка",
+      "fr": "Finition",
+      "de": "Oberflächenfinish",
+      "ko": "표면 마감"
+    },
+    "Brush": {
+      "en": "Brush",
+      "ru": "Кисть",
+      "fr": "Pinceau",
+      "de": "Pinsel",
+      "ko": "브러시"
+    },
+    "Scale": {
+      "en": "Scale",
+      "ru": "Масштаб",
+      "fr": "Échelle",
+      "de": "Skalierung",
+      "ko": "크기 조절"
+    },
+    "Rotation": {
+      "en": "Rotation",
+      "ru": "Поворот",
+      "fr": "Rotation",
+      "de": "Drehung",
+      "ko": "회전"
+    },
+    "Preview": {
+      "en": "Preview",
+      "ru": "Предпросмотр",
+      "fr": "Aperçu",
+      "de": "Vorschau",
+      "ko": "미리보기"
+    },
+    "Undo": {
+      "en": "Undo",
+      "ru": "Отменить",
+      "fr": "Annuler",
+      "de": "Rückgängig",
+      "ko": "실행 취소"
+    },
+    "Redo": {
+      "en": "Redo",
+      "ru": "Повторить",
+      "fr": "Rétablir",
+      "de": "Wiederholen",
+      "ko": "다시 실행"
+    },
+    "Materials": {
+      "en": "Materials",
+      "ru": "Материалы",
+      "fr": "Matériaux",
+      "de": "Materialien",
+      "ko": "재질"
+    },
+    "Game texture": {
+      "en": "Game texture",
+      "ru": "Игровая текстура",
+      "fr": "Texture du jeu",
+      "de": "Spieltextur",
+      "ko": "게임 텍스처"
+    },
+    "Use a full texture": {
+      "en": "Use a full texture",
+      "ru": "Использовать полную текстуру",
+      "fr": "Utiliser une texture complète",
+      "de": "Vollständige Textur verwenden",
+      "ko": "전체 텍스처 사용"
+    },
+    "Save project": {
+      "en": "Save project",
+      "ru": "Сохранить проект",
+      "fr": "Enregistrer le projet",
+      "de": "Projekt speichern",
+      "ko": "프로젝트 저장"
+    },
+    "Add layer": {
+      "en": "Add layer",
+      "ru": "Добавить слой",
+      "fr": "Ajouter un calque",
+      "de": "Ebene hinzufügen",
+      "ko": "레이어 추가"
+    },
+    "Delete layer": {
+      "en": "Delete layer",
+      "ru": "Удалить слой",
+      "fr": "Supprimer le calque",
+      "de": "Ebene löschen",
+      "ko": "레이어 삭제"
+    },
+    "Duplicate": {
+      "en": "Duplicate",
+      "ru": "Создать копию",
+      "fr": "Dupliquer",
+      "de": "Duplizieren",
+      "ko": "복제"
+    },
+    "Foil": {
+      "en": "Foil",
+      "ru": "Фольга",
+      "fr": "Feuille métallisée",
+      "de": "Metallfolie",
+      "ko": "포일"
+    },
+    "Layer name": {
+      "en": "Layer name",
+      "ru": "Название слоя",
+      "fr": "Nom du calque",
+      "de": "Ebenenname",
+      "ko": "레이어 이름"
+    },
+    "Normal map": {
+      "en": "Normal map",
+      "ru": "Карта нормалей",
+      "fr": "Carte de normales",
+      "de": "Normalen-Map",
+      "ko": "노멀 맵"
+    },
+    "Skin": {
+      "en": "Skin",
+      "ru": "Скин",
+      "fr": "Skin",
+      "de": "Skin",
+      "ko": "스킨"
+    },
+    "Game models": {
+      "en": "Game models",
+      "ru": "Игровые модели",
+      "fr": "Modèles du jeu",
+      "de": "Spielmodelle",
+      "ko": "게임 모델"
+    }
+  },
+  "patches": [
+    {
+      "dataset": "main",
+      "key": "Duplicate",
+      "locale": "ru",
+      "before": "Дублировать",
+      "after": "Создать копию",
+      "reason": "Align standalone action or field label with supplemental dictionary"
+    },
+    {
+      "dataset": "main",
+      "key": "Имя слоя",
+      "locale": "ru",
+      "before": "Имя слоя",
+      "after": "Название слоя",
+      "reason": "Align standalone action or field label with supplemental dictionary"
+    },
+    {
+      "dataset": "main",
+      "key": "Foil",
+      "locale": "de",
+      "before": "Folie",
+      "after": "Metallfolie",
+      "reason": "Align with foil material selector at source line 4544"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Main",
+      "locale": "ru",
+      "before": "Основная",
+      "after": "Основное",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Main",
+      "locale": "fr",
+      "before": "Principale",
+      "after": "Principal",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Main",
+      "locale": "de",
+      "before": "Hauptzone",
+      "after": "Hauptbereich",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Accent",
+      "locale": "ru",
+      "before": "Акцент",
+      "after": "Акценты",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Accent",
+      "locale": "fr",
+      "before": "Accent",
+      "after": "Accents",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Accent",
+      "locale": "de",
+      "before": "Akzent",
+      "after": "Akzente",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Detail",
+      "locale": "fr",
+      "before": "Détail",
+      "after": "Détails",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Detail",
+      "locale": "de",
+      "before": "Detail",
+      "after": "Details",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Extra",
+      "locale": "ru",
+      "before": "Дополнительная",
+      "after": "Дополнительно",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Extra",
+      "locale": "fr",
+      "before": "Supplémentaire",
+      "after": "Extras",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "zone.Extra",
+      "locale": "de",
+      "before": "Extra",
+      "after": "Extras",
+      "reason": "Use the same standalone zone labels as main and supplemental dictionaries"
+    },
+    {
+      "dataset": "dynamic-label",
+      "key": "sticker.move",
+      "locale": "de",
+      "before": "Sticker",
+      "after": "Aufkleber",
+      "reason": "Align with approved German sticker noun"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "part.zone",
+      "locale": "de",
+      "before": "Teil {part} · Zone: {zone}",
+      "after": "Bauteil {part} · Zone: {zone}",
+      "reason": "Use Bauteil for a selectable weapon part"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "part.zonePaired",
+      "locale": "de",
+      "before": "Teil {part} (+{paired} gekoppelt) · Zone: {zone}",
+      "after": "Bauteil {part} (+{paired} gekoppelt) · Zone: {zone}",
+      "reason": "Use Bauteil for a selectable weapon part"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "part.move",
+      "locale": "de",
+      "before": "Teil {part} · Zone: {zone} · zum Verschieben nach „{target}“ klicken",
+      "after": "Bauteil {part} · Zone: {zone} · zum Verschieben nach „{target}“ klicken",
+      "reason": "Use Bauteil for a selectable weapon part"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "part.move",
+      "locale": "ko",
+      "before": "부품 {part} · 영역: {zone} · 클릭하여 {target} 영역으로 이동",
+      "after": "부품 {part} · 영역: {zone} · 클릭하여 {target}으로 이동",
+      "reason": "Avoid duplicate 영역 suffix because every Korean zone label already ends in 영역"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "part.movePaired",
+      "locale": "de",
+      "before": "Teil {part} (+{paired} gekoppelt) · Zone: {zone} · zum Verschieben nach „{target}“ klicken",
+      "after": "Bauteil {part} (+{paired} gekoppelt) · Zone: {zone} · zum Verschieben nach „{target}“ klicken",
+      "reason": "Use Bauteil for a selectable weapon part"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "part.movePaired",
+      "locale": "ko",
+      "before": "부품 {part} (연결된 부품 +{paired}개) · 영역: {zone} · 클릭하여 {target} 영역으로 이동",
+      "after": "부품 {part} (연결된 부품 +{paired}개) · 영역: {zone} · 클릭하여 {target}으로 이동",
+      "reason": "Avoid duplicate 영역 suffix because every Korean zone label already ends in 영역"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "zones.mouse",
+      "locale": "de",
+      "before": "Klicke auf ein Teil zum Verschieben nach „{zone}“ · Umschalt + Ziehen zum Malen · Ziehen zum Drehen",
+      "after": "Klicke auf ein Bauteil zum Verschieben nach „{zone}“ · Umschalt + Ziehen zum Malen · Ziehen zum Drehen",
+      "reason": "Use Bauteil for a selectable weapon part"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "zones.mouse",
+      "locale": "ko",
+      "before": "부품을 클릭하여 {zone} 영역으로 이동 · Shift + 드래그로 칠하기 · 드래그로 회전",
+      "after": "부품을 클릭하여 {zone}으로 이동 · Shift + 드래그로 칠하기 · 드래그로 회전",
+      "reason": "Avoid duplicate 영역 suffix because every Korean zone label already ends in 영역"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "zones.touch",
+      "locale": "de",
+      "before": "Tippe auf ein Teil zum Verschieben nach „{zone}“ · Ziehen zum Drehen",
+      "after": "Tippe auf ein Bauteil zum Verschieben nach „{zone}“ · Ziehen zum Drehen",
+      "reason": "Use Bauteil for a selectable weapon part"
+    },
+    {
+      "dataset": "dynamic-template",
+      "key": "zones.touch",
+      "locale": "ko",
+      "before": "부품을 터치하여 {zone} 영역으로 이동 · 드래그로 회전",
+      "after": "부품을 터치하여 {zone}으로 이동 · 드래그로 회전",
+      "reason": "Avoid duplicate 영역 suffix because every Korean zone label already ends in 영역"
+    }
+  ],
+  "overlapDecisions": [
+    {
+      "id": 118,
+      "english": "Strength",
+      "sourceLine": 3354,
+      "decision": "context-specific",
+      "reason": "Sticker effect control; supplemental RU Интенсивность эффекта is explicit; generic main Интенсивность stays."
+    },
+    {
+      "id": 140,
+      "english": "Coverage",
+      "sourceLine": 3533,
+      "decision": "context-specific; main usage pending",
+      "reason": "Supplemental selector chooses across seams, one part or selection; keep scope wording, do not replace generic coverage until main usage is verified."
+    },
+    {
+      "id": 199,
+      "english": "Foil",
+      "sourceLine": 4544,
+      "decision": "aligned",
+      "reason": "German Metallfolie identifies material."
+    },
+    {
+      "id": 204,
+      "english": "Duplicate",
+      "sourceLine": 9497,
+      "decision": "aligned",
+      "reason": "Russian Создать копию for tab duplication and standalone action."
+    },
+    {
+      "id": 257,
+      "english": "Normal",
+      "sourceLine": 10987,
+      "decision": "context-specific; main usage pending",
+      "reason": "Blend preview uses normal blending; do not conflate with normal maps or generic adjective."
+    },
+    {
+      "id": 299,
+      "english": "Layer name",
+      "sourceLine": 11266,
+      "decision": "aligned",
+      "reason": "Russian Название слоя."
+    }
+  ],
+  "contextNotes": [
+    "Paint can be a tool name or imperative; preserve distinct Russian forms until call sites are reviewed.",
+    "skins vs скинов is grammatical, not a synonym conflict; Korean count expressions need call-site validation.",
+    "Sticker and decal remain separate concepts; do not globally replace. Normal map is distinct from normal blending.",
+    "Preserve original raw keys, IRC2 identifiers, zone IDs and excluded entries. No source code or runtime integration in this change.",
+    "Glossary is a proposed baseline, not certified native translation. Verify text lengths and grammar in browser.",
+    "Main Coverage and Normal usage is not exhaustively traced; avoid applying supplemental wording globally."
+  ],
+  "validation": {
+    "mainEntries": 914,
+    "supplementalLanguageEntries": 315,
+    "excludedSupplementalEntries": 2,
+    "templates": 56,
+    "templateLabels": 14,
+    "glossaryTerms": 34,
+    "patchCount": 25,
+    "overlappingSupplementalEntries": 36,
+    "conflictingIdsBefore": [
+      118,
+      140,
+      199,
+      204,
+      257,
+      299
+    ],
+    "conflictingIdsAfter": [
+      118,
+      140,
+      257
+    ],
+    "missingTranslations": 0,
+    "templatePlaceholderFailures": 0,
+    "changedPlaceholderMultisets": 0,
+    "browserTests": "not run"
+  }
+}
