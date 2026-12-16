@@ -3358,9 +3358,12 @@ const W93={
  fallback:['Still frame only in this browser','В этом браузере доступен только первый кадр','Image fixe uniquement dans ce navigateur','Nur Standbild in diesem Browser','이 브라우저에서는 첫 프레임만 지원됩니다']
 };
 const T93=k=>W93[k]?.[lang60]||t91(k),slots93=()=>[anim91().fx,...(anim91().others||[])].filter(Boolean);
-function decode93(src){
+function decode93(src,staged104=null){
+ const cache104=staged104?.frames||frames93,pending104=staged104?.pending||pending93;
  if(frames93.has(src))return Promise.resolve(frames93.get(src));
  if(pending93.has(src))return pending93.get(src);
+ if(cache104.has(src))return Promise.resolve(cache104.get(src));
+ if(pending104.has(src))return pending104.get(src);
  const p=(async()=>{
  if(!/^data:image\/(png|jpeg|webp|gif|avif|apng);base64,/i.test(src))throw Error(T93('fault'));
  const frames=[],type=src.slice(5,src.indexOf(';')).replace('apng','png');let ms=0;
@@ -3374,12 +3377,12 @@ function decode93(src){
   const decoder=new ImageDecoder({type,data:b64buf(src.split(',')[1]),preferAnimation:true});
   try{await decoder.tracks.ready;await decoder.completed;const count=decoder.tracks.selectedTrack.frameCount;
    if(count>180)throw Error(T93('limit'));
-   for(let i=0;i<count;i++){const {image}=await decoder.decode({frameIndex:i});add(image,image.displayWidth,image.displayHeight,image.duration/1000,count);image.close()}
+   for(let i=0;i<count;i++){const {image}=await decoder.decode({frameIndex:i});try{add(image,image.displayWidth,image.displayHeight,image.duration/1000,count)}finally{image.close()}}
   }finally{decoder.close()}
  }else{const img=await loadImg(src);add(img,img.naturalWidth,img.naturalHeight,100,1);fallback=true}
  if(!frames.length)throw Error(T93('fault'));
- const data={frames,ms,fallback};frames93.set(src,data);return data
- })();pending93.set(src,p);p.then(()=>pending93.delete(src),()=>pending93.delete(src));return p
+ const data={frames,ms,fallback};cache104.set(src,data);return data
+ })();pending104.set(src,p);p.then(()=>pending104.delete(src),()=>pending104.delete(src));return p
 }
 function frame93(src,time){
  const a=frames93.get(src);if(!a){decode93(src).catch(()=>{});return}
@@ -9108,22 +9111,28 @@ async function prepareProject(data) {
     }
   }
   const library101=await readBank101(data,byName);
+  const stagedEffects104={frames:new Map(),pending:new Map()};
   for(const item of [...d.stickers,...Object.values(d.motion91||{}).flatMap(m=>[m.fx,...(m.others||[])])]){
-    const src=item?.file93||item?.media93;if(item?.kind==='pcf'){const sample=particles96(item.spec96,.3);if(!Number.isFinite(sample.extent))throw Error('PCF')}if(src)await decode93(src)
+    const src=item?.file93||item?.media93;if(item?.kind==='pcf'){const sample=particles96(item.spec96,.3);if(!Number.isFinite(sample.extent))throw Error('PCF')}if(src)await decode93(src,stagedEffects104)
   }
   const full = await readSurfaces(data,byName);
-  return {library101, pictures, additions, full, known};
+  return {library101, pictures, additions, full, known, stagedEffects104};
 }
 
 async function openProject(data,tab=false,activation104=null) {
   const approve104=()=>confirm('Открыть проект и заменить текущие правки? Сохраните нужные изменения в файл перед заменой.');
   const initialDirty104=projectDirty,revision104=projectRevision,design104=design,gun104=state.gun;
   if(!tab&&initialDirty104&&!approve104())return false;
-  const {library101,pictures,additions,full,known} = await prepareProject(data);
+  const {library101,pictures,additions,full,known,stagedEffects104} = await prepareProject(data);
   if(!tab&&projectDirty&&(!initialDirty104||projectRevision!==revision104||design!==design104||state.gun!==gun104)&&!approve104())return false;
   stopPaint();
   const prior104={gun:state.gun,view:viewer.camera?.(),find:$('#gunFind').value,skin:$('#skinFind').value,loading:$('#glLoading').hidden,text:$('#glLoading').textContent};
   let committed104=false;
+  const publishedEffects104=new Map();
+  const revertEffects104=()=>{
+    for(const [src,value] of publishedEffects104)if(frames93.get(src)===value)frames93.delete(src);
+    publishedEffects104.clear();
+  };
   const previousGunLength104 = WS.guns.length;
   const previousSlots104 = additions.map(({index}) => [index, WS.guns[index]]);
   try {
@@ -9144,6 +9153,9 @@ async function openProject(data,tab=false,activation104=null) {
     picSeq = Math.max(picSeq,Number(id.slice(1)));
   }
   state.pendingPic = null;state.recipe70=null;
+  for(const [src,value] of stagedEffects104.frames)if(!frames93.has(src)){
+    frames93.set(src,value);publishedEffects104.set(src,value);
+  }
   design = data.design;
   if(!design.visits100)design.visits100={};
   visit100(state.gun);
@@ -9164,6 +9176,7 @@ async function openProject(data,tab=false,activation104=null) {
   flush();
   designChanged();
   if(activation104)activation104.revertCatalog=()=>{
+   revertEffects104();
    for(const [index,previous] of previousSlots104){
     viewer.discard104?.(index);delete geoCache[index];
     if(previous===undefined)delete WS.guns[index];else WS.guns[index]=previous;
@@ -9174,6 +9187,7 @@ async function openProject(data,tab=false,activation104=null) {
   };
   return true;
   } catch (error) {
+    revertEffects104();
     if(committed104){
       let marked=error;
       if(!marked||(typeof marked!=="object"&&typeof marked!=="function")){marked=new Error(String(error));marked.cause=error;}
