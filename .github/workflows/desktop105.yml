@@ -1,0 +1,35 @@
+name: Workshop 105 desktop build
+on:
+  push:
+    branches: ['test/workshop-105']
+    paths: ['desktop105/**', '.github/workflows/desktop105.yml']
+  pull_request:
+    branches: ['stabilization/104-integrated-candidate']
+    paths: ['desktop105/**', '.github/workflows/desktop105.yml']
+permissions:
+  contents: read
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish Windows x64 test host
+        shell: pwsh
+        run: |
+          & ./desktop105/Build-Workshop105.ps1
+          $dir = Get-ChildItem -Directory -Filter 'dist105-*' | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $dir) { throw 'No distribution directory' }
+          foreach ($file in @('Workshop105.exe','content/Workshop_104.html','content/opt90.js')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $dir.FullName $file) -PathType Leaf)) {
+              throw "Missing publish output: $file"
+            }
+          }
+          $source = (Get-FileHash Workshop_104.html -Algorithm SHA256).Hash
+          $copy = (Get-FileHash (Join-Path $dir.FullName 'content/Workshop_104.html') -Algorithm SHA256).Hash
+          if ($source -ne $copy) { throw 'Editor bytes changed during packaging' }
+          Write-Host "Editor byte parity: $source"
+      # No game assets or distribution binaries are uploaded.
