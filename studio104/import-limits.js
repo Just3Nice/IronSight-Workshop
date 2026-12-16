@@ -29,10 +29,17 @@ function limitProject104(ok, detail) {
 
 function base64Bytes104(value, maximum = PROJECT_LIMITS104.maxGeometryBufferBytes) {
   if (typeof value !== "string" || !value.length || value.length > Math.ceil(maximum/3)*4 ||
-      value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) return null;
-  const padding = (value.match(/=+$/) || [""])[0].length;
+      value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}(?![\s\S])/.test(value)) return null;
+  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
   if (padding && value.length % 4 !== 0) return null;
   const missing = (4 - value.length % 4) % 4;
+  // Legacy files may omit padding, but unused final sextet bits must be zero.
+  // Reject alternate encodings of the same bytes before decoder allocation.
+  const tail = padding || missing;
+  if (tail) {
+    const last = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".indexOf(value[value.length-padding-1]);
+    if (last < 0 || (last & (tail === 2 ? 15 : 3)) !== 0) return null;
+  }
   const bytes = Math.ceil(value.length / 4) * 3 - padding - missing;
   return Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= maximum ? bytes : null;
 }
@@ -169,36 +176,40 @@ function validateProjectLimits104(data) {
   limitProject104(!!data && typeof data === "object" && !Array.isArray(data), "корневой объект");
   const L = PROJECT_LIMITS104;
   let nodes = 0, imageCount = 0, imageBytes = 0, imagePixels = 0;
-  const seen = new Set(), stack = [[data, 0]];
-
-  while (stack.length) {
-    const [value, depth] = stack.pop();
-    nodes++;
+  // Traverse only one branch at a time, with a bounded recursion depth.
+  // Charge each serialized reference; reject cycles but permit shared objects.
+  const ancestors = new Set();
+  function visit(value,depth) {
+    limitProject104(++nodes <= L.maxNodes, "слишком много элементов данных");
     if(typeof value==="number")limitProject104(Number.isFinite(value),"некорректное число");
-    limitProject104(nodes <= L.maxNodes, "слишком много элементов данных");
     if (typeof value === "string") {
       if (/^data:image\//i.test(value)) {
+        limitProject104(++imageCount <= L.maxImageCount, "слишком много изображений");
         const info = imageDimensions104(value);
-        imageCount++;
         imageBytes += info.bytes;
         imagePixels += info.width * info.height;
-        limitProject104(imageCount <= L.maxImageCount, "слишком много изображений");
         limitProject104(imageBytes <= L.maxTotalImageBytes, "общий объём изображений");
         limitProject104(info.width <= L.maxImageDimension && info.height <= L.maxImageDimension,
           "размерность изображения");
         limitProject104(imagePixels <= L.maxTotalImagePixels, "суммарное число пикселей");
       }
-      continue;
+      return;
     }
-    if (!value || typeof value !== "object" || seen.has(value)) continue;
+    if (!value || typeof value !== "object") return;
     limitProject104(depth <= L.maxDepth, "слишком глубокая структура проекта");
-    seen.add(value);
-    if(Array.isArray(value))limitProject104(value.length<=L.maxNodes-nodes-stack.length,"размер массива");
-    for (const key in value)if(Object.hasOwn(value,key)){
-      limitProject104(nodes+stack.length<L.maxNodes,"объём структуры");
-      stack.push([value[key],depth+1]);
-    }
+    limitProject104(!ancestors.has(value), "циклическая структура проекта");
+    ancestors.add(value);
+    try {
+      if(Array.isArray(value)) {
+        // JSON serializes every array slot, including holes.
+        limitProject104(value.length<=L.maxNodes-nodes,"размер массива");
+        for(let i=0;i<value.length;i++)visit(value[i],depth+1);
+      } else {
+        for(const key in value)if(Object.hasOwn(value,key))visit(value[key],depth+1);
+      }
+    } finally { ancestors.delete(value); }
   }
+  visit(data,0);
 
   limitProject104(Array.isArray(data.models) && data.models.length > 0 &&
     data.models.length <= L.maxModels, "количество моделей");
@@ -257,5 +268,5 @@ function validateProjectLimits104(data) {
 const exportId = value => typeof value === "string" && /^[a-z0-9_-]{1,64}$/.test(value);
 const exportImage = value => typeof value === "string" &&
   value.length <= PROJECT_LIMITS104.maxImageUrlChars &&
-  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value);
+  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}(?![\s\S])/i.test(value);
 
