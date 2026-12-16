@@ -1,4 +1,4 @@
-name: One-shot JPEG candidate regeneration
+name: One-shot JPEG candidate regeneration (verified fixture)
 on:
   push:
     branches: [stabilization/104-jpeg-mime]
