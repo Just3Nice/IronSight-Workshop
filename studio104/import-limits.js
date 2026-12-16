@@ -29,8 +29,8 @@ function limitProject104(ok, detail) {
 
 function base64Bytes104(value, maximum = PROJECT_LIMITS104.maxGeometryBufferBytes) {
   if (typeof value !== "string" || !value.length || value.length > Math.ceil(maximum/3)*4 ||
-      value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) return null;
-  const padding = (value.match(/=+$/) || [""])[0].length;
+      value.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}(?![\s\S])/.test(value)) return null;
+  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
   if (padding && value.length % 4 !== 0) return null;
   const missing = (4 - value.length % 4) % 4;
   // Legacy files may omit padding, but unused final sextet bits must be zero.
@@ -268,5 +268,5 @@ function validateProjectLimits104(data) {
 const exportId = value => typeof value === "string" && /^[a-z0-9_-]{1,64}$/.test(value);
 const exportImage = value => typeof value === "string" &&
   value.length <= PROJECT_LIMITS104.maxImageUrlChars &&
-  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value);
+  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}(?![\s\S])/i.test(value);
 
