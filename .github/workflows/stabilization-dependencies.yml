@@ -1,0 +1,74 @@
+name: Stabilization isolated dependency and test audit
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-dependencies.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: original
+            ref: 34f3e7c5c8f4f6df4c1b7f33fae6e92e6a9b246e
+          - label: production
+            ref: 8ffa30ee02c13ea6f7f3293f4de3d83fdbfc151d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare clean generated HTML
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dependency-evidence"
+          python3 prepare.py
+          python3 studio104/build.py --check
+          node --check studio104/smoke.cjs
+      - name: Generate candidate lock and verify two clean installs
+        working-directory: studio104
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/dependency-evidence"
+          node --version | tee "$evidence/node.txt"
+          npm --version | tee "$evidence/npm.txt"
+          # This is a newly resolved candidate, not a historical lockfile.
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund 2>&1 | tee "$evidence/resolve.log"
+          cp package-lock.json "$evidence/package-lock.json"
+          sha256sum package-lock.json | tee "$evidence/lock.sha256"
+          for pass in 1 2; do
+            npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tee "$evidence/install-$pass.log"
+            npm ls --all --json > "$evidence/dependency-tree-$pass.json"
+            cmp package-lock.json "$evidence/package-lock.json"
+          done
+          cmp "$evidence/dependency-tree-1.json" "$evidence/dependency-tree-2.json"
+      - name: Fresh regression
+        working-directory: studio104
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/dependency-evidence/test.log"
+      - name: Fresh stress tests
+        if: success() || failure()
+        working-directory: studio104
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f node_modules/.package-lock.json
+          npm run stress 2>&1 | tee "$RUNNER_TEMP/dependency-evidence/stress.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stabilization-lock-candidate-${{ matrix.label }}
+          path: ${{ runner.temp }}/dependency-evidence/
+          retention-days: 14
+          if-no-files-found: error
