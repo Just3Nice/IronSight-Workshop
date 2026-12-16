@@ -501,6 +501,69 @@ internal sealed class WorkshopWindow : Form
                     }
                   }
                 }
+                // Game Models: independent end-to-end UI selection and actual editor framebuffer capture.
+                // Run after existing Skin Catalog gates so these retain their original state/order.
+                const renderShard=window.__workshop105CatalogShard;
+                if(Number.isInteger(renderShard) && renderShard>=0 && renderShard<4) {
+                  checks.gameModelsRenderShard=false;
+                  const rows=pack[0], targets=rows.map((row,index)=>({row,index})).filter(x=>x.index%4===renderShard);
+                  const audit={shard:renderShard,total:rows.length,expected:targets.length,passed:0,failed:[],samples:[]};
+                  catalog.gameRender=audit;
+                  const game=el('collection80'), search=el('search80'), gl=el('gl').getContext('webgl');
+                  const wait=async(predicate,ms=15000)=>{
+                    const until=Date.now()+ms;
+                    do {if(predicate())return true;await delay(50);}while(Date.now()<until);
+                    return false;
+                  };
+                  const w=256,h=256, bg=document.createElement('canvas');bg.width=w;bg.height=h;
+                  const bgx=bg.getContext('2d',{willReadFrequently:true});
+                  viewer.spin(false);
+                  for(const {row,index} of targets) {
+                    const [key,cat]=row,id=(cat>=4?'mod90-':'game80-')+key.replace(/ /g,'-');
+                    const item={index,key,id,cat};
+                    try {
+                      if(!gl||gl.isContextLost()||!viewer.online103)throw Error('main renderer unavailable');
+                      if(!game.open)el('open80').click();
+                      if(!game.open||game.hasAttribute('aria-busy'))throw Error('Game Models dialog unavailable or busy');
+                      search.value=key.replaceAll('_',' ');search.dispatchEvent(new Event('input',{bubbles:true}));
+                      const matches=[...game.querySelectorAll('#grid80 button[data-model]')].filter(b=>b.dataset.model===key);
+                      if(matches.length!==1)throw Error('expected exactly one matching UI row');
+                      const oldWant=gunWant;
+                      matches[0].scrollIntoView({block:'nearest'});matches[0].click();
+                      item.ready=await wait(()=>!game.hasAttribute('aria-busy') &&
+                        (!game.open || gunWant!==oldWant),30000);
+                      if(!item.ready||game.open||gunWant===oldWant||WS.guns[state.gun]?.id!==id||!el('glLoading').hidden)
+                        throw Error('UI selection failed: '+game.querySelector('output').textContent);
+                      item.triangles=geo(state.gun).nTri;
+                      if(!(item.triangles>0))throw Error('empty editor geometry');
+                      // Capture through the production renderer, subtract the identical editor background.
+                      // Do not impose a colour-count threshold: original flat source colours are legitimate.
+                      bgx.clearRect(0,0,w,h);background101(bgx,w,h);
+                      const baseline=bgx.getImageData(0,0,w,h).data;
+                      const frame=viewer.capture(w,h);
+                      if(!frame||frame.width!==w||frame.height!==h)throw Error('missing editor capture');
+                      const px=frame.getContext('2d').getImageData(0,0,w,h).data;
+                      let covered=0;const colours=new Set();
+                      for(let i=0;i<px.length;i+=4){
+                        if(px[i]!==baseline[i]||px[i+1]!==baseline[i+1]||px[i+2]!==baseline[i+2]||px[i+3]!==baseline[i+3]){
+                          covered++;colours.add((px[i]<<16)|(px[i+1]<<8)|px[i+2]);
+                        }
+                      }
+                      item.covered=covered;item.colours=colours.size;
+                      if(!covered)throw Error('capture contains only background');
+                      const error=gl.getError();
+                      if(gl.isContextLost()||error!==gl.NO_ERROR)throw Error('WebGL error '+error);
+                      audit.passed++;
+                    } catch(e) {
+                      item.error=String(e);audit.failed.push({index,key,error:item.error});
+                    } finally {audit.samples.push(item);}
+                    if(game.hasAttribute('aria-busy')||!gl||gl.isContextLost())break;
+                    if(game.open)el('exit80').click();
+                  }
+                  if(game.open&&!game.hasAttribute('aria-busy'))el('exit80').click();
+                  checks.gameModelsRenderShard=rows.length===563 && audit.expected===(renderShard<3?141:140) &&
+                    audit.samples.length===audit.expected && audit.passed===audit.expected && audit.failed.length===0;
+                }
               } catch (e) { catalogError = String(e); }
               try { catalog.gunsIndexPresent = (await fetch('./guns/index.json', {cache:'no-store'})).ok; } catch (e) {}
               return {pass: catalogError===null && Object.values(checks).every(Boolean), checks, renderer, vendor, storageError, catalog, catalogError};
