@@ -1,0 +1,105 @@
+name: Stabilization baseline reproducibility
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-baseline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: original
+            ref: 34f3e7c5c8f4f6df4c1b7f33fae6e92e6a9b246e
+          - label: production
+            ref: 8ffa30ee02c13ea6f7f3293f4de3d83fdbfc151d
+          - label: experimental
+            ref: e2da0db924eb1815ac8cc2f2caae0f6561e50bae
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Record source SHA-256 and verify local recovery bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/stabilization-evidence"
+          evidence="$RUNNER_TEMP/stabilization-evidence"
+          git rev-parse HEAD | tee "$evidence/head.txt"
+          python3 --version | tee "$evidence/python.txt"
+          node --version | tee "$evidence/node.txt"
+          npm --version | tee "$evidence/npm.txt"
+          git status --porcelain | tee "$evidence/initial-status.txt"
+          test ! -s "$evidence/initial-status.txt"
+          git ls-files -z | xargs -0 -r sha256sum > "$evidence/tracked-sha256.txt"
+          git branch baseline-backup HEAD
+          git bundle create "$RUNNER_TEMP/baseline.bundle" baseline-backup
+          git bundle verify "$RUNNER_TEMP/baseline.bundle" 2>&1 | tee "$evidence/bundle-verify.txt"
+          git bundle list-heads "$RUNNER_TEMP/baseline.bundle" | tee -a "$evidence/bundle-verify.txt"
+          sha256sum "$RUNNER_TEMP/baseline.bundle" > "$evidence/bundle-sha256.txt"
+          # Bundle is not published as it can contain game resources/history.
+          # This is an ephemeral verification, not an offsite backup.
+      - name: Two clean builds and exact comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/stabilization-evidence"
+          # prepare.py checks existing HTML, so remove only generated output in this disposable checkout.
+          # Preserve its original checksum separately; compare against both generated results.
+          if test -f Workshop_104.html; then sha256sum Workshop_104.html > "$evidence/tracked-html.txt"; fi
+          for pass in 1 2; do
+            git reset --hard HEAD
+            git clean -fdx
+            rm -f Workshop_104.html
+            python3 prepare.py 2>&1 | tee "$evidence/prepare-$pass.log"
+            python3 studio104/build.py 2>&1 | tee "$evidence/build-$pass.log"
+            python3 studio104/build.py --check 2>&1 | tee "$evidence/check-$pass.log"
+            node --check studio104/smoke.cjs
+            sha256sum Workshop_104.html | tee "$evidence/build-$pass.sha256"
+            git status --porcelain | tee "$evidence/status-$pass.txt"
+            git diff --name-only | tee "$evidence/changed-$pass.txt"
+          done
+          cmp "$evidence/build-1.sha256" "$evidence/build-2.sha256"
+          cmp "$evidence/changed-1.txt" "$evidence/changed-2.txt"
+          # Only expected generated HTML may differ; do not hide other source mutations.
+          if grep -v -x 'Workshop_104.html' "$evidence/changed-2.txt"; then exit 1; fi
+          if test -f "$evidence/tracked-html.txt"; then
+            if cmp -s "$evidence/tracked-html.txt" "$evidence/build-2.sha256"; then
+              echo 'MATCH tracked HTML' | tee "$evidence/tracked-html-result.txt"
+            else
+              echo 'MISMATCH tracked HTML' | tee "$evidence/tracked-html-result.txt"
+              exit 1
+            fi
+          fi
+      - name: Verify dependency lock availability
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/stabilization-evidence"
+          if test -f studio104/package-lock.json || test -f studio104/npm-shrinkwrap.json; then
+            cd studio104
+            npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tee "$evidence/npm-ci.log"
+            npm test 2>&1 | tee "$evidence/npm-test.log"
+            npm run stress 2>&1 | tee "$evidence/npm-stress.log"
+          else
+            echo 'BLOCKED: no npm lockfile; npm ci/test/stress not run in reproducibility audit' | tee "$evidence/dependency-status.txt"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stabilization-evidence-${{ matrix.label }}
+          path: ${{ runner.temp }}/stabilization-evidence/
+          retention-days: 14
+          if-no-files-found: error
