@@ -176,41 +176,40 @@ function validateProjectLimits104(data) {
   limitProject104(!!data && typeof data === "object" && !Array.isArray(data), "корневой объект");
   const L = PROJECT_LIMITS104;
   let nodes = 0, imageCount = 0, imageBytes = 0, imagePixels = 0;
-  // Charge each reference, not only unique object identity: JSON serialization
-  // repeats shared subtrees. Reject cycles while preserving legal shared objects.
-  const ancestors = new Set(), stack = [[data, 0, false]];
-
-  while (stack.length) {
-    const [value, depth, exit] = stack.pop();
-    if(exit){ancestors.delete(value);continue;}
-    nodes++;
+  // Traverse only one branch at a time, with a bounded recursion depth.
+  // Charge each serialized reference; reject cycles but permit shared objects.
+  const ancestors = new Set();
+  function visit(value,depth) {
+    limitProject104(++nodes <= L.maxNodes, "слишком много элементов данных");
     if(typeof value==="number")limitProject104(Number.isFinite(value),"некорректное число");
-    limitProject104(nodes <= L.maxNodes, "слишком много элементов данных");
     if (typeof value === "string") {
       if (/^data:image\//i.test(value)) {
+        limitProject104(++imageCount <= L.maxImageCount, "слишком много изображений");
         const info = imageDimensions104(value);
-        imageCount++;
         imageBytes += info.bytes;
         imagePixels += info.width * info.height;
-        limitProject104(imageCount <= L.maxImageCount, "слишком много изображений");
         limitProject104(imageBytes <= L.maxTotalImageBytes, "общий объём изображений");
         limitProject104(info.width <= L.maxImageDimension && info.height <= L.maxImageDimension,
           "размерность изображения");
         limitProject104(imagePixels <= L.maxTotalImagePixels, "суммарное число пикселей");
       }
-      continue;
+      return;
     }
-    if (!value || typeof value !== "object") continue;
+    if (!value || typeof value !== "object") return;
     limitProject104(depth <= L.maxDepth, "слишком глубокая структура проекта");
     limitProject104(!ancestors.has(value), "циклическая структура проекта");
     ancestors.add(value);
-    stack.push([value,depth,true]);
-    if(Array.isArray(value))limitProject104(value.length<=L.maxNodes-nodes-stack.length,"размер массива");
-    for (const key in value)if(Object.hasOwn(value,key)){
-      limitProject104(nodes+stack.length<L.maxNodes,"объём структуры");
-      stack.push([value[key],depth+1]);
-    }
+    try {
+      if(Array.isArray(value)) {
+        // JSON serializes every array slot, including holes.
+        limitProject104(value.length<=L.maxNodes-nodes,"размер массива");
+        for(let i=0;i<value.length;i++)visit(value[i],depth+1);
+      } else {
+        for(const key in value)if(Object.hasOwn(value,key))visit(value[key],depth+1);
+      }
+    } finally { ancestors.delete(value); }
   }
+  visit(data,0);
 
   limitProject104(Array.isArray(data.models) && data.models.length > 0 &&
     data.models.length <= L.maxModels, "количество моделей");
