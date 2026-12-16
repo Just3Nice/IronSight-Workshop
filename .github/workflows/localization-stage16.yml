@@ -1,4 +1,4 @@
-name: Localization stage 16
+name: Localization stage 18 handoff
 on:
   push:
     branches: [handoff/multilingual-localization-review]
@@ -43,6 +43,28 @@ jobs:
           localization/node_modules/.bin/playwright install --with-deps chromium
       - name: Browser regression
         run: node localization/stage16-browser.cjs source104/Workshop-localized-stage16.html results
+      - name: Verify reproducibility and package handoff
+        run: |
+          set -euo pipefail
+          node localization/build-stage15-candidate.cjs source104/Workshop_104.html source104/reproduced.html
+          cmp source104/Workshop-localized-stage16.html source104/reproduced.html
+          mkdir -p handoff/source104 handoff/localization handoff/results
+          cp source104/{Workshop_104.html,Workshop-localized-stage16.html,gallery90.js,opt90.js} handoff/source104/
+          cp localization/{build-stage15-candidate.cjs,stage16-browser.cjs,STAGE17-ACCEPTANCE.md,STAGE18-HANDOFF.md} handoff/localization/
+          cp localization/{weapon-workshop-dynamic-templates.json,weapon-workshop-five-language-review.json,weapon-workshop-ru-reference.json,weapon-workshop-stage13-cleanup.json,weapon-workshop-stage14-terminology.json,weapon-workshop-supplemental-review.json} handoff/localization/
+          cp -a results/. handoff/results/
+          printf 'source_commit=%s\nhandoff_commit=%s\n' 6fdc1ffbe43f0a63d6d310288336fed91fb80779 "$GITHUB_SHA" > handoff/SOURCE.txt
+          (
+            cd handoff
+            find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+      - uses: actions/upload-artifact@v4
+        with:
+          name: localization-stage18-handoff-${{ github.sha }}
+          path: handoff/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
