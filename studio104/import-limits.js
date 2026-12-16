@@ -46,34 +46,65 @@ function imageDimensions104(source) {
     ? encoded + "=".repeat(4 - encoded.length % 4)
     : encoded;
   const mime = source.slice(5, source.indexOf(";")).toLowerCase();
-  const raw = atob(normalized.slice(0,mime === "image/jpeg" ? 131072 : 64));
-  const byte = i => i >= 0 && i < raw.length ? raw.charCodeAt(i) : 0;
+  // Decode only a small aligned window, even when JPEG APP metadata spans
+  // multiple 64 KiB segments. The existing compressed-byte cap still applies.
+  let offset = 0, raw = atob(normalized.slice(0, mime === "image/jpeg" ? 4096 : 64));
+  const byte = i => {
+    if (i < 0 || i >= bytes) return 0;
+    if (i < offset || i >= offset + raw.length) {
+      if (mime !== "image/jpeg") return 0;
+      offset = Math.floor(i / 3072) * 3072;
+      const start = offset / 3 * 4;
+      raw = atob(normalized.slice(start, start + 4096));
+    }
+    return raw.charCodeAt(i - offset) || 0;
+  };
   const u16be = i => byte(i) * 256 + byte(i + 1);
   const u16le = i => byte(i) + byte(i + 1) * 256;
   const u24le = i => byte(i) + byte(i + 1) * 256 + byte(i + 2) * 65536;
   const u32be = i => byte(i) * 16777216 + byte(i + 1) * 65536 + byte(i + 2) * 256 + byte(i + 3);
+  const u32le = i => byte(i) + byte(i+1)*256 + byte(i+2)*65536 + byte(i+3)*16777216;
   const fourcc = (i, value) => raw.slice(i, i + 4) === value;
   let width = 0, height = 0;
 
   if (mime === "image/png") {
-    limitProject104(raw.length >= 24 &&
+    limitProject104(raw.length >= 33 &&
       [137,80,78,71,13,10,26,10].every((v,i) => byte(i) === v) &&
-      fourcc(12, "IHDR"), "заголовок PNG");
+      u32be(8) === 13 && fourcc(12, "IHDR"), "заголовок PNG");
+    const depths = {0:[1,2,4,8,16],2:[8,16],3:[1,2,4,8],4:[8,16],6:[8,16]};
+    limitProject104(depths[byte(25)]?.includes(byte(24)) &&
+      byte(26) === 0 && byte(27) === 0 && byte(28) <= 1, "поля IHDR PNG");
+    let crc = 0xffffffff;
+    for (let j=12;j<29;j++) {
+      crc ^= byte(j);
+      for (let k=0;k<8;k++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+    }
+    limitProject104(((crc ^ 0xffffffff) >>> 0) === u32be(29), "контрольная сумма IHDR PNG");
     width = u32be(16);
     height = u32be(20);
   } else if (mime === "image/jpeg") {
     limitProject104(byte(0) === 255 && byte(1) === 216, "заголовок JPEG");
     const sof = new Set([192,193,194,195,197,198,199,201,202,203,205,206,207]);
-    let i = 2;
-    while (i + 4 <= raw.length) {
-      if (byte(i) !== 255) { i++; continue; }
-      while (byte(i) === 255) i++;
+    let i = 2, segments = 0;
+    while (i + 2 <= bytes) {
+      limitProject104(++segments <= 4096 && byte(i++) === 255, "маркеры JPEG");
+      let fill = 0;
+      while (i < bytes && byte(i) === 255) {
+        limitProject104(++fill <= 4096, "заполнитель JPEG");
+        i++;
+      }
+      limitProject104(i < bytes, "маркер JPEG");
       const marker = byte(i++);
       if (marker === 217 || marker === 218) break;
-      if (marker === 0 || marker === 1 || (marker >= 208 && marker <= 215)) continue;
+      if (marker === 1) continue;
+      limitProject104(marker !== 0 && marker !== 216 &&
+        !(marker >= 208 && marker <= 215) && i + 2 <= bytes, "маркер JPEG");
       const length = u16be(i);
-      if (length < 2 || i + length > raw.length) break;
+      limitProject104(length >= 2 && i + length <= bytes, "длина сегмента JPEG");
       if (sof.has(marker)) {
+        limitProject104(length >= 11, "длина SOF JPEG");
+        const components = byte(i + 7);
+        limitProject104(components > 0 && length === 8 + 3 * components, "компоненты SOF JPEG");
         height = u16be(i + 3);
         width = u16be(i + 5);
         break;
@@ -81,14 +112,20 @@ function imageDimensions104(source) {
       i += length;
     }
   } else if (mime === "image/webp") {
-    limitProject104(raw.length >= 30 && fourcc(0, "RIFF") && fourcc(8, "WEBP"), "заголовок WebP");
+    limitProject104(raw.length >= 25 && fourcc(0, "RIFF") && fourcc(8, "WEBP"), "заголовок WebP");
+    const riffEnd = 8 + u32le(4), chunkSize = u32le(16);
+    limitProject104(riffEnd >= 20 && riffEnd <= bytes &&
+      20 + chunkSize + (chunkSize & 1) <= riffEnd, "размер контейнера WebP");
     if (fourcc(12, "VP8X")) {
+      limitProject104(chunkSize === 10 && raw.length >= 30 &&
+        (byte(20) & 0xc1) === 0 && u24le(21) === 0, "заголовок VP8X");
       width = 1 + u24le(24);
       height = 1 + u24le(27);
-    } else if (fourcc(12, "VP8 ") && byte(23) === 157 && byte(24) === 1 && byte(25) === 42) {
+    } else if (fourcc(12, "VP8 ") && chunkSize >= 10 && raw.length >= 30 &&
+      (byte(20) & 1) === 0 && byte(23) === 157 && byte(24) === 1 && byte(25) === 42) {
       width = u16le(26) & 16383;
       height = u16le(28) & 16383;
-    } else if (fourcc(12, "VP8L") && byte(20) === 47) {
+    } else if (fourcc(12, "VP8L") && chunkSize >= 5 && byte(20) === 47 && (byte(24) & 0xe0) === 0) {
       const b1 = byte(21), b2 = byte(22), b3 = byte(23), b4 = byte(24);
       width = 1 + b1 + ((b2 & 63) << 8);
       height = 1 + ((b2 >> 6) & 3) + (b3 << 2) + ((b4 & 15) << 10);
