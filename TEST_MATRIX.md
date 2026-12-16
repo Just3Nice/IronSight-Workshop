@@ -11,7 +11,7 @@
 | Integrated migration | source 762eea1f0d44f61af47c1b94b240421d62b367b4 | **38/38** [49730239563](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49730239563); historical v5–v6, synthetic v1–v4, opposite-browser files |
 | Bounded JSON export | #177 | 18/18 sizing tests, exact 64 MiB reopens; +1 rejected before serialization/Blob; 2/2 [49730638458](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49730638458) |
 | Known-model integrity | baseline #176 | 14/14 silent data loss reproduced [49730899158](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49730899158) |
-| Known-model guard | f5d9d5fbcba989c0008861210cda5ee3d8903eaa | [49731329956](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49731329956) regression and Chrome 9/9 PASS; final Edge/generation pending at audit snapshot |
+| Known-model guard | f5d9d5fbcba989c0008861210cda5ee3d8903eaa | [49731329956](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49731329956) regression PASS, Chrome and Edge 9/9 each; baseline 16/16 silent conflicts reproduced; zero silent conflicts after correction; generation pending at audit snapshot |
 | Guard migration compatibility | same source | [49731542764](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49731542764) pending; all 38 scenarios |
 | IRC2 hardware parity | independent #160 | blocked on hardware confirmation; do not alter Stage 39 |
 | Physical GPU, private catalog, user projects | release gate | NOT VERIFIED by these CI results |
