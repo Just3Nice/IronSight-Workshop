@@ -84,6 +84,9 @@ jobs:
           WORKSHOP_BROWSER=${{ matrix.browser }} node layers.cjs
           WORKSHOP_BROWSER=${{ matrix.browser }} node storage-failure.cjs
           WORKSHOP_BROWSER=${{ matrix.browser }} node selection-transaction.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-postcommit.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-cache.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-allocation.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -91,6 +94,9 @@ jobs:
           path: |
             studio104/storage-failure-results-*.json
             studio104/selection-transaction-results.json
+            studio104/selection-postcommit-results.json
+            studio104/selection-cache-results.json
+            studio104/selection-allocation-results.json
   texture-memory:
     runs-on: ubuntu-latest
     timeout-minutes: 18
