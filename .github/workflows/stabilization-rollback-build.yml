@@ -1,4 +1,4 @@
-name: Selection rollback candidate gate (real GPU mutations and callback boundaries)
+name: Selection rollback candidate gate (GPU cache release and concurrency)
 on:
   push:
     branches: [stabilization/104-selection-transaction]
@@ -49,6 +49,7 @@ jobs:
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
           WORKSHOP_BROWSER=${{ matrix.browser }} node selection-postcommit.cjs
           WORKSHOP_BROWSER=${{ matrix.browser }} node selection-transaction.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-cache.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -56,6 +57,7 @@ jobs:
           path: |
             studio104/selection-postcommit-results.json
             studio104/selection-transaction-results.json
+            studio104/selection-cache-results.json
   generated:
     needs: [smoke, browser]
     runs-on: ubuntu-latest
