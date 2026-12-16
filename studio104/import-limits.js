@@ -387,7 +387,21 @@ function modelPayloadConflict104(saved,local,version){
     if((saved[key]??null)!==(local[key]??null))return key;
   }
   if(!modelDataEqual104(saved.parts,local.parts))return "parts";
-  if(!modelDataEqual104(saved.pieces,local.pieces))return "pieces";
+  if(!modelDataEqual104(saved.pieces,local.pieces)){
+    // geo() computes default zones lazily. Historical exports can contain
+    // the computed vector while an unvisited catalog model still has raw z.
+    // Compare every other piece field exactly; only accept a complete,
+    // independently reproduced classifier vector or the recorded raw vector.
+    if(!Array.isArray(saved.pieces)||!Array.isArray(local.pieces)||saved.pieces.length!==local.pieces.length)return "pieces";
+    for(let i=0;i<saved.pieces.length;i++){
+      const {z:sz,...a}=saved.pieces[i],{z:lz,...b}=local.pieces[i];
+      if(!modelDataEqual104(a,b)||!Number.isInteger(sz)||sz<0||sz>3)return "pieces";
+    }
+    const raw=originalPieceZones104.get(local);
+    const computed=classify91(decodeGeometry(local)).a.map(p=>p.zone);
+    const matches=vector=>vector&&vector.length===saved.pieces.length&&saved.pieces.every((p,i)=>p.z===vector[i]);
+    if(!matches(computed)&&!matches(raw))return "pieces";
+  }
   return null;
 }
 
