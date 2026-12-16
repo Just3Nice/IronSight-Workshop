@@ -1,0 +1,39 @@
+name: Known model payload integrity audit
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-known-model-integrity.yml']
+permissions:
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          cp qa/stabilization/known-model-integrity.cjs "$RUNNER_TEMP/"
+          git checkout --detach 9095dba6f63e89f5513337d3cb9e77de157fa899
+          python3 studio104/build.py --check
+          python3 prepare.py
+          cp "$RUNNER_TEMP/known-model-integrity.cjs" studio104/
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          WORKSHOP_BROWSER=${{ matrix.browser }} node known-model-integrity.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: known-model-integrity-${{ matrix.browser }}
+          path: |
+            studio104/known-model-integrity-results.json
