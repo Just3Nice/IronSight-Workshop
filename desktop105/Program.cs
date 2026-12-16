@@ -25,6 +25,7 @@ internal sealed class WorkshopWindow : Form
     private readonly System.Windows.Forms.Timer smokeTimeout = new() { Interval = 290000 };
     private bool finished;
     private string? runtimeVersion;
+    private string? smokeDocument;
     public int ExitCode { get; private set; }
 
     public WorkshopWindow(string? reportPath)
@@ -95,7 +96,22 @@ internal sealed class WorkshopWindow : Form
                 if (reportPath != null && !finished)
                     await ProbeAsync(core);
             };
-            core.Navigate("https://" + Host + "/Workshop_105.html");
+            var document = "Workshop_105.html";
+            if (reportPath != null)
+            {
+                // The editor is an IIFE. Insert the probe in its lexical scope in a disposable
+                // smoke-only copy, never in the normal distribution HTML or persistent profile.
+                var html = File.ReadAllText(Path.Combine(folder, document));
+                const string anchor = "installWorkspace100();install101();initCaps();";
+                var at = html.IndexOf(anchor, StringComparison.Ordinal);
+                if (at < 0 || html.IndexOf(anchor, at + anchor.Length, StringComparison.Ordinal) >= 0)
+                    throw new InvalidOperationException("Smoke injection anchor missing or ambiguous.");
+                document = "Workshop_105-smoke-" + Guid.NewGuid().ToString("N") + ".html";
+                smokeDocument = Path.Combine(folder, document);
+                html = html.Insert(at + anchor.Length, "\nwindow.__workshop105Smoke = () => " + SmokeProbe + ";\n");
+                File.WriteAllText(smokeDocument, html);
+            }
+            core.Navigate("https://" + Host + "/" + document);
         }
         catch (Exception ex)
         {
@@ -111,10 +127,8 @@ internal sealed class WorkshopWindow : Form
         }
     }
 
-    // Run against the real packaged editor, never against the user's persistent profile.
-    private async Task ProbeAsync(CoreWebView2 core)
-    {
-        const string probe = """
+    // Executed within the editor IIFE in the smoke-only document.
+    private const string SmokeProbe = """
             (async () => {
               const deadline = Date.now() + 30000;
               const delay = ms => new Promise(r => setTimeout(r, ms));
@@ -359,12 +373,15 @@ internal sealed class WorkshopWindow : Form
                 }
               } catch (e) { catalogError = String(e); }
               try { catalog.gunsIndexPresent = (await fetch('./guns/index.json', {cache:'no-store'})).ok; } catch (e) {}
-              return {pass: Object.values(checks).every(Boolean), checks, renderer, vendor, storageError, catalog, catalogError};
+              return {pass: catalogError===null && Object.values(checks).every(Boolean), checks, renderer, vendor, storageError, catalog, catalogError};
             })()
             """;
+
+    private async Task ProbeAsync(CoreWebView2 core)
+    {
         try
         {
-            var parameters = JsonSerializer.Serialize(new { expression = probe, awaitPromise = true, returnByValue = true });
+            var parameters = JsonSerializer.Serialize(new { expression = "window.__workshop105Smoke()", awaitPromise = true, returnByValue = true });
             var response = await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", parameters);
             if (finished || IsDisposed) return;
             using var parsed = JsonDocument.Parse(response);
@@ -403,5 +420,9 @@ internal sealed class WorkshopWindow : Form
     {
         if (disposing) smokeTimeout.Dispose();
         base.Dispose(disposing);
+        if (disposing && smokeDocument != null)
+        {
+            try { File.Delete(smokeDocument); } catch (IOException) {} catch (UnauthorizedAccessException) {}
+        }
     }
 }
