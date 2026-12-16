@@ -1,0 +1,40 @@
+name: Synthetic legacy reader-schema migration audit
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-legacy-schema.yml']
+permissions:
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          cp qa/stabilization/legacy-schema-migration.cjs "$RUNNER_TEMP/"
+          git checkout --detach 6909de4e3b6d492296ac93fddcef5e7ea05c54f6
+          python3 studio104/build.py --check
+          python3 prepare.py
+          cp "$RUNNER_TEMP/legacy-schema-migration.cjs" studio104/
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          WORKSHOP_BROWSER=${{ matrix.browser }} node legacy-schema-migration.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-schema-${{ matrix.browser }}
+          path: |
+            studio104/legacy-schema-results.json
+            studio104/legacy-fixtures/*.workshop
