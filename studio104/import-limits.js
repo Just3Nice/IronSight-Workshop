@@ -33,6 +33,13 @@ function base64Bytes104(value, maximum = PROJECT_LIMITS104.maxGeometryBufferByte
   const padding = (value.match(/=+$/) || [""])[0].length;
   if (padding && value.length % 4 !== 0) return null;
   const missing = (4 - value.length % 4) % 4;
+  // Legacy files may omit padding, but unused final sextet bits must be zero.
+  // Reject alternate encodings of the same bytes before decoder allocation.
+  const tail = padding || missing;
+  if (tail) {
+    const last = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".indexOf(value[value.length-padding-1]);
+    if (last < 0 || (last & (tail === 2 ? 15 : 3)) !== 0) return null;
+  }
   const bytes = Math.ceil(value.length / 4) * 3 - padding - missing;
   return Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= maximum ? bytes : null;
 }
@@ -169,10 +176,13 @@ function validateProjectLimits104(data) {
   limitProject104(!!data && typeof data === "object" && !Array.isArray(data), "корневой объект");
   const L = PROJECT_LIMITS104;
   let nodes = 0, imageCount = 0, imageBytes = 0, imagePixels = 0;
-  const seen = new Set(), stack = [[data, 0]];
+  // Charge each reference, not only unique object identity: JSON serialization
+  // repeats shared subtrees. Reject cycles while preserving legal shared objects.
+  const ancestors = new Set(), stack = [[data, 0, false]];
 
   while (stack.length) {
-    const [value, depth] = stack.pop();
+    const [value, depth, exit] = stack.pop();
+    if(exit){ancestors.delete(value);continue;}
     nodes++;
     if(typeof value==="number")limitProject104(Number.isFinite(value),"некорректное число");
     limitProject104(nodes <= L.maxNodes, "слишком много элементов данных");
@@ -190,9 +200,11 @@ function validateProjectLimits104(data) {
       }
       continue;
     }
-    if (!value || typeof value !== "object" || seen.has(value)) continue;
+    if (!value || typeof value !== "object") continue;
     limitProject104(depth <= L.maxDepth, "слишком глубокая структура проекта");
-    seen.add(value);
+    limitProject104(!ancestors.has(value), "циклическая структура проекта");
+    ancestors.add(value);
+    stack.push([value,depth,true]);
     if(Array.isArray(value))limitProject104(value.length<=L.maxNodes-nodes-stack.length,"размер массива");
     for (const key in value)if(Object.hasOwn(value,key)){
       limitProject104(nodes+stack.length<L.maxNodes,"объём структуры");
