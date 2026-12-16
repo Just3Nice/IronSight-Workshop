@@ -2,10 +2,10 @@ name: Workshop 105 desktop build
 on:
   push:
     branches: ['test/workshop-105']
-    paths: ['desktop105/**', '.github/workflows/desktop105.yml']
+    paths: ['desktop105/**', '.github/workflows/desktop105.yml', 'Workshop_104.html', 'opt90.js', 'gallery90.js']
   pull_request:
     branches: ['stabilization/104-integrated-candidate']
-    paths: ['desktop105/**', '.github/workflows/desktop105.yml']
+    paths: ['desktop105/**', '.github/workflows/desktop105.yml', 'Workshop_104.html', 'opt90.js', 'gallery90.js']
 permissions:
   contents: read
 jobs:
@@ -32,4 +32,22 @@ jobs:
           $copy = (Get-FileHash (Join-Path $dir.FullName 'content/Workshop_104.html') -Algorithm SHA256).Hash
           if ($source -ne $copy) { throw 'Editor bytes changed during packaging' }
           Write-Host "Editor byte parity: $source"
+          $optSource = (Get-FileHash opt90.js -Algorithm SHA256).Hash
+          $optCopy = (Get-FileHash (Join-Path $dir.FullName 'content/opt90.js') -Algorithm SHA256).Hash
+          if ($optSource -ne $optCopy) { throw 'opt90.js bytes changed during packaging' }
+      - name: Launch actual WebView2 host and verify editor smoke checks
+        shell: pwsh
+        run: |
+          $dir = Get-ChildItem -Directory -Filter 'dist105-*' | Sort-Object Name -Descending | Select-Object -First 1
+          $report = Join-Path $env:RUNNER_TEMP 'workshop105-smoke.json'
+          Remove-Item -LiteralPath $report -ErrorAction SilentlyContinue
+          $proc = Start-Process -FilePath (Join-Path $dir.FullName 'Workshop105.exe') -ArgumentList @('--smoke-test', ('"' + $report + '"')) -PassThru
+          if (-not $proc.WaitForExit(120000)) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            throw 'Workshop105 did not exit within 120 seconds'
+          }
+          if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw "No smoke report; exit code $($proc.ExitCode)" }
+          Get-Content -LiteralPath $report -Raw | Write-Host
+          $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+          if ($proc.ExitCode -ne 0 -or $result.passed -ne $true) { throw 'Desktop smoke test failed' }
       # No game assets or distribution binaries are uploaded.

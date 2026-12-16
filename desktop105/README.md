@@ -21,3 +21,14 @@ The host maps only the content directory to https://workshop105.test, blocks ext
 - No desktop runtime, GPU parity or complete catalog claim until the tests are performed. The native window is a candidate, not an official game client or launcher.
 
 Microsoft docs: https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/working-with-local-content
+
+## Automated desktop smoke test
+
+After publishing, run from PowerShell (use an absolute report path in an existing directory):
+
+    $report = Join-Path $env:TEMP 'workshop105-smoke.json'
+    $p = Start-Process -FilePath .\Workshop105.exe -ArgumentList @('--smoke-test', ('"' + $report + '"')) -PassThru -Wait
+    Get-Content $report
+    $p.ExitCode
+
+The smoke mode opens the actual packaged editor in a new temporary WebView2 profile, checks origin and required UI elements, loading completion, WebGL context, localStorage and IndexedDB read/write, and opt90.js availability. It reports runtime and renderer strings, gallery90.js availability (informational only), errors and a pass/fail exit code. The CI runner checks the same procedure with a hard timeout. Temporary profiles may remain on disk until cleaned up after WebView2 exits; no normal user profile is touched. This is a startup smoke test, not proof of hardware acceleration, rendering parity, IRC2 compatibility or full catalog functionality.

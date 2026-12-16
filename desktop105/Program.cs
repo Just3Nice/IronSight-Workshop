@@ -1,13 +1,18 @@
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
+using System.Text.Json;
 
 internal static class Program
 {
     [STAThread]
-    static void Main()
+    static int Main(string[] args)
     {
+        if (args.Length != 0 && (args.Length != 2 || args[0] != "--smoke-test"))
+            return 2;
         ApplicationConfiguration.Initialize();
-        Application.Run(new WorkshopWindow());
+        using var window = new WorkshopWindow(args.Length == 2 ? Path.GetFullPath(args[1]) : null);
+        Application.Run(window);
+        return window.ExitCode;
     }
 }
 
@@ -16,18 +21,30 @@ internal sealed class WorkshopWindow : Form
     private const string Host = "workshop105.test";
     private readonly WebView2 view = new() { Dock = DockStyle.Fill };
     private bool ready;
+    private readonly string? reportPath;
+    private readonly System.Windows.Forms.Timer smokeTimeout = new() { Interval = 90000 };
+    private bool finished;
+    private string? runtimeVersion;
+    public int ExitCode { get; private set; }
 
-    public WorkshopWindow()
+    public WorkshopWindow(string? reportPath)
     {
+        this.reportPath = reportPath;
+        ExitCode = reportPath == null ? 0 : 1;
+        smokeTimeout.Tick += (_, _) => FinishSmoke(false, null, "Desktop smoke test timed out.");
         Text = "IronSight Workshop 105 - Test";
         Width = 1440;
         Height = 900;
         MinimumSize = new Size(800, 600);
         Controls.Add(view);
-        Shown += async (_, _) => await StartAsync();
+        Shown += async (_, _) =>
+        {
+            if (reportPath != null) smokeTimeout.Start();
+            await StartAsync();
+        };
         FormClosing += (_, e) =>
         {
-            if (ready && e.CloseReason == CloseReason.UserClosing &&
+            if (reportPath == null && ready && e.CloseReason == CloseReason.UserClosing &&
                 MessageBox.Show(this, "Save your project before closing. Close Workshop?",
                     Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 e.Cancel = true;
@@ -47,8 +64,11 @@ internal sealed class WorkshopWindow : Form
                 throw new FileNotFoundException("Editor content is missing. Run Build-Workshop105.ps1.");
             var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "IronSightWorkshop", "105-test", "WebView2");
+            if (reportPath != null)
+                profile = Path.Combine(Path.GetTempPath(), "Workshop105-smoke-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(profile);
             var env = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
+            runtimeVersion = env.BrowserVersionString;
             await view.EnsureCoreWebView2Async(env);
             if (IsDisposed) return;
             var core = view.CoreWebView2;
@@ -59,20 +79,132 @@ internal sealed class WorkshopWindow : Form
             core.NavigationStarting += (_, e) => { if (!Local(e.Uri)) e.Cancel = true; };
             core.NewWindowRequested += (_, e) => { e.Handled = true; };
             core.PermissionRequested += (_, e) => { e.State = CoreWebView2PermissionState.Deny; };
-            core.NavigationCompleted += (_, e) =>
+            core.ProcessFailed += (_, e) =>
+            {
+                if (reportPath != null) FinishSmoke(false, null, "WebView2 process failed: " + e.ProcessFailedKind);
+            };
+            core.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
-                    MessageBox.Show(this, "Editor navigation failed: " + e.WebErrorStatus, Text);
-                else ready = true;
+                {
+                    if (reportPath != null) FinishSmoke(false, null, "Navigation failed: " + e.WebErrorStatus);
+                    else MessageBox.Show(this, "Editor navigation failed: " + e.WebErrorStatus, Text);
+                    return;
+                }
+                ready = true;
+                if (reportPath != null && !finished)
+                    await ProbeAsync(core);
             };
             core.Navigate("https://" + Host + "/Workshop_104.html");
         }
         catch (Exception ex)
         {
             if (IsDisposed) return;
+            if (reportPath != null)
+            {
+                FinishSmoke(false, null, ex.Message);
+                return;
+            }
             MessageBox.Show(this, "Could not open Workshop 105. Ensure Microsoft Edge WebView2 Runtime is installed.\n\n" +
                 ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
+    }
+
+    // Run against the real packaged editor, never against the user's persistent profile.
+    private async Task ProbeAsync(CoreWebView2 core)
+    {
+        const string probe = """
+            (async () => {
+              const deadline = Date.now() + 30000;
+              const delay = ms => new Promise(r => setTimeout(r, ms));
+              const el = id => document.getElementById(id);
+              while (Date.now() < deadline && (!el('glLoading')?.hidden || document.readyState !== 'complete'))
+                await delay(200);
+              const checks = {
+                origin: location.origin === 'https://workshop105.test',
+                editor: document.readyState === 'complete' && ['gl','projects','guns','saveProject','spinBtn'].every(id => !!el(id)),
+                loadingFinished: el('glLoading')?.hidden === true,
+                noGpuWarning: el('noGL')?.hidden === true,
+                webgl: false, localStorage: false, indexedDB: false, opt90: false
+              };
+              let renderer = null, vendor = null, storageError = null;
+              try {
+                const gl = el('gl')?.getContext('webgl');
+                checks.webgl = !!gl && !gl.isContextLost() && gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0;
+                if (checks.webgl) {
+                  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+                  renderer = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+                  vendor = gl.getParameter(ext ? ext.UNMASKED_VENDOR_WEBGL : gl.VENDOR);
+                }
+              } catch (e) {}
+              const key = 'workshop105-smoke-' + Date.now();
+              try {
+                localStorage.setItem(key, 'ok');
+                checks.localStorage = localStorage.getItem(key) === 'ok';
+                localStorage.removeItem(key);
+                await new Promise((resolve, reject) => {
+                  const req = indexedDB.open(key, 1);
+                  req.onupgradeneeded = () => req.result.createObjectStore('probe');
+                  req.onerror = () => reject(req.error);
+                  req.onsuccess = () => {
+                    const db = req.result;
+                    const tx = db.transaction('probe', 'readwrite');
+                    const store = tx.objectStore('probe');
+                    store.put('ok', 'key');
+                    const read = store.get('key');
+                    read.onsuccess = () => { checks.indexedDB = read.result === 'ok'; };
+                    tx.oncomplete = () => { db.close(); indexedDB.deleteDatabase(key); resolve(); };
+                    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+                  };
+                });
+              } catch (e) { storageError = String(e); }
+              try { checks.opt90 = (await fetch('./opt90.js', {cache:'no-store'})).ok; } catch (e) {}
+              let galleryPresent = false;
+              try { galleryPresent = (await fetch('./gallery90.js', {cache:'no-store'})).ok; } catch (e) {}
+              return {pass: Object.values(checks).every(Boolean), checks, renderer, vendor, storageError, galleryPresent};
+            })()
+            """;
+        try
+        {
+            var parameters = JsonSerializer.Serialize(new { expression = probe, awaitPromise = true, returnByValue = true });
+            var response = await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", parameters);
+            if (finished || IsDisposed) return;
+            using var parsed = JsonDocument.Parse(response);
+            if (parsed.RootElement.TryGetProperty("exceptionDetails", out _))
+                throw new InvalidOperationException("Editor smoke probe raised a JavaScript exception.");
+            var value = parsed.RootElement.GetProperty("result").GetProperty("value");
+            FinishSmoke(value.GetProperty("pass").GetBoolean(), value.Clone(), null);
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed) FinishSmoke(false, null, ex.Message);
+        }
+    }
+
+    private void FinishSmoke(bool passed, JsonElement? probe, string? error)
+    {
+        if (finished || reportPath == null) return;
+        finished = true;
+        smokeTimeout.Stop();
+        try
+        {
+            File.WriteAllText(reportPath, JsonSerializer.Serialize(new
+            {
+                passed, runtimeVersion, probe, error
+            }, new JsonSerializerOptions { WriteIndented = true }));
+            ExitCode = passed ? 0 : 1;
+        }
+        catch
+        {
+            ExitCode = 1;
+        }
+        Close();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) smokeTimeout.Dispose();
+        base.Dispose(disposing);
     }
 }
