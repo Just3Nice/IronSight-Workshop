@@ -19,7 +19,11 @@ change('const a=frames93.get(src);if(!a){decode93(src).catch(()=>{});return}',
 change('  stopPaint();\n  const prior104=', '  effectPlan104(stagedEffects104.frames,effectPins104());\n  stopPaint();\n  const prior104=')
 change('  const publishedEffects104=new Map();','  const publishedEffects104=new Map(),evictedEffects104=new Map();')
 change('    publishedEffects104.clear();','''    publishedEffects104.clear();
-    for(const [src,value] of evictedEffects104)if(!frames93.has(src))frames93.set(src,value);
+    // Restore optional evicted records only when the bounded cache still fits.
+    // Active old-design entries were protected throughout the transaction.
+    for(const [src,value] of evictedEffects104)if(!frames93.has(src)){
+      frames93.set(src,value);if(!effectFits104(frames93))frames93.delete(src)
+    }
     evictedEffects104.clear();''')
 change('''  for(const [src,value] of stagedEffects104.frames)if(!frames93.has(src)){
     frames93.set(src,value);publishedEffects104.set(src,value);
