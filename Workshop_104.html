@@ -2697,14 +2697,14 @@ function imageDimensions104(source) {
   const normalized = encoded.length % 4
     ? encoded + "=".repeat(4 - encoded.length % 4)
     : encoded;
-  const raw = atob(normalized.slice(0,source.startsWith("data:image/jpeg")?131072:64));
+  const mime = source.slice(5, source.indexOf(";")).toLowerCase();
+  const raw = atob(normalized.slice(0,mime === "image/jpeg" ? 131072 : 64));
   const byte = i => i >= 0 && i < raw.length ? raw.charCodeAt(i) : 0;
   const u16be = i => byte(i) * 256 + byte(i + 1);
   const u16le = i => byte(i) + byte(i + 1) * 256;
   const u24le = i => byte(i) + byte(i + 1) * 256 + byte(i + 2) * 65536;
   const u32be = i => byte(i) * 16777216 + byte(i + 1) * 65536 + byte(i + 2) * 256 + byte(i + 3);
   const fourcc = (i, value) => raw.slice(i, i + 4) === value;
-  const mime = source.slice(5, source.indexOf(";")).toLowerCase();
   let width = 0, height = 0;
 
   if (mime === "image/png") {
