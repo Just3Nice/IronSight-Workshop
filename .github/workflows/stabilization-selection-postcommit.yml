@@ -1,0 +1,39 @@
+name: Selection postcommit rollback audit
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-selection-postcommit.yml']
+permissions:
+  contents: read
+jobs:
+  fault:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          cp qa/stabilization/selection-postcommit.cjs "$RUNNER_TEMP/"
+          git checkout --detach 1dc898e9c8ea84366ac05efbefb845e98a6c8e74
+          python3 studio104/build.py
+          python3 prepare.py
+          cp "$RUNNER_TEMP/selection-postcommit.cjs" studio104/
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-postcommit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selection-postcommit-${{ matrix.browser }}
+          path: studio104/selection-postcommit-results.json
+          retention-days: 14
