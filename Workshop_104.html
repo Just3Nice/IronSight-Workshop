@@ -7217,6 +7217,7 @@ function create103(api,signal){
   const gl = cv.getContext("webgl", opts) || cv.getContext("experimental-webgl", opts);
   const noop = Object.assign(api, { setBake() {}, setGun() { $("#glLoading").hidden = true; return Promise.resolve(false); }, setZones() {}, setZoneParams() {},
     setZoneView() {}, setBase() {}, setHover() {}, pick() { return null; }, reset() {}, reverse() {}, spin() {}, capture() { return null; }, dirty() {} });
+  api.fallbackSetGun104=noop.setGun;
   if (!gl) { $("#noGL").hidden = false; $("#glLoading").hidden = true; return noop; }
   const {VS,FS,derivs}=surface103(gl);
   const PVS = `attribute vec3 aPos; attribute vec3 aId; uniform mat4 uMVP; varying vec3 vId;
@@ -7838,7 +7839,7 @@ api.drag91=(point,x,y)=>{
   listen("wheel", e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0012), 0.35, 2.2); dirty = true; pickDirty = true; }, { passive: false });
   listen("dblclick", () => { if (api.mode === "view") api.reset(); });
   listen("contextmenu", e => { if (api.mode === "paint") e.preventDefault(); });
-  api.online103=true;
+  api.online103=true;api.hadRenderer104=true;
   signal.addEventListener('abort',()=>{
    api.online103=false;maps97.clear();cache.clear();cur=null;ptrs.clear();hoverEv=null;
    if(painting)api.onPaintEnd?.();
@@ -7853,10 +7854,11 @@ api.drag91=(point,x,y)=>{
       gl.generateMipmap(gl.TEXTURE_2D);
       dirty = true;
     },
-    async setGun(i,valid104) {
+    async setGun(i,valid104,before104) {
       want = i; $("#glLoading").hidden = false;
       const g = await build(i);
       if (signal.aborted || !g || want !== i || (valid104&&!valid104())) return false;
+      if(before104&&!before104())return false;
       const entering=WS.guns[g.gi]?.zone90||WS.guns[g.gi]?.id?.startsWith('game80-');
       if(entering||WS.guns[cur?.gi]?.module70){
        const drone=entering&&WS.guns[g.gi].cat==='Drones';
@@ -8733,85 +8735,80 @@ function syncGunMenu(i) {
   workshopTools.refresh?.();
 }
 async function selectGun(i) {
-  cancelPattern104();
-  const my = ++gunWant, want = WS.guns[i];
-  if (!want) return false;
-  if (want.lazy) {
-    syncGunMenu(i);
-    const note = $("#glLoading"); note.textContent = `Loading the ${want.name}…`; note.hidden = false;
-    try { await loadGun(i); }
-    catch (e) {
-      if (my === gunWant) { note.textContent = `Couldn't load the ${want.name}. Check your connection and pick it again.`; syncGunMenu(state.gun); }
-      return false;
+  const my=++gunWant,want=WS.guns[i],origin104=state.gun,restoring104=restoringProject;
+  if(!want)return false;
+  const current104=()=>my===gunWant&&state.gun===origin104&&restoringProject===restoring104&&WS.guns[i]===want;
+  const fail104=(message=t100("openFailed"))=>{
+    if(current104()){
+      const note=$("#glLoading");note.hidden=false;note.textContent=message;
+      syncGunMenu(origin104);
     }
-    if (my !== gunWant) return false;
-    note.textContent = "Loading the gun…";
+    return false;
+  };
+  if(want.lazy){
+    const note=$("#glLoading");note.textContent="Loading the "+want.name+"…";note.hidden=false;
+    try{if(!await loadGun(i)||want.lazy)return fail104("Couldn't load the "+want.name+". Check your connection and pick it again.")}
+    catch{return fail104("Couldn't load the "+want.name+". Check your connection and pick it again.")}
+    if(!current104())return false;
+    note.textContent="Loading the gun…";
   }
-  let restore101=null;
-  if(seed101&&!restoringProject&&i!==state.gun){
-    try{restore101=await nextPatterns101(i,my)}
-    catch{
-      if(my===gunWant){syncGunMenu(state.gun);$('#glLoading').hidden=true;projectStatus.textContent=t100('unreadable')}
-      return false
+  let restore101=null,prepared104=false,commitStarted104=false;
+  try{
+    // Validate geometry even in the intentional 2D-only fallback.
+    geo(i);
+    if(seed101&&!restoring104&&i!==origin104){
+      const name=want.name,target=bank101.get(name)||seed101;
+      // Prepare the target before waiting for GPU readiness. The current
+      // document can still be edited while either resource is loading.
+      const prepared=await prepareStacks101(target);
+      if(!current104())return false;
+      restore101={name,target,prepared,live:null};
     }
-    if(my!==gunWant||!restore101)return false
-  }
-  if (paint && paint.on) stopPaint();
-  if(d92.explode)explode92(0);partUI.ids.clear();
-  let rendererReady104 = true;
-  if (restoringProject) {
-    try { rendererReady104 = await viewer.setGun(i,()=>my===gunWant) === true; }
-    catch (error) {
-      if (my === gunWant) {
-        $("#glLoading").hidden = false;
-        $("#glLoading").textContent = t100("openFailed");
+    const before104=()=>{
+      if(prepared104)return true;
+      if(!current104()||(restore101&&(bank101.get(restore101.name)||seed101)!==restore101.target))return false;
+      // Run old-model UI cleanup only after successful GPU build,
+      // while the old GPU model is still active. Refresh the live pattern
+      // snapshot after cleanup so edits made during loading are not discarded.
+      commitStarted104=true;
+      if(restoring104)state.projectCommitHook104?.();
+      cancelPattern104();
+      if(paint&&paint.on)stopPaint();
+      if(d92.explode)explode92(0);
+      if(spread90)toggle90(false);
+      partUI.ids.clear();if(partUI.open)workshopTools.filter.value="";
+      if(restore101){
+        restore101.live=snapshot101();
+        if(equal101(restore101.live,restore101.target))restore101.prepared=null;
       }
-      return false;
-    }
-    if (my !== gunWant || !rendererReady104) {
-      if (my === gunWant) {
-        $("#glLoading").hidden = false;
-        $("#glLoading").textContent = t100("openFailed");
-        syncGunMenu(state.gun);
-      }
-      return false;
-    }
+      prepared104=true;
+      return true;
+    };
+    const fallback104=!restoring104&&!viewer.online103&&!viewer.hadRenderer104&&viewer.setGun===viewer.fallbackSetGun104;
+    const ready104=await viewer.setGun(i,current104,before104);
+    if(!current104())return false;
+    if(ready104!==true&&!fallback104)return fail104();
+    // The intentional no-WebGL renderer and test doubles have no GPU commit
+    // callback. A failed active renderer is never accepted by this path.
+    if(!prepared104&&!before104())return fail104();
+  }catch(error){
+    // Do not misclassify a synchronous commit/cleanup exception as preflight.
+    if(commitStarted104)throw error;
+    return fail104();
   }
-  if(restoringProject)state.projectCommitHook104?.();
-  if(spread90)toggle90(false);if(partUI.open){partUI.ids.clear();workshopTools.filter.value=""}
-  if (currentSurface()) currentSurface().output = null;
+  if(currentSurface())currentSurface().output=null;
   if(restore101)switchPatterns101(restore101);
   visit100(i);
-  state.gun = i; state.sel = -1; state.arm = null;
-  if(!restoringProject)state.moving=!!anim91().playing;
+  state.gun=i;state.sel=-1;state.arm=null;
+  if(!restoring104)state.moving=!!anim91().playing;
   ui91.arm=ui91.move=false;
   syncGunMenu(i);desk104?.refresh();
-  geo(i);
   if(restore101?.prepared){syncLayerUI();setTab(tabFor(LA()),true);changed()}
-  showSurface();
-  sync91();designChanged(true);
-  requestBake(true);
-  if (restoringProject) {
-    viewer.setZones(zmapFor(i), i);
-    viewer.setHover([]);
-    viewer.dirty();
-  } else {
-    viewer.setGun(i).then(ok => {
-      if (ok && state.gun === i) {
-        viewer.setZones(zmapFor(i), i);
-        viewer.setHover([]);
-        viewer.dirty();
-      } else if (!ok && my === gunWant) {
-        $("#glLoading").hidden = false;
-        $("#glLoading").textContent = t100("openFailed");
-      }
-    }).catch(() => {
-      if (my === gunWant) {
-        $("#glLoading").hidden = false;
-        $("#glLoading").textContent = t100("openFailed");
-      }
-    });
-  }
+  showSurface();sync91();designChanged(true);requestBake(true);
+  // An old exploded/spread geometry may have been cached; refresh the newly
+  // committed model with the current document transforms and view mode.
+  viewer.reshape?.(geo(i));
+  viewer.setZones(zmapFor(i),i);viewer.setHover([]);viewer.dirty();
   return true;
 }
 
