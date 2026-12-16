@@ -76,14 +76,16 @@ change('    restoringProject = false;\n    for (const [index, previous]', '    i
 change("   storage.attach([], '');pick()\n  }finally", "   storage.attach([], '');pick()\n  }catch(e){report.textContent=e.message}finally")
 # Only accept files the editor can also reopen.
 change("    saveWorkshopFile(WS.guns[state.gun].id + '.workshop', JSON.stringify(project),'application/octet-stream');", """    validateProjectLimits104(project);
-    const payload=JSON.stringify(project);
-    if(new Blob([payload]).size>PROJECT_LIMITS104.maxFileBytes)throw Error([
+    const tooLarge104=()=>Error([
       'Export cancelled. The file exceeds the 64 MiB limit for reopening. Reduce the project size and try again.',
       'Экспорт отменён. Файл превышает лимит повторного открытия 64 МиБ. Уменьшите размер проекта и повторите попытку.',
       'Exportation annulée. Le fichier dépasse la limite de 64 Mio pour la réouverture. Réduisez la taille du projet et réessayez.',
       'Export abgebrochen. Die Datei überschreitet die Grenze von 64 MiB zum erneuten Öffnen. Verkleinere das Projekt und versuche es erneut.',
       '내보내기를 취소했습니다. 다시 열 수 있는 파일 크기는 최대 64 MiB입니다. 프로젝트 크기를 줄인 후 다시 시도하세요.'
     ][lang60]);
+    if(projectJSONBytes104(project)>PROJECT_LIMITS104.maxFileBytes)throw tooLarge104();
+    const payload=JSON.stringify(project);
+    if(new Blob([payload]).size>PROJECT_LIMITS104.maxFileBytes)throw tooLarge104();
     saveWorkshopFile(WS.guns[state.gun].id+'.workshop',payload,'application/octet-stream');""")
 change('  await draftStore({records,active:docs.indexOf(current)},key);',"""  for(const row of records)validateProjectLimits104(row.data);
   await draftStore({records,active:docs.indexOf(current)},key);""")
