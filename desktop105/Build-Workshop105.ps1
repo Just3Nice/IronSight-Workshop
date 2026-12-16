@@ -1,7 +1,7 @@
 # Run on Windows with .NET 8 SDK and WebView2 Runtime installed.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$required = @('Workshop_104.html','gallery90.js','opt90.js')
+$required = @('Workshop_104.html','opt90.js')
 foreach ($relative in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $relative) -PathType Leaf)) {
         throw "Missing required editor resource: $relative"
@@ -15,6 +15,13 @@ $content = Join-Path $out 'content'
 New-Item -ItemType Directory -Path $content | Out-Null
 foreach ($relative in $required) {
     Copy-Item -LiteralPath (Join-Path $root $relative) -Destination $content
+}
+# Gallery assets are optional in the current baseline; report missing content.
+$gallery = Join-Path $root 'gallery90.js'
+if (Test-Path -LiteralPath $gallery -PathType Leaf) {
+    Copy-Item -LiteralPath $gallery -Destination $content
+} else {
+    Write-Warning 'gallery90.js is absent in this checkout. Gallery-dependent functions require separate validation.'
 }
 # Only package the user's existing local catalog, never upload it.
 $guns = Join-Path $root 'guns'
