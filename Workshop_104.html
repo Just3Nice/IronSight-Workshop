@@ -1888,8 +1888,8 @@ return {VS,FS,derivs}
 function textures103(gl){
   const aniso = gl.getExtension("EXT_texture_filter_anisotropic") || gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
 
-  function makeTex(source, repeat, premul) {
-    const t = gl.createTexture();
+  function makeTex(source, repeat, premul, own104) {
+    const t = gl.createTexture();if(own104)own104(t);
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!premul);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -7561,7 +7561,6 @@ api.drag91=(point,x,y)=>{
       for(const tex of [old.dTex,old.eTex,old.nTex])gl.deleteTexture(tex);
     }
   }
-  const buf = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
   api.discard104=i=>{
    const pending=cache.get(i);cache.delete(i);
    if(!pending)return;
@@ -7577,9 +7576,28 @@ api.drag91=(point,x,y)=>{
     const job = (async () => {
       const G = geo(i);
       const [d, e, nm] = await Promise.all([loadImg(G.g.d), loadImg(G.g.edge), G.g.nm ? loadImg(G.g.nm).catch(() => null) : null]);
-      if(signal.aborted)return null;
+      if(signal.aborted||gl.isContextLost())return null;
+      const allocated104={buffers:[],textures:[]};
+      const binding104=[
+        gl.ARRAY_BUFFER_BINDING,gl.ELEMENT_ARRAY_BUFFER_BINDING,gl.ACTIVE_TEXTURE,
+        gl.TEXTURE_BINDING_2D,gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL
+      ].map(key=>gl.getParameter(key));
+      const ownBuffer104=()=>{
+        const buffer=gl.createBuffer();
+        if(!buffer)throw Error("WebGL buffer allocation failed");
+        allocated104.buffers.push(buffer);return buffer;
+      };
+      const ownTexture104=texture=>{
+        if(!texture)throw Error("WebGL texture allocation failed");
+        allocated104.textures.push(texture);
+      };
+      const buf=data=>{
+        const buffer=ownBuffer104();
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return buffer;
+      };
+      try{
       const parts = G.parts.map(P => {
-        const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, P.idx, gl.STATIC_DRAW);
+        const ib = ownBuffer104(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, P.idx, gl.STATIC_DRAW);
         const o = { P, pos: buf(P.pos), nrm: buf(P.nrm), uv: buf(P.uv), ib, count: P.idx.length, camo: P.camo };
         if (P.camo) { o.piece = buf(P.pid); o.zdata = new Uint8Array(P.pid.length); o.zone = buf(o.zdata); }
         const n = P.idx.length, pp = new Float32Array(n * 3), id = new Uint8Array(n * 3);
@@ -7590,7 +7608,25 @@ api.drag91=(point,x,y)=>{
         o.ppos = buf(pp); o.pid = buf(id); o.pn = n;
         return o;
       });
-      return { gi: i, G, parts, dTex: makeTex(d, true), eTex: makeTex(e, false), nTex: makeTex(nm || nmFromDiffuse(d), true), bump: nm ? 1.0 : 0.45 };
+      return { gi: i, G, parts, dTex: makeTex(d,true,false,ownTexture104), eTex: makeTex(e,false,false,ownTexture104), nTex: makeTex(nm||nmFromDiffuse(d),true,false,ownTexture104), bump: nm ? 1.0 : 0.45 };
+      }catch(error){
+        // Context loss invalidates the whole generation; otherwise release
+        // even handles allocated before the faulting upload returned.
+        if(!signal.aborted&&!gl.isContextLost()){
+          const errors=[],attempt=fn=>{try{fn()}catch(e){errors.push(e)}};
+          for(const b of allocated104.buffers)attempt(()=>gl.deleteBuffer(b));
+          for(const t of allocated104.textures)attempt(()=>gl.deleteTexture(t));
+          const [array,element,active,texture,flip,premul]=binding104;
+          attempt(()=>gl.bindBuffer(gl.ARRAY_BUFFER,array));
+          attempt(()=>gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element));
+          attempt(()=>gl.activeTexture(active));
+          attempt(()=>gl.bindTexture(gl.TEXTURE_2D,texture));
+          attempt(()=>gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip));
+          attempt(()=>gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,premul));
+          if(errors.length)throw new AggregateError([error,...errors],"GPU allocation rollback failed");
+        }
+        throw error;
+      }
     })();
     cache.set(i,job);job.then(g=>{if(cache.get(i)===job){readyCache104.set(job,g);trimCache104()}},()=>{if(cache.get(i)===job)cache.delete(i);trimCache104()});
     return job;
