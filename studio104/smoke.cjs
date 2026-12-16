@@ -55,7 +55,20 @@ async function main(){
   assert.equal(len(),limit);
   ctx.downloadProject();assert.equal(downloads,1);assert.equal(Buffer.byteLength(body),limit);
   ctx.design.boundaryTest+='z';
-  assert.equal(len(),limit+1);ctx.downloadProject();assert.equal(downloads,1);
+  assert.equal(len(),limit+1);
+  const stringify104=w.JSON.stringify,blob104=w.Blob;let oversizedSerializations104=0,blobAllocations104=0;
+  w.JSON.stringify=function(value,...args){
+    if(value?.format==='Workshop'&&value?.design?.boundaryTest?.length>limit/2){oversizedSerializations104++;throw Error('oversized project serialized')}
+    return stringify104.call(this,value,...args)
+  };
+  w.Blob=class extends blob104{constructor(...args){blobAllocations104++;super(...args)}};
+  try{
+    ctx.downloadProject();assert.equal(downloads,1);
+    assert.equal(oversizedSerializations104,0,'oversized root must never reach JSON.stringify');
+    assert.equal(blobAllocations104,0,'oversized root must never allocate Blob');
+    assert.match(q('#projectStatus').textContent,/64 (MiB|МиБ|Mio)/);
+  }finally{w.JSON.stringify=stringify104;w.Blob=blob104}
+  console.log('PASS oversized export refused before root JSON serialization and Blob allocation');
   delete ctx.design.boundaryTest;
   assert(await ctx.openProject(JSON.parse(body),true));
   assert.equal(len(),limit);console.log('PASS native Blob: 67108864 byte export reopened, 67108865 blocked before save');process.exit(0);
