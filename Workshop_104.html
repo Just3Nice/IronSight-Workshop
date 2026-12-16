@@ -8815,6 +8815,15 @@ async function selectGun(i) {
     note.textContent="Loading the gun…";
   }
   let restore101=null,prepared104=false,commitStarted104=false,journal104=null,committed104=false,rolledBack104=false;
+  const rollback104=error=>{
+    if(!journal104)throw error;
+    rolledBack104=true;
+    try{journal104();return fail104()}
+    catch(rollbackError){
+      const failure=new Error("Не удалось полностью восстановить модель после ошибки переключения.");
+      failure.cause=error;failure.rollbackError=rollbackError;throw failure;
+    }
+  };
   try{
     // Validate geometry even in the intentional 2D-only fallback.
     geo(i);
@@ -8826,15 +8835,6 @@ async function selectGun(i) {
       if(!current104())return false;
       restore101={name,target,prepared,live:null};
     }
-    const rollback104=error=>{
-      if(!journal104)throw error;
-      rolledBack104=true;
-      try{journal104();return fail104()}
-      catch(rollbackError){
-        const failure=new Error("Не удалось полностью восстановить модель после ошибки переключения.");
-        failure.cause=error;failure.rollbackError=rollbackError;throw failure;
-      }
-    };
     const before104=()=>{
       if(prepared104)return true;
       if(!current104()||(restore101&&(bank101.get(restore101.name)||seed101)!==restore101.target))return false;
@@ -8885,10 +8885,11 @@ async function selectGun(i) {
     if(committed104)return true;
     if(rolledBack104)return false;
     if(!current104())return false;
-    if(ready104!==true&&!fallback104)return fail104();
+    if(ready104!==true&&!fallback104)return journal104&&commitStarted104?rollback104(Error('Renderer refused after selection checkpoint')):fail104();
     if(!prepared104&&!before104())return fail104();
     return commit104();
   }catch(error){
+    if(!restoring104&&journal104&&commitStarted104&&!committed104&&!rolledBack104&&my===gunWant)return rollback104(error);
     if(commitStarted104)throw error;
     return fail104();
   }
