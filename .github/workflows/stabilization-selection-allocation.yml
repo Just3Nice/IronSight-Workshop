@@ -1,0 +1,38 @@
+name: Partial GPU allocation rollback audit
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-selection-allocation.yml']
+permissions:
+  contents: read
+jobs:
+  allocation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          cp qa/stabilization/selection-allocation.cjs "$RUNNER_TEMP/"
+          git checkout --detach dc5c5d6e72b587d7b1fc28e827422b3e41a0f369
+          python3 studio104/build.py --check
+          python3 prepare.py
+          cp "$RUNNER_TEMP/selection-allocation.cjs" studio104/
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-allocation.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selection-allocation-${{ matrix.browser }}
+          path: studio104/selection-allocation-results.json
