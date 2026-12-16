@@ -26,11 +26,21 @@ internal sealed class WorkshopWindow : Form
     private bool finished;
     private string? runtimeVersion;
     private string? smokeDocument;
+    private readonly int catalogShard;
     public int ExitCode { get; private set; }
 
     public WorkshopWindow(string? reportPath)
     {
         this.reportPath = reportPath;
+        var shardValue = reportPath == null ? null : Environment.GetEnvironmentVariable("WORKSHOP105_CATALOG_SHARD");
+        catalogShard = -1;
+        if (shardValue != null)
+        {
+            if (!int.TryParse(shardValue, out var shard) || shard < 0 || shard > 3)
+                throw new ArgumentException("WORKSHOP105_CATALOG_SHARD must be 0 through 3.");
+            catalogShard = shard;
+            smokeTimeout.Interval = 590000;
+        }
         ExitCode = reportPath == null ? 0 : 1;
         smokeTimeout.Tick += (_, _) => FinishSmoke(false, null, "Desktop smoke test timed out.");
         Text = "IronSight Workshop 105 - Test";
@@ -108,7 +118,7 @@ internal sealed class WorkshopWindow : Form
                     throw new InvalidOperationException("Smoke injection anchor missing or ambiguous.");
                 document = "Workshop_105-smoke-" + Guid.NewGuid().ToString("N") + ".html";
                 smokeDocument = Path.Combine(folder, document);
-                html = html.Insert(at + anchor.Length, "\nwindow.__workshop105Smoke = () => " + SmokeProbe + ";\n");
+                html = html.Insert(at + anchor.Length, "\nwindow.__workshop105CatalogShard = " + catalogShard.ToString(System.Globalization.CultureInfo.InvariantCulture) + ";\nwindow.__workshop105Smoke = () => " + SmokeProbe + ";\n");
                 File.WriteAllText(smokeDocument, html);
             }
             core.Navigate("https://" + Host + "/" + document);
@@ -366,6 +376,64 @@ internal sealed class WorkshopWindow : Form
                         gate.click();
                         checks.catalogOpenEditor=await waitFor(()=>!skin.open &&
                           WS.guns[state.gun]?.id==='v-acr-33133' && el('glLoading')?.hidden===true,30000);
+                      }
+                      // Four disjoint deterministic CI shards; exercise the actual catalog UI.
+                      const shard=window.__workshop105CatalogShard;
+                      if(Number.isInteger(shard) && shard>=0 && shard<4) {
+                        checks.catalogFullRenderShard=false;
+                        if(!skin.open) el('catalog94').click();
+                        scope.value='all'; scope.dispatchEvent(new Event('change',{bubbles:true}));
+                        filter('');
+                        const ids=rows94.map(r=>r.id).sort();
+                        const listed=[...skin.querySelectorAll('.list94 button')].map(b=>b.dataset.id).sort();
+                        const inventory=ids.length===369 && new Set(ids).size===369 &&
+                          JSON.stringify(ids)===JSON.stringify(listed);
+                        const targets=ids.filter((_,i)=>i%4===shard);
+                        const audit={shard,inventory,total:ids.length,expected:targets.length,passed:0,failed:[],samples:[]};
+                        catalog.fullRender=audit;
+                        const context=canvas.getContext('webgl');
+                        const lit=el('controls103').querySelector('[data-l103=light]');
+                        const raw=el('controls103').querySelector('[data-l103=raw]');
+                        for(const id of targets) {
+                          const item={id,ready:false};
+                          try {
+                            const b=find(id);
+                            if(!b || b.disabled) throw Error('unavailable');
+                            if(!context || context.isContextLost()) throw Error('context lost');
+                            lit.click();
+                            const generation=Number(canvas.dataset.generation||0);
+                            b.scrollIntoView({block:'nearest'});
+                            b.click();
+                            item.ready=await waitFor(()=>canvas.dataset.ready===id &&
+                              Number(canvas.dataset.generation||0)>generation && !gate.disabled &&
+                              skin.querySelector('.list94 .active')?.dataset.id===id,5000);
+                            if(!item.ready) throw Error('preview timeout or stale generation');
+                            item.facts=el('facts103').textContent;
+                            item.lit=pixels();
+                            raw.click();
+                            item.raw=pixels();
+                            lit.click();
+                            if(!/[1-9][0-9]* × [1-9][0-9]*.*[1-9][0-9]* △/.test(item.facts))
+                              throw Error('invalid dimensions or triangle count');
+                            if(!item.lit.covered || !item.raw.covered) throw Error('empty render');
+                            // Flat 4x4 source textures may legitimately be monochrome.
+                            item.flatSource=/\b4 × 4\b/.test(item.facts);
+                            if(!item.flatSource && item.raw.colours<=1)
+                              throw Error('unexpected monochrome raw render');
+                            if(context.isContextLost() || context.getError()!==context.NO_ERROR)
+                              throw Error('WebGL render error');
+                            audit.passed++;
+                          } catch(e) {
+                            item.error=String(e);
+                            audit.failed.push(id);
+                          } finally {
+                            lit.click();
+                            audit.samples.push(item);
+                          }
+                        }
+                        checks.catalogFullRenderShard=inventory && targets.length===(shard===0?93:92) &&
+                          audit.samples.length===targets.length && audit.passed===targets.length &&
+                          audit.failed.length===0;
                       }
                       if(skin.open) el('exit94').click();
                     }

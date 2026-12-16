@@ -11,7 +11,11 @@ permissions:
 jobs:
   windows-build:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -57,20 +61,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Shared geometry fixture generation failed' }
       - name: Launch actual WebView2 host and verify editor smoke checks
         shell: pwsh
+        env:
+          WORKSHOP105_CATALOG_SHARD: ${{ matrix.shard }}
         run: |
           $dir = Get-ChildItem -Directory -Filter 'dist105-*' | Sort-Object Name -Descending | Select-Object -First 1
           $report = Join-Path $env:RUNNER_TEMP 'workshop105-smoke.json'
           Remove-Item -LiteralPath $report -ErrorAction SilentlyContinue
           $proc = Start-Process -FilePath (Join-Path $dir.FullName 'Workshop105.exe') -ArgumentList @('--smoke-test', ('"' + $report + '"')) -PassThru
-          if (-not $proc.WaitForExit(300000)) {
+          if (-not $proc.WaitForExit(600000)) {
             Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-            throw 'Workshop105 did not exit within 300 seconds'
+            throw 'Workshop105 did not exit within 600 seconds'
           }
           if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw "No smoke report; exit code $($proc.ExitCode)" }
           Get-Content -LiteralPath $report -Raw | Write-Host
           $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
           if ($proc.ExitCode -ne 0 -or $result.passed -ne $true) { throw 'Desktop smoke test failed' }
-          foreach ($check in @('catalogValidFolder','catalogValidZip','catalogImportedPreview','catalogSharedGeoJson','catalogSharedGeoMissing','catalogSharedGeoMalformed','catalogOpenEditor')) {
+          foreach ($check in @('catalogValidFolder','catalogValidZip','catalogImportedPreview','catalogSharedGeoJson','catalogSharedGeoMissing','catalogSharedGeoMalformed','catalogOpenEditor','catalogFullRenderShard')) {
             if ($result.probe.checks.$check -ne $true) { throw "Real catalog check failed: $check" }
           }
+          $audit = $result.probe.catalog.fullRender
+          $shard = [int]$env:WORKSHOP105_CATALOG_SHARD
+          $expected = if ($shard -eq 0) { 93 } else { 92 }
+          if ($audit.shard -ne $shard -or $audit.inventory -ne $true -or $audit.total -ne 369 -or $audit.expected -ne $expected -or $audit.passed -ne $expected -or @($audit.failed).Count -ne 0) { throw 'Catalog shard coverage mismatch' }
       # No game assets or distribution binaries are uploaded.
