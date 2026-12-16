@@ -31,6 +31,7 @@ internal sealed class WorkshopWindow : Form
     private string? runtimeVersion;
     private string? smokeDocument;
     private readonly int catalogShard;
+    private readonly bool localImportAudit;
     public int ExitCode { get; private set; }
 
     public WorkshopWindow(string? reportPath)
@@ -38,6 +39,9 @@ internal sealed class WorkshopWindow : Form
         this.reportPath = reportPath;
         var shardValue = reportPath == null ? null : Environment.GetEnvironmentVariable("WORKSHOP105_CATALOG_SHARD");
         catalogShard = -1;
+        localImportAudit = reportPath != null && Environment.GetEnvironmentVariable("WORKSHOP105_LOCAL_IMPORT_AUDIT") == "1";
+        if (localImportAudit && shardValue != null) throw new ArgumentException("Local import audit requires a separate non-sharded run.");
+        if (localImportAudit) smokeTimeout.Interval = 590000;
         if (shardValue != null)
         {
             if (!int.TryParse(shardValue, out var shard) || shard < 0 || shard > 3)
@@ -130,7 +134,7 @@ internal sealed class WorkshopWindow : Form
                     throw new InvalidOperationException("Smoke injection anchor missing or ambiguous.");
                 document = "Workshop_105-smoke-" + Guid.NewGuid().ToString("N") + ".html";
                 smokeDocument = Path.Combine(folder, document);
-                html = html.Insert(at + anchor.Length, "\nwindow.__workshop105CatalogShard = " + catalogShard.ToString(System.Globalization.CultureInfo.InvariantCulture) + ";\nwindow.__workshop105Smoke = () => " + SmokeProbe + ";\n");
+                html = html.Insert(at + anchor.Length, "\nwindow.__workshop105CatalogShard = " + catalogShard.ToString(System.Globalization.CultureInfo.InvariantCulture) + ";\nwindow.__workshop105LocalImportAudit = " + (localImportAudit ? "true" : "false") + ";\nwindow.__workshop105Smoke = () => " + SmokeProbe + ";\n");
                 File.WriteAllText(smokeDocument, html);
             }
             core.Navigate("https://" + Host + "/" + document);
@@ -394,8 +398,8 @@ internal sealed class WorkshopWindow : Form
                     el('exit94').click();
                     checks.catalogCloseReset = await waitFor(()=>gate.disabled && !canvas.dataset.ready);
                     // CI-only fixtures from the pinned existing asset branch.
-                    const fixture = await fetch('./ci-guns/guns.zip', {method:'HEAD',cache:'no-store'});
-                    if (fixture.ok) {
+                    const fixture = window.__workshop105LocalImportAudit ? null : await fetch('./ci-guns/guns.zip', {method:'HEAD',cache:'no-store'});
+                    if (fixture?.ok) {
                       checks.catalogValidFolder = false; checks.catalogValidZip = false;
                       checks.catalogImportedPreview = false;
                       checks.catalogSharedGeoJson = false; checks.catalogSharedGeoMissing = false;
@@ -667,6 +671,90 @@ internal sealed class WorkshopWindow : Form
                   }
                 }
               } catch (e) { catalogError = String(e); }
+              // Actual export import UI; one small derived CI fixture plus an explicit local-only mode.
+              // No user export is needed by CI or included in its checkout.
+              if(window.__workshop105LocalImportAudit || window.__workshop105CatalogShard===1) {
+                checks.workshopExportImport=false;
+                const local=window.__workshop105LocalImportAudit;
+                const audit={mode:local?'local-export':'derived-ci-fixture',expected:0,loaded:0,failed:[],renders:[]};
+                catalog.exportImport=audit;
+                try {
+                  let blob, source;
+                  if(local) {
+                    const response=await fetch('./ci-local-import/export.json',{cache:'no-store'});
+                    if(!response.ok)throw Error('local export missing');
+                    blob=await response.blob();
+                    source=JSON.parse(await blob.text());
+                  } else {
+                    const row=rows94.find(r=>r.id==='m93r');
+                    if(!row)throw Error('fixture row missing');
+                    const original=await read94(row,files94.get(row.id));
+                    const b='ci105-audit-base',v='v-ci105-audit-skin',g='geo-ci105audit',cat='Other';
+                    const base={...original,id:b,name:'CI105 import base',cat};
+                    const skin={...original,id:v,name:'CI105 import skin',cat,base_id:b,variant:'CI105 skin',geo:g};
+                    const shape={parts:original.parts,pieces:original.pieces,edge:original.edge};
+                    delete skin.parts;delete skin.pieces;delete skin.edge;
+                    source={format:'workshop-model-export-2',index:{guns:[{id:b,name:base.name,cat}],variants:[{id:v,name:skin.name,cat,base_id:b,variant:skin.variant}]},
+                      models:{[b]:base,[v]:skin,[g]:shape}};
+                    blob=new Blob([JSON.stringify(source)],{type:'application/json'});
+                  }
+                  if(source.format!=='workshop-model-export-2')throw Error('unexpected export format');
+                  const expected=[...source.index.guns,...source.index.variants].map(x=>x.id);
+                  audit.expected=expected.length;
+                  if(!expected.length||new Set(expected).size!==expected.length)throw Error('empty/duplicate index');
+                  // Snapshot only pre-existing builtins absent from the export. An existing model
+                  // with the same ID must not silently replace a supplied record.
+                  const builtin=new Map(WS.guns.filter(g=>!g.lazy&&!Object.hasOwn(source.models,g.id)).map(g=>[g.id,{d:g.d,m:g.m,edge:g.edge,parts:g.parts,pieces:g.pieces}]));
+                  const input=el('workshopPackFile'),status=el('workshopPackStatus');
+                  if(!input||!status||typeof input.onchange!=='function')throw Error('import UI unavailable');
+                  const transfer=new DataTransfer();transfer.items.add(new File([blob],'export.json',{type:'application/json'}));
+                  input.files=transfer.files;
+                  await input.onchange();
+                  audit.status=status.textContent;
+                  if(!audit.status.startsWith('Доступно базовых моделей:'))throw Error('import UI rejected export');
+                  const byId=new Map();
+                  for(const [i,g] of WS.guns.entries()) {
+                    if(byId.has(g.id)&&expected.includes(g.id))throw Error('duplicate imported registry ID: '+g.id);
+                    byId.set(g.id,i);
+                  }
+                  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+                  for(const id of expected) {
+                    try{
+                      const i=byId.get(id),row=source.models[id]||builtin.get(id);
+                      if(i===undefined||!row)throw Error('missing model or source');
+                      const shape=row.geo?source.models[row.geo]:row;
+                      if(!shape||!await loadGun(i))throw Error('load failed');
+                      const actual=WS.guns[i];
+                      if(actual.lazy||actual.id!==id)throw Error('identity/lazy mismatch');
+                      for(const k of ['d','m'])if(typeof row[k]!=='string'||actual[k]!==row[k])throw Error('texture mismatch: '+k);
+                      for(const k of ['parts','pieces','edge'])if(shape[k]===undefined||!equal(actual[k],shape[k]))throw Error('geometry mismatch: '+k);
+                      if(!(geo(i).nTri>0))throw Error('empty geometry');
+                      audit.loaded++;
+                    }catch(e){audit.failed.push({id,error:String(e)});}
+                  }
+                  // Render an explicit sample using the production selection and capture path.
+                  // Full export resource coverage above is not full framebuffer coverage.
+                  const samples=local?[...new Set([source.index.guns[0]?.id,source.index.variants[0]?.id,'qbz95','v-m4a1-ice'].filter(id=>expected.includes(id)))]:expected;
+                  const w=256,h=256,bg=document.createElement('canvas');bg.width=w;bg.height=h;
+                  const ctx=bg.getContext('2d',{willReadFrequently:true}),gl=el('gl').getContext('webgl');
+                  viewer.spin(false);
+                  for(const id of samples){
+                    const item={id,covered:0,passed:false};
+                    try{
+                      if(!await selectGun(byId.get(id))||WS.guns[state.gun]?.id!==id||!el('glLoading').hidden)throw Error('selection failed');
+                      ctx.clearRect(0,0,w,h);background101(ctx,w,h);
+                      const baseline=ctx.getImageData(0,0,w,h).data,frame=viewer.capture(w,h);
+                      if(!frame||frame.width!==w||frame.height!==h)throw Error('capture missing');
+                      const pixels=frame.getContext('2d').getImageData(0,0,w,h).data;
+                      for(let i=0;i<pixels.length;i+=4)if(pixels[i]!==baseline[i]||pixels[i+1]!==baseline[i+1]||pixels[i+2]!==baseline[i+2]||pixels[i+3]!==baseline[i+3])item.covered++;
+                      if(!item.covered||!gl||gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('empty or failed render');
+                      item.passed=true;
+                    }catch(e){item.error=String(e);}
+                    audit.renders.push(item);
+                  }
+                  checks.workshopExportImport=audit.loaded===audit.expected&&audit.failed.length===0&&audit.renders.length===samples.length&&samples.length>0&&audit.renders.every(x=>x.passed);
+                }catch(e){audit.error=String(e);}
+              }
               try { catalog.gunsIndexPresent = (await fetch('./guns/index.json', {cache:'no-store'})).ok; } catch (e) {}
               return {pass: catalogError===null && Object.values(checks).every(Boolean), checks, renderer, vendor, storageError, catalog, catalogError};
             })()
