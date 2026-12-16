@@ -7169,6 +7169,11 @@ function captureSurfaces() {
   }));
 }
 async function readSurfaces(data,byName) {
+  const localImages104=new Map();
+  function baseImage104(src){
+    if(!localImages104.has(src))localImages104.set(src,imgCache.get(src)||decodeProjectImage(src));
+    return localImages104.get(src);
+  }
   const records = data.version === 1
     ? (data.full ? [{gun:data.full.gun,base:data.full.pixels,selected:0,layers:[]}] : [])
     : data.surfaces;
@@ -7178,7 +7183,7 @@ async function readSurfaces(data,byName) {
     const model = byName.get(record.gun);
     requireProject(model && !result.has(record.gun) && Array.isArray(record.layers) &&
       record.layers.length <= 8 && (data.version === 1 || isInt(record.selected,0,record.layers.length-1)));
-    const base = record.base ? await projectCanvas(record.base,GT) : await cachedImg(model.d);
+    const base = record.base ? await projectCanvas(record.base,GT) : await baseImage104(model.d);
     const layers = [];
     for (const layer of record.layers) {
       requireProject(typeof layer.name === 'string' && typeof layer.visible === 'boolean' && isInt(layer.opacity,0,100));
@@ -7191,7 +7196,7 @@ async function readSurfaces(data,byName) {
   placement:await checkPlacement(layer.placement), canvas:await projectCanvas(layer.pixels,GT)});
     }
     result.set(record.gun, layers.length ? {base,custom:!!record.base,selected:record.selected,layers,output:null} : newSurface(base,true));
-    if(record.base){const s=result.get(record.gun);s.original90=await cachedImg(model.d);s.alpha90=isInt(record.alpha90,0,100)?record.alpha90:100}
+    if(record.base){const s=result.get(record.gun);s.original90=await baseImage104(model.d);s.alpha90=isInt(record.alpha90,0,100)?record.alpha90:100}
   }
   return result;
 }
@@ -9111,8 +9116,11 @@ async function prepareProject(data) {
 }
 
 async function openProject(data,tab=false,activation104=null) {
+  const approve104=()=>confirm('Открыть проект и заменить текущие правки? Сохраните нужные изменения в файл перед заменой.');
+  const initialDirty104=projectDirty,revision104=projectRevision,design104=design,gun104=state.gun;
+  if(!tab&&initialDirty104&&!approve104())return false;
   const {library101,pictures,additions,full,known} = await prepareProject(data);
-  if (!tab && projectDirty && !confirm('Открыть проект и заменить текущие правки? Сохраните нужные изменения в файл перед заменой.')) return false;
+  if(!tab&&projectDirty&&(!initialDirty104||projectRevision!==revision104||design!==design104||state.gun!==gun104)&&!approve104())return false;
   stopPaint();
   const prior104={gun:state.gun,view:viewer.camera?.(),find:$('#gunFind').value,skin:$('#skinFind').value,loading:$('#glLoading').hidden,text:$('#glLoading').textContent};
   let committed104=false;
