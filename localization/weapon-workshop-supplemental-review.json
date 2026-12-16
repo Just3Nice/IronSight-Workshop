@@ -10,10 +10,11 @@
     "de",
     "ko"
   ],
-  "status": "Partial language revision. Source values retained; runtime and contextual validation pending.",
+  "status": "Supplementary language drafting complete; non-localization array and language autonyms classified. Runtime and contextual validation pending.",
   "counts": {
-    "language-reviewed-draft": 202,
-    "pending-language-review": 115
+    "language-reviewed-draft": 315,
+    "not-localization-array": 1,
+    "preserve-language-autonyms": 1
   },
   "entries": [
     {
@@ -4263,22 +4264,30 @@
       "sourceLine": 6792,
       "sourceEnglish": "Шероховатость",
       "sourceRussian": "Металл",
-      "status": "pending-language-review",
+      "status": "not-localization-array",
       "original": {
         "en": "Шероховатость",
         "ru": "Металл",
         "fr": "Окклюзия",
         "de": "Нормали",
         "ko": "Высота"
-      }
+      },
+      "reviewNote": "Source line 6792 declares five different PBR channel names in Russian, not five locales. Preserve as distinct labels and localize separately through main dictionary."
     },
     {
       "id": 203,
       "sourceLine": 9496,
       "sourceEnglish": "New tab",
       "sourceRussian": "Новая вкладка",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "New tab",
+        "ru": "Новая вкладка",
+        "fr": "Nouvel onglet",
+        "de": "Neuer Tab",
+        "ko": "새 탭"
+      },
+      "revised": {
         "en": "New tab",
         "ru": "Новая вкладка",
         "fr": "Nouvel onglet",
@@ -4291,8 +4300,15 @@
       "sourceLine": 9497,
       "sourceEnglish": "Duplicate",
       "sourceRussian": "Создать копию",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Duplicate",
+        "ru": "Создать копию",
+        "fr": "Dupliquer",
+        "de": "Duplizieren",
+        "ko": "복제"
+      },
+      "revised": {
         "en": "Duplicate",
         "ru": "Создать копию",
         "fr": "Dupliquer",
@@ -4305,8 +4321,15 @@
       "sourceLine": 9498,
       "sourceEnglish": "Rename",
       "sourceRussian": "Переименовать",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Rename",
+        "ru": "Переименовать",
+        "fr": "Renommer",
+        "de": "Umbenennen",
+        "ko": "이름 변경"
+      },
+      "revised": {
         "en": "Rename",
         "ru": "Переименовать",
         "fr": "Renommer",
@@ -4319,8 +4342,15 @@
       "sourceLine": 9499,
       "sourceEnglish": "Close",
       "sourceRussian": "Закрыть",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Close",
+        "ru": "Закрыть",
+        "fr": "Fermer",
+        "de": "Schließen",
+        "ko": "닫기"
+      },
+      "revised": {
         "en": "Close",
         "ru": "Закрыть",
         "fr": "Fermer",
@@ -4333,8 +4363,15 @@
       "sourceLine": 9500,
       "sourceEnglish": "Compare",
       "sourceRussian": "Сравнить",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Compare",
+        "ru": "Сравнить",
+        "fr": "Comparer",
+        "de": "Vergleichen",
+        "ko": "비교"
+      },
+      "revised": {
         "en": "Compare",
         "ru": "Сравнить",
         "fr": "Comparer",
@@ -4347,8 +4384,15 @@
       "sourceLine": 9501,
       "sourceEnglish": "Save tabs",
       "sourceRussian": "Сохранить вкладки",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Save tabs",
+        "ru": "Сохранить вкладки",
+        "fr": "Enregistrer les onglets",
+        "de": "Tabs speichern",
+        "ko": "탭 저장"
+      },
+      "revised": {
         "en": "Save tabs",
         "ru": "Сохранить вкладки",
         "fr": "Enregistrer les onglets",
@@ -4361,10 +4405,17 @@
       "sourceLine": 9502,
       "sourceEnglish": "Restore tabs",
       "sourceRussian": "Вернуть вкладки",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Restore tabs",
         "ru": "Вернуть вкладки",
+        "fr": "Restaurer les onglets",
+        "de": "Tabs wiederherstellen",
+        "ko": "탭 복원"
+      },
+      "revised": {
+        "en": "Restore tabs",
+        "ru": "Восстановить вкладки",
         "fr": "Restaurer les onglets",
         "de": "Tabs wiederherstellen",
         "ko": "탭 복원"
@@ -4375,13 +4426,20 @@
       "sourceLine": 9503,
       "sourceEnglish": "Tabs saved on this device",
       "sourceRussian": "Вкладки сохранены на устройстве",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tabs saved on this device",
         "ru": "Вкладки сохранены на устройстве",
         "fr": "Onglets enregistrés sur cet appareil",
         "de": "Tabs auf diesem Gerät gespeichert",
         "ko": "이 기기에 탭을 저장했습니다"
+      },
+      "revised": {
+        "en": "Tabs saved on this device",
+        "ru": "Вкладки сохранены на этом устройстве",
+        "fr": "Onglets enregistrés sur cet appareil",
+        "de": "Tabs auf diesem Gerät gespeichert",
+        "ko": "이 기기에 탭이 저장되었습니다"
       }
     },
     {
@@ -4389,12 +4447,19 @@
       "sourceLine": 9504,
       "sourceEnglish": "Could not complete this action",
       "sourceRussian": "Не удалось выполнить действие",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Could not complete this action",
         "ru": "Не удалось выполнить действие",
         "fr": "Échec de l’opération",
         "de": "Aktion fehlgeschlagen",
+        "ko": "작업을 완료하지 못했습니다"
+      },
+      "revised": {
+        "en": "Could not complete this action",
+        "ru": "Не удалось выполнить действие",
+        "fr": "Impossible de terminer cette opération",
+        "de": "Aktion konnte nicht abgeschlossen werden",
         "ko": "작업을 완료하지 못했습니다"
       }
     },
@@ -4403,12 +4468,19 @@
       "sourceLine": 9505,
       "sourceEnglish": "Close and discard unsaved changes?",
       "sourceRussian": "Закрыть и потерять несохранённые правки?",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Close and discard unsaved changes?",
         "ru": "Закрыть и потерять несохранённые правки?",
         "fr": "Fermer sans enregistrer les modifications ?",
         "de": "Ungespeicherte Änderungen verwerfen und schließen?",
+        "ko": "저장하지 않은 변경 사항을 버리고 닫을까요?"
+      },
+      "revised": {
+        "en": "Close and discard unsaved changes?",
+        "ru": "Закрыть без сохранения изменений?",
+        "fr": "Fermer sans enregistrer les modifications ?",
+        "de": "Schließen und ungespeicherte Änderungen verwerfen?",
         "ko": "저장하지 않은 변경 사항을 버리고 닫을까요?"
       }
     },
@@ -4417,13 +4489,20 @@
       "sourceLine": 9506,
       "sourceEnglish": "Finish the current edit first",
       "sourceRussian": "Сначала завершите редактирование",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Finish the current edit first",
         "ru": "Сначала завершите редактирование",
         "fr": "Terminez la modification en cours",
         "de": "Schließe zuerst die Bearbeitung ab",
         "ko": "현재 편집을 먼저 마치세요"
+      },
+      "revised": {
+        "en": "Finish the current edit first",
+        "ru": "Сначала завершите текущее редактирование",
+        "fr": "Terminez d’abord la modification en cours",
+        "de": "Schließe zuerst die aktuelle Bearbeitung ab",
+        "ko": "현재 편집을 먼저 완료하세요"
       }
     },
     {
@@ -4431,13 +4510,20 @@
       "sourceLine": 9507,
       "sourceEnglish": "Replace the saved set of tabs on this device?",
       "sourceRussian": "Заменить сохранённый набор вкладок на этом устройстве?",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Replace the saved set of tabs on this device?",
         "ru": "Заменить сохранённый набор вкладок на этом устройстве?",
         "fr": "Remplacer les onglets enregistrés sur cet appareil ?",
         "de": "Gespeicherte Tabs auf diesem Gerät ersetzen?",
         "ko": "이 기기에 저장된 탭을 덮어쓸까요?"
+      },
+      "revised": {
+        "en": "Replace the saved set of tabs on this device?",
+        "ru": "Заменить набор вкладок, сохранённый на этом устройстве?",
+        "fr": "Remplacer l’ensemble des onglets enregistré sur cet appareil ?",
+        "de": "Den auf diesem Gerät gespeicherten Satz von Tabs ersetzen?",
+        "ko": "이 기기에 저장된 탭 모음을 덮어쓸까요?"
       }
     },
     {
@@ -4445,13 +4531,20 @@
       "sourceLine": 9508,
       "sourceEnglish": "Still previews · select two tabs",
       "sourceRussian": "Снимки проектов · выберите две вкладки",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Still previews · select two tabs",
         "ru": "Снимки проектов · выберите две вкладки",
         "fr": "Aperçus fixes · choisissez deux onglets",
         "de": "Standbilder · zwei Tabs auswählen",
         "ko": "미리보기 이미지 · 탭 두 개를 선택하세요"
+      },
+      "revised": {
+        "en": "Still previews · select two tabs",
+        "ru": "Статичные снимки проектов · выберите две вкладки",
+        "fr": "Aperçus fixes · sélectionnez deux onglets",
+        "de": "Standbilder · zwei Tabs auswählen",
+        "ko": "정지 이미지 미리보기 · 탭 두 개 선택"
       }
     },
     {
@@ -4459,8 +4552,15 @@
       "sourceLine": 9509,
       "sourceEnglish": "Projects",
       "sourceRussian": "Проекты",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Projects",
+        "ru": "Проекты",
+        "fr": "Projets",
+        "de": "Projekte",
+        "ko": "프로젝트"
+      },
+      "revised": {
         "en": "Projects",
         "ru": "Проекты",
         "fr": "Projets",
@@ -4473,22 +4573,30 @@
       "sourceLine": 10918,
       "sourceEnglish": "English",
       "sourceRussian": "Русский",
-      "status": "pending-language-review",
+      "status": "preserve-language-autonyms",
       "original": {
         "en": "English",
         "ru": "Русский",
         "fr": "Français",
         "de": "Deutsch",
         "ko": "한국어"
-      }
+      },
+      "reviewNote": "Language selector lists language self-names, not translations of English. Keep original values."
     },
     {
       "id": 218,
       "sourceLine": 10947,
       "sourceEnglish": "Model",
       "sourceRussian": "Модель",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Model",
+        "ru": "Модель",
+        "fr": "Modèle",
+        "de": "Modell",
+        "ko": "모델"
+      },
+      "revised": {
         "en": "Model",
         "ru": "Модель",
         "fr": "Modèle",
@@ -4501,8 +4609,15 @@
       "sourceLine": 10948,
       "sourceEnglish": "Patterns",
       "sourceRussian": "Узоры",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Patterns",
+        "ru": "Узоры",
+        "fr": "Motifs",
+        "de": "Muster",
+        "ko": "패턴"
+      },
+      "revised": {
         "en": "Patterns",
         "ru": "Узоры",
         "fr": "Motifs",
@@ -4515,8 +4630,15 @@
       "sourceLine": 10949,
       "sourceEnglish": "Zones",
       "sourceRussian": "Зоны",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Zones",
+        "ru": "Зоны",
+        "fr": "Zones",
+        "de": "Zonen",
+        "ko": "영역"
+      },
+      "revised": {
         "en": "Zones",
         "ru": "Зоны",
         "fr": "Zones",
@@ -4529,13 +4651,20 @@
       "sourceLine": 10950,
       "sourceEnglish": "Finish & decals",
       "sourceRussian": "Материалы и наклейки",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Finish & decals",
         "ru": "Материалы и наклейки",
         "fr": "Finition et autocollants",
         "de": "Material & Aufkleber",
         "ko": "재질 및 스티커"
+      },
+      "revised": {
+        "en": "Finish & decals",
+        "ru": "Отделка и декали",
+        "fr": "Finition et décalques",
+        "de": "Oberflächenfinish und Decals",
+        "ko": "표면 마감 및 데칼"
       }
     },
     {
@@ -4543,8 +4672,15 @@
       "sourceLine": 10951,
       "sourceEnglish": "Effects",
       "sourceRussian": "Эффекты",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Effects",
+        "ru": "Эффекты",
+        "fr": "Effets",
+        "de": "Effekte",
+        "ko": "효과"
+      },
+      "revised": {
         "en": "Effects",
         "ru": "Эффекты",
         "fr": "Effets",
@@ -4557,12 +4693,19 @@
       "sourceLine": 10952,
       "sourceEnglish": "Project & export",
       "sourceRussian": "Проект и экспорт",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Project & export",
         "ru": "Проект и экспорт",
         "fr": "Projet et export",
         "de": "Projekt & Export",
+        "ko": "프로젝트 및 내보내기"
+      },
+      "revised": {
+        "en": "Project & export",
+        "ru": "Проект и экспорт",
+        "fr": "Projet et exportation",
+        "de": "Projekt und Export",
         "ko": "프로젝트 및 내보내기"
       }
     },
@@ -4571,13 +4714,20 @@
       "sourceLine": 10953,
       "sourceEnglish": "Model and skin",
       "sourceRussian": "Модель и скин",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Model and skin",
         "ru": "Модель и скин",
         "fr": "Modèle et skin",
         "de": "Modell und Skin",
         "ko": "모델과 스킨"
+      },
+      "revised": {
+        "en": "Model and skin",
+        "ru": "Модель и скин",
+        "fr": "Modèle et skin",
+        "de": "Modell und Skin",
+        "ko": "모델 및 스킨"
       }
     },
     {
@@ -4585,8 +4735,15 @@
       "sourceLine": 10954,
       "sourceEnglish": "Skin",
       "sourceRussian": "Скин",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Skin",
+        "ru": "Скин",
+        "fr": "Skin",
+        "de": "Skin",
+        "ko": "스킨"
+      },
+      "revised": {
         "en": "Skin",
         "ru": "Скин",
         "fr": "Skin",
@@ -4599,8 +4756,15 @@
       "sourceLine": 10955,
       "sourceEnglish": "Change model",
       "sourceRussian": "Сменить модель",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Change model",
+        "ru": "Сменить модель",
+        "fr": "Changer de modèle",
+        "de": "Modell wechseln",
+        "ko": "모델 변경"
+      },
+      "revised": {
         "en": "Change model",
         "ru": "Сменить модель",
         "fr": "Changer de modèle",
@@ -4613,8 +4777,15 @@
       "sourceLine": 10956,
       "sourceEnglish": "Base model",
       "sourceRussian": "Базовая модель",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Base model",
+        "ru": "Базовая модель",
+        "fr": "Modèle de base",
+        "de": "Grundmodell",
+        "ko": "기본 모델"
+      },
+      "revised": {
         "en": "Base model",
         "ru": "Базовая модель",
         "fr": "Modèle de base",
@@ -4627,12 +4798,19 @@
       "sourceLine": 10957,
       "sourceEnglish": "Search models",
       "sourceRussian": "Поиск моделей",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Search models",
         "ru": "Поиск моделей",
         "fr": "Rechercher un modèle",
         "de": "Modell suchen",
+        "ko": "모델 검색"
+      },
+      "revised": {
+        "en": "Search models",
+        "ru": "Поиск моделей",
+        "fr": "Rechercher des modèles",
+        "de": "Modelle suchen",
         "ko": "모델 검색"
       }
     },
@@ -4641,12 +4819,19 @@
       "sourceLine": 10958,
       "sourceEnglish": "Search skins",
       "sourceRussian": "Поиск скинов",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Search skins",
         "ru": "Поиск скинов",
         "fr": "Rechercher un skin",
         "de": "Skin suchen",
+        "ko": "스킨 검색"
+      },
+      "revised": {
+        "en": "Search skins",
+        "ru": "Поиск скинов",
+        "fr": "Rechercher des skins",
+        "de": "Skins suchen",
         "ko": "스킨 검색"
       }
     },
@@ -4655,8 +4840,15 @@
       "sourceLine": 10959,
       "sourceEnglish": "Fill for new models",
       "sourceRussian": "Заливка для новых моделей",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Fill for new models",
+        "ru": "Заливка для новых моделей",
+        "fr": "Remplissage des nouveaux modèles",
+        "de": "Füllung für neue Modelle",
+        "ko": "새 모델의 기본 채우기"
+      },
+      "revised": {
         "en": "Fill for new models",
         "ru": "Заливка для новых моделей",
         "fr": "Remplissage des nouveaux modèles",
@@ -4669,8 +4861,15 @@
       "sourceLine": 10960,
       "sourceEnglish": "Original skin",
       "sourceRussian": "Исходный скин",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Original skin",
+        "ru": "Исходный скин",
+        "fr": "Skin d’origine",
+        "de": "Original-Skin",
+        "ko": "원본 스킨"
+      },
+      "revised": {
         "en": "Original skin",
         "ru": "Исходный скин",
         "fr": "Skin d’origine",
@@ -4683,8 +4882,15 @@
       "sourceLine": 10961,
       "sourceEnglish": "Pattern A",
       "sourceRussian": "Узор A",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Pattern A",
+        "ru": "Узор A",
+        "fr": "Motif A",
+        "de": "Muster A",
+        "ko": "패턴 A"
+      },
+      "revised": {
         "en": "Pattern A",
         "ru": "Узор A",
         "fr": "Motif A",
@@ -4697,8 +4903,15 @@
       "sourceLine": 10962,
       "sourceEnglish": "Pattern B",
       "sourceRussian": "Узор B",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Pattern B",
+        "ru": "Узор B",
+        "fr": "Motif B",
+        "de": "Muster B",
+        "ko": "패턴 B"
+      },
+      "revised": {
         "en": "Pattern B",
         "ru": "Узор B",
         "fr": "Motif B",
@@ -4711,10 +4924,17 @@
       "sourceLine": 10964,
       "sourceEnglish": "Solid colour",
       "sourceRussian": "Цвет",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Solid colour",
         "ru": "Цвет",
+        "fr": "Couleur unie",
+        "de": "Vollfarbe",
+        "ko": "단색"
+      },
+      "revised": {
+        "en": "Solid colour",
+        "ru": "Сплошной цвет",
         "fr": "Couleur unie",
         "de": "Vollfarbe",
         "ko": "단색"
@@ -4725,8 +4945,15 @@
       "sourceLine": 10965,
       "sourceEnglish": "Fill all zones",
       "sourceRussian": "Залить все зоны",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Fill all zones",
+        "ru": "Залить все зоны",
+        "fr": "Remplir toutes les zones",
+        "de": "Alle Zonen füllen",
+        "ko": "모든 영역 채우기"
+      },
+      "revised": {
         "en": "Fill all zones",
         "ru": "Залить все зоны",
         "fr": "Remplir toutes les zones",
@@ -4739,8 +4966,15 @@
       "sourceLine": 10966,
       "sourceEnglish": "Selected zone",
       "sourceRussian": "Выбранная зона",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Selected zone",
+        "ru": "Выбранная зона",
+        "fr": "Zone sélectionnée",
+        "de": "Ausgewählte Zone",
+        "ko": "선택한 영역"
+      },
+      "revised": {
         "en": "Selected zone",
         "ru": "Выбранная зона",
         "fr": "Zone sélectionnée",
@@ -4753,8 +4987,15 @@
       "sourceLine": 10967,
       "sourceEnglish": "All zones",
       "sourceRussian": "Все зоны",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "All zones",
+        "ru": "Все зоны",
+        "fr": "Toutes les zones",
+        "de": "Alle Zonen",
+        "ko": "모든 영역"
+      },
+      "revised": {
         "en": "All zones",
         "ru": "Все зоны",
         "fr": "Toutes les zones",
@@ -4767,13 +5008,20 @@
       "sourceLine": 10968,
       "sourceEnglish": "Pattern layers are shared. Zone fills and finishes are saved per skin.",
       "sourceRussian": "Слои узоров общие. Заливка зон и материалы сохраняются отдельно для каждого скина.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Pattern layers are shared. Zone fills and finishes are saved per skin.",
         "ru": "Слои узоров общие. Заливка зон и материалы сохраняются отдельно для каждого скина.",
         "fr": "Les calques de motifs sont partagés. Chaque skin conserve ses zones et ses finitions.",
         "de": "Musterebenen werden gemeinsam genutzt. Zonenfüllungen und Materialien bleiben pro Skin erhalten.",
         "ko": "패턴 레이어는 공유합니다. 영역 채우기와 재질은 스킨별로 저장됩니다."
+      },
+      "revised": {
+        "en": "Pattern layers are shared. Zone fills and finishes are saved per skin.",
+        "ru": "Слои узоров являются общими. Заливка зон и отделка сохраняются отдельно для каждого скина.",
+        "fr": "Les calques de motifs sont partagés. Le remplissage des zones et les finitions sont enregistrés séparément pour chaque skin.",
+        "de": "Musterebenen werden gemeinsam genutzt. Zonenfüllungen und Oberflächenfinish werden pro Skin gespeichert.",
+        "ko": "패턴 레이어는 공유됩니다. 영역 채우기 및 표면 마감은 스킨별로 저장됩니다."
       }
     },
     {
@@ -4781,13 +5029,20 @@
       "sourceLine": 10969,
       "sourceEnglish": "Recently viewed",
       "sourceRussian": "Недавно открытые",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Recently viewed",
         "ru": "Недавно открытые",
         "fr": "Modèles récents",
         "de": "Zuletzt geöffnet",
         "ko": "최근 모델"
+      },
+      "revised": {
+        "en": "Recently viewed",
+        "ru": "Недавно просмотренные",
+        "fr": "Consultés récemment",
+        "de": "Zuletzt angesehen",
+        "ko": "최근 본 항목"
       }
     },
     {
@@ -4795,12 +5050,19 @@
       "sourceLine": 10970,
       "sourceEnglish": "Import from Workshop or a 3D app",
       "sourceRussian": "Импорт из Workshop или 3D-редактора",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Import from Workshop or a 3D app",
         "ru": "Импорт из Workshop или 3D-редактора",
         "fr": "Importer depuis Workshop ou un logiciel 3D",
         "de": "Aus Workshop oder 3D-Software importieren",
+        "ko": "Workshop 또는 3D 앱에서 가져오기"
+      },
+      "revised": {
+        "en": "Import from Workshop or a 3D app",
+        "ru": "Импортировать из Workshop или 3D-редактора",
+        "fr": "Importer depuis Workshop ou un logiciel 3D",
+        "de": "Aus Workshop oder einer 3D-Anwendung importieren",
         "ko": "Workshop 또는 3D 앱에서 가져오기"
       }
     },
@@ -4809,8 +5071,15 @@
       "sourceLine": 10971,
       "sourceEnglish": "Local files",
       "sourceRussian": "Локальные файлы",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Local files",
+        "ru": "Локальные файлы",
+        "fr": "Fichiers locaux",
+        "de": "Lokale Dateien",
+        "ko": "로컬 파일"
+      },
+      "revised": {
         "en": "Local files",
         "ru": "Локальные файлы",
         "fr": "Fichiers locaux",
@@ -4823,12 +5092,19 @@
       "sourceLine": 10972,
       "sourceEnglish": "Save in this browser",
       "sourceRussian": "Запомнить в браузере",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save in this browser",
         "ru": "Запомнить в браузере",
         "fr": "Enregistrer dans ce navigateur",
         "de": "Im Browser speichern",
+        "ko": "이 브라우저에 저장"
+      },
+      "revised": {
+        "en": "Save in this browser",
+        "ru": "Сохранить в этом браузере",
+        "fr": "Enregistrer dans ce navigateur",
+        "de": "In diesem Browser speichern",
         "ko": "이 브라우저에 저장"
       }
     },
@@ -4837,8 +5113,15 @@
       "sourceLine": 10973,
       "sourceEnglish": "Remove local copy",
       "sourceRussian": "Удалить локальную копию",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Remove local copy",
+        "ru": "Удалить локальную копию",
+        "fr": "Supprimer la copie locale",
+        "de": "Lokale Kopie löschen",
+        "ko": "로컬 사본 삭제"
+      },
+      "revised": {
         "en": "Remove local copy",
         "ru": "Удалить локальную копию",
         "fr": "Supprimer la copie locale",
@@ -4851,10 +5134,17 @@
       "sourceLine": 10974,
       "sourceEnglish": "Load local copy",
       "sourceRussian": "Загрузить копию",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Load local copy",
         "ru": "Загрузить копию",
+        "fr": "Charger la copie locale",
+        "de": "Lokale Kopie laden",
+        "ko": "로컬 사본 불러오기"
+      },
+      "revised": {
+        "en": "Load local copy",
+        "ru": "Загрузить локальную копию",
         "fr": "Charger la copie locale",
         "de": "Lokale Kopie laden",
         "ko": "로컬 사본 불러오기"
@@ -4865,13 +5155,20 @@
       "sourceLine": 10975,
       "sourceEnglish": "No local copy",
       "sourceRussian": "Нет сохранённой копии",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "No local copy",
         "ru": "Нет сохранённой копии",
         "fr": "Aucune copie locale",
         "de": "Keine lokale Kopie",
         "ko": "저장된 사본 없음"
+      },
+      "revised": {
+        "en": "No local copy",
+        "ru": "Нет локальной копии",
+        "fr": "Aucune copie locale",
+        "de": "Keine lokale Kopie",
+        "ko": "로컬 사본 없음"
       }
     },
     {
@@ -4879,13 +5176,20 @@
       "sourceLine": 10976,
       "sourceEnglish": "Files stay on this device. The library reconnects when opened.",
       "sourceRussian": "Файлы останутся на этом устройстве. Копия подключится при открытии библиотеки.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Files stay on this device. The library reconnects when opened.",
         "ru": "Файлы останутся на этом устройстве. Копия подключится при открытии библиотеки.",
         "fr": "Les fichiers restent sur cet appareil. La copie est chargée à l’ouverture de la bibliothèque.",
         "de": "Die Dateien bleiben auf diesem Gerät. Die Kopie wird beim Öffnen der Bibliothek geladen.",
         "ko": "파일은 이 기기에 유지되며 라이브러리를 열 때 불러옵니다."
+      },
+      "revised": {
+        "en": "Files stay on this device. The library reconnects when opened.",
+        "ru": "Файлы остаются на этом устройстве. При открытии библиотека подключается автоматически.",
+        "fr": "Les fichiers restent sur cet appareil. La bibliothèque se reconnecte à son ouverture.",
+        "de": "Die Dateien bleiben auf diesem Gerät. Beim Öffnen wird die Bibliothek erneut verbunden.",
+        "ko": "파일은 이 기기에 유지됩니다. 라이브러리를 열면 다시 연결됩니다."
       }
     },
     {
@@ -4893,8 +5197,15 @@
       "sourceLine": 10977,
       "sourceEnglish": "Saved",
       "sourceRussian": "Сохранено",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Saved",
+        "ru": "Сохранено",
+        "fr": "Enregistré",
+        "de": "Gespeichert",
+        "ko": "저장됨"
+      },
+      "revised": {
         "en": "Saved",
         "ru": "Сохранено",
         "fr": "Enregistré",
@@ -4907,8 +5218,15 @@
       "sourceLine": 10978,
       "sourceEnglish": "Connected",
       "sourceRussian": "Подключено",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Connected",
+        "ru": "Подключено",
+        "fr": "Connecté",
+        "de": "Verbunden",
+        "ko": "연결됨"
+      },
+      "revised": {
         "en": "Connected",
         "ru": "Подключено",
         "fr": "Connecté",
@@ -4921,12 +5239,19 @@
       "sourceLine": 10979,
       "sourceEnglish": "Not enough storage. Use the original files.",
       "sourceRussian": "Недостаточно места. Используйте исходные файлы.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Not enough storage. Use the original files.",
         "ru": "Недостаточно места. Используйте исходные файлы.",
         "fr": "Espace insuffisant. Utilisez les fichiers d’origine.",
         "de": "Zu wenig Speicherplatz. Originaldateien verwenden.",
+        "ko": "저장 공간이 부족합니다. 원본 파일을 사용하세요."
+      },
+      "revised": {
+        "en": "Not enough storage. Use the original files.",
+        "ru": "Недостаточно места в хранилище. Используйте исходные файлы.",
+        "fr": "Espace de stockage insuffisant. Utilisez les fichiers d’origine.",
+        "de": "Nicht genügend Speicherplatz. Verwende die Originaldateien.",
         "ko": "저장 공간이 부족합니다. 원본 파일을 사용하세요."
       }
     },
@@ -4935,13 +5260,20 @@
       "sourceLine": 10980,
       "sourceEnglish": "Local copy unavailable. Open the original files.",
       "sourceRussian": "Копия недоступна. Откройте исходные файлы.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Local copy unavailable. Open the original files.",
         "ru": "Копия недоступна. Откройте исходные файлы.",
         "fr": "Copie indisponible. Ouvrez les fichiers d’origine.",
         "de": "Kopie nicht verfügbar. Originaldateien öffnen.",
         "ko": "로컬 사본을 사용할 수 없습니다. 원본을 여세요."
+      },
+      "revised": {
+        "en": "Local copy unavailable. Open the original files.",
+        "ru": "Локальная копия недоступна. Откройте исходные файлы.",
+        "fr": "Copie locale indisponible. Ouvrez les fichiers d’origine.",
+        "de": "Lokale Kopie nicht verfügbar. Öffne die Originaldateien.",
+        "ko": "로컬 사본을 사용할 수 없습니다. 원본 파일을 여세요."
       }
     },
     {
@@ -4949,13 +5281,20 @@
       "sourceLine": 10981,
       "sourceEnglish": "Delete only the browser copy? Your files and projects will stay intact.",
       "sourceRussian": "Удалить только копию из браузера? Файлы и проекты останутся на месте.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Delete only the browser copy? Your files and projects will stay intact.",
         "ru": "Удалить только копию из браузера? Файлы и проекты останутся на месте.",
         "fr": "Supprimer uniquement la copie du navigateur ? Vos fichiers et projets seront conservés.",
         "de": "Nur die Browserkopie löschen? Dateien und Projekte bleiben erhalten.",
         "ko": "브라우저 사본만 삭제할까요? 원본 파일과 프로젝트는 유지됩니다."
+      },
+      "revised": {
+        "en": "Delete only the browser copy? Your files and projects will stay intact.",
+        "ru": "Удалить только копию из браузера? Ваши файлы и проекты останутся без изменений.",
+        "fr": "Supprimer uniquement la copie du navigateur ? Vos fichiers et projets resteront intacts.",
+        "de": "Nur die Browserkopie löschen? Deine Dateien und Projekte bleiben unverändert.",
+        "ko": "브라우저 사본만 삭제할까요? 파일과 프로젝트는 그대로 유지됩니다."
       }
     },
     {
@@ -4963,8 +5302,15 @@
       "sourceLine": 10982,
       "sourceEnglish": "Particle textures",
       "sourceRussian": "Текстуры частиц",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Particle textures",
+        "ru": "Текстуры частиц",
+        "fr": "Textures des particules",
+        "de": "Partikeltexturen",
+        "ko": "파티클 텍스처"
+      },
+      "revised": {
         "en": "Particle textures",
         "ru": "Текстуры частиц",
         "fr": "Textures des particules",
@@ -4977,8 +5323,15 @@
       "sourceLine": 10983,
       "sourceEnglish": "Source frame",
       "sourceRussian": "Исходный кадр",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Source frame",
+        "ru": "Исходный кадр",
+        "fr": "Image source",
+        "de": "Originalbild",
+        "ko": "원본 프레임"
+      },
+      "revised": {
         "en": "Source frame",
         "ru": "Исходный кадр",
         "fr": "Image source",
@@ -4991,8 +5344,15 @@
       "sourceLine": 10984,
       "sourceEnglish": "After blending",
       "sourceRussian": "После наложения",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "After blending",
+        "ru": "После наложения",
+        "fr": "Après fusion",
+        "de": "Nach dem Mischen",
+        "ko": "합성 결과"
+      },
+      "revised": {
         "en": "After blending",
         "ru": "После наложения",
         "fr": "Après fusion",
@@ -5005,8 +5365,15 @@
       "sourceLine": 10985,
       "sourceEnglish": "Frame",
       "sourceRussian": "Кадр",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Frame",
+        "ru": "Кадр",
+        "fr": "Image",
+        "de": "Einzelbild",
+        "ko": "프레임"
+      },
+      "revised": {
         "en": "Frame",
         "ru": "Кадр",
         "fr": "Image",
@@ -5019,12 +5386,19 @@
       "sourceLine": 10986,
       "sourceEnglish": "Additive",
       "sourceRussian": "Свечение",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Additive",
         "ru": "Свечение",
         "fr": "Additif",
         "de": "Additiv",
+        "ko": "가산 혼합"
+      },
+      "revised": {
+        "en": "Additive",
+        "ru": "Аддитивное наложение",
+        "fr": "Fusion additive",
+        "de": "Additives Mischen",
         "ko": "가산 혼합"
       }
     },
@@ -5033,12 +5407,19 @@
       "sourceLine": 10987,
       "sourceEnglish": "Normal",
       "sourceRussian": "Обычное",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Normal",
         "ru": "Обычное",
         "fr": "Normal",
         "de": "Normal",
+        "ko": "일반 혼합"
+      },
+      "revised": {
+        "en": "Normal",
+        "ru": "Обычное наложение",
+        "fr": "Fusion normale",
+        "de": "Normales Mischen",
         "ko": "일반 혼합"
       }
     },
@@ -5047,8 +5428,15 @@
       "sourceLine": 10988,
       "sourceEnglish": "Alpha channel",
       "sourceRussian": "Альфа-канал",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Alpha channel",
+        "ru": "Альфа-канал",
+        "fr": "Canal alpha",
+        "de": "Alphakanal",
+        "ko": "알파 채널"
+      },
+      "revised": {
         "en": "Alpha channel",
         "ru": "Альфа-канал",
         "fr": "Canal alpha",
@@ -5061,8 +5449,15 @@
       "sourceLine": 10989,
       "sourceEnglish": "Opaque",
       "sourceRussian": "Непрозрачные",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Opaque",
+        "ru": "Непрозрачные",
+        "fr": "Opaques",
+        "de": "Deckend",
+        "ko": "불투명"
+      },
+      "revised": {
         "en": "Opaque",
         "ru": "Непрозрачные",
         "fr": "Opaques",
@@ -5075,8 +5470,15 @@
       "sourceLine": 10990,
       "sourceEnglish": "Translucent",
       "sourceRussian": "Полупрозрачные",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Translucent",
+        "ru": "Полупрозрачные",
+        "fr": "Translucides",
+        "de": "Halbtransparent",
+        "ko": "반투명"
+      },
+      "revised": {
         "en": "Translucent",
         "ru": "Полупрозрачные",
         "fr": "Translucides",
@@ -5089,8 +5491,15 @@
       "sourceLine": 10991,
       "sourceEnglish": "Transparent",
       "sourceRussian": "Прозрачные",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Transparent",
+        "ru": "Прозрачные",
+        "fr": "Transparents",
+        "de": "Transparent",
+        "ko": "투명"
+      },
+      "revised": {
         "en": "Transparent",
         "ru": "Прозрачные",
         "fr": "Transparents",
@@ -5103,10 +5512,17 @@
       "sourceLine": 10992,
       "sourceEnglish": "Missing file",
       "sourceRussian": "Нет файла",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Missing file",
         "ru": "Нет файла",
+        "fr": "Fichier manquant",
+        "de": "Datei fehlt",
+        "ko": "파일 없음"
+      },
+      "revised": {
+        "en": "Missing file",
+        "ru": "Отсутствует файл",
         "fr": "Fichier manquant",
         "de": "Datei fehlt",
         "ko": "파일 없음"
@@ -5117,13 +5533,20 @@
       "sourceLine": 10993,
       "sourceEnglish": "Ambiguous file name",
       "sourceRussian": "Имя файла неоднозначно",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Ambiguous file name",
         "ru": "Имя файла неоднозначно",
         "fr": "Nom de fichier ambigu",
         "de": "Mehrdeutiger Dateiname",
         "ko": "중복된 파일 이름"
+      },
+      "revised": {
+        "en": "Ambiguous file name",
+        "ru": "Неоднозначное имя файла",
+        "fr": "Nom de fichier ambigu",
+        "de": "Mehrdeutiger Dateiname",
+        "ko": "모호한 파일 이름"
       }
     },
     {
@@ -5131,13 +5554,20 @@
       "sourceLine": 10994,
       "sourceEnglish": "Unsupported or damaged",
       "sourceRussian": "Формат не поддерживается или файл повреждён",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Unsupported or damaged",
         "ru": "Формат не поддерживается или файл повреждён",
         "fr": "Format non pris en charge ou fichier endommagé",
         "de": "Nicht unterstützt oder beschädigt",
         "ko": "지원하지 않거나 손상된 파일"
+      },
+      "revised": {
+        "en": "Unsupported or damaged",
+        "ru": "Неподдерживаемый формат или повреждённый файл",
+        "fr": "Format non pris en charge ou fichier endommagé",
+        "de": "Nicht unterstütztes Format oder beschädigte Datei",
+        "ko": "지원하지 않는 형식 또는 손상된 파일"
       }
     },
     {
@@ -5145,13 +5575,20 @@
       "sourceLine": 10995,
       "sourceEnglish": "Refraction unavailable",
       "sourceRussian": "Преломление не поддерживается",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Refraction unavailable",
         "ru": "Преломление не поддерживается",
         "fr": "Réfraction indisponible",
         "de": "Brechung nicht verfügbar",
         "ko": "굴절 효과 미지원"
+      },
+      "revised": {
+        "en": "Refraction unavailable",
+        "ru": "Преломление недоступно",
+        "fr": "Réfraction indisponible",
+        "de": "Brechung nicht verfügbar",
+        "ko": "굴절 효과 사용 불가"
       }
     },
     {
@@ -5159,13 +5596,20 @@
       "sourceLine": 10996,
       "sourceEnglish": "Atlas",
       "sourceRussian": "Атлас",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Atlas",
         "ru": "Атлас",
         "fr": "Atlas",
         "de": "Atlas",
         "ko": "아틀라스"
+      },
+      "revised": {
+        "en": "Atlas",
+        "ru": "Атлас текстур",
+        "fr": "Atlas de textures",
+        "de": "Texturatlas",
+        "ko": "텍스처 아틀라스"
       }
     },
     {
@@ -5173,13 +5617,20 @@
       "sourceLine": 11234,
       "sourceEnglish": "Each skin has its own A and B layers. Copy them from another skin under Patterns.",
       "sourceRussian": "У каждого скина свои слои A и B. Перенести их с другого скина можно в разделе «Узоры».",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Each skin has its own A and B layers. Copy them from another skin under Patterns.",
         "ru": "У каждого скина свои слои A и B. Перенести их с другого скина можно в разделе «Узоры».",
         "fr": "Chaque skin a ses propres calques A et B. Copiez ceux d’un autre skin dans Motifs.",
         "de": "Jeder Skin hat eigene Ebenen für A und B. Unter Muster können Sie Ebenen von anderen Skins übernehmen.",
         "ko": "스킨별로 A와 B 레이어를 따로 저장합니다. 패턴에서 다른 스킨의 레이어를 복사할 수 있습니다."
+      },
+      "revised": {
+        "en": "Each skin has its own A and B layers. Copy them from another skin under Patterns.",
+        "ru": "У каждого скина собственные слои узоров A и B. Скопировать их из другого скина можно в разделе «Узоры».",
+        "fr": "Chaque skin possède ses propres calques de motifs A et B. Copiez ceux d’un autre skin dans la section Motifs.",
+        "de": "Jeder Skin hat eigene Ebenen für Muster A und B. Unter Muster kannst du sie von einem anderen Skin kopieren.",
+        "ko": "각 스킨에는 고유한 A 및 B 패턴 레이어가 있습니다. 패턴에서 다른 스킨의 레이어를 복사할 수 있습니다."
       }
     },
     {
@@ -5187,13 +5638,20 @@
       "sourceLine": 11235,
       "sourceEnglish": "Copy patterns from…",
       "sourceRussian": "Перенести узоры из…",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Copy patterns from…",
         "ru": "Перенести узоры из…",
         "fr": "Copier les motifs depuis…",
         "de": "Muster übernehmen von…",
         "ko": "패턴 가져오기"
+      },
+      "revised": {
+        "en": "Copy patterns from…",
+        "ru": "Скопировать узоры из…",
+        "fr": "Copier les motifs depuis…",
+        "de": "Muster kopieren von…",
+        "ko": "패턴 복사 원본 선택…"
       }
     },
     {
@@ -5201,10 +5659,17 @@
       "sourceLine": 11236,
       "sourceEnglish": "Starting patterns",
       "sourceRussian": "Начальные узоры",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Starting patterns",
         "ru": "Начальные узоры",
+        "fr": "Motifs de départ",
+        "de": "Ausgangsmuster",
+        "ko": "초기 패턴"
+      },
+      "revised": {
+        "en": "Starting patterns",
+        "ru": "Исходные узоры",
         "fr": "Motifs de départ",
         "de": "Ausgangsmuster",
         "ko": "초기 패턴"
@@ -5215,13 +5680,20 @@
       "sourceLine": 11237,
       "sourceEnglish": "Copy A and B",
       "sourceRussian": "Скопировать A и B",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Copy A and B",
         "ru": "Скопировать A и B",
         "fr": "Copier A et B",
         "de": "A und B kopieren",
         "ko": "A와 B 복사"
+      },
+      "revised": {
+        "en": "Copy A and B",
+        "ru": "Скопировать A и B",
+        "fr": "Copier A et B",
+        "de": "A und B kopieren",
+        "ko": "A 및 B 복사"
       }
     },
     {
@@ -5229,10 +5701,17 @@
       "sourceLine": 11238,
       "sourceEnglish": "Copy",
       "sourceRussian": "Скопировать",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Copy",
         "ru": "Скопировать",
+        "fr": "Copier",
+        "de": "Kopieren",
+        "ko": "복사"
+      },
+      "revised": {
+        "en": "Copy",
+        "ru": "Копировать",
         "fr": "Copier",
         "de": "Kopieren",
         "ko": "복사"
@@ -5243,12 +5722,19 @@
       "sourceLine": 11239,
       "sourceEnglish": "Replaces the chosen layers on this skin. Undo is available.",
       "sourceRussian": "Заменит выбранные слои на этом скине. Действие можно отменить.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Replaces the chosen layers on this skin. Undo is available.",
         "ru": "Заменит выбранные слои на этом скине. Действие можно отменить.",
         "fr": "Remplace les calques choisis de ce skin. Vous pouvez annuler.",
         "de": "Ersetzt die gewählten Ebenen dieses Skins. Rückgängig möglich.",
+        "ko": "이 스킨의 선택한 레이어를 교체합니다. 실행 취소할 수 있습니다."
+      },
+      "revised": {
+        "en": "Replaces the selected layers on this skin. This action can be undone.",
+        "ru": "Выбранные слои этого скина будут заменены. Действие можно отменить.",
+        "fr": "Remplace les calques sélectionnés de ce skin. Cette action peut être annulée.",
+        "de": "Ersetzt die ausgewählten Ebenen dieses Skins. Diese Aktion kann rückgängig gemacht werden.",
         "ko": "이 스킨의 선택한 레이어를 교체합니다. 실행 취소할 수 있습니다."
       }
     },
@@ -5257,8 +5743,15 @@
       "sourceLine": 11240,
       "sourceEnglish": "Layers copied",
       "sourceRussian": "Слои скопированы",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Layers copied",
+        "ru": "Слои скопированы",
+        "fr": "Calques copiés",
+        "de": "Ebenen kopiert",
+        "ko": "레이어 복사 완료"
+      },
+      "revised": {
         "en": "Layers copied",
         "ru": "Слои скопированы",
         "fr": "Calques copiés",
@@ -5271,8 +5764,15 @@
       "sourceLine": 11241,
       "sourceEnglish": "Selection changed. Copy cancelled.",
       "sourceRussian": "Выбор изменился. Копирование отменено.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Selection changed. Copy cancelled.",
+        "ru": "Выбор изменился. Копирование отменено.",
+        "fr": "Sélection modifiée. Copie annulée.",
+        "de": "Auswahl geändert. Kopieren abgebrochen.",
+        "ko": "선택이 변경되어 복사를 취소했습니다."
+      },
+      "revised": {
         "en": "Selection changed. Copy cancelled.",
         "ru": "Выбор изменился. Копирование отменено.",
         "fr": "Sélection modifiée. Copie annulée.",
@@ -5285,8 +5785,15 @@
       "sourceLine": 11242,
       "sourceEnglish": "Could not load the layers",
       "sourceRussian": "Не удалось загрузить слои",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Could not load the layers",
+        "ru": "Не удалось загрузить слои",
+        "fr": "Impossible de charger les calques",
+        "de": "Ebenen konnten nicht geladen werden",
+        "ko": "레이어를 불러오지 못했습니다"
+      },
+      "revised": {
         "en": "Could not load the layers",
         "ru": "Не удалось загрузить слои",
         "fr": "Impossible de charger les calques",
@@ -5299,8 +5806,15 @@
       "sourceLine": 11243,
       "sourceEnglish": "Compare",
       "sourceRussian": "Сравнить",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Compare",
+        "ru": "Сравнить",
+        "fr": "Comparer",
+        "de": "Vergleichen",
+        "ko": "비교"
+      },
+      "revised": {
         "en": "Compare",
         "ru": "Сравнить",
         "fr": "Comparer",
@@ -5313,8 +5827,15 @@
       "sourceLine": 11244,
       "sourceEnglish": "Original",
       "sourceRussian": "Оригинал",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Original",
+        "ru": "Оригинал",
+        "fr": "Original",
+        "de": "Original",
+        "ko": "원본"
+      },
+      "revised": {
         "en": "Original",
         "ru": "Оригинал",
         "fr": "Original",
@@ -5327,12 +5848,19 @@
       "sourceLine": 11245,
       "sourceEnglish": "Edited",
       "sourceRussian": "Результат",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Edited",
         "ru": "Результат",
         "fr": "Résultat",
         "de": "Ergebnis",
+        "ko": "편집본"
+      },
+      "revised": {
+        "en": "Edited",
+        "ru": "После редактирования",
+        "fr": "Modifié",
+        "de": "Bearbeitet",
         "ko": "편집본"
       }
     },
@@ -5341,13 +5869,20 @@
       "sourceLine": 11246,
       "sourceEnglish": "Drag to compare the original texture with your edits",
       "sourceRussian": "Перетащите границу, чтобы сравнить исходную текстуру и результат",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Drag to compare the original texture with your edits",
         "ru": "Перетащите границу, чтобы сравнить исходную текстуру и результат",
         "fr": "Déplacez le curseur pour comparer les textures",
         "de": "Regler ziehen, um die Texturen zu vergleichen",
         "ko": "경계를 드래그해 원본과 편집본을 비교하세요"
+      },
+      "revised": {
+        "en": "Drag to compare the original texture with your edits",
+        "ru": "Перетащите разделитель, чтобы сравнить исходную текстуру с результатом редактирования",
+        "fr": "Faites glisser le séparateur pour comparer la texture d’origine à vos modifications",
+        "de": "Ziehe den Trennregler, um die Originaltextur mit deiner Bearbeitung zu vergleichen",
+        "ko": "구분선을 드래그하여 원본 텍스처와 편집 결과를 비교하세요"
       }
     },
     {
@@ -5355,13 +5890,20 @@
       "sourceLine": 11247,
       "sourceEnglish": "Expand view",
       "sourceRussian": "Развернуть вид",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Expand view",
         "ru": "Развернуть вид",
         "fr": "Agrandir la vue",
         "de": "Ansicht vergrößern",
         "ko": "화면 확대"
+      },
+      "revised": {
+        "en": "Expand view",
+        "ru": "Развернуть область просмотра",
+        "fr": "Agrandir la vue",
+        "de": "Ansicht vergrößern",
+        "ko": "보기 확장"
       }
     },
     {
@@ -5369,12 +5911,19 @@
       "sourceLine": 11248,
       "sourceEnglish": "Back to editing",
       "sourceRussian": "К редактированию",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Back to editing",
         "ru": "К редактированию",
         "fr": "Revenir à l’éditeur",
         "de": "Zurück zum Editor",
+        "ko": "편집으로 돌아가기"
+      },
+      "revised": {
+        "en": "Back to editing",
+        "ru": "Вернуться к редактированию",
+        "fr": "Revenir à la modification",
+        "de": "Zurück zur Bearbeitung",
         "ko": "편집으로 돌아가기"
       }
     },
@@ -5383,8 +5932,15 @@
       "sourceLine": 11249,
       "sourceEnglish": "Preview background",
       "sourceRussian": "Фон предпросмотра",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Preview background",
+        "ru": "Фон предпросмотра",
+        "fr": "Arrière-plan de l’aperçu",
+        "de": "Vorschauhintergrund",
+        "ko": "미리보기 배경"
+      },
+      "revised": {
         "en": "Preview background",
         "ru": "Фон предпросмотра",
         "fr": "Arrière-plan de l’aperçu",
@@ -5397,13 +5953,20 @@
       "sourceLine": 11250,
       "sourceEnglish": "Dark",
       "sourceRussian": "Тёмный",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Dark",
         "ru": "Тёмный",
         "fr": "Sombre",
         "de": "Dunkel",
         "ko": "어둡게"
+      },
+      "revised": {
+        "en": "Dark",
+        "ru": "Тёмный",
+        "fr": "Sombre",
+        "de": "Dunkel",
+        "ko": "어두운 배경"
       }
     },
     {
@@ -5411,13 +5974,20 @@
       "sourceLine": 11251,
       "sourceEnglish": "Neutral grey",
       "sourceRussian": "Серый",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Neutral grey",
         "ru": "Серый",
         "fr": "Gris neutre",
         "de": "Neutralgrau",
         "ko": "회색"
+      },
+      "revised": {
+        "en": "Neutral grey",
+        "ru": "Нейтральный серый",
+        "fr": "Gris neutre",
+        "de": "Neutralgrau",
+        "ko": "중성 회색"
       }
     },
     {
@@ -5425,13 +5995,20 @@
       "sourceLine": 11252,
       "sourceEnglish": "Light",
       "sourceRussian": "Светлый",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Light",
         "ru": "Светлый",
         "fr": "Clair",
         "de": "Hell",
         "ko": "밝게"
+      },
+      "revised": {
+        "en": "Light",
+        "ru": "Светлый",
+        "fr": "Clair",
+        "de": "Hell",
+        "ko": "밝은 배경"
       }
     },
     {
@@ -5439,13 +6016,20 @@
       "sourceLine": 11253,
       "sourceEnglish": "Checkerboard",
       "sourceRussian": "Шахматный",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Checkerboard",
         "ru": "Шахматный",
         "fr": "Damier",
         "de": "Schachbrett",
         "ko": "체크 무늬"
+      },
+      "revised": {
+        "en": "Checkerboard",
+        "ru": "Шахматная сетка",
+        "fr": "Damier",
+        "de": "Schachbrettmuster",
+        "ko": "체커보드"
       }
     },
     {
@@ -5453,8 +6037,15 @@
       "sourceLine": 11254,
       "sourceEnglish": "Hide effect",
       "sourceRussian": "Скрыть эффект",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Hide effect",
+        "ru": "Скрыть эффект",
+        "fr": "Masquer l’effet",
+        "de": "Effekt ausblenden",
+        "ko": "효과 숨기기"
+      },
+      "revised": {
         "en": "Hide effect",
         "ru": "Скрыть эффект",
         "fr": "Masquer l’effet",
@@ -5467,8 +6058,15 @@
       "sourceLine": 11255,
       "sourceEnglish": "Show effect",
       "sourceRussian": "Показать эффект",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Show effect",
+        "ru": "Показать эффект",
+        "fr": "Afficher l’effet",
+        "de": "Effekt einblenden",
+        "ko": "효과 표시"
+      },
+      "revised": {
         "en": "Show effect",
         "ru": "Показать эффект",
         "fr": "Afficher l’effet",
@@ -5481,8 +6079,15 @@
       "sourceLine": 11256,
       "sourceEnglish": "Pause",
       "sourceRussian": "Пауза",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Pause",
+        "ru": "Пауза",
+        "fr": "Pause",
+        "de": "Pause",
+        "ko": "일시 정지"
+      },
+      "revised": {
         "en": "Pause",
         "ru": "Пауза",
         "fr": "Pause",
@@ -5495,8 +6100,15 @@
       "sourceLine": 11257,
       "sourceEnglish": "Play",
       "sourceRussian": "Воспроизвести",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Play",
+        "ru": "Воспроизвести",
+        "fr": "Lire",
+        "de": "Abspielen",
+        "ko": "재생"
+      },
+      "revised": {
         "en": "Play",
         "ru": "Воспроизвести",
         "fr": "Lire",
@@ -5509,13 +6121,20 @@
       "sourceLine": 11258,
       "sourceEnglish": "Restart",
       "sourceRussian": "С начала",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Restart",
         "ru": "С начала",
         "fr": "Recommencer",
         "de": "Neu starten",
         "ko": "처음부터"
+      },
+      "revised": {
+        "en": "Restart",
+        "ru": "Воспроизвести с начала",
+        "fr": "Recommencer",
+        "de": "Von vorne abspielen",
+        "ko": "처음부터 재생"
       }
     },
     {
@@ -5523,10 +6142,17 @@
       "sourceLine": 11259,
       "sourceEnglish": "Playback speed",
       "sourceRussian": "Скорость просмотра",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Playback speed",
         "ru": "Скорость просмотра",
+        "fr": "Vitesse de lecture",
+        "de": "Wiedergabegeschwindigkeit",
+        "ko": "재생 속도"
+      },
+      "revised": {
+        "en": "Playback speed",
+        "ru": "Скорость воспроизведения",
         "fr": "Vitesse de lecture",
         "de": "Wiedergabegeschwindigkeit",
         "ko": "재생 속도"
@@ -5537,8 +6163,15 @@
       "sourceLine": 11260,
       "sourceEnglish": "Preview time in seconds",
       "sourceRussian": "Время предпросмотра в секундах",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Preview time in seconds",
+        "ru": "Время предпросмотра в секундах",
+        "fr": "Temps d’aperçu en secondes",
+        "de": "Vorschauzeit in Sekunden",
+        "ko": "미리보기 시간(초)"
+      },
+      "revised": {
         "en": "Preview time in seconds",
         "ru": "Время предпросмотра в секундах",
         "fr": "Temps d’aperçu en secondes",
@@ -5551,8 +6184,15 @@
       "sourceLine": 11261,
       "sourceEnglish": "Favourites",
       "sourceRussian": "Избранное",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Favourites",
+        "ru": "Избранное",
+        "fr": "Favoris",
+        "de": "Favoriten",
+        "ko": "즐겨찾기"
+      },
+      "revised": {
         "en": "Favourites",
         "ru": "Избранное",
         "fr": "Favoris",
@@ -5565,10 +6205,17 @@
       "sourceLine": 11262,
       "sourceEnglish": "Add to favourites",
       "sourceRussian": "В избранное",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Add to favourites",
         "ru": "В избранное",
+        "fr": "Ajouter aux favoris",
+        "de": "Zu Favoriten hinzufügen",
+        "ko": "즐겨찾기에 추가"
+      },
+      "revised": {
+        "en": "Add to favourites",
+        "ru": "Добавить в избранное",
         "fr": "Ajouter aux favoris",
         "de": "Zu Favoriten hinzufügen",
         "ko": "즐겨찾기에 추가"
@@ -5579,13 +6226,20 @@
       "sourceLine": 11263,
       "sourceEnglish": "Remove from favourites",
       "sourceRussian": "Убрать из избранного",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Remove from favourites",
         "ru": "Убрать из избранного",
         "fr": "Retirer des favoris",
         "de": "Aus Favoriten entfernen",
         "ko": "즐겨찾기에서 삭제"
+      },
+      "revised": {
+        "en": "Remove from favourites",
+        "ru": "Удалить из избранного",
+        "fr": "Retirer des favoris",
+        "de": "Aus Favoriten entfernen",
+        "ko": "즐겨찾기에서 제거"
       }
     },
     {
@@ -5593,13 +6247,20 @@
       "sourceLine": 11264,
       "sourceEnglish": "3D view interrupted. Save your project before reloading the page.",
       "sourceRussian": "3D-просмотр прерван. Сохраните проект перед перезагрузкой страницы.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "3D view interrupted. Save your project before reloading the page.",
         "ru": "3D-просмотр прерван. Сохраните проект перед перезагрузкой страницы.",
         "fr": "Vue 3D interrompue. Enregistrez le projet avant de recharger la page.",
         "de": "3D-Ansicht unterbrochen. Vor dem Neuladen das Projekt speichern.",
         "ko": "3D 보기가 중단되었습니다. 새로고침 전에 프로젝트를 저장하세요."
+      },
+      "revised": {
+        "en": "3D view interrupted. Save your project before reloading the page.",
+        "ru": "3D-просмотр прерван. Сохраните проект перед перезагрузкой страницы.",
+        "fr": "Vue 3D interrompue. Enregistrez votre projet avant de recharger la page.",
+        "de": "3D-Ansicht unterbrochen. Speichere dein Projekt, bevor du die Seite neu lädst.",
+        "ko": "3D 보기가 중단되었습니다. 페이지를 새로고침하기 전에 프로젝트를 저장하세요."
       }
     },
     {
@@ -5607,8 +6268,15 @@
       "sourceLine": 11265,
       "sourceEnglish": "Save project",
       "sourceRussian": "Сохранить проект",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Save project",
+        "ru": "Сохранить проект",
+        "fr": "Enregistrer le projet",
+        "de": "Projekt speichern",
+        "ko": "프로젝트 저장"
+      },
+      "revised": {
         "en": "Save project",
         "ru": "Сохранить проект",
         "fr": "Enregistrer le projet",
@@ -5621,8 +6289,15 @@
       "sourceLine": 11266,
       "sourceEnglish": "Layer name",
       "sourceRussian": "Название слоя",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Layer name",
+        "ru": "Название слоя",
+        "fr": "Nom du calque",
+        "de": "Ebenenname",
+        "ko": "레이어 이름"
+      },
+      "revised": {
         "en": "Layer name",
         "ru": "Название слоя",
         "fr": "Nom du calque",
@@ -5635,12 +6310,19 @@
       "sourceLine": 11269,
       "sourceEnglish": "Studio lighting",
       "sourceRussian": "Студийный свет",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Studio lighting",
         "ru": "Студийный свет",
         "fr": "Éclairage de studio",
         "de": "Studiolicht",
+        "ko": "스튜디오 조명"
+      },
+      "revised": {
+        "en": "Studio lighting",
+        "ru": "Студийное освещение",
+        "fr": "Éclairage de studio",
+        "de": "Studiobeleuchtung",
         "ko": "스튜디오 조명"
       }
     },
@@ -5649,11 +6331,18 @@
       "sourceLine": 11270,
       "sourceEnglish": "Light direction",
       "sourceRussian": "Направление света",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Light direction",
         "ru": "Направление света",
         "fr": "Orientation",
+        "de": "Lichtrichtung",
+        "ko": "빛의 방향"
+      },
+      "revised": {
+        "en": "Light direction",
+        "ru": "Направление света",
+        "fr": "Direction de la lumière",
         "de": "Lichtrichtung",
         "ko": "빛의 방향"
       }
@@ -5663,8 +6352,15 @@
       "sourceLine": 11271,
       "sourceEnglish": "Brightness",
       "sourceRussian": "Яркость",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Brightness",
+        "ru": "Яркость",
+        "fr": "Luminosité",
+        "de": "Helligkeit",
+        "ko": "밝기"
+      },
+      "revised": {
         "en": "Brightness",
         "ru": "Яркость",
         "fr": "Luminosité",
@@ -5677,13 +6373,20 @@
       "sourceLine": 11272,
       "sourceEnglish": "Warmth",
       "sourceRussian": "Теплота света",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Warmth",
         "ru": "Теплота света",
         "fr": "Chaleur",
         "de": "Lichtwärme",
         "ko": "색온도"
+      },
+      "revised": {
+        "en": "Warmth",
+        "ru": "Теплота света",
+        "fr": "Chaleur de la lumière",
+        "de": "Lichtwärme",
+        "ko": "조명 색온도"
       }
     },
     {
@@ -5691,12 +6394,19 @@
       "sourceLine": 11273,
       "sourceEnglish": "Reset light",
       "sourceRussian": "Сбросить свет",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Reset light",
         "ru": "Сбросить свет",
         "fr": "Réinitialiser l’éclairage",
         "de": "Licht zurücksetzen",
+        "ko": "조명 초기화"
+      },
+      "revised": {
+        "en": "Reset lighting",
+        "ru": "Сбросить освещение",
+        "fr": "Réinitialiser l’éclairage",
+        "de": "Beleuchtung zurücksetzen",
         "ko": "조명 초기화"
       }
     },
@@ -5705,13 +6415,20 @@
       "sourceLine": 11274,
       "sourceEnglish": "Save a clean image",
       "sourceRussian": "Снимок без разметки",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save a clean image",
         "ru": "Снимок без разметки",
         "fr": "Enregistrer sans repères",
         "de": "Bild ohne Markierungen",
         "ko": "표시 없이 저장"
+      },
+      "revised": {
+        "en": "Save a clean image",
+        "ru": "Сохранить снимок без разметки",
+        "fr": "Enregistrer une image sans repères",
+        "de": "Bild ohne Markierungen speichern",
+        "ko": "표시 없는 이미지 저장"
       }
     },
     {
@@ -5719,13 +6436,20 @@
       "sourceLine": 11275,
       "sourceEnglish": "Could not display the model. Select it again to retry.",
       "sourceRussian": "Не удалось показать модель. Выберите её ещё раз.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Could not display the model. Select it again to retry.",
         "ru": "Не удалось показать модель. Выберите её ещё раз.",
         "fr": "Affichage impossible. Sélectionnez à nouveau le modèle.",
         "de": "Darstellung fehlgeschlagen. Modell erneut auswählen.",
         "ko": "모델을 다시 선택하세요."
+      },
+      "revised": {
+        "en": "Could not display the model. Select it again to retry.",
+        "ru": "Не удалось отобразить модель. Выберите её повторно.",
+        "fr": "Impossible d’afficher le modèle. Sélectionnez-le à nouveau pour réessayer.",
+        "de": "Modell konnte nicht angezeigt werden. Wähle es erneut aus.",
+        "ko": "모델을 표시하지 못했습니다. 다시 선택하여 재시도하세요."
       }
     },
     {
@@ -5733,10 +6457,17 @@
       "sourceLine": 11658,
       "sourceEnglish": "Game models",
       "sourceRussian": "Модели из игры",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Game models",
         "ru": "Модели из игры",
+        "fr": "Modèles du jeu",
+        "de": "Spielmodelle",
+        "ko": "게임 모델"
+      },
+      "revised": {
+        "en": "Game models",
+        "ru": "Игровые модели",
         "fr": "Modèles du jeu",
         "de": "Spielmodelle",
         "ko": "게임 모델"
@@ -5747,13 +6478,20 @@
       "sourceLine": 11659,
       "sourceEnglish": "Charms",
       "sourceRussian": "Брелки",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Charms",
         "ru": "Брелки",
         "fr": "Porte-clés",
         "de": "Anhänger",
         "ko": "장식"
+      },
+      "revised": {
+        "en": "Charms",
+        "ru": "Брелоки",
+        "fr": "Pendentifs",
+        "de": "Anhänger",
+        "ko": "장식품"
       }
     },
     {
@@ -5761,13 +6499,20 @@
       "sourceLine": 11660,
       "sourceEnglish": "Flags",
       "sourceRussian": "Флаги",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Flags",
         "ru": "Флаги",
         "fr": "Drapeaux",
         "de": "Flaggen",
         "ko": "국기"
+      },
+      "revised": {
+        "en": "Flags",
+        "ru": "Флаги",
+        "fr": "Drapeaux",
+        "de": "Flaggen",
+        "ko": "깃발"
       }
     },
     {
@@ -5775,8 +6520,15 @@
       "sourceLine": 11661,
       "sourceEnglish": "Clans",
       "sourceRussian": "Кланы",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Clans",
+        "ru": "Кланы",
+        "fr": "Clans",
+        "de": "Clans",
+        "ko": "클랜"
+      },
+      "revised": {
         "en": "Clans",
         "ru": "Кланы",
         "fr": "Clans",
@@ -5789,13 +6541,20 @@
       "sourceLine": 11662,
       "sourceEnglish": "Drones · static",
       "sourceRussian": "Дроны · статика",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Drones · static",
         "ru": "Дроны · статика",
         "fr": "Drones · statiques",
         "de": "Drohnen · statisch",
         "ko": "드론 · 정적"
+      },
+      "revised": {
+        "en": "Drones · static",
+        "ru": "Дроны · статичные модели",
+        "fr": "Drones · modèles statiques",
+        "de": "Drohnen · statische Modelle",
+        "ko": "드론 · 정적 모델"
       }
     },
     {
@@ -5803,13 +6562,20 @@
       "sourceLine": 11663,
       "sourceEnglish": "Search by file name",
       "sourceRussian": "Поиск по названию файла",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Search by file name",
         "ru": "Поиск по названию файла",
         "fr": "Rechercher un fichier",
         "de": "Dateiname suchen",
         "ko": "파일 이름 검색"
+      },
+      "revised": {
+        "en": "Search by file name",
+        "ru": "Поиск по имени файла",
+        "fr": "Rechercher par nom de fichier",
+        "de": "Nach Dateinamen suchen",
+        "ko": "파일 이름으로 검색"
       }
     },
     {
@@ -5817,13 +6583,20 @@
       "sourceLine": 11664,
       "sourceEnglish": "Partial color fallback",
       "sourceRussian": "Часть деталей без текстуры",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Partial color fallback",
         "ru": "Часть деталей без текстуры",
         "fr": "Texture partielle",
         "de": "Teilweise ohne Textur",
         "ko": "일부 텍스처 없음"
+      },
+      "revised": {
+        "en": "Partial colour fallback",
+        "ru": "Часть деталей отображается базовым цветом",
+        "fr": "Couleur de remplacement sur certaines pièces",
+        "de": "Ersatzfarbe für einige Bauteile",
+        "ko": "일부 부품에 대체 색상 적용"
       }
     },
     {
@@ -5831,8 +6604,15 @@
       "sourceLine": 11665,
       "sourceEnglish": "Close",
       "sourceRussian": "Закрыть",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Close",
+        "ru": "Закрыть",
+        "fr": "Fermer",
+        "de": "Schließen",
+        "ko": "닫기"
+      },
+      "revised": {
         "en": "Close",
         "ru": "Закрыть",
         "fr": "Fermer",
@@ -5845,13 +6625,20 @@
       "sourceLine": 11666,
       "sourceEnglish": "No results",
       "sourceRussian": "Ничего не найдено",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "No results",
         "ru": "Ничего не найдено",
         "fr": "Aucun résultat",
         "de": "Keine Treffer",
         "ko": "결과 없음"
+      },
+      "revised": {
+        "en": "No results",
+        "ru": "Ничего не найдено",
+        "fr": "Aucun résultat",
+        "de": "Keine Ergebnisse",
+        "ko": "검색 결과 없음"
       }
     },
     {
@@ -5859,13 +6646,20 @@
       "sourceLine": 11667,
       "sourceEnglish": "All",
       "sourceRussian": "Все",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "All",
         "ru": "Все",
         "fr": "Tout",
         "de": "Alle",
         "ko": "전체"
+      },
+      "revised": {
+        "en": "All",
+        "ru": "Все",
+        "fr": "Tout",
+        "de": "Alle",
+        "ko": "모두"
       }
     }
   ]
