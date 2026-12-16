@@ -7855,6 +7855,7 @@ api.drag91=(point,x,y)=>{
       dirty = true;
     },
     async setGun(i,valid104,before104) {
+      if(valid104&&!valid104())return false;
       want = i; $("#glLoading").hidden = false;
       const g = await build(i);
       if (signal.aborted || !g || want !== i || (valid104&&!valid104())) return false;
