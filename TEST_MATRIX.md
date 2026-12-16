@@ -12,7 +12,7 @@
 | Bounded JSON export | #177 | 18/18 sizing tests, exact 64 MiB reopens; +1 rejected before serialization/Blob; 2/2 [49730638458](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49730638458) |
 | Known-model integrity | baseline #176 | 14/14 silent data loss reproduced [49730899158](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49730899158) |
 | Known-model guard | f5d9d5fbcba989c0008861210cda5ee3d8903eaa | [49731329956](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49731329956) regression PASS, Chrome and Edge 9/9 each; baseline 16/16 silent conflicts reproduced; zero silent conflicts after correction; generation pending at audit snapshot |
-| Guard migration compatibility | same source | [49731542764](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49731542764) pending; all 38 scenarios |
+| Guard migration compatibility | same source | [49731542764](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49731542764) FAILED both browsers before first cross-browser import; diagnostic 49732173110 identified lazy default zone vectors as sole differences in 10 historical fixtures. Correction 8a1d26ac; combined gate [49732424034](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49732424034) running; no waiver. |
 | IRC2 hardware parity | independent #160 | blocked on hardware confirmation; do not alter Stage 39 |
 | Physical GPU, private catalog, user projects | release gate | NOT VERIFIED by these CI results |
 | Original v1–v4 archives and P0 patch archive | provenance | missing, not waived |
