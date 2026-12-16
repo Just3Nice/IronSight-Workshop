@@ -1,0 +1,109 @@
+name: Workshop 105 desktop build
+on:
+  push:
+    branches: ['test/workshop-105']
+    paths: ['desktop105/**', '.github/workflows/desktop105.yml', 'Workshop_104.html', 'opt90.js', 'gallery90.js', 'gallery.part*', 'prepare.py']
+  pull_request:
+    branches: ['stabilization/104-integrated-candidate']
+    paths: ['desktop105/**', '.github/workflows/desktop105.yml', 'Workshop_104.html', 'opt90.js', 'gallery90.js', 'gallery.part*', 'prepare.py']
+permissions:
+  contents: read
+jobs:
+  texture-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tested image decoder
+        run: python -m pip install --disable-pip-version-check Pillow==12.3.0
+      - name: Exact RGBA comparison regressions (synthetic only)
+        run: python desktop105/Test-Audit-Texture105.py
+      - name: DDS conversion diagnostic regressions (synthetic only)
+        run: python desktop105/Test-Audit-DDS105.py
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish Windows x64 test host
+        shell: pwsh
+        run: |
+          & ./desktop105/Build-Workshop105.ps1
+          $dir = Get-ChildItem -Directory -Filter 'dist105-*' | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $dir) { throw 'No distribution directory' }
+          foreach ($file in @('Workshop105.exe','content/Workshop_104.html','content/Workshop_105.html','content/opt90.js','content/gallery90.js')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $dir.FullName $file) -PathType Leaf)) {
+              throw "Missing publish output: $file"
+            }
+          }
+          $source = (Get-FileHash Workshop_104.html -Algorithm SHA256).Hash
+          $copy = (Get-FileHash (Join-Path $dir.FullName 'content/Workshop_104.html') -Algorithm SHA256).Hash
+          if ($source -ne $copy) { throw 'Editor bytes changed during packaging' }
+          Write-Host "Editor byte parity: $source"
+          $galleryHash = (Get-FileHash (Join-Path $dir.FullName 'content/gallery90.js') -Algorithm SHA256).Hash
+          if ($galleryHash -ne 'dd23063e8e4c9e2fc189f5df23d56b021368bba47da59a0f831c162324bc1f49') { throw 'Gallery bytes mismatch' }
+          $optSource = (Get-FileHash opt90.js -Algorithm SHA256).Hash
+          $optCopy = (Get-FileHash (Join-Path $dir.FullName 'content/opt90.js') -Algorithm SHA256).Hash
+          if ($optSource -ne $optCopy) { throw 'opt90.js bytes changed during packaging' }
+      - name: Checkout pinned internal catalog fixture
+        uses: actions/checkout@v4
+        with:
+          ref: 444a2db5bd277ecc48affaa7538fd250a522bcfd
+          path: ci-guns-assets
+          persist-credentials: false
+      - name: Verify catalog fixture and stage temporary local test files
+        shell: pwsh
+        run: |
+          python ./ci-guns-assets/unpack_guns.py
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog archive verification failed' }
+          $dir = Get-ChildItem -Directory -Filter 'dist105-*' | Sort-Object Name -Descending | Select-Object -First 1
+          $fixture = Join-Path $dir.FullName 'content/ci-guns'
+          New-Item -ItemType Directory -Path (Join-Path $fixture 'guns') -Force | Out-Null
+          Copy-Item -LiteralPath './ci-guns-assets/guns.zip' -Destination $fixture
+          Copy-Item -LiteralPath './ci-guns-assets/guns/m93r.js' -Destination (Join-Path $fixture 'guns')
+          python ./desktop105/Prepare-SharedGeo105.py ./ci-guns-assets/guns/m93r.js (Join-Path $dir.FullName 'content/guns')
+          if ($LASTEXITCODE -ne 0) { throw 'Shared geometry fixture generation failed' }
+      - name: Launch actual WebView2 host and verify editor smoke checks
+        shell: pwsh
+        env:
+          WORKSHOP105_CATALOG_SHARD: ${{ matrix.shard }}
+        run: |
+          $dir = Get-ChildItem -Directory -Filter 'dist105-*' | Sort-Object Name -Descending | Select-Object -First 1
+          $report = Join-Path $env:RUNNER_TEMP 'workshop105-smoke.json'
+          Remove-Item -LiteralPath $report -ErrorAction SilentlyContinue
+          $proc = Start-Process -FilePath (Join-Path $dir.FullName 'Workshop105.exe') -ArgumentList @('--smoke-test', ('"' + $report + '"')) -PassThru
+          if (-not $proc.WaitForExit(600000)) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            throw 'Workshop105 did not exit within 600 seconds'
+          }
+          if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw "No smoke report; exit code $($proc.ExitCode)" }
+          Get-Content -LiteralPath $report -Raw | Write-Host
+          $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+          if ($proc.ExitCode -ne 0 -or $result.passed -ne $true) { throw 'Desktop smoke test failed' }
+          foreach ($check in @('catalogValidFolder','catalogValidZip','catalogImportedPreview','catalogSharedGeoJson','catalogSharedGeoMissing','catalogSharedGeoMalformed','catalogOpenEditor','catalogFullRenderShard')) {
+            if ($result.probe.checks.$check -ne $true) { throw "Real catalog check failed: $check" }
+          }
+          $audit = $result.probe.catalog.fullRender
+          $shard = [int]$env:WORKSHOP105_CATALOG_SHARD
+          $expected = if ($shard -eq 0) { 93 } else { 92 }
+          if ($audit.shard -ne $shard -or $audit.inventory -ne $true -or $audit.total -ne 369 -or $audit.expected -ne $expected -or $audit.passed -ne $expected -or @($audit.failed).Count -ne 0) { throw 'Catalog shard coverage mismatch' }
+          # Explicitly require the critical Stage 4 checks, even if the probe accidentally omits them.
+          foreach ($check in @('gameModelsInventory','gameModelsPayloadShard','gameModelsRenderShard')) {
+            if ($result.probe.checks.$check -ne $true) { throw "Game Models check missing or failed: $check" }
+          }
+          $game = $result.probe.catalog.gameRender
+          $gameExpected = if ($shard -eq 3) { 140 } else { 141 }
+          if ($game.shard -ne $shard -or $game.total -ne 563 -or $game.expected -ne $gameExpected -or $game.passed -ne $gameExpected -or @($game.failed).Count -ne 0) { throw 'Game Models shard coverage mismatch' }
+          if ($shard -eq 0 -and $result.probe.checks.gameModelsLongSession -ne $true) { throw 'Long session check missing or failed' }
+          if ($shard -eq 1 -and $result.probe.checks.workshopExportImport -ne $true) { throw 'Export import check missing or failed' }
+      # No game assets or distribution binaries are uploaded.
