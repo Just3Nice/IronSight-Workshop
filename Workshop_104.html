@@ -3358,11 +3358,69 @@ const W93={
  fallback:['Still frame only in this browser','В этом браузере доступен только первый кадр','Image fixe uniquement dans ce navigateur','Nur Standbild in diesem Browser','이 브라우저에서는 첫 프레임만 지원됩니다']
 };
 const T93=k=>W93[k]?.[lang60]||t91(k),slots93=()=>[anim91().fx,...(anim91().others||[])].filter(Boolean);
+// Limits refer to retained RGBA frame estimates, not native process or VRAM.
+const EFFECT_CACHE104=Object.freeze({bytes:128*1024*1024,entries:64});
+const frameBytes104=value=>value.frames.reduce((n,f)=>n+4*f.c.width*f.c.height,0);
+function effectSources104(d){
+ const out=new Set();
+ for(const item of [...(d?.stickers||[]),...Object.values(d?.motion91||{}).flatMap(m=>[m.fx,...(m.others||[])])]){
+  const src=item?.file93||item?.media93||ef93[item?.kind];if(src)out.add(src)
+ }
+ return out
+}
+function effectPins104(){
+ const out=effectSources104(design);
+ if(ui91.file93)out.add(ui91.file93);
+ const pic=files93.get(state.pendingPic);if(pic)out.add(pic);
+ return out
+}
+function effectBudget104(entries){
+ let bytes=0;for(const value of entries.values())bytes+=frameBytes104(value);
+ return {bytes,entries:entries.size}
+}
+function effectFits104(entries){
+ const b=effectBudget104(entries);return b.bytes<=EFFECT_CACHE104.bytes&&b.entries<=EFFECT_CACHE104.entries
+}
+// Plan admission without mutating the old cache; never evict protected sources.
+function effectPlan104(incoming,pins){
+ const combined=new Map(frames93);
+ for(const [src,value] of incoming)combined.set(src,frames93.get(src)||value);
+ const removed=[];
+ for(const [src,value] of combined){
+  if(effectFits104(combined))break;
+  if(pins.has(src)||incoming.has(src))continue;
+  combined.delete(src);removed.push([src,value])
+ }
+ if(!effectFits104(combined))throw Error(T93('limit'));
+ return {combined,removed}
+}
+function touchEffect104(src){
+ const value=frames93.get(src);if(value){frames93.delete(src);frames93.set(src,value)}return value
+}
+function stageEffect104(staged,src,value){
+ const old=staged.frames.get(src);staged.frames.set(src,value);
+ if(!effectFits104(staged.frames)){
+  if(old)staged.frames.set(src,old);else staged.frames.delete(src);
+  throw Error(T93('limit'))
+ }
+ return value
+}
+function admitEffect104(src,value){
+ const plan=effectPlan104(new Map([[src,value]]),effectPins104());
+ for(const [key,old] of plan.removed)if(frames93.get(key)===old)frames93.delete(key);
+ frames93.set(src,value);return value
+}
+const retryEffect104=new Map();
+function retryEffectLater104(src){
+ retryEffect104.delete(src);retryEffect104.set(src,performance.now()+5000);
+ if(retryEffect104.size>64)retryEffect104.delete(retryEffect104.keys().next().value)
+}
+
 function decode93(src,staged104=null){
  const cache104=staged104?.frames||frames93,pending104=staged104?.pending||pending93;
- if(frames93.has(src))return Promise.resolve(frames93.get(src));
- if(pending93.has(src))return pending93.get(src);
- if(cache104.has(src))return Promise.resolve(cache104.get(src));
+ if(cache104.has(src))return Promise.resolve(staged104?cache104.get(src):touchEffect104(src));
+ if(frames93.has(src)){const value=frames93.get(src);return Promise.resolve().then(()=>stageEffect104(staged104,src,value))}
+ if(pending93.has(src))return pending93.get(src).then(value=>staged104?stageEffect104(staged104,src,value):value);
  if(pending104.has(src))return pending104.get(src);
  const p=(async()=>{
  if(!/^data:image\/(png|jpeg|webp|gif|avif|apng);base64,/i.test(src))throw Error(T93('fault'));
@@ -3381,11 +3439,11 @@ function decode93(src,staged104=null){
   }finally{decoder.close()}
  }else{const img=await loadImg(src);add(img,img.naturalWidth,img.naturalHeight,100,1);fallback=true}
  if(!frames.length)throw Error(T93('fault'));
- const data={frames,ms,fallback};cache104.set(src,data);return data
+ const data={frames,ms,fallback};return staged104?stageEffect104(staged104,src,data):admitEffect104(src,data)
  })();pending104.set(src,p);p.then(()=>pending104.delete(src),()=>pending104.delete(src));return p
 }
 function frame93(src,time){
- const a=frames93.get(src);if(!a){decode93(src).catch(()=>{});return}
+ const a=touchEffect104(src);if(!a){if((retryEffect104.get(src)||0)<=performance.now())decode93(src).catch(()=>retryEffectLater104(src));return}
  return (a.frames.find(x=>x.ms>time%a.ms)||a.frames[0]).c
 }
 function art93(s,preview104=null){
@@ -9125,13 +9183,20 @@ async function openProject(data,tab=false,activation104=null) {
   if(!tab&&initialDirty104&&!approve104())return false;
   const {library101,pictures,additions,full,known,stagedEffects104} = await prepareProject(data);
   if(!tab&&projectDirty&&(!initialDirty104||projectRevision!==revision104||design!==design104||state.gun!==gun104)&&!approve104())return false;
+  effectPlan104(stagedEffects104.frames,effectPins104());
   stopPaint();
   const prior104={gun:state.gun,view:viewer.camera?.(),find:$('#gunFind').value,skin:$('#skinFind').value,loading:$('#glLoading').hidden,text:$('#glLoading').textContent};
   let committed104=false;
-  const publishedEffects104=new Map();
+  const publishedEffects104=new Map(),evictedEffects104=new Map();
   const revertEffects104=()=>{
     for(const [src,value] of publishedEffects104)if(frames93.get(src)===value)frames93.delete(src);
     publishedEffects104.clear();
+    // Restore optional evicted records only when the bounded cache still fits.
+    // Active old-design entries were protected throughout the transaction.
+    for(const [src,value] of evictedEffects104)if(!frames93.has(src)){
+      frames93.set(src,value);if(!effectFits104(frames93))frames93.delete(src)
+    }
+    evictedEffects104.clear();
   };
   const previousGunLength104 = WS.guns.length;
   const previousSlots104 = additions.map(({index}) => [index, WS.guns[index]]);
@@ -9153,6 +9218,10 @@ async function openProject(data,tab=false,activation104=null) {
     picSeq = Math.max(picSeq,Number(id.slice(1)));
   }
   state.pendingPic = null;state.recipe70=null;
+  const effectAdmission104=effectPlan104(stagedEffects104.frames,effectPins104());
+  for(const [src,value] of effectAdmission104.removed)if(frames93.get(src)===value){
+    frames93.delete(src);evictedEffects104.set(src,value)
+  }
   for(const [src,value] of stagedEffects104.frames)if(!frames93.has(src)){
     frames93.set(src,value);publishedEffects104.set(src,value);
   }
