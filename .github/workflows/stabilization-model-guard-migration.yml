@@ -1,0 +1,57 @@
+name: Known model integrity migration regression
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-model-guard-migration.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chrome
+            source: msedge
+          - browser: msedge
+            source: chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49729170289
+          name: historical-migration-${{ matrix.source }}
+          path: ${{ runner.temp }}/migration-opposite
+      - run: |
+          set -euo pipefail
+          cp qa/stabilization/{cross-browser-migration,legacy-schema-migration,historical-migration}.cjs "$RUNNER_TEMP/"
+          git checkout --detach f5d9d5fbcba989c0008861210cda5ee3d8903eaa
+          python3 studio104/build.py
+          python3 studio104/build.py --check
+          sha256sum Workshop_104.html > "$RUNNER_TEMP/model-guard-html.sha256"
+          python3 prepare.py
+          cp "$RUNNER_TEMP/"{cross-browser-migration,legacy-schema-migration,historical-migration}.cjs studio104/
+          cd studio104
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          MIGRATION_FIXTURES="$RUNNER_TEMP/migration-opposite" WORKSHOP_BROWSER=${{ matrix.browser }} node cross-browser-migration.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node legacy-schema-migration.cjs
+          WORKSHOP_BROWSER=${{ matrix.browser }} node historical-migration.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: model-guard-migration-${{ matrix.browser }}
+          path: |
+            studio104/*migration-results.json
+            studio104/legacy-schema-results.json
+            ${{ runner.temp }}/model-guard-html.sha256
