@@ -1,0 +1,53 @@
+name: Localization stage 16
+on:
+  push:
+    branches: [handoff/multilingual-localization-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6fdc1ffbe43f0a63d6d310288336fed91fb80779
+          path: source104
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Workshop_104.html
+            /gallery.part00
+            /gallery.part01
+            /gallery.part02
+            /opt90.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build candidate from pinned source
+        run: |
+          mkdir -p results
+          cat source104/gallery.part00 source104/gallery.part01 source104/gallery.part02 > source104/gallery90.js
+          echo 'dd23063e8e4c9e2fc189f5df23d56b021368bba47da59a0f831c162324bc1f49  source104/gallery90.js' | sha256sum -c -
+          node --check localization/stage16-browser.cjs
+          node localization/build-stage15-candidate.cjs source104/Workshop_104.html source104/Workshop-localized-stage16.html | tee results/build.json
+          sha256sum source104/Workshop_104.html source104/Workshop-localized-stage16.html > results/checksums.txt
+      - name: Install Playwright
+        run: |
+          npm install --prefix localization --no-save --no-package-lock --no-audit --no-fund playwright@1.55.0
+          localization/node_modules/.bin/playwright install --with-deps chromium
+      - name: Browser regression
+        run: node localization/stage16-browser.cjs source104/Workshop-localized-stage16.html results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: localization-stage16-${{ github.sha }}
+          path: |
+            results/
+            source104/Workshop-localized-stage16.html
+          if-no-files-found: warn
+          retention-days: 14
