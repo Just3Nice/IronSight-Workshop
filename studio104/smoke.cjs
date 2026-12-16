@@ -15,6 +15,8 @@ Object.defineProperty(w,'crypto',{value:crypto});w.URL.createObjectURL=()=> 'blo
 // Trace the actual renderer in a browser-free integration run. Pixel correctness
 // of the same shaders is checked separately in Mesa by gpu.sh.
 const trace=[],makeGL=()=>new Proxy({
+ // Actual WebGL boolean, not generic Proxy object.
+ isContextLost:()=>false,
  SCISSOR_BOX:42,getParameter:k=>k===42?[5,4,19,12]:8,isEnabled:()=>false,getExtension:()=>null,getUniformLocation:(_,k)=>k,
  getAttribLocation:(_,name)=>({aPos:0,aNrm:1,aUv:2,aZone:3,aPiece:4}[name]??1),
  getShaderParameter:()=>true,getProgramParameter:()=>true,
