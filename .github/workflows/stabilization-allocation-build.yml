@@ -1,4 +1,4 @@
-name: Isolated GPU allocation ownership gate
+name: Isolated GPU allocation ownership gate (corrected WebGL test double)
 on:
   push:
     branches: [stabilization/104-selection-allocation]
