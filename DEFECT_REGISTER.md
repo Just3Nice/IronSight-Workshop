@@ -18,3 +18,10 @@ Date: 2026-12-16. Evidence tied to production 8ffa30ee02c13ea6f7f3293f4de3d83fdb
 - Independent recovery bundle original+production complete history: PASS, git bundle verify + fetch + fsck and 269 tracked file SHA-256 checks against restored objects.
 - All 172 remote refs and 149 open PRs captured; 149 actual target-tip simulated merges, 143 clean and 6 conflicts. Manual semantic audit of every unrelated feature and unpushed local changes not certified.
 - No production patch, no merge, no changes to Stage 39. Links and exact hashes in STABILIZATION_BASELINE.md.
+
+## Follow-up — 2026-12-16
+
+- STAB-003: candidate committed in [Draft #165](https://github.com/Just3Nice/IronSight-Workshop/pull/165), primary npm ci enabled. Review/CI pending; not merged.
+- STAB-004: primary functional overlap of six conflict PRs reconciled against current production; see [handoff](qa/stabilization/HANDOFF_2026-12-16.md). Preserve newer implementations. Historical document/test line audit and joint disposition remain.
+- STAB-007: candidate fixed in [Draft #166](https://github.com/Just3Nice/IronSight-Workshop/pull/166); 9/13 baseline, 13/13 candidate; reproducible committed generated HTML. Full PR CI and review remain. Initial damaged test fixture corrected and checksum asserted.
+- STAB-010 (P0, CONFIRMED): [issue #167](https://github.com/Just3Nice/IronSight-Workshop/issues/167). [CI 49715899273](https://github.com/Just3Nice/IronSight-Workshop/actions/runs/49715899273) Chrome/Edge 0/4 direct selection failure acceptance; both false and rejected Renderer promises return true and change active project/model/menu. Root path commits before renderer result. Candidate fix not implemented yet; priority is transactional ordinary selection without regressions in project opening, startup, history or no-WebGL behavior.
