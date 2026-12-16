@@ -1,0 +1,49 @@
+name: Isolated GPU allocation ownership gate
+on:
+  push:
+    branches: [stabilization/104-selection-allocation]
+    paths: ['.github/workflows/stabilization-allocation-build.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          python3 studio104/build.py
+          python3 studio104/build.py --check
+          python3 prepare.py
+          cd studio104
+          npm install --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run stress
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          python3 studio104/build.py
+          python3 prepare.py
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          WORKSHOP_BROWSER=${{ matrix.browser }} node selection-allocation.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allocation-${{ matrix.browser }}
+          path: studio104/selection-allocation-results.json
