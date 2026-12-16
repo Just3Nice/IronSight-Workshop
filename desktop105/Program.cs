@@ -676,7 +676,7 @@ internal sealed class WorkshopWindow : Form
               if(window.__workshop105LocalImportAudit || window.__workshop105CatalogShard===1) {
                 checks.workshopExportImport=false;
                 const local=window.__workshop105LocalImportAudit;
-                const audit={mode:local?'local-export':'derived-ci-fixture',expected:0,loaded:0,failed:[],renderExpected:0,renderMode:'full',renders:[]};
+                const audit={mode:local?'local-export':'derived-ci-fixture',expected:0,loaded:0,failed:[],renderExpected:0,renderMode:'full',masklessDeclared:0,masklessPreserved:0,renders:[]};
                 catalog.exportImport=audit;
                 try {
                   let blob, source;
@@ -691,16 +691,23 @@ internal sealed class WorkshopWindow : Form
                     const original=await read94(row,files94.get(row.id));
                     const b='ci105-audit-base',v='v-ci105-audit-skin',g='geo-ci105audit',cat='Other';
                     const base={...original,id:b,name:'CI105 import base',cat};
-                    const skin={...original,id:v,name:'CI105 import skin',cat,base_id:b,variant:'CI105 skin',geo:g};
+                    const maskCanvas=document.createElement('canvas');maskCanvas.width=512;maskCanvas.height=512;
+                    const maskContext=maskCanvas.getContext('2d');maskContext.fillStyle='#000';maskContext.fillRect(0,0,512,512);
+                    const skin={...original,id:v,name:'CI105 import skin',cat,base_id:b,variant:'CI105 skin',geo:g,maskless:true,m:maskCanvas.toDataURL('image/png')};
                     const shape={parts:original.parts,pieces:original.pieces,edge:original.edge};
                     delete skin.parts;delete skin.pieces;delete skin.edge;
-                    source={format:'workshop-model-export-2',index:{guns:[{id:b,name:base.name,cat}],variants:[{id:v,name:skin.name,cat,base_id:b,variant:skin.variant}]},
+                    source={format:'workshop-model-export-2',index:{guns:[{id:b,name:base.name,cat}],variants:[{id:v,name:skin.name,cat,base_id:b,variant:skin.variant,maskless:true}]},
                       models:{[b]:base,[v]:skin,[g]:shape}};
                     blob=new Blob([JSON.stringify(source)],{type:'application/json'});
                   }
                   if(source.format!=='workshop-model-export-2')throw Error('unexpected export format');
                   const expected=[...source.index.guns,...source.index.variants].map(x=>x.id);
                   audit.expected=expected.length;
+                  for(const entry of source.index.variants){
+                    const record=source.models[entry.id];
+                    if(record && (entry.maskless===true)!==(record.maskless===true))throw Error('inconsistent maskless metadata: '+entry.id);
+                    if(record?.maskless===true)audit.masklessDeclared++;
+                  }
                   if(!expected.length||new Set(expected).size!==expected.length)throw Error('empty/duplicate index');
                   // Snapshot only pre-existing builtins absent from the export. An existing model
                   // with the same ID must not silently replace a supplied record.
@@ -728,7 +735,9 @@ internal sealed class WorkshopWindow : Form
                       if(actual.lazy||actual.id!==id)throw Error('identity/lazy mismatch');
                       for(const k of ['d','m'])if(typeof row[k]!=='string'||actual[k]!==row[k])throw Error('texture mismatch: '+k);
                       for(const k of ['parts','pieces','edge'])if(shape[k]===undefined||!equal(actual[k],shape[k]))throw Error('geometry mismatch: '+k);
+                      if((actual.maskless===true)!==(row.maskless===true))throw Error('maskless metadata mismatch');
                       if(!(geo(i).nTri>0))throw Error('empty geometry');
+                      if(row.maskless===true)audit.masklessPreserved++;
                       audit.loaded++;
                     }catch(e){audit.failed.push({id,error:String(e)});}
                   }
@@ -753,7 +762,7 @@ internal sealed class WorkshopWindow : Form
                     }catch(e){item.error=String(e);}
                     audit.renders.push(item);
                   }
-                  checks.workshopExportImport=audit.loaded===audit.expected&&audit.failed.length===0&&audit.renders.length===audit.expected&&audit.renderExpected===audit.expected&&samples.length>0&&audit.renders.every((x,i)=>x.passed&&x.id===expected[i]);
+                  checks.workshopExportImport=audit.masklessPreserved===audit.masklessDeclared&&audit.loaded===audit.expected&&audit.failed.length===0&&audit.renders.length===audit.expected&&audit.renderExpected===audit.expected&&samples.length>0&&audit.renders.every((x,i)=>x.passed&&x.id===expected[i]);
                 }catch(e){audit.error=String(e);}
               }
               try { catalog.gunsIndexPresent = (await fetch('./guns/index.json', {cache:'no-store'})).ok; } catch (e) {}
