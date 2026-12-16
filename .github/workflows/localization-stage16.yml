@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +30,7 @@ jobs:
           node-version: 24
       - name: Build candidate from pinned source
         run: |
+          set -o pipefail
           mkdir -p results
           cat source104/gallery.part00 source104/gallery.part01 source104/gallery.part02 > source104/gallery90.js
           echo 'dd23063e8e4c9e2fc189f5df23d56b021368bba47da59a0f831c162324bc1f49  source104/gallery90.js' | sha256sum -c -
