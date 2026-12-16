@@ -1,0 +1,6678 @@
+{
+  "title": "Weapon Workshop — Russian localization reference",
+  "locale": "ru",
+  "source": {
+    "repository": "Just3Nice/IronSight-Workshop",
+    "commit": "6fdc1ffbe43f0a63d6d310288336fed91fb80779",
+    "path": "Workshop_104.html",
+    "mainDictionaryLine": 10898,
+    "extensionDictionaryLine": 10901,
+    "url": "https://github.com/Just3Nice/IronSight-Workshop/blob/6fdc1ffbe43f0a63d6d310288336fed91fb80779/Workshop_104.html"
+  },
+  "status": "Existing translation extracted verbatim; review required. The legacy dictionary includes machine-translated text, duplicate aliases, and non-UI/code fragments. Do not integrate wholesale. Supplemental rows are literal five-language arrays with Cyrillic Russian entries; dynamic strings, other formats and hard-coded UI text may be missing. Match actual upstream localization keys and preserve placeholders. No runtime/editor/game assets included.",
+  "counts": {
+    "mainDictionary": 982,
+    "extensionDictionary": 32,
+    "combinedEntries": 1014,
+    "supplementalPairs": 317
+  },
+  "mainDictionary": [
+    {
+      "sourceKey": "\" + users.join(\", \") + \"",
+      "en": "\" + users.join(\", \") + \"",
+      "ru": "\"+ user.join(\", \")+\""
+    },
+    {
+      "sourceKey": "(identical copies), so the sticker shows there too.",
+      "en": "(identical copies), so the sticker shows there too.",
+      "ru": "(Тождественны копии), так что наклейка показывает там тоже."
+    },
+    {
+      "sourceKey": "(inverted)",
+      "en": "(inverted)",
+      "ru": "(перевернутый)"
+    },
+    {
+      "sourceKey": "(older",
+      "en": "(older",
+      "ru": "(старший)"
+    },
+    {
+      "sourceKey": "(pointer: coarse)",
+      "en": "(pointer: coarse)",
+      "ru": "(показатель: грубый)"
+    },
+    {
+      "sourceKey": ").replace(/[^0-9]/g,",
+      "en": ").replace(/[^0-9]/g,",
+      "ru": ".replace(/[0-9]/g),"
+    },
+    {
+      "sourceKey": ").replace(/_/g,",
+      "en": ").replace(/_/g,",
+      "ru": "заменить (/_/g),"
+    },
+    {
+      "sourceKey": ").slice(0, 18), credit: String(d.credit ||",
+      "en": ").slice(0, 18), credit: String(d.credit ||",
+      "ru": ".slice(0, 18), кредит: String(d.credit | |"
+    },
+    {
+      "sourceKey": ").slice(0, 3) : String(t ||",
+      "en": ").slice(0, 3) : String(t ||",
+      "ru": ".slice(0, 3): String(t | |"
+    },
+    {
+      "sourceKey": ").slice(0,40) ||",
+      "en": ").slice(0,40) ||",
+      "ru": ".slice(0,40) | |"
+    },
+    {
+      "sourceKey": "+ (Ly.edits.length ? JSON.stringify(Ly.edits) :",
+      "en": "+ (Ly.edits.length ? JSON.stringify(Ly.edits) :",
+      "ru": "+ (Ly.edits.length? JSON.stringify(Ly.edits) :"
+    },
+    {
+      "sourceKey": "+ (Ly.tint.s ? Ly.tint.c + Ly.tint.s :",
+      "en": "+ (Ly.tint.s ? Ly.tint.c + Ly.tint.s :",
+      "ru": "+ (Ly.tint.s? Ly.tint.c + Ly.tint.s :)"
+    },
+    {
+      "sourceKey": "+ Add layer",
+      "en": "+ Add layer",
+      "ru": "+ Добавить слой"
+    },
+    {
+      "sourceKey": "+ Ly.op +",
+      "en": "+ Ly.op +",
+      "ru": "+ Ly.op +"
+    },
+    {
+      "sourceKey": "+ id +",
+      "en": "+ id +",
+      "ru": "+id +"
+    },
+    {
+      "sourceKey": "+ kind +",
+      "en": "+ kind +",
+      "ru": "+ вид +"
+    },
+    {
+      "sourceKey": "+ kind :",
+      "en": "+ kind :",
+      "ru": "+ вид:"
+    },
+    {
+      "sourceKey": "+ m.cols.join(",
+      "en": "+ m.cols.join(",
+      "ru": "+ m.cols.join()"
+    },
+    {
+      "sourceKey": "+ m.soft + (m.inv ?",
+      "en": "+ m.soft + (m.inv ?",
+      "ru": "+ m.soft + (m.inv)"
+    },
+    {
+      "sourceKey": "+ m.tol +",
+      "en": "+ m.tol +",
+      "ru": "+ m.tol +"
+    },
+    {
+      "sourceKey": "+ slug(d.gun) +",
+      "en": "+ slug(d.gun) +",
+      "ru": "+ слизняк (д.п.) +"
+    },
+    {
+      "sourceKey": "+ Слой",
+      "en": "+ Layer",
+      "ru": "+ Слой"
+    },
+    {
+      "sourceKey": ", image: Ly.from ||",
+      "en": ", image: Ly.from ||",
+      "ru": "Изображение: Ly. from | |"
+    },
+    {
+      "sourceKey": ", p, tri, u: u / 1e4, v: v / 1e4, s, r, c:",
+      "en": ", p, tri, u: u / 1e4, v: v / 1e4, s, r, c:",
+      "ru": ", p, tri, u: u / 1e4, v: v / 1e4, s, r, c:"
+    },
+    {
+      "sourceKey": ", paint:",
+      "en": ", paint:",
+      "ru": "Краска:"
+    },
+    {
+      "sourceKey": ", s: 100, r: 0, x: 0, y: 0, gl: 30, me: 10, tc:",
+      "en": ", s: 100, r: 0, x: 0, y: 0, gl: 30, me: 10, tc:",
+      "ru": "s: 100, r: 0, x: 0, у: 0, гл: 30, я: 10, тс:"
+    },
+    {
+      "sourceKey": ", solid:",
+      "en": ", solid:",
+      "ru": "Твердо:"
+    },
+    {
+      "sourceKey": ", upload:",
+      "en": ", upload:",
+      "ru": "Загрузить:"
+    },
+    {
+      "sourceKey": ", геометрия, UV, маски и итоговая текстура.",
+      "en": "Geometry, UV, masks and final texture.",
+      "ru": ", геометрия, UV, маски и итоговая текстура."
+    },
+    {
+      "sourceKey": ". Check your connection and pick it again.",
+      "en": ". Check your connection and pick it again.",
+      "ru": "Проверьте соединение и выберите его снова."
+    },
+    {
+      "sourceKey": ". Square, 4096 × 4096 is best (2048 works too).",
+      "en": ". Square, 4096 × 4096 is best (2048 works too).",
+      "ru": "Площадь 4096 × 4096 лучше всего (2048 работ тоже)."
+    },
+    {
+      "sourceKey": ". Выберите меньше файлов.",
+      "en": "Choose fewer files.",
+      "ru": ". Выберите меньше файлов."
+    },
+    {
+      "sourceKey": ". Кнопка Undo отменит всю операцию.",
+      "en": "The Undo button will cancel the entire operation.",
+      "ru": ". Кнопка Undo отменит всю операцию."
+    },
+    {
+      "sourceKey": ". Нажмите «Сохранить проект», чтобы сохранить все слои.",
+      "en": "Click Save Project to save all the layers.",
+      "ru": ". Нажмите «Сохранить проект», чтобы сохранить все слои."
+    },
+    {
+      "sourceKey": ". Скины со своей геометрией:",
+      "en": "Skins with their own geometry:",
+      "ru": ". Скины со своей геометрией:"
+    },
+    {
+      "sourceKey": ".json",
+      "en": ".json",
+      "ru": ".json"
+    },
+    {
+      "sourceKey": ".stage .tools",
+      "en": ".stage .tools",
+      "ru": ".stage .tools"
+    },
+    {
+      "sourceKey": "0 && S.pre.idx",
+      "en": "0 && S.pre.idx",
+      "ru": "0 & & S.pre.idx"
+    },
+    {
+      "sourceKey": "0 / 8 on this gun",
+      "en": "0 / 8 on this gun",
+      "ru": "0/8 на этом пистолете"
+    },
+    {
+      "sourceKey": "3D preview of the gun with your camo",
+      "en": "3D preview of the gun with your camo",
+      "ru": "3D-предварительный просмотр пистолета с вашим камуфляжем"
+    },
+    {
+      "sourceKey": "600 11px",
+      "en": "600 11px",
+      "ru": "600 11px"
+    },
+    {
+      "sourceKey": "7 карт PNG · ZIP готов",
+      "en": "7 PNG maps · ZIP ready",
+      "ru": "7 карт PNG · ZIP готов"
+    },
+    {
+      "sourceKey": ": too many, the design has no code",
+      "en": ": too many, the design has no code",
+      "ru": "Слишком много, дизайн не имеет кода"
+    },
+    {
+      "sourceKey": ": where you haven't painted, the layers below show through.",
+      "en": ": where you haven't painted, the layers below show through.",
+      "ru": ": где вы не рисовали, слои ниже показывают через."
+    },
+    {
+      "sourceKey": "A + B mix",
+      "en": "A + B mix",
+      "ru": "Смесь + B"
+    },
+    {
+      "sourceKey": "A code holds the whole design: both patterns with all their layers, blends, masks and shape edits, then zones, finish and stickers.",
+      "en": "A code holds the whole design: both patterns with all their layers, blends, masks and shape edits, then zones, finish and stickers.",
+      "ru": "Код содержит весь дизайн: оба шаблона со всеми их слоями, смесями, масками и правками формы, затем зоны, отделку и наклейки."
+    },
+    {
+      "sourceKey": "A fan project for the Ironsight Revival playtest. The weapon models come from the game's own files and are used only for this preview.",
+      "en": "A fan project for the Ironsight Revival playtest. The weapon models come from the game's own files and are used only for this preview.",
+      "ru": "Фанатский проект для теста Ironsight Revival. Модели оружия взяты из собственных файлов игры и используются только для этого предварительного просмотра."
+    },
+    {
+      "sourceKey": "A gun holds",
+      "en": "A gun holds",
+      "ru": "Оружие держит"
+    },
+    {
+      "sourceKey": "A layer holds at most",
+      "en": "A layer holds at most",
+      "ru": "Слоем держится максимум"
+    },
+    {
+      "sourceKey": "A pattern holds at most",
+      "en": "A pattern holds at most",
+      "ru": "Узор держится в лучшем случае"
+    },
+    {
+      "sourceKey": "A picture sticker",
+      "en": "A picture sticker",
+      "ru": "Наклейка с изображением"
+    },
+    {
+      "sourceKey": "A second pattern for other parts of the gun.",
+      "en": "A second pattern for other parts of the gun.",
+      "ru": "Второй образец для других частей пистолета."
+    },
+    {
+      "sourceKey": "A submission",
+      "en": "A submission",
+      "ru": "Представление"
+    },
+    {
+      "sourceKey": "Accent",
+      "en": "Accent",
+      "ru": "Акцент"
+    },
+    {
+      "sourceKey": "Add a layer above the selected one",
+      "en": "Add a layer above the selected one",
+      "ru": "Добавить слой выше выбранного"
+    },
+    {
+      "sourceKey": "Add a sticker",
+      "en": "Add a sticker",
+      "ru": "Добавить стикер"
+    },
+    {
+      "sourceKey": "All",
+      "en": "All",
+      "ru": "Все"
+    },
+    {
+      "sourceKey": "Approve",
+      "en": "Approve",
+      "ru": "одобрять"
+    },
+    {
+      "sourceKey": "Approved",
+      "en": "Approved",
+      "ru": "Утвержденный"
+    },
+    {
+      "sourceKey": "Approved camos",
+      "en": "Approved camos",
+      "ru": "Утвержденные камуфляжи"
+    },
+    {
+      "sourceKey": "Approved camos ship in a launcher update",
+      "en": "Approved camos ship in a launcher update",
+      "ru": "Утвержден корабль камос в обновлении пусковой установки"
+    },
+    {
+      "sourceKey": "Arctic",
+      "en": "Arctic",
+      "ru": "Арктика"
+    },
+    {
+      "sourceKey": "Arial Narrow Bold",
+      "en": "Arial Narrow Bold",
+      "ru": "Ариал Узкий Жир"
+    },
+    {
+      "sourceKey": "As is",
+      "en": "As is",
+      "ru": "Как и есть."
+    },
+    {
+      "sourceKey": "Assault rifles",
+      "en": "Assault rifles",
+      "ru": "Штурмовые винтовки"
+    },
+    {
+      "sourceKey": "Back to the side view",
+      "en": "Back to the side view",
+      "ru": "Вернуться в вид сбоку"
+    },
+    {
+      "sourceKey": "Barlow",
+      "en": "Barlow",
+      "ru": "Барлоу"
+    },
+    {
+      "sourceKey": "Base",
+      "en": "Base",
+      "ru": "Основа"
+    },
+    {
+      "sourceKey": "Battle-worn",
+      "en": "Battle-worn",
+      "ru": "битва"
+    },
+    {
+      "sourceKey": "Blend & mask",
+      "en": "Blend & mask",
+      "ru": "Смешивание и маска"
+    },
+    {
+      "sourceKey": "Blend edges",
+      "en": "Blend edges",
+      "ru": "Смелые края"
+    },
+    {
+      "sourceKey": "Blend with the layers below",
+      "en": "Blend with the layers below",
+      "ru": "Смешайте с слоями ниже"
+    },
+    {
+      "sourceKey": "Bottom layer",
+      "en": "Bottom layer",
+      "ru": "Нижний слой"
+    },
+    {
+      "sourceKey": "Brightness",
+      "en": "Brightness",
+      "ru": "Яркость"
+    },
+    {
+      "sourceKey": "Brush",
+      "en": "Brush",
+      "ru": "Кисть"
+    },
+    {
+      "sourceKey": "Brush size",
+      "en": "Brush size",
+      "ru": "Размер кисти"
+    },
+    {
+      "sourceKey": "Brush tool",
+      "en": "Brush tool",
+      "ru": "Инструмент для чистки"
+    },
+    {
+      "sourceKey": "Bumps and grooves from the weapon's surface map",
+      "en": "Bumps and grooves from the weapon's surface map",
+      "ru": "Накачки и канавки с карты поверхности оружия"
+    },
+    {
+      "sourceKey": "Busy",
+      "en": "Busy",
+      "ru": "занят"
+    },
+    {
+      "sourceKey": "Camo code",
+      "en": "Camo code",
+      "ru": "Код камо"
+    },
+    {
+      "sourceKey": "Camo codes start with",
+      "en": "Camo codes start with",
+      "ru": "Коды камуфляжа начинаются с"
+    },
+    {
+      "sourceKey": "Camo name",
+      "en": "Camo name",
+      "ru": "Имя камо"
+    },
+    {
+      "sourceKey": "Camo zones still draw over it: set them to Plain to see it alone.",
+      "en": "Camo zones still draw over it: set them to Plain to see it alone.",
+      "ru": "Камо-зоны все еще рисуют над ним: поставьте их на равнину, чтобы увидеть его в одиночку."
+    },
+    {
+      "sourceKey": "Change picture…",
+      "en": "Change picture…",
+      "ru": "Изменить картину..."
+    },
+    {
+      "sourceKey": "Chevron",
+      "en": "Chevron",
+      "ru": "Шеврон"
+    },
+    {
+      "sourceKey": "Choose a picture",
+      "en": "Choose a picture",
+      "ru": "Выберите картинку"
+    },
+    {
+      "sourceKey": "Chrome",
+      "en": "Chrome",
+      "ru": "Хром"
+    },
+    {
+      "sourceKey": "Circle",
+      "en": "Circle",
+      "ru": "Круг"
+    },
+    {
+      "sourceKey": "Clear mask",
+      "en": "Clear mask",
+      "ru": "Чистая маска"
+    },
+    {
+      "sourceKey": "Clear shape edits",
+      "en": "Clear shape edits",
+      "ru": "Чистая форма редактирования"
+    },
+    {
+      "sourceKey": "Click",
+      "en": "Click",
+      "ru": "щелкнуть"
+    },
+    {
+      "sourceKey": "Click a part on the gun",
+      "en": "Click a part on the gun",
+      "ru": "Нажмите на часть пистолета"
+    },
+    {
+      "sourceKey": "Click a shape in this layer to recolour it",
+      "en": "Click a shape in this layer to recolour it",
+      "ru": "Нажмите на форму в этом слое, чтобы перекрасить его"
+    },
+    {
+      "sourceKey": "Click a shape in this layer to recolour it. Shapes that cross the tile's edge stay whole.",
+      "en": "Click a shape in this layer to recolour it. Shapes that cross the tile's edge stay whole.",
+      "ru": "Нажмите на форму в этом слое, чтобы перекрасить его. Формы, которые пересекают край плитки, остаются целыми."
+    },
+    {
+      "sourceKey": "Click a sticker to select it · drag to turn",
+      "en": "Click a sticker to select it · drag to turn",
+      "ru": "Нажмите наклейку, чтобы выбрать ее · перетащить, чтобы повернуть"
+    },
+    {
+      "sourceKey": "Click the gun…",
+      "en": "Click the gun…",
+      "ru": "Нажмите на пистолет..."
+    },
+    {
+      "sourceKey": "Click to place the",
+      "en": "Click to place the",
+      "ru": "Нажмите, чтобы разместить"
+    },
+    {
+      "sourceKey": "Code & send",
+      "en": "Code & send",
+      "ru": "Код и отправка"
+    },
+    {
+      "sourceKey": "Colour",
+      "en": "Colour",
+      "ru": "Цвет"
+    },
+    {
+      "sourceKey": "Colour each part by its zone",
+      "en": "Colour each part by its zone",
+      "ru": "Окраска каждой части по ее зоне"
+    },
+    {
+      "sourceKey": "Colours",
+      "en": "Colours",
+      "ru": "Цвета"
+    },
+    {
+      "sourceKey": "Colours it goes on · up to 4",
+      "en": "Colours it goes on · up to 4",
+      "ru": "Цвета, которые он имеет; до 4"
+    },
+    {
+      "sourceKey": "Contrast",
+      "en": "Contrast",
+      "ru": "Контраст"
+    },
+    {
+      "sourceKey": "Copied.",
+      "en": "Copied.",
+      "ru": "Скопировано."
+    },
+    {
+      "sourceKey": "Copperhead",
+      "en": "Copperhead",
+      "ru": "Медный Голов"
+    },
+    {
+      "sourceKey": "Copy",
+      "en": "Copy",
+      "ru": "Копировать"
+    },
+    {
+      "sourceKey": "Copy the selected layer",
+      "en": "Copy the selected layer",
+      "ru": "Копировать выбранный слой"
+    },
+    {
+      "sourceKey": "Copy to all zones",
+      "en": "Copy to all zones",
+      "ru": "Копировать во все зоны"
+    },
+    {
+      "sourceKey": "Couldn't load the",
+      "en": "Couldn't load the",
+      "ru": "Не смог загрузить"
+    },
+    {
+      "sourceKey": "Coverage",
+      "en": "Coverage",
+      "ru": "Охват"
+    },
+    {
+      "sourceKey": "Credit as",
+      "en": "Credit as",
+      "ru": "Кредит как"
+    },
+    {
+      "sourceKey": "Cyan lines are the parts that wear your camo, grey lines the parts that don't.",
+      "en": "Cyan lines are the parts that wear your camo, grey lines the parts that don't.",
+      "ru": "Циановые линии — это части, которые носят ваше камуфляж, серые линии — части, которые не носят."
+    },
+    {
+      "sourceKey": "Damascus",
+      "en": "Damascus",
+      "ru": "Дамаск"
+    },
+    {
+      "sourceKey": "Darken",
+      "en": "Darken",
+      "ru": "Темный"
+    },
+    {
+      "sourceKey": "Darken where it's hidden",
+      "en": "Darken where it's hidden",
+      "ru": "Темнеет там, где спрятано"
+    },
+    {
+      "sourceKey": "Decline",
+      "en": "Decline",
+      "ru": "снижение"
+    },
+    {
+      "sourceKey": "Declined",
+      "en": "Declined",
+      "ru": "убыток"
+    },
+    {
+      "sourceKey": "Delete",
+      "en": "Delete",
+      "ru": "Удалить"
+    },
+    {
+      "sourceKey": "Delete the selected layer",
+      "en": "Delete the selected layer",
+      "ru": "Удалить выбранный слой"
+    },
+    {
+      "sourceKey": "Deleted. Undo brings it back.",
+      "en": "Deleted. Undo brings it back.",
+      "ru": "Удален, отключи его."
+    },
+    {
+      "sourceKey": "Desert",
+      "en": "Desert",
+      "ru": "пустыня"
+    },
+    {
+      "sourceKey": "Detail",
+      "en": "Detail",
+      "ru": "Детали"
+    },
+    {
+      "sourceKey": "Difference",
+      "en": "Difference",
+      "ru": "Разница"
+    },
+    {
+      "sourceKey": "Digital",
+      "en": "Digital",
+      "ru": "цифровой"
+    },
+    {
+      "sourceKey": "Drag to paint · Alt-drag or right-drag to turn · scroll to zoom",
+      "en": "Drag to paint · Alt-drag or right-drag to turn · scroll to zoom",
+      "ru": "Тяните для рисования · Alt или правая кнопка для вращения · колесо для масштаба"
+    },
+    {
+      "sourceKey": "Drag to paint · Turn to rotate · pinch to zoom",
+      "en": "Drag to paint · Turn to rotate · pinch to zoom",
+      "ru": "Перетаскивайте краску · Поверните на поворот · ущипните для увеличения"
+    },
+    {
+      "sourceKey": "Drag to turn the weapon (with the brush: hold Alt, or drag with the right mouse button)",
+      "en": "Drag to turn the weapon (with the brush: hold Alt, or drag with the right mouse button)",
+      "ru": "Перетащите оружие (с кистью: удерживайте Alt или перетащите правой кнопкой мыши)"
+    },
+    {
+      "sourceKey": "Drag to turn · pinch to zoom",
+      "en": "Drag to turn · pinch to zoom",
+      "ru": "Drag to turn · ущипнуть, чтобы увеличить"
+    },
+    {
+      "sourceKey": "Drag to turn · scroll or pinch to zoom",
+      "en": "Drag to turn · scroll or pinch to zoom",
+      "ru": "Вращение мышью · масштаб колесом или щипком"
+    },
+    {
+      "sourceKey": "Drag to turn · scroll to zoom",
+      "en": "Drag to turn · scroll to zoom",
+      "ru": "Drag to turn · прокрутка до зума"
+    },
+    {
+      "sourceKey": "Duplicate",
+      "en": "Duplicate",
+      "ru": "дублировать"
+    },
+    {
+      "sourceKey": "EXT_texture_filter_anisotropic",
+      "en": "EXT_texture_filter_anisotropic",
+      "ru": "EXT_texture_filter_anisotropic"
+    },
+    {
+      "sourceKey": "Edges",
+      "en": "Edges",
+      "ru": "Очки"
+    },
+    {
+      "sourceKey": "Ember",
+      "en": "Ember",
+      "ru": "Эмбер"
+    },
+    {
+      "sourceKey": "Emblems, text and your own pictures, drawn into this weapon's texture.",
+      "en": "Emblems, text and your own pictures, drawn into this weapon's texture.",
+      "ru": "Эмблемы, текст и ваши собственные фотографии, втянутые в текстуру этого оружия."
+    },
+    {
+      "sourceKey": "Enter",
+      "en": "Enter",
+      "ru": "Входить"
+    },
+    {
+      "sourceKey": "Erase:",
+      "en": "Erase:",
+      "ru": "Стирать:"
+    },
+    {
+      "sourceKey": "Erase: hide it",
+      "en": "Erase: hide it",
+      "ru": "Скрыть: Спрячьте"
+    },
+    {
+      "sourceKey": "Every shape of this colour",
+      "en": "Every shape of this colour",
+      "ru": "Каждая форма этого цвета"
+    },
+    {
+      "sourceKey": "Everywhere",
+      "en": "Everywhere",
+      "ru": "Везде и всюду"
+    },
+    {
+      "sourceKey": "Extra",
+      "en": "Extra",
+      "ru": "Доп."
+    },
+    {
+      "sourceKey": "Factory",
+      "en": "Factory",
+      "ru": "Фабрика"
+    },
+    {
+      "sourceKey": "Fill a square",
+      "en": "Fill a square",
+      "ru": "Заполните квадрат"
+    },
+    {
+      "sourceKey": "Fill area",
+      "en": "Fill area",
+      "ru": "Заполните площадь"
+    },
+    {
+      "sourceKey": "Fill of",
+      "en": "Fill of",
+      "ru": "Наполнить"
+    },
+    {
+      "sourceKey": "Find a weapon",
+      "en": "Find a weapon",
+      "ru": "Найди оружие"
+    },
+    {
+      "sourceKey": "Finish",
+      "en": "Finish",
+      "ru": "Блеск"
+    },
+    {
+      "sourceKey": "Finish and wear show in the preview; the team sets them up in game.",
+      "en": "Finish and wear show in the preview; the team sets them up in game.",
+      "ru": "Завершите и наденьте шоу в предварительном просмотре; команда устанавливает их в игре."
+    },
+    {
+      "sourceKey": "Flecktarn",
+      "en": "Flecktarn",
+      "ru": "Флектарн"
+    },
+    {
+      "sourceKey": "Flip",
+      "en": "Flip",
+      "ru": "Отразить"
+    },
+    {
+      "sourceKey": "For the finest detail:",
+      "en": "For the finest detail:",
+      "ru": "Для самых тонких деталей:"
+    },
+    {
+      "sourceKey": "Full skin",
+      "en": "Full skin",
+      "ru": "Полный скин"
+    },
+    {
+      "sourceKey": "Game repeats tile on gun",
+      "en": "Game repeats tile on gun",
+      "ru": "Игра повторяет плитку на пистолете"
+    },
+    {
+      "sourceKey": "Game texture",
+      "en": "Game texture",
+      "ru": "Текстура игры"
+    },
+    {
+      "sourceKey": "Generate",
+      "en": "Generate",
+      "ru": "Создать"
+    },
+    {
+      "sourceKey": "Generator",
+      "en": "Generator",
+      "ru": "Генератор"
+    },
+    {
+      "sourceKey": "Generator ·",
+      "en": "Generator ·",
+      "ru": "генератор ·"
+    },
+    {
+      "sourceKey": "Give your camo a name first.",
+      "en": "Give your camo a name first.",
+      "ru": "Сначала дай своему камуфляжу имя."
+    },
+    {
+      "sourceKey": "Gloss",
+      "en": "Gloss",
+      "ru": "Глянец"
+    },
+    {
+      "sourceKey": "Gold",
+      "en": "Gold",
+      "ru": "Золото"
+    },
+    {
+      "sourceKey": "Grain",
+      "en": "Grain",
+      "ru": "Зернистость"
+    },
+    {
+      "sourceKey": "Gun",
+      "en": "Gun",
+      "ru": "Оружие"
+    },
+    {
+      "sourceKey": "Gun texture",
+      "en": "Gun texture",
+      "ru": "Оружейная текстура"
+    },
+    {
+      "sourceKey": "Height",
+      "en": "Height",
+      "ru": "Высота"
+    },
+    {
+      "sourceKey": "Hide",
+      "en": "Hide",
+      "ru": "Скрыть"
+    },
+    {
+      "sourceKey": "Hide this layer",
+      "en": "Hide this layer",
+      "ru": "Спрячьте этот слой"
+    },
+    {
+      "sourceKey": "How Pattern B sits on Pattern A",
+      "en": "How Pattern B sits on Pattern A",
+      "ru": "Как Паттерн B сидит на Паттерне А"
+    },
+    {
+      "sourceKey": "Hue",
+      "en": "Hue",
+      "ru": "Цветовой тон"
+    },
+    {
+      "sourceKey": "I'd like it as a moving camo (like Molten and Storm)",
+      "en": "I'd like it as a moving camo (like Molten and Storm)",
+      "ru": "Я бы хотел, чтобы это было движущееся камуфляжное видео (например, Molten and Storm)."
+    },
+    {
+      "sourceKey": "ICE Refit",
+      "en": "ICE Refit",
+      "ru": "ICE Refit"
+    },
+    {
+      "sourceKey": "Impact",
+      "en": "Impact",
+      "ru": "Воздействие"
+    },
+    {
+      "sourceKey": "Invert: show it everywhere except the mask",
+      "en": "Invert: show it everywhere except the mask",
+      "ru": "Инверт: покажите его везде, кроме маски"
+    },
+    {
+      "sourceKey": "Ironsight Revival · Workshop 0.50",
+      "en": "Ironsight Revival · Workshop 0.50",
+      "ru": "Ironsight Revival · Мастерская 0.50"
+    },
+    {
+      "sourceKey": "It goes above the selected layer. Layers higher in the list sit on top.",
+      "en": "It goes above the selected layer. Layers higher in the list sit on top.",
+      "ru": "Он идет выше выбранного слоя. Слои выше в списке сидят сверху."
+    },
+    {
+      "sourceKey": "It's my own work: no logos, brands or other people's art",
+      "en": "It's my own work: no logos, brands or other people's art",
+      "ru": "Это моя работа: никаких логотипов, брендов или других произведений искусства."
+    },
+    {
+      "sourceKey": "Jungle",
+      "en": "Jungle",
+      "ru": "Джунгли"
+    },
+    {
+      "sourceKey": "Layer",
+      "en": "Layer",
+      "ru": "Слой"
+    },
+    {
+      "sourceKey": "Layer 1",
+      "en": "Layer 1",
+      "ru": "Слой 1"
+    },
+    {
+      "sourceKey": "Layer 1: Splinter",
+      "en": "Layer 1: Splinter",
+      "ru": "Слой 1: Splinter"
+    },
+    {
+      "sourceKey": "Layers ·",
+      "en": "Layers ·",
+      "ru": "Слои ·"
+    },
+    {
+      "sourceKey": "Layers · 1 of 10",
+      "en": "Layers · 1 of 10",
+      "ru": "Слои · 1 из 10"
+    },
+    {
+      "sourceKey": "Layers, top first",
+      "en": "Layers, top first",
+      "ru": "Слои, первые"
+    },
+    {
+      "sourceKey": "Lighten",
+      "en": "Lighten",
+      "ru": "Светлый"
+    },
+    {
+      "sourceKey": "Lines only",
+      "en": "Lines only",
+      "ru": "Только линии"
+    },
+    {
+      "sourceKey": "Load",
+      "en": "Load",
+      "ru": "Загрузить"
+    },
+    {
+      "sourceKey": "Loaded (",
+      "en": "Loaded (",
+      "ru": "Загруженный ()"
+    },
+    {
+      "sourceKey": "Loaded an IRC1 code (one pattern on the main zone).",
+      "en": "Loaded an IRC1 code (one pattern on the main zone).",
+      "ru": "Загрузил код IRC1 (один шаблон на основной зоне)."
+    },
+    {
+      "sourceKey": "Loaded.",
+      "en": "Loaded.",
+      "ru": "Загружено."
+    },
+    {
+      "sourceKey": "Loading the",
+      "en": "Loading the",
+      "ru": "Загрузить"
+    },
+    {
+      "sourceKey": "Loading the gun…",
+      "en": "Loading the gun…",
+      "ru": "Заряжая пистолет..."
+    },
+    {
+      "sourceKey": "Loading…",
+      "en": "Loading…",
+      "ru": "Загрузка..."
+    },
+    {
+      "sourceKey": "M4 ACC-M",
+      "en": "M4 ACC-M",
+      "ru": "M4 ACC-M"
+    },
+    {
+      "sourceKey": "M4 ACC-M · ICE",
+      "en": "M4 ACC-M · ICE",
+      "ru": "M4 ACC-M · ICE"
+    },
+    {
+      "sourceKey": "Made from",
+      "en": "Made from",
+      "ru": "Изготовлен из"
+    },
+    {
+      "sourceKey": "Main",
+      "en": "Main",
+      "ru": "Основная"
+    },
+    {
+      "sourceKey": "Make a camo for any gun, knife or melee weapon, choose which parts wear it, add a finish, stickers and your own pictures, then send it in.",
+      "en": "Make a camo for any gun, knife or melee weapon, choose which parts wear it, add a finish, stickers and your own pictures, then send it in.",
+      "ru": "Сделайте камуфляж для любого пистолета, ножа или оружия ближнего боя, выберите, какие детали носить его, добавьте отделку, наклейки и свои собственные фотографии, а затем отправьте его."
+    },
+    {
+      "sourceKey": "Make your camo",
+      "en": "Make your camo",
+      "ru": "Сделать камуфляж"
+    },
+    {
+      "sourceKey": "Mask: where this layer shows",
+      "en": "Mask: where this layer shows",
+      "ru": "Маска: где этот слой показывает"
+    },
+    {
+      "sourceKey": "Metallic",
+      "en": "Metallic",
+      "ru": "Металл"
+    },
+    {
+      "sourceKey": "Mirror",
+      "en": "Mirror",
+      "ru": "Зеркало"
+    },
+    {
+      "sourceKey": "Move mirrored left and right parts together",
+      "en": "Move mirrored left and right parts together",
+      "ru": "Двигайтесь зеркально левой и правой частями вместе"
+    },
+    {
+      "sourceKey": "Move the selected layer down",
+      "en": "Move the selected layer down",
+      "ru": "Переместить выбранный слой вниз"
+    },
+    {
+      "sourceKey": "Move the selected layer up",
+      "en": "Move the selected layer up",
+      "ru": "Переместить выбранный слой вверх"
+    },
+    {
+      "sourceKey": "Move: click the gun",
+      "en": "Move: click the gun",
+      "ru": "Оригинальное название: Click the Gun"
+    },
+    {
+      "sourceKey": "Moving",
+      "en": "Moving",
+      "ru": "двигаться"
+    },
+    {
+      "sourceKey": "Multiply",
+      "en": "Multiply",
+      "ru": "Умножение"
+    },
+    {
+      "sourceKey": "Neon",
+      "en": "Neon",
+      "ru": "Неоновый"
+    },
+    {
+      "sourceKey": "New colour",
+      "en": "New colour",
+      "ru": "Новый цвет"
+    },
+    {
+      "sourceKey": "New layer from",
+      "en": "New layer from",
+      "ru": "Новый слой из"
+    },
+    {
+      "sourceKey": "Next: Code & send →",
+      "en": "Next: Code & send →",
+      "ru": "Далее — код и отправка →"
+    },
+    {
+      "sourceKey": "Next: Finish →",
+      "en": "Next: Finish →",
+      "ru": "Далее — материалы →"
+    },
+    {
+      "sourceKey": "Next: Stickers →",
+      "en": "Next: Stickers →",
+      "ru": "Далее — стикеры →"
+    },
+    {
+      "sourceKey": "Night",
+      "en": "Night",
+      "ru": "Ночь"
+    },
+    {
+      "sourceKey": "No account here?",
+      "en": "No account here?",
+      "ru": "Здесь нет счета?"
+    },
+    {
+      "sourceKey": "No shape edits yet.",
+      "en": "No shape edits yet.",
+      "ru": "Пока нет изменений формы."
+    },
+    {
+      "sourceKey": "No zone uses it yet: in Zones, set a fill to Pattern B or A + B.",
+      "en": "No zone uses it yet: in Zones, set a fill to Pattern B or A + B.",
+      "ru": "Ни одна зона не использует его: в зонах установите заполнение по шаблону B или A + B."
+    },
+    {
+      "sourceKey": "None (full skin)",
+      "en": "None (full skin)",
+      "ru": "Нет (полный скин)"
+    },
+    {
+      "sourceKey": "Normal",
+      "en": "Normal",
+      "ru": "Обычное"
+    },
+    {
+      "sourceKey": "Not this time",
+      "en": "Not this time",
+      "ru": "Не в этот раз"
+    },
+    {
+      "sourceKey": "Note for the team (optional)",
+      "en": "Note for the team (optional)",
+      "ru": "Примечание для команды (факультативно)"
+    },
+    {
+      "sourceKey": "Note to the maker (optional)",
+      "en": "Note to the maker (optional)",
+      "ru": "Примечание к производителю (факультативно)"
+    },
+    {
+      "sourceKey": "Now click the gun where the",
+      "en": "Now click the gun where the",
+      "ru": "Теперь нажмите на пистолет, где"
+    },
+    {
+      "sourceKey": "Now click the gun where the sticker should go.",
+      "en": "Now click the gun where the sticker should go.",
+      "ru": "Теперь нажмите на пистолет, куда должна пойти наклейка."
+    },
+    {
+      "sourceKey": "Number",
+      "en": "Number",
+      "ru": "Номер"
+    },
+    {
+      "sourceKey": "Number (up to 3 digits)",
+      "en": "Number (up to 3 digits)",
+      "ru": "Количество (до 3 цифр)"
+    },
+    {
+      "sourceKey": "OES_standard_derivatives",
+      "en": "OES_standard_derivatives",
+      "ru": "OES_standard_derivatives"
+    },
+    {
+      "sourceKey": "Ocean",
+      "en": "Ocean",
+      "ru": "Океан"
+    },
+    {
+      "sourceKey": "Offset X",
+      "en": "Offset X",
+      "ru": "Скриншоты X"
+    },
+    {
+      "sourceKey": "Offset Y",
+      "en": "Offset Y",
+      "ru": "Снятие Y"
+    },
+    {
+      "sourceKey": "On colours below",
+      "en": "On colours below",
+      "ru": "На цветах ниже"
+    },
+    {
+      "sourceKey": "One flat colour over the whole layer. On its own it covers everything, so pair it with a mask (to recolour one colour of the camo) or a blend like Colour or Multiply.",
+      "en": "One flat colour over the whole layer. On its own it covers everything, so pair it with a mask (to recolour one colour of the camo) or a blend like Colour or Multiply.",
+      "ru": "Один плоский цвет по всему слою. Сам по себе он покрывает все, поэтому соедините его с маской (чтобы перекрасить один цвет камуфляжа) или смесью, такой как цвет или умножение."
+    },
+    {
+      "sourceKey": "Opacity",
+      "en": "Opacity",
+      "ru": "Непрозрачность"
+    },
+    {
+      "sourceKey": "Opacity of B",
+      "en": "Opacity of B",
+      "ru": "Непрозрачность B"
+    },
+    {
+      "sourceKey": "Open the folder",
+      "en": "Open the folder",
+      "ru": "Откройте папку"
+    },
+    {
+      "sourceKey": "Other",
+      "en": "Other",
+      "ru": "другой"
+    },
+    {
+      "sourceKey": "Over 2,000 characters: too long for one Discord message. Post it as a .txt file, or save the PNGs.",
+      "en": "Over 2,000 characters: too long for one Discord message. Post it as a .txt file, or save the PNGs.",
+      "ru": "Более 2000 символов: слишком долго для одного сообщения Discord. Поместите его в файл .txt или сохраните PNG."
+    },
+    {
+      "sourceKey": "Over the plain weapon",
+      "en": "Over the plain weapon",
+      "ru": "Над простым оружием"
+    },
+    {
+      "sourceKey": "Over your camo",
+      "en": "Over your camo",
+      "ru": "Над камуфляжем"
+    },
+    {
+      "sourceKey": "Overlay",
+      "en": "Overlay",
+      "ru": "Перекрытие"
+    },
+    {
+      "sourceKey": "Paint",
+      "en": "Paint",
+      "ru": "Рисовать"
+    },
+    {
+      "sourceKey": "Paint on Layer",
+      "en": "Paint on Layer",
+      "ru": "Краска на слое"
+    },
+    {
+      "sourceKey": "Paint on this layer",
+      "en": "Paint on this layer",
+      "ru": "Краска на этом слое"
+    },
+    {
+      "sourceKey": "Paint straight onto the 3D weapon: a full texture for this one weapon",
+      "en": "Paint straight onto the 3D weapon: a full texture for this one weapon",
+      "ru": "Краска прямо на 3D-оружие: полная текстура для этого оружия"
+    },
+    {
+      "sourceKey": "Paint wraps around the edges, so the tile stays seamless. Painted layers can't go in a code.",
+      "en": "Paint wraps around the edges, so the tile stays seamless. Painted layers can't go in a code.",
+      "ru": "Краска оборачивается вокруг краев, так что плитка остается гладкой."
+    },
+    {
+      "sourceKey": "Paint:",
+      "en": "Paint:",
+      "ru": "Краска:"
+    },
+    {
+      "sourceKey": "Paint: show it",
+      "en": "Paint: show it",
+      "ru": "Краска: покажите"
+    },
+    {
+      "sourceKey": "Painted mask",
+      "en": "Painted mask",
+      "ru": "Покрашенная маска"
+    },
+    {
+      "sourceKey": "Painted your own texture? Load it here to see it on the 3D weapon. It is sent with your camo.",
+      "en": "Painted your own texture? Load it here to see it on the 3D weapon. It is sent with your camo.",
+      "ru": "Нарисовал свою собственную текстуру? Загрузил ее сюда, чтобы увидеть на 3D-оружии. Она отправляется с вашей камуфляжной камерой."
+    },
+    {
+      "sourceKey": "Palette to start from",
+      "en": "Palette to start from",
+      "ru": "Палитра, чтобы начать"
+    },
+    {
+      "sourceKey": "Part",
+      "en": "Part",
+      "ru": "Деталь"
+    },
+    {
+      "sourceKey": "Paste a camo code",
+      "en": "Paste a camo code",
+      "ru": "Вставить камуфляж"
+    },
+    {
+      "sourceKey": "Paste a camo code (IRC2- or IRC1-)",
+      "en": "Paste a camo code (IRC2- or IRC1-)",
+      "ru": "Вставить камуфляж (IRC2- или IRC1-)"
+    },
+    {
+      "sourceKey": "Pattern",
+      "en": "Pattern",
+      "ru": "шаблон"
+    },
+    {
+      "sourceKey": "Pattern A",
+      "en": "Pattern A",
+      "ru": "Узор A"
+    },
+    {
+      "sourceKey": "Pattern B",
+      "en": "Pattern B",
+      "ru": "Узор B"
+    },
+    {
+      "sourceKey": "Pattern size",
+      "en": "Pattern size",
+      "ru": "Размер шаблона"
+    },
+    {
+      "sourceKey": "Pick a sticker type, then",
+      "en": "Pick a sticker type, then",
+      "ru": "Выберите тип наклейки, затем"
+    },
+    {
+      "sourceKey": "Pick any colour",
+      "en": "Pick any colour",
+      "ru": "Выберите любой цвет"
+    },
+    {
+      "sourceKey": "Pick one, then click the weapon",
+      "en": "Pick one, then click the weapon",
+      "ru": "Выберите один, затем щелкните оружием"
+    },
+    {
+      "sourceKey": "Picture",
+      "en": "Picture",
+      "ru": "Изображение"
+    },
+    {
+      "sourceKey": "Picture…",
+      "en": "Picture…",
+      "ru": "Картинка…"
+    },
+    {
+      "sourceKey": "Placement",
+      "en": "Placement",
+      "ru": "Размещение"
+    },
+    {
+      "sourceKey": "Plain (no skin)",
+      "en": "Plain (no skin)",
+      "ru": "Равнина (без кожи)"
+    },
+    {
+      "sourceKey": "Plain shows the gun's own bare finish. Finish and wear still apply.",
+      "en": "Plain shows the gun's own bare finish. Finish and wear still apply.",
+      "ru": "На равнине видно голое окончание пистолета, отделка и износ все еще применяются."
+    },
+    {
+      "sourceKey": "Preview",
+      "en": "Preview",
+      "ru": "Предварительный просмотр"
+    },
+    {
+      "sourceKey": "Preview it as a moving camo, like Molten and Storm",
+      "en": "Preview it as a moving camo, like Molten and Storm",
+      "ru": "Просмотр фильма как движущегося камуфляжа, как Молтен и Шторм"
+    },
+    {
+      "sourceKey": "QBZ 95",
+      "en": "QBZ 95",
+      "ru": "QBZ 95"
+    },
+    {
+      "sourceKey": "QBZ 95 · ICE Refit",
+      "en": "QBZ 95 · ICE Refit",
+      "ru": "QBZ 95 - Обновление ICE"
+    },
+    {
+      "sourceKey": "Rather use Discord?",
+      "en": "Rather use Discord?",
+      "ru": "Лучше использовать дисгармонию?"
+    },
+    {
+      "sourceKey": "Refresh",
+      "en": "Refresh",
+      "ru": "Обновить"
+    },
+    {
+      "sourceKey": "Repeat your picture inside the tile",
+      "en": "Repeat your picture inside the tile",
+      "ru": "Повторите свою фотографию внутри плитки"
+    },
+    {
+      "sourceKey": "Reset colours",
+      "en": "Reset colours",
+      "ru": "Сброс цветов"
+    },
+    {
+      "sourceKey": "Reset finish",
+      "en": "Reset finish",
+      "ru": "Сбросить материал"
+    },
+    {
+      "sourceKey": "Reset placement",
+      "en": "Reset placement",
+      "ru": "Сброс размещения"
+    },
+    {
+      "sourceKey": "Reset zones",
+      "en": "Reset zones",
+      "ru": "Зоны сброса"
+    },
+    {
+      "sourceKey": "Reset zones on",
+      "en": "Reset zones on",
+      "ru": "Зоны сброса на"
+    },
+    {
+      "sourceKey": "Review queue",
+      "en": "Review queue",
+      "ru": "Очередь обзора"
+    },
+    {
+      "sourceKey": "Revival",
+      "en": "Revival",
+      "ru": "возрождение"
+    },
+    {
+      "sourceKey": "Revival camo",
+      "en": "Revival camo",
+      "ru": "Возрождение Камо"
+    },
+    {
+      "sourceKey": "Right-click (or long-press) the picture and save it as",
+      "en": "Right-click (or long-press) the picture and save it as",
+      "ru": "Нажмите правой кнопкой мыши (или нажмите долго) изображение и сохраните его как"
+    },
+    {
+      "sourceKey": "Right-click (or long-press) the picture and save it.",
+      "en": "Right-click (or long-press) the picture and save it.",
+      "ru": "Нажмите правой кнопкой мыши (или нажмите на длинное нажатие) картинку и сохраните ее."
+    },
+    {
+      "sourceKey": "Rotate 90°",
+      "en": "Rotate 90°",
+      "ru": "Вращение 90°"
+    },
+    {
+      "sourceKey": "Rotation",
+      "en": "Rotation",
+      "ru": "Поворот"
+    },
+    {
+      "sourceKey": "Roughness",
+      "en": "Roughness",
+      "ru": "Шероховатость"
+    },
+    {
+      "sourceKey": "SFMono-Regular",
+      "en": "SFMono-Regular",
+      "ru": "SFMono-регулярный"
+    },
+    {
+      "sourceKey": "Saira Stencil One",
+      "en": "Saira Stencil One",
+      "ru": "Сайра Стенцил Один"
+    },
+    {
+      "sourceKey": "Satin",
+      "en": "Satin",
+      "ru": "Сатин"
+    },
+    {
+      "sourceKey": "Saturation",
+      "en": "Saturation",
+      "ru": "Насыщенность"
+    },
+    {
+      "sourceKey": "Save PNG",
+      "en": "Save PNG",
+      "ru": "Сохранить PNG"
+    },
+    {
+      "sourceKey": "Save UV map",
+      "en": "Save UV map",
+      "ru": "Сохранить UV карту"
+    },
+    {
+      "sourceKey": "Save a picture of this view",
+      "en": "Save a picture of this view",
+      "ru": "Сохранить фотографию этого вида"
+    },
+    {
+      "sourceKey": "Save game texture",
+      "en": "Save game texture",
+      "ru": "Сохранить текстуру игры"
+    },
+    {
+      "sourceKey": "Save gun texture",
+      "en": "Save gun texture",
+      "ru": "Сохранить текстуру пистолета"
+    },
+    {
+      "sourceKey": "Save the PNGs, copy the camo code, and post them in",
+      "en": "Save the PNGs, copy the camo code, and post them in",
+      "ru": "Сохраните PNG, скопируйте код камуфляжа и разместите их в"
+    },
+    {
+      "sourceKey": "Save the UV map as a PNG",
+      "en": "Save the UV map as a PNG",
+      "ru": "Сохранить УФ-карту как PNG"
+    },
+    {
+      "sourceKey": "Save the square game texture with your camo, to paint on",
+      "en": "Save the square game texture with your camo, to paint on",
+      "ru": "Сохраните текстуру квадратной игры с помощью камуфляжа, чтобы нарисовать"
+    },
+    {
+      "sourceKey": "Save tile A",
+      "en": "Save tile A",
+      "ru": "Сохранить плитку А"
+    },
+    {
+      "sourceKey": "Save tile B",
+      "en": "Save tile B",
+      "ru": "Сохранить плитку B"
+    },
+    {
+      "sourceKey": "Save tile PNG",
+      "en": "Save tile PNG",
+      "ru": "Сохранить PNG"
+    },
+    {
+      "sourceKey": "Saved",
+      "en": "Saved",
+      "ru": "Сохранено"
+    },
+    {
+      "sourceKey": "Saving…",
+      "en": "Saving…",
+      "ru": "Спасти..."
+    },
+    {
+      "sourceKey": "Scale",
+      "en": "Scale",
+      "ru": "Масштаб"
+    },
+    {
+      "sourceKey": "Scratches",
+      "en": "Scratches",
+      "ru": "Царапины"
+    },
+    {
+      "sourceKey": "Screen",
+      "en": "Screen",
+      "ru": "Экран"
+    },
+    {
+      "sourceKey": "Second",
+      "en": "Second",
+      "ru": "Второй"
+    },
+    {
+      "sourceKey": "Seed",
+      "en": "Seed",
+      "ru": "Зерно генератора"
+    },
+    {
+      "sourceKey": "Segoe UI",
+      "en": "Segoe UI",
+      "ru": "Segoe UI"
+    },
+    {
+      "sourceKey": "Selected: press Ctrl+C (or long-press → Copy).",
+      "en": "Selected: press Ctrl+C (or long-press → Copy).",
+      "ru": "Выбрано: нажмите Ctrl+C (или long-press → Copy)."
+    },
+    {
+      "sourceKey": "Send it in",
+      "en": "Send it in",
+      "ru": "Отправь его сюда."
+    },
+    {
+      "sourceKey": "Send to the team",
+      "en": "Send to the team",
+      "ru": "Отправляйте в команду"
+    },
+    {
+      "sourceKey": "Sending…",
+      "en": "Sending…",
+      "ru": "Отправляем..."
+    },
+    {
+      "sourceKey": "Sent as",
+      "en": "Sent as",
+      "ru": "Отправлено как"
+    },
+    {
+      "sourceKey": "Sent in by players",
+      "en": "Sent in by players",
+      "ru": "Отправлено игроками"
+    },
+    {
+      "sourceKey": "Set by the game for this gun, not by your choices: the game wraps the camo tile this many times across the gun. For one picture over the whole gun, use a full texture (UV map panel).",
+      "en": "Set by the game for this gun, not by your choices: the game wraps the camo tile this many times across the gun. For one picture over the whole gun, use a full texture (UV map panel).",
+      "ru": "Устанавливается по игре для этого пистолета, а не по вашему выбору: игра оборачивает камуфляж столько раз поперек пистолета. Для одного изображения по всему пистолету используйте полную текстуру (панель УФ-карты)."
+    },
+    {
+      "sourceKey": "Shapes",
+      "en": "Shapes",
+      "ru": "Формы"
+    },
+    {
+      "sourceKey": "Sharpness",
+      "en": "Sharpness",
+      "ru": "резкость"
+    },
+    {
+      "sourceKey": "Shatter",
+      "en": "Shatter",
+      "ru": "разрушитель"
+    },
+    {
+      "sourceKey": "Show",
+      "en": "Show",
+      "ru": "Показать"
+    },
+    {
+      "sourceKey": "Show 2 × 2",
+      "en": "Show 2 × 2",
+      "ru": "Показать 2 × 2"
+    },
+    {
+      "sourceKey": "Show everywhere",
+      "en": "Show everywhere",
+      "ru": "Показать везде"
+    },
+    {
+      "sourceKey": "Show on gun",
+      "en": "Show on gun",
+      "ru": "Показать пистолет"
+    },
+    {
+      "sourceKey": "Show the UV map over",
+      "en": "Show the UV map over",
+      "ru": "Показать карту UV"
+    },
+    {
+      "sourceKey": "Show this layer",
+      "en": "Show this layer",
+      "ru": "Покажите этот слой"
+    },
+    {
+      "sourceKey": "Show where each part of the weapon sits on its texture (the UV map), and paint a full texture",
+      "en": "Show where each part of the weapon sits on its texture (the UV map), and paint a full texture",
+      "ru": "Покажите, где каждая часть оружия находится на своей текстуре (УФ-карте), и нарисуйте полную текстуру."
+    },
+    {
+      "sourceKey": "Shuffle",
+      "en": "Shuffle",
+      "ru": "Перетасовка"
+    },
+    {
+      "sourceKey": "Sign in again to vote.",
+      "en": "Sign in again to vote.",
+      "ru": "Подпишитесь снова для голосования."
+    },
+    {
+      "sourceKey": "Size",
+      "en": "Size",
+      "ru": "Размер"
+    },
+    {
+      "sourceKey": "Skin maker layout",
+      "en": "Skin maker layout",
+      "ru": "Макет для изготовления кожи"
+    },
+    {
+      "sourceKey": "Soft edge",
+      "en": "Soft edge",
+      "ru": "Мягкий край"
+    },
+    {
+      "sourceKey": "Soft light",
+      "en": "Soft light",
+      "ru": "Мягкий свет"
+    },
+    {
+      "sourceKey": "Softness",
+      "en": "Softness",
+      "ru": "Мягкость"
+    },
+    {
+      "sourceKey": "Solid",
+      "en": "Solid",
+      "ru": "Однотонный"
+    },
+    {
+      "sourceKey": "Solid colour",
+      "en": "Solid colour",
+      "ru": "Твердый цвет"
+    },
+    {
+      "sourceKey": "Someone",
+      "en": "Someone",
+      "ru": "Кто-то"
+    },
+    {
+      "sourceKey": "Splinter",
+      "en": "Splinter",
+      "ru": "сплинтер"
+    },
+    {
+      "sourceKey": "Spray",
+      "en": "Spray",
+      "ru": "распылить"
+    },
+    {
+      "sourceKey": "Stack up to 10 layers; the bottom one is the base.",
+      "en": "Stack up to 10 layers; the bottom one is the base.",
+      "ru": "Сложите до 10 слоев; нижний - основание."
+    },
+    {
+      "sourceKey": "Star",
+      "en": "Star",
+      "ru": "Звезда"
+    },
+    {
+      "sourceKey": "Start from one of the",
+      "en": "Start from one of the",
+      "ru": "Начнем с одного из"
+    },
+    {
+      "sourceKey": "Start from one of the ten Revival camos, then tune it, recolour its shapes, paint over it or rotate it.",
+      "en": "Start from one of the ten Revival camos, then tune it, recolour its shapes, paint over it or rotate it.",
+      "ru": "Начните с одной из десяти камосов Возрождения, затем настройте ее, перекрасьте ее формы, покрасьте ее или поверните."
+    },
+    {
+      "sourceKey": "Starting from this skin: every zone is set to Plain so you see the skin itself. In 03 Zones, set a zone to Pattern A or B to paint over it; stickers and pictures go on top.",
+      "en": "Starting from this skin: every zone is set to Plain so you see the skin itself. In 03 Zones, set a zone to Pattern A or B to paint over it; stickers and pictures go on top.",
+      "ru": "Начиная с этой кожи: каждая зона настроена на Равнину, чтобы вы видели саму кожу. В 03 Зонах установите зону на рисунке А или В, чтобы покрасить ее; наклейки и картинки идут сверху."
+    },
+    {
+      "sourceKey": "Steps",
+      "en": "Steps",
+      "ru": "Шаги"
+    },
+    {
+      "sourceKey": "Stickers",
+      "en": "Stickers",
+      "ru": "Стикеры"
+    },
+    {
+      "sourceKey": "String(t).replace(/[&",
+      "en": "String(t).replace(/[&",
+      "ru": "Струна(t)заменить(/[&]"
+    },
+    {
+      "sourceKey": "Stripe",
+      "en": "Stripe",
+      "ru": "Полоса"
+    },
+    {
+      "sourceKey": "Swap colour",
+      "en": "Swap colour",
+      "ru": "Цвет своп"
+    },
+    {
+      "sourceKey": "Tap",
+      "en": "Tap",
+      "ru": "нажатие"
+    },
+    {
+      "sourceKey": "Text",
+      "en": "Text",
+      "ru": "Текст"
+    },
+    {
+      "sourceKey": "Text (up to 16 letters)",
+      "en": "Text (up to 16 letters)",
+      "ru": "Текст (до 16 букв)"
+    },
+    {
+      "sourceKey": "Texture layout",
+      "en": "Texture layout",
+      "ru": "Текстурная планировка"
+    },
+    {
+      "sourceKey": "That camo is too big to send. Save the PNGs and post them on Discord instead.",
+      "en": "That camo is too big to send. Save the PNGs and post them on Discord instead.",
+      "ru": "Это камуфляж слишком большой, чтобы его отправлять. Сохраните PNG и разместите их на Discord."
+    },
+    {
+      "sourceKey": "That code is too long to be a camo code.",
+      "en": "That code is too long to be a camo code.",
+      "ru": "Этот код слишком длинный, чтобы быть кодом камуфляжа."
+    },
+    {
+      "sourceKey": "That picture is over 120 MB.",
+      "en": "That picture is over 120 MB.",
+      "ru": "Эта фотография составляет более 120 Мб."
+    },
+    {
+      "sourceKey": "That picture is too big (120 MB at most).",
+      "en": "That picture is too big (120 MB at most).",
+      "ru": "Это слишком большая картина (120 Мб)."
+    },
+    {
+      "sourceKey": "The UV map: where each part of the weapon sits on its texture",
+      "en": "The UV map: where each part of the weapon sits on its texture",
+      "ru": "УФ-карта: где каждая часть оружия сидит на своей текстуре"
+    },
+    {
+      "sourceKey": "The Workshop is full right now. Post it on Discord instead.",
+      "en": "The Workshop is full right now. Post it on Discord instead.",
+      "ru": "Семинар полон, вместо этого опубликуйте его на Discord."
+    },
+    {
+      "sourceKey": "The camo tile, repeated 2 by 2",
+      "en": "The camo tile, repeated 2 by 2",
+      "ru": "Камо плитка, повторенная 2 на 2"
+    },
+    {
+      "sourceKey": "The design on the",
+      "en": "The design on the",
+      "ru": "Дизайн на шее"
+    },
+    {
+      "sourceKey": "The flat tile below still shows your camo.",
+      "en": "The flat tile below still shows your camo.",
+      "ru": "Плоская плитка внизу все еще показывает ваше камуфляж."
+    },
+    {
+      "sourceKey": "The gun is split into its real parts.",
+      "en": "The gun is split into its real parts.",
+      "ru": "Оружие разбивается на реальные части."
+    },
+    {
+      "sourceKey": "The launcher needs you to sign in again. Close and reopen it, then send.",
+      "en": "The launcher needs you to sign in again. Close and reopen it, then send.",
+      "ru": "Пусковая установка требует, чтобы вы снова вошли, закрыли и открыли, а затем отправили."
+    },
+    {
+      "sourceKey": "The main camo.",
+      "en": "The main camo.",
+      "ru": "Главное камуфляж."
+    },
+    {
+      "sourceKey": "The picture",
+      "en": "The picture",
+      "ru": "Картина"
+    },
+    {
+      "sourceKey": "The picture to save",
+      "en": "The picture to save",
+      "ru": "Картина, чтобы спасти"
+    },
+    {
+      "sourceKey": "The skin maker's 2048 x 1024 layout, as Save gun texture",
+      "en": "The skin maker's 2048 x 1024 layout, as Save gun texture",
+      "ru": "Компоновка 2048 x 1024 от производителя кожи, как сохранить текстуру пистолета"
+    },
+    {
+      "sourceKey": "The square texture the game uses",
+      "en": "The square texture the game uses",
+      "ru": "Квадратная текстура, которую использует игра"
+    },
+    {
+      "sourceKey": "The team reviews every camo and answers under Your camos. Rather use Discord? Save the PNGs and post them in",
+      "en": "The team reviews every camo and answers under Your camos. Rather use Discord? Save the PNGs and post them in",
+      "ru": "Команда просматривает каждое камуфляж и отвечает под Вашим камуфляжем. Скорее используйте Discord? Сохраните PNG и разместите их в"
+    },
+    {
+      "sourceKey": "The team reviews every camo before it goes in a launcher update.",
+      "en": "The team reviews every camo before it goes in a launcher update.",
+      "ru": "Команда просматривает каждое камуфляж, прежде чем он выйдет в обновлении пусковой установки."
+    },
+    {
+      "sourceKey": "The tile is 1024 × 1024 and repeats without seams. The gun texture is 2048 × 1024 in the gun's own layout, with your zones and stickers.",
+      "en": "The tile is 1024 × 1024 and repeats without seams. The gun texture is 2048 × 1024 in the gun's own layout, with your zones and stickers.",
+      "ru": "Плитка 1024×1024 и повторяется без швов.Термотура орудия 2048×1024 в собственной компоновке орудия, с зонами и наклейками."
+    },
+    {
+      "sourceKey": "The workshop is full right now. Post it on Discord instead.",
+      "en": "The workshop is full right now. Post it on Discord instead.",
+      "ru": "Семинар сейчас полный, вместо этого опубликуйте его на Discord."
+    },
+    {
+      "sourceKey": "Third",
+      "en": "Third",
+      "ru": "Третий"
+    },
+    {
+      "sourceKey": "This browser can't show the 3D preview.",
+      "en": "This browser can't show the 3D preview.",
+      "ru": "Этот браузер не может показывать 3D-предварительный просмотр."
+    },
+    {
+      "sourceKey": "This layer's mask",
+      "en": "This layer's mask",
+      "ru": "Маска этого слоя"
+    },
+    {
+      "sourceKey": "This page is view-only for you. Save the PNGs and post them on Discord instead.",
+      "en": "This page is view-only for you. Save the PNGs and post them on Discord instead.",
+      "ru": "Эта страница предназначена только для просмотра. Сохраните PNG и опубликуйте их на Discord."
+    },
+    {
+      "sourceKey": "This part shares its texture with",
+      "en": "This part shares its texture with",
+      "ru": "Эта часть разделяет его текстуру с"
+    },
+    {
+      "sourceKey": "This shape",
+      "en": "This shape",
+      "ru": "Эта форма"
+    },
+    {
+      "sourceKey": "Tiger",
+      "en": "Tiger",
+      "ru": "Тигр"
+    },
+    {
+      "sourceKey": "Tile",
+      "en": "Tile",
+      "ru": "Плитка"
+    },
+    {
+      "sourceKey": "Tint colour",
+      "en": "Tint colour",
+      "ru": "Оттенок"
+    },
+    {
+      "sourceKey": "Tint strength",
+      "en": "Tint strength",
+      "ru": "Сила оттенка"
+    },
+    {
+      "sourceKey": "Tolerance",
+      "en": "Tolerance",
+      "ru": "Допуск"
+    },
+    {
+      "sourceKey": "Turn the weapon slowly",
+      "en": "Turn the weapon slowly",
+      "ru": "Медленно поверните оружие"
+    },
+    {
+      "sourceKey": "Twice the size: scroll to move around",
+      "en": "Twice the size: scroll to move around",
+      "ru": "В два раза больше: прокрутка, чтобы двигаться"
+    },
+    {
+      "sourceKey": "UV · Импорт и экспорт слоёв",
+      "en": "UV · Import and export layers",
+      "ru": "UV · Импорт и экспорт слоёв"
+    },
+    {
+      "sourceKey": "UV-карта",
+      "en": "UV map",
+      "ru": "UV-карта"
+    },
+    {
+      "sourceKey": "Undo",
+      "en": "Undo",
+      "ru": "Отменить"
+    },
+    {
+      "sourceKey": "Undo the last change",
+      "en": "Undo the last change",
+      "ru": "Отмените последние изменения"
+    },
+    {
+      "sourceKey": "Untitled",
+      "en": "Untitled",
+      "ru": "Без названия"
+    },
+    {
+      "sourceKey": "Upload",
+      "en": "Upload",
+      "ru": "Загрузить"
+    },
+    {
+      "sourceKey": "Urban",
+      "en": "Urban",
+      "ru": "городской"
+    },
+    {
+      "sourceKey": "Use a full texture",
+      "en": "Use a full texture",
+      "ru": "Используйте полную текстуру"
+    },
+    {
+      "sourceKey": "Use a full texture…",
+      "en": "Use a full texture…",
+      "ru": "Загрузить полную текстуру…"
+    },
+    {
+      "sourceKey": "Using your",
+      "en": "Using your",
+      "ru": "Используя свой"
+    },
+    {
+      "sourceKey": "WEBKIT_EXT_texture_filter_anisotropic",
+      "en": "WEBKIT_EXT_texture_filter_anisotropic",
+      "ru": "WEBKIT_EXT_texture_filter_anisotropic"
+    },
+    {
+      "sourceKey": "Waiting",
+      "en": "Waiting",
+      "ru": "Ждать"
+    },
+    {
+      "sourceKey": "Waiting for review",
+      "en": "Waiting for review",
+      "ru": "Ждем обзора"
+    },
+    {
+      "sourceKey": "Waiting for the team's review. Upvote the ones you want in the game: the team sees the votes.",
+      "en": "Waiting for the team's review. Upvote the ones you want in the game: the team sees the votes.",
+      "ru": "В ожидании отзыва команды. Отзывайте тех, кого вы хотите в игре: команда видит голоса."
+    },
+    {
+      "sourceKey": "Warp",
+      "en": "Warp",
+      "ru": "Винт"
+    },
+    {
+      "sourceKey": "Wear",
+      "en": "Wear",
+      "ru": "Износ"
+    },
+    {
+      "sourceKey": "Which guns it suits, the idea behind it…",
+      "en": "Which guns it suits, the idea behind it…",
+      "ru": "Какое оружие ему подходит, идея за ним..."
+    },
+    {
+      "sourceKey": "Whole picture",
+      "en": "Whole picture",
+      "ru": "Вся картина"
+    },
+    {
+      "sourceKey": "Withdraw",
+      "en": "Withdraw",
+      "ru": "Отступать"
+    },
+    {
+      "sourceKey": "Woodland",
+      "en": "Woodland",
+      "ru": "Вудленд"
+    },
+    {
+      "sourceKey": "Workshop 0.50 · Редактор скинов",
+      "en": "Workshop 0.50 · Skin Editor",
+      "ru": "Workshop 0.50 · Редактор скинов"
+    },
+    {
+      "sourceKey": "You have 8 camos waiting. Withdraw one or wait for the team to answer.",
+      "en": "You have 8 camos waiting. Withdraw one or wait for the team to answer.",
+      "ru": "У вас 8 камуфляжей, отведите одну или ждите ответа команды."
+    },
+    {
+      "sourceKey": "You have 8 camos waiting. Withdraw one or wait for the team to review them.",
+      "en": "You have 8 camos waiting. Withdraw one or wait for the team to review them.",
+      "ru": "У вас 8 камуфляжей, отозвать одну или ждать, пока команда их просмотрит."
+    },
+    {
+      "sourceKey": "Your camos",
+      "en": "Your camos",
+      "ru": "Твои камуфляжи"
+    },
+    {
+      "sourceKey": "Your in-game name",
+      "en": "Your in-game name",
+      "ru": "Ваше внутриигровое имя"
+    },
+    {
+      "sourceKey": "Your own work only:",
+      "en": "Your own work only:",
+      "ru": "Только ваша собственная работа:"
+    },
+    {
+      "sourceKey": "Your picture",
+      "en": "Your picture",
+      "ru": "Твоя фотография"
+    },
+    {
+      "sourceKey": "Zone",
+      "en": "Zone",
+      "ru": "Зона"
+    },
+    {
+      "sourceKey": "Zone colours",
+      "en": "Zone colours",
+      "ru": "Цвета зон"
+    },
+    {
+      "sourceKey": "Zones",
+      "en": "Zones",
+      "ru": "Зоны"
+    },
+    {
+      "sourceKey": "Zoom 2×",
+      "en": "Zoom 2×",
+      "ru": "Zoom 2×"
+    },
+    {
+      "sourceKey": "])[1], revival: Ly.from ||",
+      "en": "])[1], revival: Ly.from ||",
+      "ru": "[1], возрождение: Ли. от | |"
+    },
+    {
+      "sourceKey": "a gentler overlay.",
+      "en": "a gentler overlay.",
+      "ru": "Более мягкое наложение."
+    },
+    {
+      "sourceKey": "a part to move it to",
+      "en": "a part to move it to",
+      "ru": "Часть, чтобы переместить его в"
+    },
+    {
+      "sourceKey": "a part to pick its zone · drag to turn",
+      "en": "a part to pick its zone · drag to turn",
+      "ru": "Часть, чтобы выбрать свою зону · перетащить, чтобы повернуть"
+    },
+    {
+      "sourceKey": "a second pattern",
+      "en": "a second pattern",
+      "ru": "второй шаблон"
+    },
+    {
+      "sourceKey": "adds contrast: its light and dark parts push the layers below lighter and darker.",
+      "en": "adds contrast: its light and dark parts push the layers below lighter and darker.",
+      "ru": "Добавляет контраст: его светлые и темные части подталкивают слои ниже светлее и темнее."
+    },
+    {
+      "sourceKey": "bigger",
+      "en": "bigger",
+      "ru": "больше"
+    },
+    {
+      "sourceKey": "blue",
+      "en": "blue",
+      "ru": "голубой"
+    },
+    {
+      "sourceKey": "bottom",
+      "en": "bottom",
+      "ru": "дно"
+    },
+    {
+      "sourceKey": "brush points in the code",
+      "en": "brush points in the code",
+      "ru": "Точки кисти в коде"
+    },
+    {
+      "sourceKey": "btn primary",
+      "en": "btn primary",
+      "ru": "первичный БТН"
+    },
+    {
+      "sourceKey": "btn small",
+      "en": "btn small",
+      "ru": "Маленький БТН"
+    },
+    {
+      "sourceKey": "btn small bad",
+      "en": "btn small bad",
+      "ru": "Маленький плохой"
+    },
+    {
+      "sourceKey": "btn small next",
+      "en": "btn small next",
+      "ru": "Маленький БТН"
+    },
+    {
+      "sourceKey": "btn small primary",
+      "en": "btn small primary",
+      "ru": "БТН малый первичный"
+    },
+    {
+      "sourceKey": "btn small vote",
+      "en": "btn small vote",
+      "ru": "Малый голос"
+    },
+    {
+      "sourceKey": "by",
+      "en": "by",
+      "ru": "через"
+    },
+    {
+      "sourceKey": "can we add all the weapons",
+      "en": "can we add all the weapons",
+      "ru": "Можно ли добавить все оружие"
+    },
+    {
+      "sourceKey": "check full",
+      "en": "check full",
+      "ru": "Полный контроль"
+    },
+    {
+      "sourceKey": "coarse",
+      "en": "coarse",
+      "ru": "грубый"
+    },
+    {
+      "sourceKey": "codes still load)",
+      "en": "codes still load)",
+      "ru": "Коды все еще загружаются"
+    },
+    {
+      "sourceKey": "colour",
+      "en": "colour",
+      "ru": "цвет"
+    },
+    {
+      "sourceKey": "colour mask",
+      "en": "colour mask",
+      "ru": "Цветная маска"
+    },
+    {
+      "sourceKey": "covers the layers below it. In Blend & mask, lower its opacity, pick a blend or give it a mask to let them show.",
+      "en": "covers the layers below it. In Blend & mask, lower its opacity, pick a blend or give it a mask to let them show.",
+      "ru": "В Blend & mask, понизьте его непрозрачность, выберите смесь или дайте ему маску, чтобы они показали."
+    },
+    {
+      "sourceKey": "covers the layers below.",
+      "en": "covers the layers below.",
+      "ru": "Покрывает слои ниже."
+    },
+    {
+      "sourceKey": "crisp",
+      "en": "crisp",
+      "ru": "хрустящий"
+    },
+    {
+      "sourceKey": "dark",
+      "en": "dark",
+      "ru": "темный"
+    },
+    {
+      "sourceKey": "darkens. Its white parts vanish, its dark parts stain the layers below.",
+      "en": "darkens. Its white parts vanish, its dark parts stain the layers below.",
+      "ru": "Его белые части исчезают, его темные части окрашивают слои ниже."
+    },
+    {
+      "sourceKey": "display:block;width:100%;margin:6px 0",
+      "en": "display:block;width:100%;margin:6px 0",
+      "ru": "дисплей: блок; ширина: 100%; маржа: 6px 0"
+    },
+    {
+      "sourceKey": "edit shapes",
+      "en": "edit shapes",
+      "ru": "Редактировать формы"
+    },
+    {
+      "sourceKey": "exact colour",
+      "en": "exact colour",
+      "ru": "точный цвет"
+    },
+    {
+      "sourceKey": "except",
+      "en": "except",
+      "ru": "кроме"
+    },
+    {
+      "sourceKey": "field full",
+      "en": "field full",
+      "ru": "Полное поле"
+    },
+    {
+      "sourceKey": "fine",
+      "en": "fine",
+      "ru": "штраф"
+    },
+    {
+      "sourceKey": "flex-basis:100%;margin:2px 0 0;font-size:12.5px",
+      "en": "flex-basis:100%;margin:2px 0 0;font-size:12.5px",
+      "ru": "flex-basis:100%; маржа:2px 0 0; размер шрифта:12.5px"
+    },
+    {
+      "sourceKey": "flex-basis:100%;margin:2px 0 0;font-size:12.5px;opacity:.75",
+      "en": "flex-basis:100%;margin:2px 0 0;font-size:12.5px;opacity:.75",
+      "ru": "flex-basis:100%;margin:2px 0 0;font-size:12.5px; непрозрачность:.75"
+    },
+    {
+      "sourceKey": "flips the layers below where it is bright: wild colours.",
+      "en": "flips the layers below where it is bright: wild colours.",
+      "ru": "Переворачивает слои ниже, где он яркий: дикие цвета."
+    },
+    {
+      "sourceKey": "for zones filled with A + B",
+      "en": "for zones filled with A + B",
+      "ru": "для зон, заполненных А + В"
+    },
+    {
+      "sourceKey": "glass",
+      "en": "glass",
+      "ru": "стекло"
+    },
+    {
+      "sourceKey": "gloss",
+      "en": "gloss",
+      "ru": "блеск"
+    },
+    {
+      "sourceKey": "green",
+      "en": "green",
+      "ru": "зеленый"
+    },
+    {
+      "sourceKey": "gun data",
+      "en": "gun data",
+      "ru": "данные о пистолете"
+    },
+    {
+      "sourceKey": "guns",
+      "en": "guns",
+      "ru": "пушки"
+    },
+    {
+      "sourceKey": "hard",
+      "en": "hard",
+      "ru": "твердый"
+    },
+    {
+      "sourceKey": "have an upvote for people who want skins",
+      "en": "have an upvote for people who want skins",
+      "ru": "Проголосуйте за людей, которые хотят скинов"
+    },
+    {
+      "sourceKey": "here",
+      "en": "here",
+      "ru": "здесь"
+    },
+    {
+      "sourceKey": "hide it",
+      "en": "hide it",
+      "ru": "Спрячьте это"
+    },
+    {
+      "sourceKey": "high",
+      "en": "high",
+      "ru": "высокий"
+    },
+    {
+      "sourceKey": "images (a canvas each, at most 1024 px), by the sticker",
+      "en": "images (a canvas each, at most 1024 px), by the sticker",
+      "ru": "изображения (каждый холст, максимум 1024 px), наклейкой"
+    },
+    {
+      "sourceKey": "in",
+      "en": "in",
+      "ru": "в"
+    },
+    {
+      "sourceKey": "in use",
+      "en": "in use",
+      "ru": "в использовании"
+    },
+    {
+      "sourceKey": "is a copy of Layer",
+      "en": "is a copy of Layer",
+      "ru": "является копией слоя"
+    },
+    {
+      "sourceKey": "keeps whichever colour is darker, its own or the one below.",
+      "en": "keeps whichever colour is darker, its own or the one below.",
+      "ru": "Он сохраняет любой цвет темнее, свой или тот, что ниже."
+    },
+    {
+      "sourceKey": "keeps whichever colour is lighter, its own or the one below.",
+      "en": "keeps whichever colour is lighter, its own or the one below.",
+      "ru": "Он может быть любого цвета, будь то его собственный или ниже."
+    },
+    {
+      "sourceKey": "large",
+      "en": "large",
+      "ru": "большой"
+    },
+    {
+      "sourceKey": "layer",
+      "en": "layer",
+      "ru": "слой"
+    },
+    {
+      "sourceKey": "layers",
+      "en": "layers",
+      "ru": "слои"
+    },
+    {
+      "sourceKey": "layers).",
+      "en": "layers).",
+      "ru": "слои)."
+    },
+    {
+      "sourceKey": "layers.",
+      "en": "layers.",
+      "ru": "слои."
+    },
+    {
+      "sourceKey": "layers. Delete one to add another.",
+      "en": "layers. Delete one to add another.",
+      "ru": "Удалить один, чтобы добавить другой."
+    },
+    {
+      "sourceKey": "left",
+      "en": "left",
+      "ru": "левый"
+    },
+    {
+      "sourceKey": "less",
+      "en": "less",
+      "ru": "меньше"
+    },
+    {
+      "sourceKey": "light",
+      "en": "light",
+      "ru": "свет"
+    },
+    {
+      "sourceKey": "lightens. Its black parts vanish, its light parts glow over the layers below.",
+      "en": "lightens. Its black parts vanish, its light parts glow over the layers below.",
+      "ru": "Его черные части исчезают, его светлые части светятся над слоями ниже."
+    },
+    {
+      "sourceKey": "ll see the team",
+      "en": "ll see the team",
+      "ru": "Увидим команду"
+    },
+    {
+      "sourceKey": "low",
+      "en": "low",
+      "ru": "низкий"
+    },
+    {
+      "sourceKey": "margin:10px 0",
+      "en": "margin:10px 0",
+      "ru": "предел: 10px 0"
+    },
+    {
+      "sourceKey": "margin:5px 0 0;font-size:12px",
+      "en": "margin:5px 0 0;font-size:12px",
+      "ru": "маржа:5px 0 0; размер шрифта:12px"
+    },
+    {
+      "sourceKey": "matte",
+      "en": "matte",
+      "ru": "матовый"
+    },
+    {
+      "sourceKey": "metal",
+      "en": "metal",
+      "ru": "металлический"
+    },
+    {
+      "sourceKey": "more",
+      "en": "more",
+      "ru": "больше"
+    },
+    {
+      "sourceKey": "moved",
+      "en": "moved",
+      "ru": "перемещаться"
+    },
+    {
+      "sourceKey": "new",
+      "en": "new",
+      "ru": "новый"
+    },
+    {
+      "sourceKey": "no code",
+      "en": "no code",
+      "ru": "Без кода"
+    },
+    {
+      "sourceKey": "no logos, brands, text or other people's art.",
+      "en": "no logos, brands, text or other people's art.",
+      "ru": "Никаких логотипов, брендов, текстов или других произведений искусства."
+    },
+    {
+      "sourceKey": "none",
+      "en": "none",
+      "ru": "ни одного"
+    },
+    {
+      "sourceKey": "of",
+      "en": "of",
+      "ru": "из"
+    },
+    {
+      "sourceKey": "off",
+      "en": "off",
+      "ru": "выключать"
+    },
+    {
+      "sourceKey": "on",
+      "en": "on",
+      "ru": "на"
+    },
+    {
+      "sourceKey": "on Layer",
+      "en": "on Layer",
+      "ru": "на уровне"
+    },
+    {
+      "sourceKey": "on the Ironsight Revival Discord.",
+      "en": "on the Ironsight Revival Discord.",
+      "ru": "О герметичном противоречии Ironsight Revival Discord"
+    },
+    {
+      "sourceKey": "on the picked colours of the layers below.\" : \"This layer shows",
+      "en": "on the picked colours of the layers below.\" : \"This layer shows",
+      "ru": "на выбранных цветах слоев ниже. : \"Этот слой показывает"
+    },
+    {
+      "sourceKey": "only editors see this",
+      "en": "only editors see this",
+      "ru": "Только редакторы видят это."
+    },
+    {
+      "sourceKey": "only its hue: the layers below keep their shading and strength of colour.",
+      "en": "only its hue: the layers below keep their shading and strength of colour.",
+      "ru": "Только его оттенок: слои ниже сохраняют свое затенение и силу цвета."
+    },
+    {
+      "sourceKey": "only on a colour of the layers below",
+      "en": "only on a colour of the layers below",
+      "ru": "только на цвет нижележащих слоев"
+    },
+    {
+      "sourceKey": "only on the picked colours",
+      "en": "only on the picked colours",
+      "ru": "Только на выбранных цветах"
+    },
+    {
+      "sourceKey": "only where you paint",
+      "en": "only where you paint",
+      "ru": "Только там, где рисуют"
+    },
+    {
+      "sourceKey": "options to add pictures directly to weapons",
+      "en": "options to add pictures directly to weapons",
+      "ru": "Возможность добавлять фотографии непосредственно в оружие"
+    },
+    {
+      "sourceKey": "or drop it here",
+      "en": "or drop it here",
+      "ru": "или бросить здесь"
+    },
+    {
+      "sourceKey": "other part",
+      "en": "other part",
+      "ru": "другая часть"
+    },
+    {
+      "sourceKey": "painted mask",
+      "en": "painted mask",
+      "ru": "Красная маска"
+    },
+    {
+      "sourceKey": "paints its hue and saturation onto the shapes and shading below.",
+      "en": "paints its hue and saturation onto the shapes and shading below.",
+      "ru": "Он красит свой оттенок и насыщенность на формы и затенение ниже."
+    },
+    {
+      "sourceKey": "paints several. Each zone has its own fill and placement.",
+      "en": "paints several. Each zone has its own fill and placement.",
+      "ru": "краски несколько. Каждая зона имеет свое наполнение и размещение."
+    },
+    {
+      "sourceKey": "paired)",
+      "en": "paired)",
+      "ru": "в паре"
+    },
+    {
+      "sourceKey": "part",
+      "en": "part",
+      "ru": "часть"
+    },
+    {
+      "sourceKey": "picture stickers",
+      "en": "picture stickers",
+      "ru": "наклейки для картинок"
+    },
+    {
+      "sourceKey": "px",
+      "en": "px",
+      "ru": "х"
+    },
+    {
+      "sourceKey": "qtabs seg",
+      "en": "qtabs seg",
+      "ru": "qtabs seg"
+    },
+    {
+      "sourceKey": "red",
+      "en": "red",
+      "ru": "красный"
+    },
+    {
+      "sourceKey": "remove layers for pattern A and pattern B so UV mapped skins can be seen",
+      "en": "remove layers for pattern A and pattern B so UV mapped skins can be seen",
+      "ru": "удалять слои для рисунка A и рисунка B, чтобы можно было увидеть нанесенные на УФ-карту кожи"
+    },
+    {
+      "sourceKey": "rgb(",
+      "en": "rgb(",
+      "ru": "rgb()"
+    },
+    {
+      "sourceKey": "rgba(",
+      "en": "rgba(",
+      "ru": "ргба()"
+    },
+    {
+      "sourceKey": "right",
+      "en": "right",
+      "ru": "правильно"
+    },
+    {
+      "sourceKey": "row ltools",
+      "en": "row ltools",
+      "ru": "рядные инструменты"
+    },
+    {
+      "sourceKey": "s box in the texture, inside the triangle",
+      "en": "s box in the texture, inside the triangle",
+      "ru": "s коробка в текстуре, внутри треугольника"
+    },
+    {
+      "sourceKey": "s light and dark (crevices low), for weapons without the game",
+      "en": "s light and dark (crevices low), for weapons without the game",
+      "ru": "Свет и тьма (нижние кости) для оружия без игры"
+    },
+    {
+      "sourceKey": "s my own work: no logos, brands or other people",
+      "en": "s my own work: no logos, brands or other people",
+      "ru": "Моя собственная работа: никаких логотипов, брендов или других людей"
+    },
+    {
+      "sourceKey": "s texture (or the player",
+      "en": "s texture (or the player",
+      "ru": "текстура (или игрок)"
+    },
+    {
+      "sourceKey": "s this gun",
+      "en": "s this gun",
+      "ru": "Этот пистолет"
+    },
+    {
+      "sourceKey": "s update service) load the first time they",
+      "en": "s update service) load the first time they",
+      "ru": "s Update Service) загрузить в первый раз"
+    },
+    {
+      "sourceKey": "save the game texture and the UV map, paint at full size in any art program (Krita is free) with the UV map as a top layer, then load your painting with",
+      "en": "save the game texture and the UV map, paint at full size in any art program (Krita is free) with the UV map as a top layer, then load your painting with",
+      "ru": "сохранить текстуру игры и УФ-карту, нарисовать в полном размере в любой художественной программе (Krita бесплатна) с УФ-картой в качестве верхнего слоя, затем загрузить свою картину с помощью"
+    },
+    {
+      "sourceKey": "see-through",
+      "en": "see-through",
+      "ru": "просвечивающий"
+    },
+    {
+      "sourceKey": "sent by",
+      "en": "sent by",
+      "ru": "посланный"
+    },
+    {
+      "sourceKey": "shape edit",
+      "en": "shape edit",
+      "ru": "Формат редактирования"
+    },
+    {
+      "sourceKey": "shape edits. Clear some first.",
+      "en": "shape edits. Clear some first.",
+      "ru": "Сначала проверьте форму."
+    },
+    {
+      "sourceKey": "share it, load it back",
+      "en": "share it, load it back",
+      "ru": "Поделитесь им, загрузите его обратно"
+    },
+    {
+      "sourceKey": "shift-drag",
+      "en": "shift-drag",
+      "ru": "переключатель"
+    },
+    {
+      "sourceKey": "shiny",
+      "en": "shiny",
+      "ru": "блестящий"
+    },
+    {
+      "sourceKey": "should go.",
+      "en": "should go.",
+      "ru": "Пойдем."
+    },
+    {
+      "sourceKey": "show it",
+      "en": "show it",
+      "ru": "Покажи."
+    },
+    {
+      "sourceKey": "similar colours",
+      "en": "similar colours",
+      "ru": "похожие цвета"
+    },
+    {
+      "sourceKey": "skin shape",
+      "en": "skin shape",
+      "ru": "форма кожи"
+    },
+    {
+      "sourceKey": "skins",
+      "en": "skins",
+      "ru": "кожа"
+    },
+    {
+      "sourceKey": "small",
+      "en": "small",
+      "ru": "маленький"
+    },
+    {
+      "sourceKey": "smaller",
+      "en": "smaller",
+      "ru": "меньше"
+    },
+    {
+      "sourceKey": "so far",
+      "en": "so far",
+      "ru": "пока"
+    },
+    {
+      "sourceKey": "soft",
+      "en": "soft",
+      "ru": "мягкий"
+    },
+    {
+      "sourceKey": "soft edges",
+      "en": "soft edges",
+      "ru": "мягкие края"
+    },
+    {
+      "sourceKey": "solid",
+      "en": "solid",
+      "ru": "твердый"
+    },
+    {
+      "sourceKey": "stickers. Delete one first.",
+      "en": "stickers. Delete one first.",
+      "ru": "Сначала удалите одну."
+    },
+    {
+      "sourceKey": "subs/",
+      "en": "subs/",
+      "ru": "подкатегория/"
+    },
+    {
+      "sourceKey": "t square, so it was stretched to fit: the game",
+      "en": "t square, so it was stretched to fit: the game",
+      "ru": "t квадрат, так что он был растянут в соответствии: игра"
+    },
+    {
+      "sourceKey": "tag",
+      "en": "tag",
+      "ru": "тег"
+    },
+    {
+      "sourceKey": "tag full",
+      "en": "tag full",
+      "ru": "Полный текст"
+    },
+    {
+      "sourceKey": "tag mov",
+      "en": "tag mov",
+      "ru": "маркировка"
+    },
+    {
+      "sourceKey": "texture on the",
+      "en": "texture on the",
+      "ru": "текстура на"
+    },
+    {
+      "sourceKey": "the composite below i",
+      "en": "the composite below i",
+      "ru": "Композит ниже i"
+    },
+    {
+      "sourceKey": "the gun to place the",
+      "en": "the gun to place the",
+      "ru": "Оружие, чтобы поместить"
+    },
+    {
+      "sourceKey": "the gun · drag to turn",
+      "en": "the gun · drag to turn",
+      "ru": "Оружие: перетаскивать"
+    },
+    {
+      "sourceKey": "the main camo",
+      "en": "the main camo",
+      "ru": "Главная Камо"
+    },
+    {
+      "sourceKey": "the tile or a swatch to pick a colour, again to drop it.",
+      "en": "the tile or a swatch to pick a colour, again to drop it.",
+      "ru": "плитка или часы, чтобы выбрать цвет, снова бросить его."
+    },
+    {
+      "sourceKey": "to edit its finish",
+      "en": "to edit its finish",
+      "ru": "Редактировать его финиш"
+    },
+    {
+      "sourceKey": "to move it into the selected zone;",
+      "en": "to move it into the selected zone;",
+      "ru": "переместить его в выбранную зону;"
+    },
+    {
+      "sourceKey": "too big",
+      "en": "too big",
+      "ru": "слишком большой"
+    },
+    {
+      "sourceKey": "top",
+      "en": "top",
+      "ru": "топ"
+    },
+    {
+      "sourceKey": "use strict",
+      "en": "use strict",
+      "ru": "Используйте строго"
+    },
+    {
+      "sourceKey": "waiting",
+      "en": "waiting",
+      "ru": "ожидание"
+    },
+    {
+      "sourceKey": "waiting · most wanted first",
+      "en": "waiting · most wanted first",
+      "ru": "Ждать - больше всего хочется"
+    },
+    {
+      "sourceKey": "what it's made of",
+      "en": "what it's made of",
+      "ru": "из чего он сделан"
+    },
+    {
+      "sourceKey": "where it should go. No logos, real brands or other people's art.",
+      "en": "where it should go. No logos, real brands or other people's art.",
+      "ru": "Там, где должно быть. Никаких логотипов, настоящих брендов или чужого искусства."
+    },
+    {
+      "sourceKey": "where you paint.\" : \"This layer shows",
+      "en": "where you paint.\" : \"This layer shows",
+      "ru": "Где рисовать: «Этот слой показывает»"
+    },
+    {
+      "sourceKey": "which parts wear what",
+      "en": "which parts wear what",
+      "ru": "какие части носить"
+    },
+    {
+      "sourceKey": "width:100%;padding:12px;border:1px solid var(--line2);border-radius:8px;margin-top:10px",
+      "en": "width:100%;padding:12px;border:1px solid var(--line2);border-radius:8px;margin-top:10px",
+      "ru": "ширина:100%; прокладка:12px; граница:1px твердый вар (--линия2); граница-радиус:8px; предел-топ:10px"
+    },
+    {
+      "sourceKey": "with your name in the credits.",
+      "en": "with your name in the credits.",
+      "ru": "С твоим именем в титрах."
+    },
+    {
+      "sourceKey": "workshop_",
+      "en": "workshop_",
+      "ru": "мастерская"
+    },
+    {
+      "sourceKey": "worn to metal",
+      "en": "worn to metal",
+      "ru": "износиться до металла"
+    },
+    {
+      "sourceKey": "· Layer",
+      "en": "· Layer",
+      "ru": "· Слой"
+    },
+    {
+      "sourceKey": "· click to move it to",
+      "en": "· click to move it to",
+      "ru": "• Нажмите, чтобы переместить его"
+    },
+    {
+      "sourceKey": "· drag to turn",
+      "en": "· drag to turn",
+      "ru": "• перетаскивать"
+    },
+    {
+      "sourceKey": "· in",
+      "en": "· in",
+      "ru": "· в"
+    },
+    {
+      "sourceKey": "· shift-drag to paint · drag to turn",
+      "en": "· shift-drag to paint · drag to turn",
+      "ru": "• перетаскивание в краску · перетаскивание в поворот"
+    },
+    {
+      "sourceKey": "· tried on",
+      "en": "· tried on",
+      "ru": "· Попробовал"
+    },
+    {
+      "sourceKey": "· Выбрано:",
+      "en": "• Selected:",
+      "ru": "· Выбрано:"
+    },
+    {
+      "sourceKey": "· изменится",
+      "en": "change",
+      "ru": "· изменится"
+    },
+    {
+      "sourceKey": "· правка",
+      "en": "• editing",
+      "ru": "· правка"
+    },
+    {
+      "sourceKey": "· пропущена:",
+      "en": "omitted:",
+      "ru": "· пропущена:"
+    },
+    {
+      "sourceKey": "» со всеми мазками?",
+      "en": "\"with all the strokes\"?",
+      "ru": "» со всеми мазками?"
+    },
+    {
+      "sourceKey": "»? История мазков этой маски будет очищена.",
+      "en": "\"The history of the smears of this mask will be cleared.\"",
+      "ru": "»? История мазков этой маски будет очищена."
+    },
+    {
+      "sourceKey": "Автосохранение недоступно. Скачайте файл проекта.",
+      "en": "Auto-save is not available. Download the project file.",
+      "ru": "Автосохранение недоступно. Скачайте файл проекта."
+    },
+    {
+      "sourceKey": "Анимация",
+      "en": "Animation",
+      "ru": "Анимация"
+    },
+    {
+      "sourceKey": "Белое видно, чёрное скрыто",
+      "en": "White is visible, black is hidden",
+      "ru": "Белое видно, чёрное скрыто"
+    },
+    {
+      "sourceKey": "Библиотека PBR",
+      "en": "PBR library",
+      "ru": "Библиотека PBR"
+    },
+    {
+      "sourceKey": "Библиотека обновлена.",
+      "en": "Library's updated.",
+      "ru": "Библиотека обновлена."
+    },
+    {
+      "sourceKey": "В JSON должны быть models, index.guns и index.variants.",
+      "en": "JSON must have models, index.guns, and index.variants.",
+      "ru": "В JSON должны быть models, index.guns и index.variants."
+    },
+    {
+      "sourceKey": "В выгрузке нет моделей с подходящими ресурсами.",
+      "en": "There are no models with suitable resources in the unloading.",
+      "ru": "В выгрузке нет моделей с подходящими ресурсами."
+    },
+    {
+      "sourceKey": "Вернуть",
+      "en": "Redo",
+      "ru": "Вернуть"
+    },
+    {
+      "sourceKey": "Вернуть изменение проекта · Ctrl+Shift+Z",
+      "en": "Changes to the project · Ctrl+Shift+Z",
+      "ru": "Вернуть изменение проекта · Ctrl+Shift+Z"
+    },
+    {
+      "sourceKey": "Вернуть исходную основу",
+      "en": "Return the original base",
+      "ru": "Вернуть исходную основу"
+    },
+    {
+      "sourceKey": "Видимый",
+      "en": "Visible",
+      "ru": "Видимый"
+    },
+    {
+      "sourceKey": "Включите видимость слоя и поднимите непрозрачность, чтобы рисовать.",
+      "en": "Turn on the visibility of the layer and raise the opacity to draw.",
+      "ru": "Включите видимость слоя и поднимите непрозрачность, чтобы рисовать."
+    },
+    {
+      "sourceKey": "Включите маску, чтобы редактировать её.",
+      "en": "Turn on the mask to edit it.",
+      "ru": "Включите маску, чтобы редактировать её."
+    },
+    {
+      "sourceKey": "Включить",
+      "en": "Enable",
+      "ru": "Включить"
+    },
+    {
+      "sourceKey": "Восстановить ·",
+      "en": "Restore ·",
+      "ru": "Восстановить ·"
+    },
+    {
+      "sourceKey": "Вращение",
+      "en": "Turntable",
+      "ru": "Вращение"
+    },
+    {
+      "sourceKey": "Выберите Workshop_models_and_skins_resumed.json с вашего компьютера.",
+      "en": "Choose Workshop_models_and_skins_resumed.json on your computer.",
+      "ru": "Выберите Workshop_models_and_skins_resumed.json с вашего компьютера."
+    },
+    {
+      "sourceKey": "Выберите зону на модели и материал. Первые пять вариантов сохраняют текущий оттенок.",
+      "en": "Select a zone on the model and the material. The first five options retain the current hue.",
+      "ru": "Выберите зону на модели и материал. Первые пять вариантов сохраняют текущий оттенок."
+    },
+    {
+      "sourceKey": "Выберите получателей. Для общей геометрии используются номера деталей, для разной — положение и размер. В расчёте видно, сколько назначений изменится.",
+      "en": "Choose the recipients. You use the parts numbers for the general geometry, you use the position and the size for the different geometries, and you can see how many assignments will change.",
+      "ru": "Выберите получателей. Для общей геометрии используются номера деталей, для разной — положение и размер. В расчёте видно, сколько назначений изменится."
+    },
+    {
+      "sourceKey": "Выбрать другую выгрузку",
+      "en": "Select another unloading",
+      "ru": "Выбрать другую выгрузку"
+    },
+    {
+      "sourceKey": "Выбрать найденные",
+      "en": "Select found",
+      "ru": "Выбрать найденные"
+    },
+    {
+      "sourceKey": "Высота",
+      "en": "Height",
+      "ru": "Высота"
+    },
+    {
+      "sourceKey": "Выше",
+      "en": "Move up",
+      "ru": "Выше"
+    },
+    {
+      "sourceKey": "Готовлю модель и её текстуры…",
+      "en": "I'm preparing a model and its textures.",
+      "ru": "Готовлю модель и её текстуры…"
+    },
+    {
+      "sourceKey": "Готово",
+      "en": "Done",
+      "ru": "Готово"
+    },
+    {
+      "sourceKey": "Графит",
+      "en": "Graphite",
+      "ru": "Графит"
+    },
+    {
+      "sourceKey": "Детали текущей модели",
+      "en": "Details of the current model",
+      "ru": "Детали текущей модели"
+    },
+    {
+      "sourceKey": "Деталь",
+      "en": "Part",
+      "ru": "Деталь"
+    },
+    {
+      "sourceKey": "Для копии нужен свободный слой. На исходном есть ручные мазки.",
+      "en": "You need a free layer to make a copy. The original one has hand swabs.",
+      "ru": "Для копии нужен свободный слой. На исходном есть ручные мазки."
+    },
+    {
+      "sourceKey": "Для сохранения всех правок нажмите «Сохранить проект».",
+      "en": "To save all edits, click \"Save the project\".",
+      "ru": "Для сохранения всех правок нажмите «Сохранить проект»."
+    },
+    {
+      "sourceKey": "Добавить изображения",
+      "en": "Add images",
+      "ru": "Добавить изображения"
+    },
+    {
+      "sourceKey": "Добавлено слоёв:",
+      "en": "Added layers:",
+      "ru": "Добавлено слоёв:"
+    },
+    {
+      "sourceKey": "Дождитесь загрузки модели",
+      "en": "Wait for the model to load.",
+      "ru": "Дождитесь загрузки модели"
+    },
+    {
+      "sourceKey": "Доступно базовых моделей:",
+      "en": "Basic models are available:",
+      "ru": "Доступно базовых моделей:"
+    },
+    {
+      "sourceKey": "Другая сторона",
+      "en": "Other side",
+      "ru": "Другая сторона"
+    },
+    {
+      "sourceKey": "Есть изменения",
+      "en": "There's a change.",
+      "ru": "Есть изменения"
+    },
+    {
+      "sourceKey": "Загрузить маску",
+      "en": "Import mask",
+      "ru": "Загрузить маску"
+    },
+    {
+      "sourceKey": "Загрузка ·",
+      "en": "Loading ·",
+      "ru": "Загрузка ·"
+    },
+    {
+      "sourceKey": "Заменить маску слоя «",
+      "en": "Replace the mask of the layer “",
+      "ru": "Заменить маску слоя «"
+    },
+    {
+      "sourceKey": "Зона для выбранных деталей",
+      "en": "Area for selected parts",
+      "ru": "Зона для выбранных деталей"
+    },
+    {
+      "sourceKey": "Изменить проекцию",
+      "en": "Edit projection",
+      "ru": "Изменить проекцию"
+    },
+    {
+      "sourceKey": "Изображение не попало на модель. Переместите его на видимую поверхность.",
+      "en": "This image didn't make it to the model. Move it to the visible surface.",
+      "ru": "Изображение не попало на модель. Переместите его на видимую поверхность."
+    },
+    {
+      "sourceKey": "Имя слоя",
+      "en": "Name of the layer",
+      "ru": "Имя слоя"
+    },
+    {
+      "sourceKey": "Инверсия маски",
+      "en": "Invert mask",
+      "ru": "Инверсия маски"
+    },
+    {
+      "sourceKey": "Исходный слой",
+      "en": "Original layer",
+      "ru": "Исходный слой"
+    },
+    {
+      "sourceKey": "К применению:",
+      "en": "For use:",
+      "ru": "К применению:"
+    },
+    {
+      "sourceKey": "Каждый файл займёт отдельный слой 4096 × 4096. Прямоугольные изображения растягиваются до квадрата. В маске белый показывает рисунок, чёрный и прозрачный скрывают.",
+      "en": "Each file will occupy a separate layer of 4096 × 4096, and the rectangular images are stretched to a square, and the white mask shows the pattern, and the black and transparent are hidden.",
+      "ru": "Каждый файл займёт отдельный слой 4096 × 4096. Прямоугольные изображения растягиваются до квадрата. В маске белый показывает рисунок, чёрный и прозрачный скрывают."
+    },
+    {
+      "sourceKey": "Керамика",
+      "en": "Ceramic",
+      "ru": "Керамика"
+    },
+    {
+      "sourceKey": "Кисть",
+      "en": "Brush",
+      "ru": "Кисть"
+    },
+    {
+      "sourceKey": "Код не поддерживает эти элементы —",
+      "en": "The code doesn't support these elements.",
+      "ru": "Код не поддерживает эти элементы —"
+    },
+    {
+      "sourceKey": "Ластик",
+      "en": "Eraser",
+      "ru": "Ластик"
+    },
+    {
+      "sourceKey": "Ластик действует на выбранный слой. Alt и перетаскивание — поворот модели.",
+      "en": "The lasticle acts on the chosen layer. Alt and drag-and-drop are the turn of the model.",
+      "ru": "Ластик действует на выбранный слой. Alt и перетаскивание — поворот модели."
+    },
+    {
+      "sourceKey": "Латунь",
+      "en": "Brass",
+      "ru": "Латунь"
+    },
+    {
+      "sourceKey": "Маска",
+      "en": "Mask",
+      "ru": "Маска"
+    },
+    {
+      "sourceKey": "Маска · Скрыть прячет краску, Проявить возвращает её. Белое на миниатюре видно, чёрное скрыто.",
+      "en": "Masks -- Hide paint, Show it back. White in miniature, black in hidden.",
+      "ru": "Маска · Скрыть прячет краску, Проявить возвращает её. Белое на миниатюре видно, чёрное скрыто."
+    },
+    {
+      "sourceKey": "Маска загружена",
+      "en": "Mask loaded",
+      "ru": "Маска загружена"
+    },
+    {
+      "sourceKey": "Маска отключена",
+      "en": "Mask off.",
+      "ru": "Маска отключена"
+    },
+    {
+      "sourceKey": "Материал слоя · PBR",
+      "en": "Layer material · PBR",
+      "ru": "Материал слоя · PBR"
+    },
+    {
+      "sourceKey": "Материалы",
+      "en": "Materials",
+      "ru": "Материалы"
+    },
+    {
+      "sourceKey": "Материалы зоны",
+      "en": "Zone materials",
+      "ru": "Материалы зоны"
+    },
+    {
+      "sourceKey": "Медь",
+      "en": "Copper",
+      "ru": "Медь"
+    },
+    {
+      "sourceKey": "Металл",
+      "en": "Metallic",
+      "ru": "Металл"
+    },
+    {
+      "sourceKey": "Модели и детали",
+      "en": "Models and parts",
+      "ru": "Модели и детали"
+    },
+    {
+      "sourceKey": "Модель сменилась. Повторите экспорт.",
+      "en": "The pattern changed. Repeat the export.",
+      "ru": "Модель сменилась. Повторите экспорт."
+    },
+    {
+      "sourceKey": "Можно загрузить основу под слои 3D-рисования.",
+      "en": "You can upload the base under the layers of 3D drawing.",
+      "ru": "Можно загрузить основу под слои 3D-рисования."
+    },
+    {
+      "sourceKey": "Мягкий свет",
+      "en": "Soft light",
+      "ru": "Мягкий свет"
+    },
+    {
+      "sourceKey": "Мягкость",
+      "en": "Softness",
+      "ru": "Мягкость"
+    },
+    {
+      "sourceKey": "Название модели или скина",
+      "en": "Name of model or skin",
+      "ru": "Название модели или скина"
+    },
+    {
+      "sourceKey": "Название пресета",
+      "en": "Name of preset",
+      "ru": "Название пресета"
+    },
+    {
+      "sourceKey": "Назначена зона",
+      "en": "A zone has been designated.",
+      "ru": "Назначена зона"
+    },
+    {
+      "sourceKey": "Назначить зону выбранным деталям",
+      "en": "Assign a zone to the selected detail",
+      "ru": "Назначить зону выбранным деталям"
+    },
+    {
+      "sourceKey": "Найдено:",
+      "en": "Found:",
+      "ru": "Найдено:"
+    },
+    {
+      "sourceKey": "Найти скин ·",
+      "en": "Find the skin.",
+      "ru": "Найти скин ·"
+    },
+    {
+      "sourceKey": "Найти скин выбранного оружия",
+      "en": "Find the skin of the selected weapon",
+      "ru": "Найти скин выбранного оружия"
+    },
+    {
+      "sourceKey": "Наложение",
+      "en": "Blending",
+      "ru": "Наложение"
+    },
+    {
+      "sourceKey": "Нанести на новый слой",
+      "en": "Apply to new layer",
+      "ru": "Нанести на новый слой"
+    },
+    {
+      "sourceKey": "Не импортировано:",
+      "en": "Not imported:",
+      "ru": "Не импортировано:"
+    },
+    {
+      "sourceKey": "Не удалось восстановить шаг.",
+      "en": "We couldn't get the step back.",
+      "ru": "Не удалось восстановить шаг."
+    },
+    {
+      "sourceKey": "Не удалось записать изображение",
+      "en": "I was unable to record the image.",
+      "ru": "Не удалось записать изображение"
+    },
+    {
+      "sourceKey": "Не удалось открыть исходную картинку.",
+      "en": "I couldn't open the original picture.",
+      "ru": "Не удалось открыть исходную картинку."
+    },
+    {
+      "sourceKey": "Не удалось открыть проект.",
+      "en": "Couldn't open the project.",
+      "ru": "Не удалось открыть проект."
+    },
+    {
+      "sourceKey": "Не удалось прочитать",
+      "en": "I couldn't read it.",
+      "ru": "Не удалось прочитать"
+    },
+    {
+      "sourceKey": "Не удалось прочитать выгрузку.",
+      "en": "Couldn't read the unloading.",
+      "ru": "Не удалось прочитать выгрузку."
+    },
+    {
+      "sourceKey": "Не удалось прочитать карту.",
+      "en": "I couldn't read the map.",
+      "ru": "Не удалось прочитать карту."
+    },
+    {
+      "sourceKey": "Не удалось сохранить PNG.",
+      "en": "Failed to save the PNG.",
+      "ru": "Не удалось сохранить PNG."
+    },
+    {
+      "sourceKey": "Не хватает места в браузере. Сохраните проект на диск.",
+      "en": "There's not enough space in your browser. Save the project to disk.",
+      "ru": "Не хватает места в браузере. Сохраните проект на диск."
+    },
+    {
+      "sourceKey": "Непрозрачность",
+      "en": "Opacity",
+      "ru": "Непрозрачность"
+    },
+    {
+      "sourceKey": "Нет записи скина",
+      "en": "No skin recording.",
+      "ru": "Нет записи скина"
+    },
+    {
+      "sourceKey": "Нет связанной геометрии или карты краёв",
+      "en": "No bound geometry or edge map",
+      "ru": "Нет связанной геометрии или карты краёв"
+    },
+    {
+      "sourceKey": "Нет цветовой карты или маски",
+      "en": "No color card or mask.",
+      "ru": "Нет цветовой карты или маски"
+    },
+    {
+      "sourceKey": "Ниже",
+      "en": "Move down",
+      "ru": "Ниже"
+    },
+    {
+      "sourceKey": "Нормали",
+      "en": "Normals",
+      "ru": "Нормали"
+    },
+    {
+      "sourceKey": "Обновить проекцию",
+      "en": "Update projection",
+      "ru": "Обновить проекцию"
+    },
+    {
+      "sourceKey": "Обычное",
+      "en": "Normal",
+      "ru": "Обычное"
+    },
+    {
+      "sourceKey": "Окклюзия",
+      "en": "Occlusion",
+      "ru": "Окклюзия"
+    },
+    {
+      "sourceKey": "Освещение",
+      "en": "Lighting",
+      "ru": "Освещение"
+    },
+    {
+      "sourceKey": "Отдельно в списке моделей:",
+      "en": "Separately in the list of models:",
+      "ru": "Отдельно в списке моделей:"
+    },
+    {
+      "sourceKey": "Отключить маску",
+      "en": "Disable mask",
+      "ru": "Отключить маску"
+    },
+    {
+      "sourceKey": "Открыт проект ·",
+      "en": "Project opened ·",
+      "ru": "Открыт проект ·"
+    },
+    {
+      "sourceKey": "Открытие отменено",
+      "en": "Opening cancelled",
+      "ru": "Открытие отменено"
+    },
+    {
+      "sourceKey": "Открыть выгрузку Workshop",
+      "en": "Import Workshop catalog",
+      "ru": "Открыть выгрузку Workshop"
+    },
+    {
+      "sourceKey": "Открыть проект",
+      "en": "Open project",
+      "ru": "Открыть проект"
+    },
+    {
+      "sourceKey": "Открыть проект и заменить текущие правки? Сохраните нужные изменения в файл перед заменой.",
+      "en": "Open the project and replace the current edits? Save the desired changes to the file before replacing.",
+      "ru": "Открыть проект и заменить текущие правки? Сохраните нужные изменения в файл перед заменой."
+    },
+    {
+      "sourceKey": "Отмена",
+      "en": "Cancel",
+      "ru": "Отмена"
+    },
+    {
+      "sourceKey": "Отменить",
+      "en": "Undo",
+      "ru": "Отменить"
+    },
+    {
+      "sourceKey": "Отменить изменение проекта · Ctrl+Z",
+      "en": "Cancel the change of the project · Ctrl+Z",
+      "ru": "Отменить изменение проекта · Ctrl+Z"
+    },
+    {
+      "sourceKey": "Отразить",
+      "en": "Flip",
+      "ru": "Отразить"
+    },
+    {
+      "sourceKey": "Ошибка экспорта ·",
+      "en": "The export error ·",
+      "ru": "Ошибка экспорта ·"
+    },
+    {
+      "sourceKey": "Патина",
+      "en": "Patina",
+      "ru": "Патина"
+    },
+    {
+      "sourceKey": "Перекрытие",
+      "en": "Overlay",
+      "ru": "Перекрытие"
+    },
+    {
+      "sourceKey": "Перенос зон на модели и скины",
+      "en": "Transfer of zones to models and skins",
+      "ru": "Перенос зон на модели и скины"
+    },
+    {
+      "sourceKey": "Перенос применён:",
+      "en": "Transfer applied:",
+      "ru": "Перенос применён:"
+    },
+    {
+      "sourceKey": "Перетащите картинку на модель. Колесо меняет размер. Перед сохранением нажмите «Нанести на новый слой».",
+      "en": "Drag the picture onto the model. The wheel changes size. Before saving, press \"Application to new layer.\"",
+      "ru": "Перетащите картинку на модель. Колесо меняет размер. Перед сохранением нажмите «Нанести на новый слой»."
+    },
+    {
+      "sourceKey": "Поворот",
+      "en": "Rotation",
+      "ru": "Поворот"
+    },
+    {
+      "sourceKey": "Подготовка карт…",
+      "en": "Preparation of maps ...",
+      "ru": "Подготовка карт…"
+    },
+    {
+      "sourceKey": "Поиск детали",
+      "en": "Search for details",
+      "ru": "Поиск детали"
+    },
+    {
+      "sourceKey": "Поиск детали по номеру или имени",
+      "en": "Search by number or name",
+      "ru": "Поиск детали по номеру или имени"
+    },
+    {
+      "sourceKey": "Поиск модели…",
+      "en": "Search models…",
+      "ru": "Поиск модели…"
+    },
+    {
+      "sourceKey": "Поиск получателей",
+      "en": "Search for recipients",
+      "ru": "Поиск получателей"
+    },
+    {
+      "sourceKey": "Получатели",
+      "en": "Recipients",
+      "ru": "Получатели"
+    },
+    {
+      "sourceKey": "Пресеты меняют параметры поверхности. Цвет задаёт рисунок. Личные образцы с картами хранятся в этом браузере. Повторное имя заменит образец.",
+      "en": "Presets change surface parameters. Color sets the pattern. Personal samples with the maps are stored in this browser. Repeat name will replace the sample.",
+      "ru": "Пресеты меняют параметры поверхности. Цвет задаёт рисунок. Личные образцы с картами хранятся в этом браузере. Повторное имя заменит образец."
+    },
+    {
+      "sourceKey": "Применить перенос",
+      "en": "Apply the transfer",
+      "ru": "Применить перенос"
+    },
+    {
+      "sourceKey": "Проверяю проект…",
+      "en": "Checking the project...",
+      "ru": "Проверяю проект…"
+    },
+    {
+      "sourceKey": "Проект",
+      "en": "Project",
+      "ru": "Проект"
+    },
+    {
+      "sourceKey": "Проекция",
+      "en": "Projection",
+      "ru": "Проекция"
+    },
+    {
+      "sourceKey": "Проекция добавлена отдельным слоем.",
+      "en": "The projection is added by a separate layer.",
+      "ru": "Проекция добавлена отдельным слоем."
+    },
+    {
+      "sourceKey": "Проекция картинки",
+      "en": "Project image",
+      "ru": "Проекция картинки"
+    },
+    {
+      "sourceKey": "Проекция обновлена.",
+      "en": "The projection is up to date.",
+      "ru": "Проекция обновлена."
+    },
+    {
+      "sourceKey": "Просмотр канала",
+      "en": "Channel viewing",
+      "ru": "Просмотр канала"
+    },
+    {
+      "sourceKey": "Проявить",
+      "en": "Reveal",
+      "ru": "Проявить"
+    },
+    {
+      "sourceKey": "Проявлять рисунок маской",
+      "en": "Mask drawing",
+      "ru": "Проявлять рисунок маской"
+    },
+    {
+      "sourceKey": "Размер",
+      "en": "Size",
+      "ru": "Размер"
+    },
+    {
+      "sourceKey": "Разница",
+      "en": "Difference",
+      "ru": "Разница"
+    },
+    {
+      "sourceKey": "Рассчитать",
+      "en": "Calculate",
+      "ru": "Рассчитать"
+    },
+    {
+      "sourceKey": "Расчёт:",
+      "en": "Calculation:",
+      "ru": "Расчёт:"
+    },
+    {
+      "sourceKey": "Резина",
+      "en": "Rubber",
+      "ru": "Резина"
+    },
+    {
+      "sourceKey": "Рельеф",
+      "en": "Surface detail",
+      "ru": "Рельеф"
+    },
+    {
+      "sourceKey": "Рисовать",
+      "en": "Paint",
+      "ru": "Рисовать"
+    },
+    {
+      "sourceKey": "Сброс вида",
+      "en": "Reset view",
+      "ru": "Сброс вида"
+    },
+    {
+      "sourceKey": "Свободных слоёв:",
+      "en": "Free layers:",
+      "ru": "Свободных слоёв:"
+    },
+    {
+      "sourceKey": "Своя основа ·",
+      "en": "Its foundation.",
+      "ru": "Своя основа ·"
+    },
+    {
+      "sourceKey": "Сила",
+      "en": "Strength",
+      "ru": "Сила"
+    },
+    {
+      "sourceKey": "Синяя эмаль",
+      "en": "Blue enamel",
+      "ru": "Синяя эмаль"
+    },
+    {
+      "sourceKey": "Скачать PBR · ZIP",
+      "en": "Download PBR · ZIP",
+      "ru": "Скачать PBR · ZIP"
+    },
+    {
+      "sourceKey": "Скачать PNG",
+      "en": "Download PNG",
+      "ru": "Скачать PNG"
+    },
+    {
+      "sourceKey": "Скачать отчёт о ресурсах",
+      "en": "Download the resource report",
+      "ru": "Скачать отчёт о ресурсах"
+    },
+    {
+      "sourceKey": "Скины без базовой модели",
+      "en": "Skins without a basic model",
+      "ru": "Скины без базовой модели"
+    },
+    {
+      "sourceKey": "Скрывать рисунок маской",
+      "en": "mask",
+      "ru": "Скрывать рисунок маской"
+    },
+    {
+      "sourceKey": "Скрыть",
+      "en": "Hide",
+      "ru": "Скрыть"
+    },
+    {
+      "sourceKey": "Слои 3D",
+      "en": "3D layers",
+      "ru": "Слои 3D"
+    },
+    {
+      "sourceKey": "Слой",
+      "en": "Layer",
+      "ru": "Слой"
+    },
+    {
+      "sourceKey": "Слой 1",
+      "en": "Layer 1",
+      "ru": "Слой 1"
+    },
+    {
+      "sourceKey": "Слой с маской",
+      "en": "Masked layer",
+      "ru": "Слой с маской"
+    },
+    {
+      "sourceKey": "Слой с ручными мазками сохранится. Проекция появится на новом слое.",
+      "en": "The layer with the hand strokes will remain. The projection will appear on the new layer.",
+      "ru": "Слой с ручными мазками сохранится. Проекция появится на новом слое."
+    },
+    {
+      "sourceKey": "Снимок",
+      "en": "Snapshot",
+      "ru": "Снимок"
+    },
+    {
+      "sourceKey": "Снять выбор",
+      "en": "Clear selection",
+      "ru": "Снять выбор"
+    },
+    {
+      "sourceKey": "Создать копию",
+      "en": "Make a copy",
+      "ru": "Создать копию"
+    },
+    {
+      "sourceKey": "Сохранена модель",
+      "en": "The model is preserved",
+      "ru": "Сохранена модель"
+    },
+    {
+      "sourceKey": "Сохранить",
+      "en": "Save",
+      "ru": "Сохранить"
+    },
+    {
+      "sourceKey": "Сохранить проект",
+      "en": "Save project",
+      "ru": "Сохранить проект"
+    },
+    {
+      "sourceKey": "Стереть краску активного слоя",
+      "en": "Remove the active layer paint",
+      "ru": "Стереть краску активного слоя"
+    },
+    {
+      "sourceKey": "Только по рисунку слоя",
+      "en": "Clip to layer",
+      "ru": "Только по рисунку слоя"
+    },
+    {
+      "sourceKey": "Убрать карту",
+      "en": "Remove the map",
+      "ru": "Убрать карту"
+    },
+    {
+      "sourceKey": "Убрать узор зон",
+      "en": "Remove zone patterns",
+      "ru": "Убрать узор зон"
+    },
+    {
+      "sourceKey": "Удалить слой",
+      "en": "Delete layer",
+      "ru": "Удалить слой"
+    },
+    {
+      "sourceKey": "Удалить слой «",
+      "en": "Remove the layer",
+      "ru": "Удалить слой «"
+    },
+    {
+      "sourceKey": "Узор зон может закрывать мазки. Нажмите «Убрать узор зон», чтобы увидеть рисунок целиком.",
+      "en": "The pattern of the zones can cover the strokes. Click \"Remove the pattern of the zones\" to see the whole picture.",
+      "ru": "Узор зон может закрывать мазки. Нажмите «Убрать узор зон», чтобы увидеть рисунок целиком."
+    },
+    {
+      "sourceKey": "Умножение",
+      "en": "Multiply",
+      "ru": "Умножение"
+    },
+    {
+      "sourceKey": "Файл .workshop сохраняет слои, маски и рисунки",
+      "en": ".workshop file saves layers, masks and drawings",
+      "ru": "Файл .workshop сохраняет слои, маски и рисунки"
+    },
+    {
+      "sourceKey": "Файл повреждён или имеет другой формат",
+      "en": "The file is corrupted or has a different format",
+      "ru": "Файл повреждён или имеет другой формат"
+    },
+    {
+      "sourceKey": "Файл проекта подготовлен",
+      "en": "Project file prepared",
+      "ru": "Файл проекта подготовлен"
+    },
+    {
+      "sourceKey": "Цвет",
+      "en": "Colour",
+      "ru": "Цвет"
+    },
+    {
+      "sourceKey": "Черновик сохранён в этом браузере",
+      "en": "The draft is saved in this browser",
+      "ru": "Черновик сохранён в этом браузере"
+    },
+    {
+      "sourceKey": "Читаю выгрузку и проверяю связи с геометрией…",
+      "en": "I read the unloading and check the geometry links.",
+      "ru": "Читаю выгрузку и проверяю связи с геометрией…"
+    },
+    {
+      "sourceKey": "Шероховатость",
+      "en": "Roughness",
+      "ru": "Шероховатость"
+    },
+    {
+      "sourceKey": "Экран",
+      "en": "Screen",
+      "ru": "Экран"
+    },
+    {
+      "sourceKey": "Экспорт модели со сведённой текстурой",
+      "en": "Export of model with reduced texture",
+      "ru": "Экспорт модели со сведённой текстурой"
+    },
+    {
+      "sourceKey": "Экспорт не удался:",
+      "en": "Exports failed:",
+      "ru": "Экспорт не удался:"
+    },
+    {
+      "sourceKey": "деталей с учётом общих UV.",
+      "en": "details, taking into account the general UV.",
+      "ru": "деталей с учётом общих UV."
+    },
+    {
+      "sourceKey": "деталей.",
+      "en": "details.",
+      "ru": "деталей."
+    },
+    {
+      "sourceKey": "из",
+      "en": "from",
+      "ru": "из"
+    },
+    {
+      "sourceKey": "моделей и скинов,",
+      "en": "models and skins,",
+      "ru": "моделей и скинов,"
+    },
+    {
+      "sourceKey": "общая геометрия",
+      "en": "geometry",
+      "ru": "общая геометрия"
+    },
+    {
+      "sourceKey": "по зонам",
+      "en": "zonewise",
+      "ru": "по зонам"
+    },
+    {
+      "sourceKey": "по форме",
+      "en": "shaped",
+      "ru": "по форме"
+    },
+    {
+      "sourceKey": "скинов",
+      "en": "skins",
+      "ru": "скинов"
+    },
+    {
+      "sourceKey": "скинов для",
+      "en": "skin",
+      "ru": "скинов для"
+    },
+    {
+      "sourceKey": "↑ Up",
+      "en": "↑ Up",
+      "ru": "↑ Up"
+    },
+    {
+      "sourceKey": "↓ Down",
+      "en": "↓ Down",
+      "ru": "↓ Down"
+    },
+    {
+      "sourceKey": "▲ Upvote",
+      "en": "▲ Upvote",
+      "ru": "↑ Упвото"
+    },
+    {
+      "sourceKey": "▲ Upvoted",
+      "en": "▲ Upvoted",
+      "ru": "⁇  Отклонено"
+    },
+    {
+      "sourceKey": "))return;await store(",
+      "en": "))return;await store(",
+      "ru": ") Возвращение; Ожидание магазина()"
+    },
+    {
+      "sourceKey": "Asphalt",
+      "en": "Asphalt",
+      "ru": "Асфальт"
+    },
+    {
+      "sourceKey": "Bronze",
+      "en": "Bronze",
+      "ru": "Бронза"
+    },
+    {
+      "sourceKey": "Candy red",
+      "en": "Candy red",
+      "ru": "Красный лак"
+    },
+    {
+      "sourceKey": "Canvas",
+      "en": "Canvas",
+      "ru": "Холст"
+    },
+    {
+      "sourceKey": "Carbon",
+      "en": "Carbon",
+      "ru": "Карбон"
+    },
+    {
+      "sourceKey": "Denim",
+      "en": "Denim",
+      "ru": "Джинса"
+    },
+    {
+      "sourceKey": "Ebony",
+      "en": "Ebony",
+      "ru": "Эбен"
+    },
+    {
+      "sourceKey": "Jade",
+      "en": "Jade",
+      "ru": "Нефрит"
+    },
+    {
+      "sourceKey": "Kevlar",
+      "en": "Kevlar",
+      "ru": "кевлар"
+    },
+    {
+      "sourceKey": "Leather",
+      "en": "Leather",
+      "ru": "Кожа"
+    },
+    {
+      "sourceKey": "Maple",
+      "en": "Maple",
+      "ru": "Клён"
+    },
+    {
+      "sourceKey": "Marble",
+      "en": "Marble",
+      "ru": "Мрамор"
+    },
+    {
+      "sourceKey": "Obsidian",
+      "en": "Obsidian",
+      "ru": "Обсидиан"
+    },
+    {
+      "sourceKey": "Oxide",
+      "en": "Oxide",
+      "ru": "Оксид"
+    },
+    {
+      "sourceKey": "Rose gold",
+      "en": "Rose gold",
+      "ru": "Розовое золото"
+    },
+    {
+      "sourceKey": "Sandstone",
+      "en": "Sandstone",
+      "ru": "Песчаник"
+    },
+    {
+      "sourceKey": "Steel",
+      "en": "Steel",
+      "ru": "Сталь"
+    },
+    {
+      "sourceKey": "Titanium",
+      "en": "Titanium",
+      "ru": "Титан"
+    },
+    {
+      "sourceKey": "Violet lacquer",
+      "en": "Violet lacquer",
+      "ru": "Фиолетовый лак"
+    },
+    {
+      "sourceKey": "Walnut",
+      "en": "Walnut",
+      "ru": "Орех"
+    },
+    {
+      "sourceKey": "Выберите деталь на модели. Shift + перетаскивание перемещает её. Ctrl добавляет к выбору.",
+      "en": "Click a part to select it. Shift-drag to move. Ctrl adds to the selection.",
+      "ru": "Выберите деталь на модели. Shift + перетаскивание перемещает её. Ctrl добавляет к выбору."
+    },
+    {
+      "sourceKey": "Добавить OBJ",
+      "en": "Add OBJ",
+      "ru": "Добавить OBJ"
+    },
+    {
+      "sourceKey": "Добавить слой",
+      "en": "Add layer",
+      "ru": "Добавить слой"
+    },
+    {
+      "sourceKey": "Добавить текстуру",
+      "en": "Add texture",
+      "ru": "Добавить текстуру"
+    },
+    {
+      "sourceKey": "Масштаб",
+      "en": "Scale",
+      "ru": "Масштаб"
+    },
+    {
+      "sourceKey": "Моя библиотека",
+      "en": "My library",
+      "ru": "Моя библиотека"
+    },
+    {
+      "sourceKey": "Нажмите на модель для размещения стикера",
+      "en": "Click the model to place the sticker",
+      "ru": "Нажмите на модель для размещения стикера"
+    },
+    {
+      "sourceKey": "Название",
+      "en": "Name",
+      "ru": "Название"
+    },
+    {
+      "sourceKey": "Назначить зону",
+      "en": "Assign zone",
+      "ru": "Назначить зону"
+    },
+    {
+      "sourceKey": "Недостаточно места для слоя",
+      "en": "Not enough space for a layer",
+      "ru": "Недостаточно места для слоя"
+    },
+    {
+      "sourceKey": "Показать",
+      "en": "Show",
+      "ru": "Показать"
+    },
+    {
+      "sourceKey": "Проверьте OBJ. До 8 МБ и 21 845 треугольников.",
+      "en": "Check out OBJs up to 8MB and 21,845 triangles.",
+      "ru": "Проверьте OBJ. До 8 МБ и 21 845 треугольников."
+    },
+    {
+      "sourceKey": "Сбросить",
+      "en": "Reset",
+      "ru": "Сбросить"
+    },
+    {
+      "sourceKey": "Сохранить скин",
+      "en": "Save skin",
+      "ru": "Сохранить скин"
+    },
+    {
+      "sourceKey": "Сохранить слой",
+      "en": "Save layer",
+      "ru": "Сохранить слой"
+    },
+    {
+      "sourceKey": "Удалить",
+      "en": "Delete",
+      "ru": "Удалить"
+    },
+    {
+      "sourceKey": "Хранится в этом браузере. UV разных моделей могут не совпадать.",
+      "en": "Saved in this browser. UV layouts may differ between models.",
+      "ru": "Хранится в этом браузере. UV разных моделей могут не совпадать."
+    },
+    {
+      "sourceKey": "Экспорт и отчёты",
+      "en": "Export and reports",
+      "ru": "Экспорт и отчёты"
+    },
+    {
+      "sourceKey": "Узор A",
+      "en": "Pattern A",
+      "ru": "Узор A"
+    },
+    {
+      "sourceKey": "Узор B",
+      "en": "Pattern B",
+      "ru": "Узор B"
+    },
+    {
+      "sourceKey": "Зоны",
+      "en": "Zones",
+      "ru": "Зоны"
+    },
+    {
+      "sourceKey": "Materials",
+      "en": "Materials",
+      "ru": "Материалы"
+    },
+    {
+      "sourceKey": "Стикеры",
+      "en": "Stickers",
+      "ru": "Стикеры"
+    },
+    {
+      "sourceKey": "Код и отправка",
+      "en": "Code & send",
+      "ru": "Код и отправка"
+    },
+    {
+      "sourceKey": "Save project",
+      "en": "Save project",
+      "ru": "Сохранить проект"
+    },
+    {
+      "sourceKey": "Open project",
+      "en": "Open project",
+      "ru": "Открыть проект"
+    },
+    {
+      "sourceKey": "My library",
+      "en": "My library",
+      "ru": "Моя библиотека"
+    },
+    {
+      "sourceKey": "Save layer",
+      "en": "Save layer",
+      "ru": "Сохранить слой"
+    },
+    {
+      "sourceKey": "Save skin",
+      "en": "Save skin",
+      "ru": "Сохранить скин"
+    },
+    {
+      "sourceKey": "Add texture",
+      "en": "Add texture",
+      "ru": "Добавить текстуру"
+    },
+    {
+      "sourceKey": "Add layer",
+      "en": "Add layer",
+      "ru": "Добавить слой"
+    },
+    {
+      "sourceKey": "Name",
+      "en": "Name",
+      "ru": "Название"
+    },
+    {
+      "sourceKey": "Models and parts",
+      "en": "Models and parts",
+      "ru": "Модели и детали"
+    },
+    {
+      "sourceKey": "Search models…",
+      "en": "Search models…",
+      "ru": "Поиск модели…"
+    },
+    {
+      "sourceKey": "Search by number or name",
+      "en": "Search by number or name",
+      "ru": "Поиск детали по номеру или имени"
+    },
+    {
+      "sourceKey": "Assign zone",
+      "en": "Assign zone",
+      "ru": "Назначить зону"
+    },
+    {
+      "sourceKey": "Clear selection",
+      "en": "Clear selection",
+      "ru": "Снять выбор"
+    },
+    {
+      "sourceKey": "Add OBJ",
+      "en": "Add OBJ",
+      "ru": "Добавить OBJ"
+    },
+    {
+      "sourceKey": "Export and reports",
+      "en": "Export and reports",
+      "ru": "Экспорт и отчёты"
+    },
+    {
+      "sourceKey": "Reset",
+      "en": "Reset",
+      "ru": "Сбросить"
+    },
+    {
+      "sourceKey": "Done",
+      "en": "Done",
+      "ru": "Готово"
+    },
+    {
+      "sourceKey": "Redo",
+      "en": "Redo",
+      "ru": "Вернуть"
+    },
+    {
+      "sourceKey": "Cancel",
+      "en": "Cancel",
+      "ru": "Отмена"
+    },
+    {
+      "sourceKey": "Save",
+      "en": "Save",
+      "ru": "Сохранить"
+    },
+    {
+      "sourceKey": "Animation",
+      "en": "Animation",
+      "ru": "Анимация"
+    },
+    {
+      "sourceKey": "Turntable",
+      "en": "Turntable",
+      "ru": "Вращение"
+    },
+    {
+      "sourceKey": "Snapshot",
+      "en": "Snapshot",
+      "ru": "Снимок"
+    },
+    {
+      "sourceKey": "UV map",
+      "en": "UV map",
+      "ru": "UV-карта"
+    },
+    {
+      "sourceKey": "Surface detail",
+      "en": "Surface detail",
+      "ru": "Рельеф"
+    },
+    {
+      "sourceKey": "Other side",
+      "en": "Other side",
+      "ru": "Другая сторона"
+    },
+    {
+      "sourceKey": "Reset view",
+      "en": "Reset view",
+      "ru": "Сброс вида"
+    },
+    {
+      "sourceKey": "Основная",
+      "en": "Main",
+      "ru": "Основная"
+    },
+    {
+      "sourceKey": "Акцент",
+      "en": "Accent",
+      "ru": "Акцент"
+    },
+    {
+      "sourceKey": "Детали",
+      "en": "Detail",
+      "ru": "Детали"
+    },
+    {
+      "sourceKey": "Доп.",
+      "en": "Extra",
+      "ru": "Доп."
+    },
+    {
+      "sourceKey": "+ Layer",
+      "en": "+ Layer",
+      "ru": "+ Слой"
+    },
+    {
+      "sourceKey": "Слои ·",
+      "en": "Layers ·",
+      "ru": "Слои ·"
+    },
+    {
+      "sourceKey": "3D layers",
+      "en": "3D layers",
+      "ru": "Слои 3D"
+    },
+    {
+      "sourceKey": "Move up",
+      "en": "Move up",
+      "ru": "Выше"
+    },
+    {
+      "sourceKey": "Move down",
+      "en": "Move down",
+      "ru": "Ниже"
+    },
+    {
+      "sourceKey": "Delete layer",
+      "en": "Delete layer",
+      "ru": "Удалить слой"
+    },
+    {
+      "sourceKey": "Visible",
+      "en": "Visible",
+      "ru": "Видимый"
+    },
+    {
+      "sourceKey": "Blending",
+      "en": "Blending",
+      "ru": "Наложение"
+    },
+    {
+      "sourceKey": "Invert mask",
+      "en": "Invert mask",
+      "ru": "Инверсия маски"
+    },
+    {
+      "sourceKey": "Disable mask",
+      "en": "Disable mask",
+      "ru": "Отключить маску"
+    },
+    {
+      "sourceKey": "Layer material · PBR",
+      "en": "Layer material · PBR",
+      "ru": "Материал слоя · PBR"
+    },
+    {
+      "sourceKey": "Enable",
+      "en": "Enable",
+      "ru": "Включить"
+    },
+    {
+      "sourceKey": "Clip to layer",
+      "en": "Clip to layer",
+      "ru": "Только по рисунку слоя"
+    },
+    {
+      "sourceKey": "Occlusion",
+      "en": "Occlusion",
+      "ru": "Окклюзия"
+    },
+    {
+      "sourceKey": "Normals",
+      "en": "Normals",
+      "ru": "Нормали"
+    },
+    {
+      "sourceKey": "Lighting",
+      "en": "Lighting",
+      "ru": "Освещение"
+    },
+    {
+      "sourceKey": "PBR library",
+      "en": "PBR library",
+      "ru": "Библиотека PBR"
+    },
+    {
+      "sourceKey": "Eraser",
+      "en": "Eraser",
+      "ru": "Ластик"
+    },
+    {
+      "sourceKey": "Reveal",
+      "en": "Reveal",
+      "ru": "Проявить"
+    },
+    {
+      "sourceKey": "Strength",
+      "en": "Strength",
+      "ru": "Сила"
+    },
+    {
+      "sourceKey": "Project image",
+      "en": "Project image",
+      "ru": "Проекция картинки"
+    },
+    {
+      "sourceKey": "Edit projection",
+      "en": "Edit projection",
+      "ru": "Изменить проекцию"
+    },
+    {
+      "sourceKey": "Projection",
+      "en": "Projection",
+      "ru": "Проекция"
+    },
+    {
+      "sourceKey": "Mask",
+      "en": "Mask",
+      "ru": "Маска"
+    },
+    {
+      "sourceKey": "Добавить стикер",
+      "en": "Add a sticker",
+      "ru": "Добавить стикер"
+    },
+    {
+      "sourceKey": "Звезда",
+      "en": "Star",
+      "ru": "Звезда"
+    },
+    {
+      "sourceKey": "Круг",
+      "en": "Circle",
+      "ru": "Круг"
+    },
+    {
+      "sourceKey": "Полоса",
+      "en": "Stripe",
+      "ru": "Полоса"
+    },
+    {
+      "sourceKey": "Шеврон",
+      "en": "Chevron",
+      "ru": "Шеврон"
+    },
+    {
+      "sourceKey": "Номер",
+      "en": "Number",
+      "ru": "Номер"
+    },
+    {
+      "sourceKey": "Текст",
+      "en": "Text",
+      "ru": "Текст"
+    },
+    {
+      "sourceKey": "Картинка…",
+      "en": "Picture…",
+      "ru": "Картинка…"
+    },
+    {
+      "sourceKey": "Блеск",
+      "en": "Finish",
+      "ru": "Блеск"
+    },
+    {
+      "sourceKey": "Износ",
+      "en": "Wear",
+      "ru": "Износ"
+    },
+    {
+      "sourceKey": "Царапины",
+      "en": "Scratches",
+      "ru": "Царапины"
+    },
+    {
+      "sourceKey": "Оттенок",
+      "en": "Tint colour",
+      "ru": "Оттенок"
+    },
+    {
+      "sourceKey": "Сила оттенка",
+      "en": "Tint strength",
+      "ru": "Сила оттенка"
+    },
+    {
+      "sourceKey": "Zone materials",
+      "en": "Zone materials",
+      "ru": "Материалы зоны"
+    },
+    {
+      "sourceKey": "Сталь",
+      "en": "Steel",
+      "ru": "Сталь"
+    },
+    {
+      "sourceKey": "Copper",
+      "en": "Copper",
+      "ru": "Медь"
+    },
+    {
+      "sourceKey": "Brass",
+      "en": "Brass",
+      "ru": "Латунь"
+    },
+    {
+      "sourceKey": "Rubber",
+      "en": "Rubber",
+      "ru": "Резина"
+    },
+    {
+      "sourceKey": "Graphite",
+      "en": "Graphite",
+      "ru": "Графит"
+    },
+    {
+      "sourceKey": "Ceramic",
+      "en": "Ceramic",
+      "ru": "Керамика"
+    },
+    {
+      "sourceKey": "Хром",
+      "en": "Chrome",
+      "ru": "Хром"
+    },
+    {
+      "sourceKey": "Blue enamel",
+      "en": "Blue enamel",
+      "ru": "Синяя эмаль"
+    },
+    {
+      "sourceKey": "Patina",
+      "en": "Patina",
+      "ru": "Патина"
+    },
+    {
+      "sourceKey": "Золото",
+      "en": "Gold",
+      "ru": "Золото"
+    },
+    {
+      "sourceKey": "Розовое золото",
+      "en": "Rose gold",
+      "ru": "Розовое золото"
+    },
+    {
+      "sourceKey": "Бронза",
+      "en": "Bronze",
+      "ru": "Бронза"
+    },
+    {
+      "sourceKey": "Титан",
+      "en": "Titanium",
+      "ru": "Титан"
+    },
+    {
+      "sourceKey": "Оксид",
+      "en": "Oxide",
+      "ru": "Оксид"
+    },
+    {
+      "sourceKey": "Карбон",
+      "en": "Carbon",
+      "ru": "Карбон"
+    },
+    {
+      "sourceKey": "Джинса",
+      "en": "Denim",
+      "ru": "Джинса"
+    },
+    {
+      "sourceKey": "Холст",
+      "en": "Canvas",
+      "ru": "Холст"
+    },
+    {
+      "sourceKey": "Орех",
+      "en": "Walnut",
+      "ru": "Орех"
+    },
+    {
+      "sourceKey": "Клён",
+      "en": "Maple",
+      "ru": "Клён"
+    },
+    {
+      "sourceKey": "Эбен",
+      "en": "Ebony",
+      "ru": "Эбен"
+    },
+    {
+      "sourceKey": "Мрамор",
+      "en": "Marble",
+      "ru": "Мрамор"
+    },
+    {
+      "sourceKey": "Нефрит",
+      "en": "Jade",
+      "ru": "Нефрит"
+    },
+    {
+      "sourceKey": "Обсидиан",
+      "en": "Obsidian",
+      "ru": "Обсидиан"
+    },
+    {
+      "sourceKey": "Кожа",
+      "en": "Leather",
+      "ru": "Кожа"
+    },
+    {
+      "sourceKey": "Асфальт",
+      "en": "Asphalt",
+      "ru": "Асфальт"
+    },
+    {
+      "sourceKey": "Песчаник",
+      "en": "Sandstone",
+      "ru": "Песчаник"
+    },
+    {
+      "sourceKey": "Красный лак",
+      "en": "Candy red",
+      "ru": "Красный лак"
+    },
+    {
+      "sourceKey": "Фиолетовый лак",
+      "en": "Violet lacquer",
+      "ru": "Фиолетовый лак"
+    },
+    {
+      "sourceKey": "Океан",
+      "en": "Ocean",
+      "ru": "Океан"
+    },
+    {
+      "sourceKey": "Вращение мышью · масштаб колесом или щипком",
+      "en": "Drag to turn · scroll or pinch to zoom",
+      "ru": "Вращение мышью · масштаб колесом или щипком"
+    },
+    {
+      "sourceKey": "Import Workshop catalog",
+      "en": "Import Workshop catalog",
+      "ru": "Открыть выгрузку Workshop"
+    },
+    {
+      "sourceKey": "Download Workshop 0.104",
+      "en": "Download Workshop 0.104",
+      "ru": "Скачать Workshop 0.104 для работы офлайн"
+    },
+    {
+      "sourceKey": "Скачать Workshop 0.104 для работы офлайн",
+      "en": "Download Workshop 0.104",
+      "ru": "Скачать Workshop 0.104 для работы офлайн"
+    },
+    {
+      "sourceKey": "Copy to layer",
+      "en": "Copy to layer",
+      "ru": "На отдельный слой"
+    },
+    {
+      "sourceKey": "На отдельный слой",
+      "en": "Copy to layer",
+      "ru": "На отдельный слой"
+    },
+    {
+      "sourceKey": "Select a part",
+      "en": "Select a part",
+      "ru": "Выберите деталь"
+    },
+    {
+      "sourceKey": "Выберите деталь",
+      "en": "Select a part",
+      "ru": "Выберите деталь"
+    },
+    {
+      "sourceKey": "Texture settings",
+      "en": "Texture settings",
+      "ru": "Настройки текстуры"
+    },
+    {
+      "sourceKey": "Настройки текстуры",
+      "en": "Texture settings",
+      "ru": "Настройки текстуры"
+    },
+    {
+      "sourceKey": "Replace image",
+      "en": "Replace image",
+      "ru": "Заменить изображение"
+    },
+    {
+      "sourceKey": "Заменить изображение",
+      "en": "Replace image",
+      "ru": "Заменить изображение"
+    },
+    {
+      "sourceKey": "Цветовой тон",
+      "en": "Hue",
+      "ru": "Цветовой тон"
+    },
+    {
+      "sourceKey": "Яркость",
+      "en": "Brightness",
+      "ru": "Яркость"
+    },
+    {
+      "sourceKey": "Контраст",
+      "en": "Contrast",
+      "ru": "Контраст"
+    },
+    {
+      "sourceKey": "Насыщенность",
+      "en": "Saturation",
+      "ru": "Насыщенность"
+    },
+    {
+      "sourceKey": "Click a part to select it. Shift-drag to move. Ctrl adds to the selection.",
+      "en": "Click a part to select it. Shift-drag to move. Ctrl adds to the selection.",
+      "ru": "Выберите деталь на модели. Shift + перетаскивание перемещает её. Ctrl добавляет к выбору."
+    },
+    {
+      "sourceKey": "Pick a sticker type, then click the gun · drag to turn",
+      "en": "Pick a sticker type, then click the gun · drag to turn",
+      "ru": "Выберите стикер и нажмите на модель · тяните для вращения"
+    },
+    {
+      "sourceKey": "Выберите стикер и нажмите на модель · тяните для вращения",
+      "en": "Pick a sticker type, then click the gun · drag to turn",
+      "ru": "Выберите стикер и нажмите на модель · тяните для вращения"
+    },
+    {
+      "sourceKey": "Click a part to pick its zone · drag to turn",
+      "en": "Click a part to pick its zone · drag to turn",
+      "ru": "Нажмите на деталь для выбора зоны · тяните для вращения"
+    },
+    {
+      "sourceKey": "Нажмите на деталь для выбора зоны · тяните для вращения",
+      "en": "Click a part to pick its zone · drag to turn",
+      "ru": "Нажмите на деталь для выбора зоны · тяните для вращения"
+    },
+    {
+      "sourceKey": "Тяните для рисования · Alt или правая кнопка для вращения · колесо для масштаба",
+      "en": "Drag to paint · Alt-drag or right-drag to turn · scroll to zoom",
+      "ru": "Тяните для рисования · Alt или правая кнопка для вращения · колесо для масштаба"
+    },
+    {
+      "sourceKey": "Click the model to place the sticker",
+      "en": "Click the model to place the sticker",
+      "ru": "Нажмите на модель для размещения стикера"
+    },
+    {
+      "sourceKey": "Saved in this browser. UV layouts may differ between models.",
+      "en": "Saved in this browser. UV layouts may differ between models.",
+      "ru": "Хранится в этом браузере. UV разных моделей могут не совпадать."
+    },
+    {
+      "sourceKey": "Создать",
+      "en": "Generate",
+      "ru": "Создать"
+    },
+    {
+      "sourceKey": "Генератор",
+      "en": "Generator",
+      "ru": "Генератор"
+    },
+    {
+      "sourceKey": "Копировать",
+      "en": "Copy",
+      "ru": "Копировать"
+    },
+    {
+      "sourceKey": "Загрузить",
+      "en": "Upload",
+      "ru": "Загрузить"
+    },
+    {
+      "sourceKey": "Основа",
+      "en": "Base",
+      "ru": "Основа"
+    },
+    {
+      "sourceKey": "Зернистость",
+      "en": "Grain",
+      "ru": "Зернистость"
+    },
+    {
+      "sourceKey": "Глянец",
+      "en": "Gloss",
+      "ru": "Глянец"
+    },
+    {
+      "sourceKey": "Зерно генератора",
+      "en": "Seed",
+      "ru": "Зерно генератора"
+    },
+    {
+      "sourceKey": "Однотонный",
+      "en": "Solid",
+      "ru": "Однотонный"
+    },
+    {
+      "sourceKey": "Plain",
+      "en": "Plain",
+      "ru": "Без узора"
+    },
+    {
+      "sourceKey": "Без узора",
+      "en": "Plain",
+      "ru": "Без узора"
+    },
+    {
+      "sourceKey": "Плитка",
+      "en": "Tile",
+      "ru": "Плитка"
+    },
+    {
+      "sourceKey": "Изображение",
+      "en": "Picture",
+      "ru": "Изображение"
+    },
+    {
+      "sourceKey": "Допуск",
+      "en": "Tolerance",
+      "ru": "Допуск"
+    },
+    {
+      "sourceKey": "Обновить",
+      "en": "Refresh",
+      "ru": "Обновить"
+    },
+    {
+      "sourceKey": "Сохранено",
+      "en": "Saved",
+      "ru": "Сохранено"
+    },
+    {
+      "sourceKey": "Restore ·",
+      "en": "Restore ·",
+      "ru": "Восстановить ·"
+    },
+    {
+      "sourceKey": "Сохранить PNG",
+      "en": "Save PNG",
+      "ru": "Сохранить PNG"
+    },
+    {
+      "sourceKey": "Download PNG",
+      "en": "Download PNG",
+      "ru": "Скачать PNG"
+    },
+    {
+      "sourceKey": "Import mask",
+      "en": "Import mask",
+      "ru": "Загрузить маску"
+    },
+    {
+      "sourceKey": "Add images",
+      "en": "Add images",
+      "ru": "Добавить изображения"
+    },
+    {
+      "sourceKey": "UV · Import and export layers",
+      "en": "UV · Import and export layers",
+      "ru": "UV · Импорт и экспорт слоёв"
+    },
+    {
+      "sourceKey": "Original layer",
+      "en": "Original layer",
+      "ru": "Исходный слой"
+    },
+    {
+      "sourceKey": "Masked layer",
+      "en": "Masked layer",
+      "ru": "Слой с маской"
+    },
+    {
+      "sourceKey": "Apply to new layer",
+      "en": "Apply to new layer",
+      "ru": "Нанести на новый слой"
+    },
+    {
+      "sourceKey": "Update projection",
+      "en": "Update projection",
+      "ru": "Обновить проекцию"
+    },
+    {
+      "sourceKey": "Remove zone patterns",
+      "en": "Remove zone patterns",
+      "ru": "Убрать узор зон"
+    },
+    {
+      "sourceKey": "Копировать во все зоны",
+      "en": "Copy to all zones",
+      "ru": "Копировать во все зоны"
+    },
+    {
+      "sourceKey": "Сбросить материал",
+      "en": "Reset finish",
+      "ru": "Сбросить материал"
+    },
+    {
+      "sourceKey": "Далее — стикеры →",
+      "en": "Next: Stickers →",
+      "ru": "Далее — стикеры →"
+    },
+    {
+      "sourceKey": "Далее — материалы →",
+      "en": "Next: Finish →",
+      "ru": "Далее — материалы →"
+    },
+    {
+      "sourceKey": "Далее — код и отправка →",
+      "en": "Next: Code & send →",
+      "ru": "Далее — код и отправка →"
+    },
+    {
+      "sourceKey": "Choose Workshop_models_and_skins_resumed.json on your computer.",
+      "en": "Choose Workshop_models_and_skins_resumed.json on your computer.",
+      "ru": "Выберите Workshop_models_and_skins_resumed.json с вашего компьютера."
+    },
+    {
+      "sourceKey": "Loading ·",
+      "en": "Loading ·",
+      "ru": "Загрузка ·"
+    },
+    {
+      "sourceKey": "Project opened ·",
+      "en": "Project opened ·",
+      "ru": "Открыт проект ·"
+    },
+    {
+      "sourceKey": "No stickers on this gun yet.",
+      "en": "No stickers on this gun yet.",
+      "ru": "На модели пока нет стикеров."
+    },
+    {
+      "sourceKey": "На модели пока нет стикеров.",
+      "en": "No stickers on this gun yet.",
+      "ru": "На модели пока нет стикеров."
+    },
+    {
+      "sourceKey": "Загрузить полную текстуру…",
+      "en": "Use a full texture…",
+      "ru": "Загрузить полную текстуру…"
+    },
+    {
+      "sourceKey": "Полный скин",
+      "en": "Full skin",
+      "ru": "Полный скин"
+    },
+    {
+      "sourceKey": "Нет (полный скин)",
+      "en": "None (full skin)",
+      "ru": "Нет (полный скин)"
+    },
+    {
+      "sourceKey": "Select a zone and a material.",
+      "en": "Select a zone and a material.",
+      "ru": "Выберите зону на модели и материал."
+    },
+    {
+      "sourceKey": "Выберите зону на модели и материал.",
+      "en": "Select a zone and a material.",
+      "ru": "Выберите зону на модели и материал."
+    },
+    {
+      "sourceKey": "Tokyo",
+      "en": "Tokyo",
+      "ru": "Токио"
+    },
+    {
+      "sourceKey": "Street",
+      "en": "Street",
+      "ru": "Стрит"
+    },
+    {
+      "sourceKey": "Fire",
+      "en": "Fire",
+      "ru": "Огонь"
+    },
+    {
+      "sourceKey": "Bones",
+      "en": "Bones",
+      "ru": "Черепа"
+    },
+    {
+      "sourceKey": "Wild",
+      "en": "Wild",
+      "ru": "Звери"
+    },
+    {
+      "sourceKey": "Vinyl",
+      "en": "Vinyl",
+      "ru": "Винил"
+    },
+    {
+      "sourceKey": "Graffiti",
+      "en": "Graffiti",
+      "ru": "Граффити"
+    },
+    {
+      "sourceKey": "Foil",
+      "en": "Foil",
+      "ru": "Фольга"
+    },
+    {
+      "sourceKey": "Stencil",
+      "en": "Stencil",
+      "ru": "Трафарет"
+    },
+    {
+      "sourceKey": "Place decal",
+      "en": "Place decal",
+      "ru": "Нанести наклейку"
+    },
+    {
+      "sourceKey": "Replace selected",
+      "en": "Replace selected",
+      "ru": "Заменить выбранную"
+    },
+    {
+      "sourceKey": "Credits",
+      "en": "Credits",
+      "ru": "Авторы"
+    },
+    {
+      "sourceKey": "Select an image decal first",
+      "en": "Select an image decal first",
+      "ru": "Сначала выберите наклейку с изображением"
+    },
+    {
+      "sourceKey": "Sticker limit reached",
+      "en": "Sticker limit reached",
+      "ru": "Достигнут лимит наклеек"
+    },
+    {
+      "sourceKey": "Keep at least one part",
+      "en": "Keep at least one part",
+      "ru": "Оставьте хотя бы одну деталь"
+    },
+    {
+      "sourceKey": "Remove selected geometry in a new copy?",
+      "en": "Remove selected geometry in a new copy?",
+      "ru": "Удалить выбранную геометрию в новой копии?"
+    },
+    {
+      "sourceKey": "Delete in copy",
+      "en": "Delete in copy",
+      "ru": "Удалить в копии"
+    },
+    {
+      "sourceKey": "Export OBJ",
+      "en": "Export OBJ",
+      "ru": "Экспорт OBJ"
+    },
+    {
+      "sourceKey": "Import OBJ + MTL",
+      "en": "Import OBJ + MTL",
+      "ru": "Импорт OBJ + MTL"
+    },
+    {
+      "sourceKey": "3D objects",
+      "en": "3D objects",
+      "ru": "Объекты 3D"
+    },
+    {
+      "sourceKey": "Charms",
+      "en": "Charms",
+      "ru": "Брелки"
+    },
+    {
+      "sourceKey": "Props",
+      "en": "Props",
+      "ru": "Предметы"
+    },
+    {
+      "sourceKey": "Vehicles",
+      "en": "Vehicles",
+      "ru": "Транспорт"
+    },
+    {
+      "sourceKey": "Robots",
+      "en": "Robots",
+      "ru": "Роботы"
+    },
+    {
+      "sourceKey": "Custom",
+      "en": "Custom",
+      "ru": "Другие"
+    },
+    {
+      "sourceKey": "Choose one OBJ up to 32 MB",
+      "en": "Choose one OBJ up to 32 MB",
+      "ru": "Выберите один OBJ до 32 МБ"
+    },
+    {
+      "sourceKey": "Invalid or oversized mesh",
+      "en": "Invalid or oversized mesh",
+      "ru": "Ошибка сетки или превышен лимит"
+    },
+    {
+      "sourceKey": "Missing textures",
+      "en": "Missing textures",
+      "ru": "Не найдены текстуры"
+    },
+    {
+      "sourceKey": "Planar UV",
+      "en": "Planar UV",
+      "ru": "Плоская проекция UV"
+    },
+    {
+      "sourceKey": "Select OBJ, MTL and textures together. The object opens separately.",
+      "en": "Select OBJ, MTL and textures together. The object opens separately.",
+      "ru": "Выберите OBJ, MTL и текстуры вместе. Объект откроется отдельно."
+    },
+    {
+      "sourceKey": "Separate by color",
+      "en": "Separate by color",
+      "ru": "Выделить по цвету"
+    },
+    {
+      "sourceKey": "Pick a color on the left. The selection on the right becomes a masked layer.",
+      "en": "Pick a color on the left. The selection on the right becomes a masked layer.",
+      "ru": "Нажмите на цвет слева. Выделенная справа область станет слоем с маской."
+    }
+  ],
+  "supplementalPairs": [
+    {
+      "sourceLine": 1290,
+      "en": "Missing file",
+      "ru": "Нет файла"
+    },
+    {
+      "sourceLine": 1291,
+      "en": "File mismatch",
+      "ru": "Другая версия файла"
+    },
+    {
+      "sourceLine": 1292,
+      "en": "Geometry unavailable",
+      "ru": "Нет геометрии"
+    },
+    {
+      "sourceLine": 1293,
+      "en": "Texture error",
+      "ru": "Ошибка текстуры"
+    },
+    {
+      "sourceLine": 1294,
+      "en": "WebGL unavailable",
+      "ru": "WebGL недоступен"
+    },
+    {
+      "sourceLine": 1295,
+      "en": "GPU context lost",
+      "ru": "Потеря связи с GPU"
+    },
+    {
+      "sourceLine": 1296,
+      "en": "Render error",
+      "ru": "Ошибка отрисовки"
+    },
+    {
+      "sourceLine": 1297,
+      "en": "Duplicate name or ID",
+      "ru": "Повтор имени или ID"
+    },
+    {
+      "sourceLine": 1380,
+      "en": "Skin catalog",
+      "ru": "Каталог скинов"
+    },
+    {
+      "sourceLine": 1381,
+      "en": "Connect guns folder",
+      "ru": "Выбрать папку guns"
+    },
+    {
+      "sourceLine": 1382,
+      "en": "Search models and skins",
+      "ru": "Поиск моделей и скинов"
+    },
+    {
+      "sourceLine": 1383,
+      "en": "All",
+      "ru": "Все"
+    },
+    {
+      "sourceLine": 1383,
+      "en": "Models",
+      "ru": "Модели"
+    },
+    {
+      "sourceLine": 1383,
+      "en": "Skins",
+      "ru": "Скины"
+    },
+    {
+      "sourceLine": 1384,
+      "en": "Open in editor",
+      "ru": "Открыть в редакторе"
+    },
+    {
+      "sourceLine": 1385,
+      "en": "Drag to rotate · Scroll to zoom · Double-click to reset",
+      "ru": "Потяните для вращения · Колесо меняет масштаб · Двойной щелчок сбрасывает вид"
+    },
+    {
+      "sourceLine": 1386,
+      "en": "Extract workShopTExtureSkin.rar and select its guns folder. Files stay on your device.",
+      "ru": "Распакуйте workShopTExtureSkin.rar и выберите папку guns. Файлы останутся на вашем устройстве."
+    },
+    {
+      "sourceLine": 1387,
+      "en": "Close",
+      "ru": "Закрыть"
+    },
+    {
+      "sourceLine": 1387,
+      "en": "Available",
+      "ru": "Доступно"
+    },
+    {
+      "sourceLine": 1388,
+      "en": "Unrecognized files",
+      "ru": "Не распознано файлов"
+    },
+    {
+      "sourceLine": 1389,
+      "en": "Preview unavailable",
+      "ru": "Просмотр недоступен"
+    },
+    {
+      "sourceLine": 1390,
+      "en": "No matches",
+      "ru": "Совпадений нет"
+    },
+    {
+      "sourceLine": 1391,
+      "en": "Could not open model",
+      "ru": "Не удалось открыть модель"
+    },
+    {
+      "sourceLine": 1478,
+      "en": "All categories",
+      "ru": "Все категории"
+    },
+    {
+      "sourceLine": 1479,
+      "en": "Assault rifles",
+      "ru": "Штурмовые винтовки"
+    },
+    {
+      "sourceLine": 1480,
+      "en": "SMGs",
+      "ru": "Пистолеты-пулемёты"
+    },
+    {
+      "sourceLine": 1481,
+      "en": "Sniper rifles",
+      "ru": "Снайперские винтовки"
+    },
+    {
+      "sourceLine": 1482,
+      "en": "Machine guns",
+      "ru": "Пулемёты"
+    },
+    {
+      "sourceLine": 1483,
+      "en": "Pistols, shotguns and launchers",
+      "ru": "Пистолеты, дробовики и гранатомёты"
+    },
+    {
+      "sourceLine": 1484,
+      "en": "Special",
+      "ru": "Особые"
+    },
+    {
+      "sourceLine": 1487,
+      "en": "Open ZIP",
+      "ru": "Открыть ZIP"
+    },
+    {
+      "sourceLine": 1488,
+      "en": "Favourites",
+      "ru": "Избранное"
+    },
+    {
+      "sourceLine": 1489,
+      "en": "All files",
+      "ru": "Все файлы"
+    },
+    {
+      "sourceLine": 1490,
+      "en": "Available",
+      "ru": "Доступные"
+    },
+    {
+      "sourceLine": 1491,
+      "en": "Missing",
+      "ru": "Недостающие"
+    },
+    {
+      "sourceLine": 1492,
+      "en": "Errors",
+      "ru": "Ошибки"
+    },
+    {
+      "sourceLine": 1493,
+      "en": "Same model",
+      "ru": "Та же модель"
+    },
+    {
+      "sourceLine": 1494,
+      "en": "Reset filters",
+      "ru": "Сбросить фильтры"
+    },
+    {
+      "sourceLine": 1495,
+      "en": "Studio light",
+      "ru": "Студийный свет"
+    },
+    {
+      "sourceLine": 1496,
+      "en": "Base colour",
+      "ru": "Базовый цвет"
+    },
+    {
+      "sourceLine": 1497,
+      "en": "Solid 4×4 source · no detail map",
+      "ru": "Однотонный исходник 4×4 · рисунка нет"
+    },
+    {
+      "sourceLine": 1498,
+      "en": "Normal map",
+      "ru": "Карта нормалей"
+    },
+    {
+      "sourceLine": 1499,
+      "en": "Derived relief",
+      "ru": "Расчётный рельеф"
+    },
+    {
+      "sourceLine": 1500,
+      "en": "File report",
+      "ru": "Отчёт по файлам"
+    },
+    {
+      "sourceLine": 1501,
+      "en": "Check the ZIP and file versions",
+      "ru": "Проверьте ZIP и версии файлов"
+    },
+    {
+      "sourceLine": 1502,
+      "en": "Reset view",
+      "ru": "Сбросить вид"
+    },
+    {
+      "sourceLine": 1503,
+      "en": "Retry",
+      "ru": "Повторить"
+    },
+    {
+      "sourceLine": 1504,
+      "en": "Recent",
+      "ru": "Недавние"
+    },
+    {
+      "sourceLine": 2374,
+      "en": "PCF library",
+      "ru": "Библиотека PCF"
+    },
+    {
+      "sourceLine": 2375,
+      "en": "Select PCF files",
+      "ru": "Выбрать файлы PCF"
+    },
+    {
+      "sourceLine": 2376,
+      "en": "Search by system or file",
+      "ru": "Поиск по системе или файлу"
+    },
+    {
+      "sourceLine": 2377,
+      "en": "Use effect",
+      "ru": "Применить эффект"
+    },
+    {
+      "sourceLine": 2378,
+      "en": "Approximation with soft particles. Original textures, control points and some operators are omitted.",
+      "ru": "Упрощённый просмотр. Используются мягкие частицы без исходных текстур, контрольных точек и части операторов."
+    },
+    {
+      "sourceLine": 2379,
+      "en": "Layers",
+      "ru": "Слои"
+    },
+    {
+      "sourceLine": 2380,
+      "en": "Skipped files",
+      "ru": "Пропущено файлов"
+    },
+    {
+      "sourceLine": 2381,
+      "en": "No supported emitter",
+      "ru": "Нет поддерживаемого источника частиц"
+    },
+    {
+      "sourceLine": 2382,
+      "en": "Close",
+      "ru": "Закрыть"
+    },
+    {
+      "sourceLine": 2383,
+      "en": "Replace active effect",
+      "ru": "Заменить активный эффект"
+    },
+    {
+      "sourceLine": 2384,
+      "en": "Add to model",
+      "ru": "Добавить на модель"
+    },
+    {
+      "sourceLine": 2385,
+      "en": "No matches",
+      "ru": "Ничего не найдено"
+    },
+    {
+      "sourceLine": 2423,
+      "en": "Choose an original TF2 Extractor ZIP",
+      "ru": "Выберите исходный ZIP экстрактора TF2"
+    },
+    {
+      "sourceLine": 2571,
+      "en": "Open ZIP",
+      "ru": "Открыть ZIP"
+    },
+    {
+      "sourceLine": 2571,
+      "en": "Materials folder",
+      "ru": "Папка материалов"
+    },
+    {
+      "sourceLine": 2571,
+      "en": "Open the original TF2 Extractor ZIP. Motion is approximate.",
+      "ru": "Выберите ZIP из TF2 Extractor без распаковки. Движение частиц приближённое."
+    },
+    {
+      "sourceLine": 2576,
+      "en": "Orbit",
+      "ru": "Орбита"
+    },
+    {
+      "sourceLine": 2577,
+      "en": "Double helix",
+      "ru": "Двойная спираль"
+    },
+    {
+      "sourceLine": 2578,
+      "en": "Fountain",
+      "ru": "Фонтан"
+    },
+    {
+      "sourceLine": 2582,
+      "en": "Palette from PNG",
+      "ru": "Палитра из PNG"
+    },
+    {
+      "sourceLine": 2583,
+      "en": "Choose TF2_Unusual_Effects_Previews or another PNG folder. Only colors are sampled. PCF animation is not played.",
+      "ru": "Выберите TF2_Unusual_Effects_Previews или другую папку с PNG. Из изображений берутся цвета. Анимация PCF не воспроизводится."
+    },
+    {
+      "sourceLine": 2584,
+      "en": "Select folder",
+      "ru": "Выбрать папку"
+    },
+    {
+      "sourceLine": 2585,
+      "en": "Find an image",
+      "ru": "Найти изображение"
+    },
+    {
+      "sourceLine": 2586,
+      "en": "No images",
+      "ru": "Нет изображений"
+    },
+    {
+      "sourceLine": 3263,
+      "en": "Loop",
+      "ru": "Подвес"
+    },
+    {
+      "sourceLine": 3264,
+      "en": "Main body",
+      "ru": "Основная часть"
+    },
+    {
+      "sourceLine": 3265,
+      "en": "Part",
+      "ru": "Деталь"
+    },
+    {
+      "sourceLine": 3266,
+      "en": "Base texture opacity",
+      "ru": "Непрозрачность основы"
+    },
+    {
+      "sourceLine": 3267,
+      "en": "Spread parts",
+      "ru": "Разнести детали"
+    },
+    {
+      "sourceLine": 3268,
+      "en": "Reassemble",
+      "ru": "Собрать обратно"
+    },
+    {
+      "sourceLine": 3269,
+      "en": "Single mesh",
+      "ru": "Цельная сетка"
+    },
+    {
+      "sourceLine": 3270,
+      "en": "Texture selected parts",
+      "ru": "Текстура на выбранные детали"
+    },
+    {
+      "sourceLine": 3271,
+      "en": "Mask active layer",
+      "ru": "Ограничить текущий слой"
+    },
+    {
+      "sourceLine": 3272,
+      "en": "Shared UVs share paint. Zone patterns appear above UV layers.",
+      "ru": "Участки с общими UV окрашиваются вместе. Узоры зон перекрывают UV-слои."
+    },
+    {
+      "sourceLine": 3273,
+      "en": "Finished skins",
+      "ru": "Готовые скины"
+    },
+    {
+      "sourceLine": 3274,
+      "en": "Save a copy",
+      "ru": "Сохранить копию"
+    },
+    {
+      "sourceLine": 3275,
+      "en": "Edit",
+      "ru": "Изменить"
+    },
+    {
+      "sourceLine": 3276,
+      "en": "Review before sending",
+      "ru": "К отправке"
+    },
+    {
+      "sourceLine": 3277,
+      "en": "Download selected · ZIP",
+      "ru": "Скачать выбранные · ZIP"
+    },
+    {
+      "sourceLine": 3278,
+      "en": "Stored in this browser until site data is cleared. Back up your work as ZIP.",
+      "ru": "Хранится в этом браузере до очистки данных сайта. Для резервной копии скачайте ZIP."
+    },
+    {
+      "sourceLine": 3279,
+      "en": "Team submissions are unavailable here. Export your selection as ZIP.",
+      "ru": "Здесь нет связи с сервером приёма работ. Можно скачать выбранные скины в ZIP."
+    },
+    {
+      "sourceLine": 3280,
+      "en": "Delete",
+      "ru": "Удалить"
+    },
+    {
+      "sourceLine": 3281,
+      "en": "Main",
+      "ru": "Основная"
+    },
+    {
+      "sourceLine": 3282,
+      "en": "Accent",
+      "ru": "Акцент"
+    },
+    {
+      "sourceLine": 3283,
+      "en": "Detail",
+      "ru": "Детали"
+    },
+    {
+      "sourceLine": 3284,
+      "en": "Extra",
+      "ru": "Дополнительная"
+    },
+    {
+      "sourceLine": 3285,
+      "en": "Replace the layer mask?",
+      "ru": "Заменить маску слоя?"
+    },
+    {
+      "sourceLine": 3286,
+      "en": "Layer limit reached",
+      "ru": "Нет места для нового слоя"
+    },
+    {
+      "sourceLine": 3287,
+      "en": "Sights & mounts",
+      "ru": "Прицелы и крепления"
+    },
+    {
+      "sourceLine": 3288,
+      "en": "Suppressors",
+      "ru": "Глушители"
+    },
+    {
+      "sourceLine": 3289,
+      "en": "Underbarrel",
+      "ru": "Подствольные"
+    },
+    {
+      "sourceLine": 3290,
+      "en": "Other attachments",
+      "ru": "Другие модификации"
+    },
+    {
+      "sourceLine": 3291,
+      "en": "Skin name",
+      "ru": "Название скина"
+    },
+    {
+      "sourceLine": 3342,
+      "en": "Add effect",
+      "ru": "Добавить эффект"
+    },
+    {
+      "sourceLine": 3343,
+      "en": "Effects on model",
+      "ru": "Эффекты на модели"
+    },
+    {
+      "sourceLine": 3344,
+      "en": "Volume",
+      "ru": "Объём"
+    },
+    {
+      "sourceLine": 3345,
+      "en": "Direction",
+      "ru": "Направление"
+    },
+    {
+      "sourceLine": 3346,
+      "en": "Reach",
+      "ru": "Длина потока"
+    },
+    {
+      "sourceLine": 3347,
+      "en": "Tint",
+      "ru": "Оттенок"
+    },
+    {
+      "sourceLine": 3348,
+      "en": "Import effect",
+      "ru": "Загрузить эффект"
+    },
+    {
+      "sourceLine": 3349,
+      "en": "Import sticker",
+      "ru": "Загрузить наклейку"
+    },
+    {
+      "sourceLine": 3350,
+      "en": "Snowfall",
+      "ru": "Снегопад"
+    },
+    {
+      "sourceLine": 3350,
+      "en": "Embers",
+      "ru": "Тлеющий дым"
+    },
+    {
+      "sourceLine": 3350,
+      "en": "Rays",
+      "ru": "Лучи"
+    },
+    {
+      "sourceLine": 3350,
+      "en": "Electric arc",
+      "ru": "Разряд"
+    },
+    {
+      "sourceLine": 3351,
+      "en": "Animate sticker",
+      "ru": "Анимировать наклейку"
+    },
+    {
+      "sourceLine": 3352,
+      "en": "Sticker effect",
+      "ru": "Эффект наклейки"
+    },
+    {
+      "sourceLine": 3353,
+      "en": "None",
+      "ru": "Без эффекта"
+    },
+    {
+      "sourceLine": 3353,
+      "en": "Sparks",
+      "ru": "Искры"
+    },
+    {
+      "sourceLine": 3354,
+      "en": "Speed",
+      "ru": "Скорость"
+    },
+    {
+      "sourceLine": 3354,
+      "en": "Strength",
+      "ru": "Сила эффекта"
+    },
+    {
+      "sourceLine": 3355,
+      "en": "Up to 4 effects · Select a layer to edit it",
+      "ru": "До 4 эффектов · Выбери слой для правки"
+    },
+    {
+      "sourceLine": 3356,
+      "en": "Cannot read image",
+      "ru": "Не удалось прочитать изображение"
+    },
+    {
+      "sourceLine": 3357,
+      "en": "Up to 12 MB · 180 frames",
+      "ru": "До 12 МБ · 180 кадров"
+    },
+    {
+      "sourceLine": 3358,
+      "en": "Still frame only in this browser",
+      "ru": "В этом браузере доступен только первый кадр"
+    },
+    {
+      "sourceLine": 3528,
+      "en": "Orbit",
+      "ru": "Обзор"
+    },
+    {
+      "sourceLine": 3528,
+      "en": "Parts",
+      "ru": "Детали"
+    },
+    {
+      "sourceLine": 3528,
+      "en": "Effects",
+      "ru": "Эффекты"
+    },
+    {
+      "sourceLine": 3528,
+      "en": "Stickers",
+      "ru": "Наклейки"
+    },
+    {
+      "sourceLine": 3529,
+      "en": "Explode",
+      "ru": "Разнести"
+    },
+    {
+      "sourceLine": 3529,
+      "en": "Assemble",
+      "ru": "Собрать"
+    },
+    {
+      "sourceLine": 3530,
+      "en": "Move",
+      "ru": "Переместить"
+    },
+    {
+      "sourceLine": 3530,
+      "en": "Rotate",
+      "ru": "Повернуть"
+    },
+    {
+      "sourceLine": 3530,
+      "en": "Scale",
+      "ru": "Размер"
+    },
+    {
+      "sourceLine": 3530,
+      "en": "Depth",
+      "ru": "Глубина"
+    },
+    {
+      "sourceLine": 3531,
+      "en": "Rotation",
+      "ru": "Поворот"
+    },
+    {
+      "sourceLine": 3531,
+      "en": "Tilt",
+      "ru": "Наклон"
+    },
+    {
+      "sourceLine": 3531,
+      "en": "Effect speed",
+      "ru": "Темп эффекта"
+    },
+    {
+      "sourceLine": 3531,
+      "en": "Brightness",
+      "ru": "Яркость"
+    },
+    {
+      "sourceLine": 3532,
+      "en": "Across seams",
+      "ru": "Через стыки"
+    },
+    {
+      "sourceLine": 3532,
+      "en": "One part",
+      "ru": "Одна деталь"
+    },
+    {
+      "sourceLine": 3532,
+      "en": "Selection",
+      "ru": "Выделенные"
+    },
+    {
+      "sourceLine": 3533,
+      "en": "Coverage",
+      "ru": "Область"
+    },
+    {
+      "sourceLine": 3533,
+      "en": "Pattern motion",
+      "ru": "Движение узора"
+    },
+    {
+      "sourceLine": 3534,
+      "en": "Drag the center to move, the ring to turn and the square to resize. Alt + drag to orbit.",
+      "ru": "Тяни за центр для перемещения, за кольцо для поворота, за квадрат для масштаба. Alt + мышь вращает камеру."
+    },
+    {
+      "sourceLine": 3535,
+      "en": "Ctrl + click to select several parts",
+      "ru": "Ctrl + клик для выбора нескольких деталей"
+    },
+    {
+      "sourceLine": 3536,
+      "en": "Choose a style and click the model",
+      "ru": "Выбери стиль и нажми на модель"
+    },
+    {
+      "sourceLine": 3537,
+      "en": "Drag the background to orbit",
+      "ru": "Тяни за фон для поворота камеры"
+    },
+    {
+      "sourceLine": 3766,
+      "en": "Major",
+      "ru": "Крупные"
+    },
+    {
+      "sourceLine": 3767,
+      "en": "Small",
+      "ru": "Мелкие"
+    },
+    {
+      "sourceLine": 3768,
+      "en": "Drag parts",
+      "ru": "Двигать мышью"
+    },
+    {
+      "sourceLine": 3769,
+      "en": "Motion & effects",
+      "ru": "Движение и эффекты"
+    },
+    {
+      "sourceLine": 3770,
+      "en": "Pattern angle",
+      "ru": "Угол движения узора"
+    },
+    {
+      "sourceLine": 3771,
+      "en": "Speed",
+      "ru": "Скорость"
+    },
+    {
+      "sourceLine": 3772,
+      "en": "Animate selection only",
+      "ru": "Двигать узор на выбранных"
+    },
+    {
+      "sourceLine": 3773,
+      "en": "Entire model",
+      "ru": "Вся модель"
+    },
+    {
+      "sourceLine": 3774,
+      "en": "Flame",
+      "ru": "Пламя"
+    },
+    {
+      "sourceLine": 3775,
+      "en": "Frost",
+      "ru": "Иней"
+    },
+    {
+      "sourceLine": 3776,
+      "en": "Glimmer",
+      "ru": "Блеск"
+    },
+    {
+      "sourceLine": 3777,
+      "en": "Black hole",
+      "ru": "Чёрная дыра"
+    },
+    {
+      "sourceLine": 3778,
+      "en": "Radius",
+      "ru": "Радиус"
+    },
+    {
+      "sourceLine": 3779,
+      "en": "Place on model",
+      "ru": "Поставить на модель"
+    },
+    {
+      "sourceLine": 3780,
+      "en": "Click a surface",
+      "ru": "Нажми на поверхность"
+    },
+    {
+      "sourceLine": 3781,
+      "en": "Surface",
+      "ru": "На поверхности"
+    },
+    {
+      "sourceLine": 3782,
+      "en": "Remove effect",
+      "ru": "Убрать эффект"
+    },
+    {
+      "sourceLine": 3783,
+      "en": "Stop pattern",
+      "ru": "Остановить узор"
+    },
+    {
+      "sourceLine": 3784,
+      "en": "Rebalance zones",
+      "ru": "Перераспределить зоны"
+    },
+    {
+      "sourceLine": 3785,
+      "en": "One effect per model · saved in project",
+      "ru": "Один эффект на модель · сохраняется в проекте"
+    },
+    {
+      "sourceLine": 4368,
+      "en": "Studio",
+      "ru": "Студия"
+    },
+    {
+      "sourceLine": 4369,
+      "en": "My images",
+      "ru": "Мои рисунки"
+    },
+    {
+      "sourceLine": 4370,
+      "en": "Favourites",
+      "ru": "Избранное"
+    },
+    {
+      "sourceLine": 4371,
+      "en": "Recent",
+      "ru": "Недавние"
+    },
+    {
+      "sourceLine": 4372,
+      "en": "Archive",
+      "ru": "Архив"
+    },
+    {
+      "sourceLine": 4373,
+      "en": "Search decals",
+      "ru": "Поиск наклеек"
+    },
+    {
+      "sourceLine": 4374,
+      "en": "Add images",
+      "ru": "Добавить рисунки"
+    },
+    {
+      "sourceLine": 4375,
+      "en": "No matches",
+      "ru": "Ничего не найдено"
+    },
+    {
+      "sourceLine": 4376,
+      "en": "Drop PNG, JPEG or WebP here · 8 MiB each",
+      "ru": "Перетащите PNG, JPEG или WebP сюда · до 8 МиБ каждый"
+    },
+    {
+      "sourceLine": 4377,
+      "en": "Added",
+      "ru": "Добавлено"
+    },
+    {
+      "sourceLine": 4378,
+      "en": "Duplicates",
+      "ru": "Повторы"
+    },
+    {
+      "sourceLine": 4379,
+      "en": "Skipped",
+      "ru": "Пропущено"
+    },
+    {
+      "sourceLine": 4380,
+      "en": "Remove",
+      "ru": "Убрать"
+    },
+    {
+      "sourceLine": 4381,
+      "en": "Remove from this library? Existing projects keep their copies.",
+      "ru": "Убрать из библиотеки? В проектах останутся копии."
+    },
+    {
+      "sourceLine": 4382,
+      "en": "Local library unavailable",
+      "ru": "Локальная библиотека недоступна"
+    },
+    {
+      "sourceLine": 4383,
+      "en": "Click the model to place the decal",
+      "ru": "Нажмите на модель, чтобы разместить наклейку"
+    },
+    {
+      "sourceLine": 4384,
+      "en": "Surface effect",
+      "ru": "Эффект на наклейке"
+    },
+    {
+      "sourceLine": 4385,
+      "en": "Still",
+      "ru": "Без эффекта"
+    },
+    {
+      "sourceLine": 4386,
+      "en": "Gleam",
+      "ru": "Блик"
+    },
+    {
+      "sourceLine": 4387,
+      "en": "Sparks",
+      "ru": "Искры"
+    },
+    {
+      "sourceLine": 4388,
+      "en": "Embers",
+      "ru": "Угли"
+    },
+    {
+      "sourceLine": 4389,
+      "en": "Place",
+      "ru": "Разместить"
+    },
+    {
+      "sourceLine": 4390,
+      "en": "Replace selected",
+      "ru": "Заменить выбранную"
+    },
+    {
+      "sourceLine": 4391,
+      "en": "Hue",
+      "ru": "Оттенок"
+    },
+    {
+      "sourceLine": 4392,
+      "en": "Wear",
+      "ru": "Износ"
+    },
+    {
+      "sourceLine": 4393,
+      "en": "Toggle favourite",
+      "ru": "Добавить в избранное или убрать"
+    },
+    {
+      "sourceLine": 4394,
+      "en": "Paper flight",
+      "ru": "Бумажный полёт"
+    },
+    {
+      "sourceLine": 4395,
+      "en": "Second sun",
+      "ru": "Второе солнце"
+    },
+    {
+      "sourceLine": 4396,
+      "en": "Ash crown",
+      "ru": "Корона из пепла"
+    },
+    {
+      "sourceLine": 4397,
+      "en": "High tide",
+      "ru": "Прилив"
+    },
+    {
+      "sourceLine": 4398,
+      "en": "Night gaze",
+      "ru": "Ночной взгляд"
+    },
+    {
+      "sourceLine": 4399,
+      "en": "Neon drift",
+      "ru": "Неоновый дрифт"
+    },
+    {
+      "sourceLine": 4544,
+      "en": "Vinyl",
+      "ru": "Винил"
+    },
+    {
+      "sourceLine": 4544,
+      "en": "Foil",
+      "ru": "Фольга"
+    },
+    {
+      "sourceLine": 4544,
+      "en": "Graffiti",
+      "ru": "Граффити"
+    },
+    {
+      "sourceLine": 4544,
+      "en": "Stencil",
+      "ru": "Трафарет"
+    },
+    {
+      "sourceLine": 6792,
+      "en": "Шероховатость",
+      "ru": "Металл"
+    },
+    {
+      "sourceLine": 9496,
+      "en": "New tab",
+      "ru": "Новая вкладка"
+    },
+    {
+      "sourceLine": 9497,
+      "en": "Duplicate",
+      "ru": "Создать копию"
+    },
+    {
+      "sourceLine": 9498,
+      "en": "Rename",
+      "ru": "Переименовать"
+    },
+    {
+      "sourceLine": 9499,
+      "en": "Close",
+      "ru": "Закрыть"
+    },
+    {
+      "sourceLine": 9500,
+      "en": "Compare",
+      "ru": "Сравнить"
+    },
+    {
+      "sourceLine": 9501,
+      "en": "Save tabs",
+      "ru": "Сохранить вкладки"
+    },
+    {
+      "sourceLine": 9502,
+      "en": "Restore tabs",
+      "ru": "Вернуть вкладки"
+    },
+    {
+      "sourceLine": 9503,
+      "en": "Tabs saved on this device",
+      "ru": "Вкладки сохранены на устройстве"
+    },
+    {
+      "sourceLine": 9504,
+      "en": "Could not complete this action",
+      "ru": "Не удалось выполнить действие"
+    },
+    {
+      "sourceLine": 9505,
+      "en": "Close and discard unsaved changes?",
+      "ru": "Закрыть и потерять несохранённые правки?"
+    },
+    {
+      "sourceLine": 9506,
+      "en": "Finish the current edit first",
+      "ru": "Сначала завершите редактирование"
+    },
+    {
+      "sourceLine": 9507,
+      "en": "Replace the saved set of tabs on this device?",
+      "ru": "Заменить сохранённый набор вкладок на этом устройстве?"
+    },
+    {
+      "sourceLine": 9508,
+      "en": "Still previews · select two tabs",
+      "ru": "Снимки проектов · выберите две вкладки"
+    },
+    {
+      "sourceLine": 9509,
+      "en": "Projects",
+      "ru": "Проекты"
+    },
+    {
+      "sourceLine": 10918,
+      "en": "English",
+      "ru": "Русский"
+    },
+    {
+      "sourceLine": 10947,
+      "en": "Model",
+      "ru": "Модель"
+    },
+    {
+      "sourceLine": 10948,
+      "en": "Patterns",
+      "ru": "Узоры"
+    },
+    {
+      "sourceLine": 10949,
+      "en": "Zones",
+      "ru": "Зоны"
+    },
+    {
+      "sourceLine": 10950,
+      "en": "Finish & decals",
+      "ru": "Материалы и наклейки"
+    },
+    {
+      "sourceLine": 10951,
+      "en": "Effects",
+      "ru": "Эффекты"
+    },
+    {
+      "sourceLine": 10952,
+      "en": "Project & export",
+      "ru": "Проект и экспорт"
+    },
+    {
+      "sourceLine": 10953,
+      "en": "Model and skin",
+      "ru": "Модель и скин"
+    },
+    {
+      "sourceLine": 10954,
+      "en": "Skin",
+      "ru": "Скин"
+    },
+    {
+      "sourceLine": 10955,
+      "en": "Change model",
+      "ru": "Сменить модель"
+    },
+    {
+      "sourceLine": 10956,
+      "en": "Base model",
+      "ru": "Базовая модель"
+    },
+    {
+      "sourceLine": 10957,
+      "en": "Search models",
+      "ru": "Поиск моделей"
+    },
+    {
+      "sourceLine": 10958,
+      "en": "Search skins",
+      "ru": "Поиск скинов"
+    },
+    {
+      "sourceLine": 10959,
+      "en": "Fill for new models",
+      "ru": "Заливка для новых моделей"
+    },
+    {
+      "sourceLine": 10960,
+      "en": "Original skin",
+      "ru": "Исходный скин"
+    },
+    {
+      "sourceLine": 10961,
+      "en": "Pattern A",
+      "ru": "Узор A"
+    },
+    {
+      "sourceLine": 10962,
+      "en": "Pattern B",
+      "ru": "Узор B"
+    },
+    {
+      "sourceLine": 10964,
+      "en": "Solid colour",
+      "ru": "Цвет"
+    },
+    {
+      "sourceLine": 10965,
+      "en": "Fill all zones",
+      "ru": "Залить все зоны"
+    },
+    {
+      "sourceLine": 10966,
+      "en": "Selected zone",
+      "ru": "Выбранная зона"
+    },
+    {
+      "sourceLine": 10967,
+      "en": "All zones",
+      "ru": "Все зоны"
+    },
+    {
+      "sourceLine": 10968,
+      "en": "Pattern layers are shared. Zone fills and finishes are saved per skin.",
+      "ru": "Слои узоров общие. Заливка зон и материалы сохраняются отдельно для каждого скина."
+    },
+    {
+      "sourceLine": 10969,
+      "en": "Recently viewed",
+      "ru": "Недавно открытые"
+    },
+    {
+      "sourceLine": 10970,
+      "en": "Import from Workshop or a 3D app",
+      "ru": "Импорт из Workshop или 3D-редактора"
+    },
+    {
+      "sourceLine": 10971,
+      "en": "Local files",
+      "ru": "Локальные файлы"
+    },
+    {
+      "sourceLine": 10972,
+      "en": "Save in this browser",
+      "ru": "Запомнить в браузере"
+    },
+    {
+      "sourceLine": 10973,
+      "en": "Remove local copy",
+      "ru": "Удалить локальную копию"
+    },
+    {
+      "sourceLine": 10974,
+      "en": "Load local copy",
+      "ru": "Загрузить копию"
+    },
+    {
+      "sourceLine": 10975,
+      "en": "No local copy",
+      "ru": "Нет сохранённой копии"
+    },
+    {
+      "sourceLine": 10976,
+      "en": "Files stay on this device. The library reconnects when opened.",
+      "ru": "Файлы останутся на этом устройстве. Копия подключится при открытии библиотеки."
+    },
+    {
+      "sourceLine": 10977,
+      "en": "Saved",
+      "ru": "Сохранено"
+    },
+    {
+      "sourceLine": 10978,
+      "en": "Connected",
+      "ru": "Подключено"
+    },
+    {
+      "sourceLine": 10979,
+      "en": "Not enough storage. Use the original files.",
+      "ru": "Недостаточно места. Используйте исходные файлы."
+    },
+    {
+      "sourceLine": 10980,
+      "en": "Local copy unavailable. Open the original files.",
+      "ru": "Копия недоступна. Откройте исходные файлы."
+    },
+    {
+      "sourceLine": 10981,
+      "en": "Delete only the browser copy? Your files and projects will stay intact.",
+      "ru": "Удалить только копию из браузера? Файлы и проекты останутся на месте."
+    },
+    {
+      "sourceLine": 10982,
+      "en": "Particle textures",
+      "ru": "Текстуры частиц"
+    },
+    {
+      "sourceLine": 10983,
+      "en": "Source frame",
+      "ru": "Исходный кадр"
+    },
+    {
+      "sourceLine": 10984,
+      "en": "After blending",
+      "ru": "После наложения"
+    },
+    {
+      "sourceLine": 10985,
+      "en": "Frame",
+      "ru": "Кадр"
+    },
+    {
+      "sourceLine": 10986,
+      "en": "Additive",
+      "ru": "Свечение"
+    },
+    {
+      "sourceLine": 10987,
+      "en": "Normal",
+      "ru": "Обычное"
+    },
+    {
+      "sourceLine": 10988,
+      "en": "Alpha channel",
+      "ru": "Альфа-канал"
+    },
+    {
+      "sourceLine": 10989,
+      "en": "Opaque",
+      "ru": "Непрозрачные"
+    },
+    {
+      "sourceLine": 10990,
+      "en": "Translucent",
+      "ru": "Полупрозрачные"
+    },
+    {
+      "sourceLine": 10991,
+      "en": "Transparent",
+      "ru": "Прозрачные"
+    },
+    {
+      "sourceLine": 10992,
+      "en": "Missing file",
+      "ru": "Нет файла"
+    },
+    {
+      "sourceLine": 10993,
+      "en": "Ambiguous file name",
+      "ru": "Имя файла неоднозначно"
+    },
+    {
+      "sourceLine": 10994,
+      "en": "Unsupported or damaged",
+      "ru": "Формат не поддерживается или файл повреждён"
+    },
+    {
+      "sourceLine": 10995,
+      "en": "Refraction unavailable",
+      "ru": "Преломление не поддерживается"
+    },
+    {
+      "sourceLine": 10996,
+      "en": "Atlas",
+      "ru": "Атлас"
+    },
+    {
+      "sourceLine": 11234,
+      "en": "Each skin has its own A and B layers. Copy them from another skin under Patterns.",
+      "ru": "У каждого скина свои слои A и B. Перенести их с другого скина можно в разделе «Узоры»."
+    },
+    {
+      "sourceLine": 11235,
+      "en": "Copy patterns from…",
+      "ru": "Перенести узоры из…"
+    },
+    {
+      "sourceLine": 11236,
+      "en": "Starting patterns",
+      "ru": "Начальные узоры"
+    },
+    {
+      "sourceLine": 11237,
+      "en": "Copy A and B",
+      "ru": "Скопировать A и B"
+    },
+    {
+      "sourceLine": 11238,
+      "en": "Copy",
+      "ru": "Скопировать"
+    },
+    {
+      "sourceLine": 11239,
+      "en": "Replaces the chosen layers on this skin. Undo is available.",
+      "ru": "Заменит выбранные слои на этом скине. Действие можно отменить."
+    },
+    {
+      "sourceLine": 11240,
+      "en": "Layers copied",
+      "ru": "Слои скопированы"
+    },
+    {
+      "sourceLine": 11241,
+      "en": "Selection changed. Copy cancelled.",
+      "ru": "Выбор изменился. Копирование отменено."
+    },
+    {
+      "sourceLine": 11242,
+      "en": "Could not load the layers",
+      "ru": "Не удалось загрузить слои"
+    },
+    {
+      "sourceLine": 11243,
+      "en": "Compare",
+      "ru": "Сравнить"
+    },
+    {
+      "sourceLine": 11244,
+      "en": "Original",
+      "ru": "Оригинал"
+    },
+    {
+      "sourceLine": 11245,
+      "en": "Edited",
+      "ru": "Результат"
+    },
+    {
+      "sourceLine": 11246,
+      "en": "Drag to compare the original texture with your edits",
+      "ru": "Перетащите границу, чтобы сравнить исходную текстуру и результат"
+    },
+    {
+      "sourceLine": 11247,
+      "en": "Expand view",
+      "ru": "Развернуть вид"
+    },
+    {
+      "sourceLine": 11248,
+      "en": "Back to editing",
+      "ru": "К редактированию"
+    },
+    {
+      "sourceLine": 11249,
+      "en": "Preview background",
+      "ru": "Фон предпросмотра"
+    },
+    {
+      "sourceLine": 11250,
+      "en": "Dark",
+      "ru": "Тёмный"
+    },
+    {
+      "sourceLine": 11251,
+      "en": "Neutral grey",
+      "ru": "Серый"
+    },
+    {
+      "sourceLine": 11252,
+      "en": "Light",
+      "ru": "Светлый"
+    },
+    {
+      "sourceLine": 11253,
+      "en": "Checkerboard",
+      "ru": "Шахматный"
+    },
+    {
+      "sourceLine": 11254,
+      "en": "Hide effect",
+      "ru": "Скрыть эффект"
+    },
+    {
+      "sourceLine": 11255,
+      "en": "Show effect",
+      "ru": "Показать эффект"
+    },
+    {
+      "sourceLine": 11256,
+      "en": "Pause",
+      "ru": "Пауза"
+    },
+    {
+      "sourceLine": 11257,
+      "en": "Play",
+      "ru": "Воспроизвести"
+    },
+    {
+      "sourceLine": 11258,
+      "en": "Restart",
+      "ru": "С начала"
+    },
+    {
+      "sourceLine": 11259,
+      "en": "Playback speed",
+      "ru": "Скорость просмотра"
+    },
+    {
+      "sourceLine": 11260,
+      "en": "Preview time in seconds",
+      "ru": "Время предпросмотра в секундах"
+    },
+    {
+      "sourceLine": 11261,
+      "en": "Favourites",
+      "ru": "Избранное"
+    },
+    {
+      "sourceLine": 11262,
+      "en": "Add to favourites",
+      "ru": "В избранное"
+    },
+    {
+      "sourceLine": 11263,
+      "en": "Remove from favourites",
+      "ru": "Убрать из избранного"
+    },
+    {
+      "sourceLine": 11264,
+      "en": "3D view interrupted. Save your project before reloading the page.",
+      "ru": "3D-просмотр прерван. Сохраните проект перед перезагрузкой страницы."
+    },
+    {
+      "sourceLine": 11265,
+      "en": "Save project",
+      "ru": "Сохранить проект"
+    },
+    {
+      "sourceLine": 11266,
+      "en": "Layer name",
+      "ru": "Название слоя"
+    },
+    {
+      "sourceLine": 11269,
+      "en": "Studio lighting",
+      "ru": "Студийный свет"
+    },
+    {
+      "sourceLine": 11270,
+      "en": "Light direction",
+      "ru": "Направление света"
+    },
+    {
+      "sourceLine": 11271,
+      "en": "Brightness",
+      "ru": "Яркость"
+    },
+    {
+      "sourceLine": 11272,
+      "en": "Warmth",
+      "ru": "Теплота света"
+    },
+    {
+      "sourceLine": 11273,
+      "en": "Reset light",
+      "ru": "Сбросить свет"
+    },
+    {
+      "sourceLine": 11274,
+      "en": "Save a clean image",
+      "ru": "Снимок без разметки"
+    },
+    {
+      "sourceLine": 11275,
+      "en": "Could not display the model. Select it again to retry.",
+      "ru": "Не удалось показать модель. Выберите её ещё раз."
+    },
+    {
+      "sourceLine": 11658,
+      "en": "Game models",
+      "ru": "Модели из игры"
+    },
+    {
+      "sourceLine": 11659,
+      "en": "Charms",
+      "ru": "Брелки"
+    },
+    {
+      "sourceLine": 11660,
+      "en": "Flags",
+      "ru": "Флаги"
+    },
+    {
+      "sourceLine": 11661,
+      "en": "Clans",
+      "ru": "Кланы"
+    },
+    {
+      "sourceLine": 11662,
+      "en": "Drones · static",
+      "ru": "Дроны · статика"
+    },
+    {
+      "sourceLine": 11663,
+      "en": "Search by file name",
+      "ru": "Поиск по названию файла"
+    },
+    {
+      "sourceLine": 11664,
+      "en": "Partial color fallback",
+      "ru": "Часть деталей без текстуры"
+    },
+    {
+      "sourceLine": 11665,
+      "en": "Close",
+      "ru": "Закрыть"
+    },
+    {
+      "sourceLine": 11666,
+      "en": "No results",
+      "ru": "Ничего не найдено"
+    },
+    {
+      "sourceLine": 11667,
+      "en": "All",
+      "ru": "Все"
+    }
+  ]
+}
