@@ -141,6 +141,7 @@ exec((here/"effect-preflight-cache.py").read_text())
 exec((here/"effect-cache-budget.py").read_text())
 exec((here/"selection.py").read_text())
 exec((here/"selection-allocation.py").read_text())
+exec((here/"known-model-integrity.py").read_text())
 out=(root if base.parent==root else here)/'Workshop_104.html'
 if '--check' in sys.argv:assert out.read_bytes()==s.encode()
 else:out.write_bytes(s.encode())

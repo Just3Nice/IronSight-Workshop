@@ -366,6 +366,45 @@ function projectJSONBytes104(root,cap=PROJECT_LIMITS104.maxFileBytes){
   try{visit(root,0);return bytes}catch(error){if(error===exceeded)return cap+1;throw error}
 }
 
+// A loaded catalog model is shared by every document. Never silently
+// substitute its data for a differing model payload with the same identity.
+function modelDataEqual104(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;
+  if(Array.isArray(a)){
+    if(a.length!==b.length)return false;
+    for(let i=0;i<a.length;i++)if(!modelDataEqual104(a[i],b[i]))return false;
+    return true;
+  }
+  const ak=Object.keys(a).filter(k=>a[k]!==undefined),bk=Object.keys(b).filter(k=>b[k]!==undefined);
+  if(ak.length!==bk.length)return false;
+  return ak.every(k=>Object.hasOwn(b,k)&&modelDataEqual104(a[k],b[k]));
+}
+function modelPayloadConflict104(saved,local,version){
+  for(const key of ["d","m","edge","nm"]){
+    // Older schemas may not have provided an optional normal map.
+    if(key==="nm"&&version<6&&!Object.hasOwn(saved,key))continue;
+    if((saved[key]??null)!==(local[key]??null))return key;
+  }
+  if(!modelDataEqual104(saved.parts,local.parts))return "parts";
+  if(!modelDataEqual104(saved.pieces,local.pieces)){
+    // geo() computes default zones lazily. Historical exports can contain
+    // the computed vector while an unvisited catalog model still has raw z.
+    // Compare every other piece field exactly; only accept a complete,
+    // independently reproduced classifier vector or the recorded raw vector.
+    if(!Array.isArray(saved.pieces)||!Array.isArray(local.pieces)||saved.pieces.length!==local.pieces.length)return "pieces";
+    for(let i=0;i<saved.pieces.length;i++){
+      const {z:sz,...a}=saved.pieces[i],{z:lz,...b}=local.pieces[i];
+      if(!modelDataEqual104(a,b)||!Number.isInteger(sz)||sz<0||sz>3)return "pieces";
+    }
+    const raw=originalPieceZones104.get(local);
+    const computed=classify91(decodeGeometry(local)).a.map(p=>p.zone);
+    const matches=vector=>vector&&vector.length===saved.pieces.length&&saved.pieces.every((p,i)=>p.z===vector[i]);
+    if(!matches(computed)&&!matches(raw))return "pieces";
+  }
+  return null;
+}
+
 const exportId = value => typeof value === "string" && /^[a-z0-9_-]{1,64}$/.test(value);
 const exportImage = value => typeof value === "string" &&
   value.length <= PROJECT_LIMITS104.maxImageUrlChars &&
