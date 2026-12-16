@@ -9,7 +9,7 @@ const file=path.resolve('../.project-import-memory-qa.html');
 const instrument=
  'window.memQA104={tracked:[],decodes:0,track(c){this.tracked.push({ref:new WeakRef(c),w:c.width,h:c.height})},' +
  'get live(){return this.tracked.filter(x=>!!x.ref.deref()).reduce((a,x)=>({count:a.count+1,rgbaBytes:a.rgbaBytes+x.w*x.h*4}),{count:0,rgbaBytes:0})},'+
- 'captureProject,openProject,prepareProject,desk104,validateProjectLimits104,get dirty(){return projectDirty},set dirty(v){projectDirty=v},state,viewer,get surfaces(){return surfaces}};';
+ 'captureProject,openProject,prepareProject,get desk104(){return desk104},validateProjectLimits104,get dirty(){return projectDirty},set dirty(v){projectDirty=v},state,viewer,get surfaces(){return surfaces}};';
 fs.writeFileSync(file,source.replace(canvas,canvas.replace('return c;','window.memQA104?.track(c);return c;')).replace(decoder,decoder+'if(window.memQA104)window.memQA104.decodes++;').replace(marker,marker+instrument));
 const result={browser:process.env.WORKSHOP_BROWSER||'chrome',samples:[],phases:[],pageErrors:[]};
 const mib=n=>Math.round(n/1024/1024*100)/100;
@@ -39,7 +39,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    }finally{busy=false}
   }
   const start=Date.now();
-  const sampleSafe=()=>{pending=sample().catch(e=>{result.samplingErrors??=[];result.samplingErrors.push(String(e))})};
+  const sampleSafe=()=>{if(busy)return;pending=sample().catch(e=>{result.samplingErrors??=[];result.samplingErrors.push(String(e))})};
   timer=setInterval(sampleSafe,200);
   const settle=async()=>{await cdp.send('HeapProfiler.collectGarbage');await wait(250);await cdp.send('HeapProfiler.collectGarbage');await wait(250);if(pending)await pending;await sample()};
   const record=async(name)=>{
