@@ -1,0 +1,38 @@
+name: Native 4K project import memory audit
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-import-memory.yml']
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          cp qa/stabilization/project-import-memory.cjs "$RUNNER_TEMP/"
+          git checkout --detach ba861540719c6950d676e0c1d5b1a7b811ea1fbf
+          python3 studio104/build.py --check
+          python3 prepare.py
+          cp "$RUNNER_TEMP/project-import-memory.cjs" studio104/
+          cd studio104
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          WORKSHOP_BROWSER=${{ matrix.browser }} node project-import-memory.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-import-memory-${{ matrix.browser }}
+          path: studio104/project-import-memory-results.json
