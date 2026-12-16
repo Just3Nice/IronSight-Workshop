@@ -309,6 +309,63 @@ function validateProjectLimits104(data) {
   return true;
 }
 
+// Measure the UTF-8 JSON payload without building the full serialized string.
+// captureProject returns JSON data; reject executable serialization hooks rather
+// than invoking them twice. Preserve JSON's omissions and array null semantics.
+function projectJSONBytes104(root,cap=PROJECT_LIMITS104.maxFileBytes){
+  let bytes=0;
+  const exceeded={};
+  const ancestors=new Set();
+  const charge=n=>{bytes+=n;if(bytes>cap)throw exceeded};
+  const omitted=v=>v===undefined||typeof v==="function"||typeof v==="symbol";
+  function string(v){
+    // Each UTF-16 code unit needs at least one output byte; reject very large
+    // strings before scanning. Base64 and plain ASCII use the fast path.
+    charge(v.length+2);
+    if(!/["\\\u0000-\u001f\u0080-\uffff]/.test(v))return;
+    for(let i=0;i<v.length;i++){
+      const c=v.charCodeAt(i);
+      if(c===34||c===92)charge(1);
+      else if(c<32)charge(c===8||c===9||c===10||c===12||c===13?1:5);
+      else if(c<128)continue;
+      else if(c<2048)charge(1);
+      else if(c>=0xd800&&c<=0xdbff){
+        const next=v.charCodeAt(i+1);
+        if(next>=0xdc00&&next<=0xdfff){charge(2);i++}
+        else charge(5);
+      }else if(c>=0xdc00&&c<=0xdfff)charge(5);
+      else charge(2);
+    }
+  }
+  function visit(v,depth){
+    if(v===null||omitted(v)){charge(4);return}
+    if(typeof v==="string"){string(v);return}
+    if(typeof v==="number"){charge(Number.isFinite(v)?String(v).length:4);return}
+    if(typeof v==="boolean"){charge(v?4:5);return}
+    limitProject104(typeof v==="object"&&typeof v.toJSON!=="function","недопустимый тип сериализации");
+    // Boxed primitives have different JSON semantics. A captured .workshop
+    // contains data records/arrays, never boxed primitives.
+    limitProject104(!["[object Number]","[object String]","[object Boolean]","[object BigInt]"].includes(Object.prototype.toString.call(v)),"недопустимый тип сериализации");
+    limitProject104(depth<=PROJECT_LIMITS104.maxDepth&&!ancestors.has(v),"структура сериализации");
+    ancestors.add(v);
+    try{
+      charge(2);
+      if(Array.isArray(v)){
+        if(v.length)charge(v.length-1);
+        for(let i=0;i<v.length;i++)visit(v[i],depth+1);
+      }else{
+        let first=true;
+        for(const key in v)if(Object.hasOwn(v,key)){
+          const value=v[key];if(omitted(value))continue;
+          if(!first)charge(1);first=false;
+          string(key);charge(1);visit(value,depth+1);
+        }
+      }
+    }finally{ancestors.delete(v)}
+  }
+  try{visit(root,0);return bytes}catch(error){if(error===exceeded)return cap+1;throw error}
+}
+
 const exportId = value => typeof value === "string" && /^[a-z0-9_-]{1,64}$/.test(value);
 const exportImage = value => typeof value === "string" &&
   value.length <= PROJECT_LIMITS104.maxImageUrlChars &&
