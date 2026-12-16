@@ -53,6 +53,8 @@ jobs:
           New-Item -ItemType Directory -Path (Join-Path $fixture 'guns') -Force | Out-Null
           Copy-Item -LiteralPath './ci-guns-assets/guns.zip' -Destination $fixture
           Copy-Item -LiteralPath './ci-guns-assets/guns/m93r.js' -Destination (Join-Path $fixture 'guns')
+          python ./desktop105/Prepare-SharedGeo105.py ./ci-guns-assets/guns/m93r.js (Join-Path $dir.FullName 'content/guns')
+          if ($LASTEXITCODE -ne 0) { throw 'Shared geometry fixture generation failed' }
       - name: Launch actual WebView2 host and verify editor smoke checks
         shell: pwsh
         run: |
@@ -68,7 +70,7 @@ jobs:
           Get-Content -LiteralPath $report -Raw | Write-Host
           $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
           if ($proc.ExitCode -ne 0 -or $result.passed -ne $true) { throw 'Desktop smoke test failed' }
-          foreach ($check in @('catalogValidFolder','catalogValidZip','catalogImportedPreview')) {
+          foreach ($check in @('catalogValidFolder','catalogValidZip','catalogImportedPreview','catalogSharedGeoJson','catalogSharedGeoMissing','catalogSharedGeoMalformed','catalogOpenEditor')) {
             if ($result.probe.checks.$check -ne $true) { throw "Real catalog check failed: $check" }
           }
       # No game assets or distribution binaries are uploaded.

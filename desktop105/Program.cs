@@ -267,6 +267,8 @@ internal sealed class WorkshopWindow : Form
                     if (fixture.ok) {
                       checks.catalogValidFolder = false; checks.catalogValidZip = false;
                       checks.catalogImportedPreview = false;
+                      checks.catalogSharedGeoJson = false; checks.catalogSharedGeoMissing = false;
+                      checks.catalogSharedGeoMalformed = false; checks.catalogOpenEditor = false;
                       el('catalog94').click();
                       scope.value='all'; scope.dispatchEvent(new Event('change',{bubbles:true}));
                       filter('m93r');
@@ -305,7 +307,53 @@ internal sealed class WorkshopWindow : Form
                         catalog.realAssets.samples.push(sample);
                       }
                       checks.catalogImportedPreview=catalog.realAssets.samples.every(x=>x.ready && x.pixels?.covered>0 && x.pixels?.colours>1);
-                      el('exit94').click();
+                      // Test the separate local JSON fallback without changing catalog metadata or stored assets.
+                      const fixtureRow=rows94.find(r=>r.id==='m93r');
+                      const original=await read94(fixtureRow,files94.get(fixtureRow.id));
+                      const fixtureId='ci-shared-geo105';
+                      if(importedModels.has(fixtureId)) throw Error('CI shared geometry fixture collision');
+                      const fixtureCanvas=document.createElement('canvas');
+                      fixtureCanvas.width=320; fixtureCanvas.height=160;
+                      let fixtureRenderer=null;
+                      const shared={...original,id:fixtureId,geo:'geo-ci105'};
+                      delete shared.parts; delete shared.pieces; delete shared.edge;
+                      try {
+                        importedModels.set(fixtureId,shared);
+                        const loaded=await previewData102({id:fixtureId},()=>null);
+                        const exact=['parts','pieces','edge','d'].every(k=>JSON.stringify(loaded[k])===JSON.stringify(original[k]));
+                        const triangles=decodeGeometry(loaded).nTri;
+                        fixtureRenderer=preview94(fixtureCanvas);
+                        const rendered=await fixtureRenderer?.show(loaded,true);
+                        const copy=document.createElement('canvas'); copy.width=320; copy.height=160;
+                        const ctx=copy.getContext('2d'); ctx.drawImage(fixtureCanvas,0,0);
+                        const rgba=ctx.getImageData(0,0,320,160).data;
+                        let covered=0; const colours=new Set();
+                        for(let i=0;i<rgba.length;i+=4) if(rgba[i+3]){
+                          covered++; colours.add((rgba[i]<<16)|(rgba[i+1]<<8)|rgba[i+2]);
+                        }
+                        catalog.sharedGeo={exact,triangles,covered,colours:colours.size};
+                        checks.catalogSharedGeoJson=exact && triangles>0 && !!rendered && covered>0 && colours.size>1;
+                        shared.geo='geo-ci105missing';
+                        try { await previewData102({id:fixtureId},()=>null); } catch(e) {
+                          checks.catalogSharedGeoMissing=e.message==='shape';
+                        }
+                        shared.geo='geo-ci105malformed';
+                        try { await previewData102({id:fixtureId},()=>null); } catch(e) {
+                          checks.catalogSharedGeoMalformed=e.message==='shape';
+                        }
+                      } finally {
+                        importedModels.delete(fixtureId);
+                        fixtureRenderer?.reset();
+                        const context=fixtureCanvas.getContext('webgl');
+                        context?.getExtension('WEBGL_lose_context')?.loseContext();
+                      }
+                      // Exercise the actual Open in editor action after an imported preview.
+                      if(canvas.dataset.ready==='v-acr-33133' && !gate.disabled) {
+                        gate.click();
+                        checks.catalogOpenEditor=await waitFor(()=>!skin.open &&
+                          WS.guns[state.gun]?.id==='v-acr-33133' && el('glLoading')?.hidden===true,30000);
+                      }
+                      if(skin.open) el('exit94').click();
                     }
                   }
                 }
