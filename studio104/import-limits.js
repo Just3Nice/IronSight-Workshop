@@ -172,20 +172,63 @@ function validateGeometryValues104(model, part, vertices) {
       limitProject104(raw.charCodeAt(i)<model.pieces.length,"идентификатор детали геометрии");
   });
 }
+// V6 stores encoded images once, but prepareStacks101 creates an independent
+// live layer for every reference. Apply the existing decoded-pixel limit to
+// the worst individual bank set before any image or canvas allocation.
+// Inactive sets are serialized; they do not all have resident canvases.
+function validatePoolBudget104(data,imagePixels,headers) {
+  if(data.version!==6)return;
+  const L=PROJECT_LIMITS104,saved=data.patternBank101;
+  limitProject104(saved&&Array.isArray(saved.pool)&&saved.pool.length<=L.maxImageCount&&
+    Array.isArray(saved.entries)&&saved.entries.length<L.maxModels,"структура пула изображений");
+  const pixels=saved.pool.map(src=>{
+    const info=headers.get(src);
+    limitProject104(!!info,"изображение пула");
+    return info.width*info.height;
+  });
+  function checkSet(set){
+    limitProject104(Array.isArray(set?.patterns)&&set.patterns.length===2,"структура набора слоёв");
+    const seen=new Set();
+    let expanded=imagePixels;
+    function charge(i){
+      limitProject104(Number.isInteger(i)&&i>=0&&i<pixels.length,"ссылка на изображение пула");
+      if(seen.has(i)){
+        expanded+=pixels[i];
+        limitProject104(expanded<=L.maxTotalImagePixels,"пиксели повторно используемых изображений");
+      }
+      seen.add(i);
+    }
+    for(const pattern of set.patterns){
+      limitProject104(Array.isArray(pattern?.layers)&&pattern.layers.length>0&&pattern.layers.length<=10,"число слоёв набора");
+      for(const layer of pattern.layers){
+        limitProject104(!!layer&&!!layer.up,"структура слоя пула");
+        charge(layer.pixels);
+        if(layer.up.image!=null)charge(layer.up.image);
+      }
+    }
+  }
+  checkSet({patterns:data.patterns});
+  if(saved.seed!=null)checkSet(saved.seed);
+  for(const entry of saved.entries){
+    limitProject104(Array.isArray(entry)&&entry.length===2,"запись банка слоёв");
+    checkSet(entry[1]);
+  }
+}
 function validateProjectLimits104(data) {
   limitProject104(!!data && typeof data === "object" && !Array.isArray(data), "корневой объект");
   const L = PROJECT_LIMITS104;
   let nodes = 0, imageCount = 0, imageBytes = 0, imagePixels = 0;
   // Traverse only one branch at a time, with a bounded recursion depth.
   // Charge each serialized reference; reject cycles but permit shared objects.
-  const ancestors = new Set();
+  const ancestors = new Set(),headers = new Map();
   function visit(value,depth) {
     limitProject104(++nodes <= L.maxNodes, "слишком много элементов данных");
     if(typeof value==="number")limitProject104(Number.isFinite(value),"некорректное число");
     if (typeof value === "string") {
       if (/^data:image\//i.test(value)) {
         limitProject104(++imageCount <= L.maxImageCount, "слишком много изображений");
-        const info = imageDimensions104(value);
+        let info = headers.get(value);
+        if(!info){info=imageDimensions104(value);headers.set(value,info)}
         imageBytes += info.bytes;
         imagePixels += info.width * info.height;
         limitProject104(imageBytes <= L.maxTotalImageBytes, "общий объём изображений");
@@ -262,6 +305,7 @@ function validateProjectLimits104(data) {
   if (data.design?.stickers) {
     limitProject104(data.design.stickers.length <= 2048, "число наклеек");
   }
+  validatePoolBudget104(data,imagePixels,headers);
   return true;
 }
 
