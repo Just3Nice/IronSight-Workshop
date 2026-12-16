@@ -17,8 +17,8 @@
   "status": "Partial linguistic revision; not runtime-ready. Technical candidates require contextual confirmation. Supplementary strings are not included. English source keys must remain unchanged. No native-speaker or UI verification yet.",
   "counts": {
     "technical-candidate-do-not-integrate": 67,
-    "language-reviewed-draft": 485,
-    "pending-language-review": 462
+    "language-reviewed-draft": 744,
+    "pending-language-review": 203
   },
   "entries": [
     {
@@ -848,13 +848,20 @@
     },
     {
       "sourceKey": "Arctic",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Arctic",
         "ru": "Арктика",
         "fr": "Arctique",
         "de": "Arktis",
         "ko": "팟캐스트"
+      },
+      "revised": {
+        "en": "Arctic",
+        "ru": "Арктика",
+        "fr": "Arctique",
+        "de": "Arktis",
+        "ko": "극지"
       }
     },
     {
@@ -1868,13 +1875,20 @@
     },
     {
       "sourceKey": "Desert",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Desert",
         "ru": "пустыня",
         "fr": "Désert",
         "de": "Wüste",
         "ko": "팟캐스트"
+      },
+      "revised": {
+        "en": "Desert",
+        "ru": "Пустыня",
+        "fr": "Désert",
+        "de": "Wüste",
+        "ko": "사막"
       }
     },
     {
@@ -1915,13 +1929,20 @@
     },
     {
       "sourceKey": "Digital",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Digital",
         "ru": "цифровой",
         "fr": "Numérique",
         "de": "Digital",
         "ko": "(주)디지"
+      },
+      "revised": {
+        "en": "Digital",
+        "ru": "Цифровой",
+        "fr": "Numérique",
+        "de": "Digital",
+        "ko": "디지털"
       }
     },
     {
@@ -2218,13 +2239,20 @@
     },
     {
       "sourceKey": "Factory",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Factory",
         "ru": "Фабрика",
         "fr": "Usine",
         "de": "Fabrik",
         "ko": "제품 정보"
+      },
+      "revised": {
+        "en": "Factory",
+        "ru": "Заводской",
+        "fr": "D’usine",
+        "de": "Werkseitig",
+        "ko": "공장 기본"
       }
     },
     {
@@ -2330,13 +2358,20 @@
     },
     {
       "sourceKey": "Flecktarn",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Flecktarn",
         "ru": "Флектарн",
         "fr": "C'est un chevreuil",
         "de": "Flecktarn",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "Flecktarn",
+        "ru": "Flecktarn",
+        "fr": "Flecktarn",
+        "de": "Flecktarn",
+        "ko": "플렉탄"
       }
     },
     {
@@ -2748,13 +2783,20 @@
     },
     {
       "sourceKey": "Ironsight Revival · Workshop 0.50",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Ironsight Revival · Workshop 0.50",
         "ru": "Ironsight Revival · Мастерская 0.50",
         "fr": "Renouveau Ironsight · Atelier 0,50",
         "de": "Ironsight Revival · Workshop 0.50",
         "ko": "Ironsight 레비행기 · 워크샵 0.50"
+      },
+      "revised": {
+        "en": "Ironsight Revival · Workshop 0.50",
+        "ru": "Ironsight Revival · Workshop 0.50",
+        "fr": "Ironsight Revival · Workshop 0.50",
+        "de": "Ironsight Revival · Workshop 0.50",
+        "ko": "Ironsight Revival · Workshop 0.50"
       }
     },
     {
@@ -2795,13 +2837,20 @@
     },
     {
       "sourceKey": "Jungle",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Jungle",
         "ru": "Джунгли",
         "fr": "Jungle",
         "de": "Jungle",
         "ko": "Jungle"
+      },
+      "revised": {
+        "en": "Jungle",
+        "ru": "Джунгли",
+        "fr": "Jungle",
+        "de": "Dschungel",
+        "ko": "정글"
       }
     },
     {
@@ -3318,13 +3367,20 @@
     },
     {
       "sourceKey": "Neon",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Neon",
         "ru": "Неоновый",
         "fr": "Néon",
         "de": "Neon",
         "ko": "의 의"
+      },
+      "revised": {
+        "en": "Neon",
+        "ru": "Неон",
+        "fr": "Néon",
+        "de": "Neon",
+        "ko": "네온"
       }
     },
     {
@@ -3419,13 +3475,20 @@
     },
     {
       "sourceKey": "Night",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Night",
         "ru": "Ночь",
         "fr": "Nuit",
         "de": "Nacht",
         "ko": "의 밤"
+      },
+      "revised": {
+        "en": "Night",
+        "ru": "Ночь",
+        "fr": "Nuit",
+        "de": "Nacht",
+        "ko": "야간"
       }
     },
     {
@@ -3650,13 +3713,20 @@
     },
     {
       "sourceKey": "Ocean",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Ocean",
         "ru": "Океан",
         "fr": "Océan",
         "de": "Ozean",
         "ko": "바다"
+      },
+      "revised": {
+        "en": "Ocean",
+        "ru": "Океан",
+        "fr": "Océan",
+        "de": "Ozean",
+        "ko": "해양"
       }
     },
     {
@@ -5146,13 +5216,20 @@
     },
     {
       "sourceKey": "Set by the game for this gun, not by your choices: the game wraps the camo tile this many times across the gun. For one picture over the whole gun, use a full texture (UV map panel).",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Set by the game for this gun, not by your choices: the game wraps the camo tile this many times across the gun. For one picture over the whole gun, use a full texture (UV map panel).",
         "ru": "Устанавливается по игре для этого пистолета, а не по вашему выбору: игра оборачивает камуфляж столько раз поперек пистолета. Для одного изображения по всему пистолету используйте полную текстуру (панель УФ-карты).",
         "fr": "Défini par le jeu pour ce pistolet, pas par vos choix: le jeu enveloppe la tuile de camo cette plusieurs fois à travers le pistolet. Pour une image sur l'arme entière, utilisez une texture complète ( panneau de carte UV).",
         "de": "Setzt sich nach dem Spiel für diese Waffe, nicht nach Ihren Entscheidungen: das Spiel wickelt die Tarnkachel so oft über die Waffe.",
         "ko": "이 총을 위한 게임에 의해 설정, 당신의 선택에 의해 하지: 게임 총을 통해 위장 타일이 많은 시간을 포장. 전체 총에 한 그림에 대 한, 풀 텍스처 (UV지도 패널)를 사용."
+      },
+      "revised": {
+        "en": "This value is determined by the game for this weapon: it specifies how many times the camo tile repeats across it. To cover the entire weapon with one image, use a full texture (UV map panel).",
+        "ru": "Это значение определяется игрой для данного оружия и задаёт число повторений плитки камуфляжа. Чтобы нанести одно изображение на всё оружие, используйте полную текстуру в панели UV-развёртки.",
+        "fr": "Cette valeur est définie par le jeu pour cette arme et indique combien de fois la tuile de camouflage se répète. Pour recouvrir toute l’arme d’une seule image, utilisez une texture complète dans le panneau de carte UV.",
+        "de": "Dieser Wert wird vom Spiel für diese Waffe festgelegt und bestimmt, wie oft sich die Tarnungskachel wiederholt. Verwende für ein Bild über die gesamte Waffe eine vollständige Textur im UV-Layout-Bereich.",
+        "ko": "이 값은 게임에서 무기별로 지정하며 위장 무늬 타일의 반복 횟수를 결정합니다. 하나의 이미지로 무기 전체를 덮으려면 UV 맵 패널에서 전체 텍스처를 사용하세요."
       }
     },
     {
@@ -5579,24 +5656,38 @@
     },
     {
       "sourceKey": "Start from one of the ten Revival camos, then tune it, recolour its shapes, paint over it or rotate it.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Start from one of the ten Revival camos, then tune it, recolour its shapes, paint over it or rotate it.",
         "ru": "Начните с одной из десяти камосов Возрождения, затем настройте ее, перекрасьте ее формы, покрасьте ее или поверните.",
         "fr": "Commencez par l'un des dix camos Revival, puis assaisonner, recolorer ses formes, peindre dessus ou faire tourner.",
         "de": "Beginnen Sie mit einem der zehn Revival-Camos, stimmen Sie es dann ab, färben Sie seine Formen neu, malen Sie es darüber oder drehen Sie es.",
         "ko": "10 레비벌 카보스 중 하나에서 시작, 그 모양을 다시, 그 위에 페인트 또는 회전."
+      },
+      "revised": {
+        "en": "Choose one of the ten Revival camos, then customise it, recolour its shapes, paint over it or rotate it.",
+        "ru": "Выберите один из десяти камуфляжей Revival, затем настройте его, измените цвета фигур, нарисуйте что-нибудь поверх или поверните узор.",
+        "fr": "Choisissez l’un des dix camouflages Revival, puis personnalisez-le, recolorez ses formes, peignez dessus ou faites-le pivoter.",
+        "de": "Wähle eine der zehn Revival-Tarnungen und passe sie an, färbe ihre Formen um, bemale oder drehe sie.",
+        "ko": "Revival 위장 무늬 10개 중 하나를 선택한 다음 설정을 조정하거나 도형의 색상을 변경하고, 위에 그림을 그리거나 회전하세요."
       }
     },
     {
       "sourceKey": "Starting from this skin: every zone is set to Plain so you see the skin itself. In 03 Zones, set a zone to Pattern A or B to paint over it; stickers and pictures go on top.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Starting from this skin: every zone is set to Plain so you see the skin itself. In 03 Zones, set a zone to Pattern A or B to paint over it; stickers and pictures go on top.",
         "ru": "Начиная с этой кожи: каждая зона настроена на Равнину, чтобы вы видели саму кожу. В 03 Зонах установите зону на рисунке А или В, чтобы покрасить ее; наклейки и картинки идут сверху.",
         "fr": "A partir de cette peau : chaque zone est réglée à Plain pour que vous voyiez la peau elle-même. Dans 03 zones, définissez une zone au motif A ou B pour peindre dessus ; les autocollants et les images vont au-dessus.",
         "de": "Ausgehend von dieser Haut: jede Zone ist auf Plain eingestellt, so dass Sie die Haut selbst sehen. In 03 Zonen, stellen Sie eine Zone auf Muster A oder B ein, um darüber zu malen; Aufkleber und Bilder gehen oben drauf.",
         "ko": "이 피부에서 시작: 각 지역은 보통에 놓이고 그래서 당신은 피부를 스스로 볼 수 있습니다. 03 지역에서는, 그것을 위에 페인트하는 본 A 또는 B에 지역을 놓으십시오; 스티커 및 그림은 정상에 갑니다."
+      },
+      "revised": {
+        "en": "Starting from this skin: all zones are set to Plain to display the skin itself. In 03 Zones, select Pattern A or B for a zone to paint over it. Stickers and images are applied on top.",
+        "ru": "При использовании этого скина все зоны устанавливаются в режим «Без скина», чтобы был виден исходный скин. В разделе «03 Зоны» выберите узор A или B для окрашивания нужной зоны. Наклейки и изображения наносятся поверх.",
+        "fr": "Toutes les zones sont réglées sur Sans skin pour afficher le skin d’origine. Dans 03 Zones, sélectionnez le motif A ou B pour recouvrir une zone. Les autocollants et les images sont appliqués par-dessus.",
+        "de": "Alle Zonen stehen zunächst auf Ohne Skin, damit der ursprüngliche Skin sichtbar bleibt. Wähle unter 03 Zonen Muster A oder B, um eine Zone zu übermalen. Aufkleber und Bilder liegen darüber.",
+        "ko": "이 스킨을 사용하면 원본 스킨이 보이도록 모든 영역이 스킨 없음으로 설정됩니다. 03 영역에서 패턴 A 또는 B를 선택하여 해당 영역을 덮으세요. 스티커와 이미지는 맨 위에 적용됩니다."
       }
     },
     {
@@ -6059,13 +6150,20 @@
     },
     {
       "sourceKey": "The tile is 1024 × 1024 and repeats without seams. The gun texture is 2048 × 1024 in the gun's own layout, with your zones and stickers.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The tile is 1024 × 1024 and repeats without seams. The gun texture is 2048 × 1024 in the gun's own layout, with your zones and stickers.",
         "ru": "Плитка 1024×1024 и повторяется без швов.Термотура орудия 2048×1024 в собственной компоновке орудия, с зонами и наклейками.",
         "fr": "La tuile est 1024 × 1024 et se répète sans coutures. La texture du pistolet est 2048 × 1024 dans la disposition du pistolet, avec vos zones et autocollants.",
         "de": "Die Kachel ist 1024 x 1024 und wiederholt sich ohne Nähte. Die Geschützstruktur ist 2048 x 1024 im eigenen Layout der Waffe, mit Ihren Zonen und Aufklebern.",
         "ko": "타일은 1024 × 1024이고 솔기없이 반복합니다. 총 질감은 총의 자신의 레이아웃에서 2048 × 1024이며, 지역 및 스티커가 있습니다."
+      },
+      "revised": {
+        "en": "The tile measures 1024 × 1024 and repeats seamlessly. The weapon texture measures 2048 × 1024 and follows the weapon’s own layout, including your zones and stickers.",
+        "ru": "Плитка имеет размер 1024 × 1024 и повторяется без швов. Текстура оружия размером 2048 × 1024 соответствует его собственной развёртке и содержит ваши зоны и наклейки.",
+        "fr": "La tuile de 1024 × 1024 se répète sans raccord. La texture de l’arme de 2048 × 1024 suit sa propre disposition et inclut vos zones et autocollants.",
+        "de": "Die Kachel misst 1024 × 1024 und wiederholt sich nahtlos. Die Waffentextur misst 2048 × 1024 und entspricht dem eigenen Layout der Waffe einschließlich deiner Zonen und Aufkleber.",
+        "ko": "타일 크기는 1024 × 1024이며 이음새 없이 반복됩니다. 무기 텍스처는 2048 × 1024이며 무기의 고유 레이아웃에 영역과 스티커가 포함됩니다."
       }
     },
     {
@@ -6182,13 +6280,20 @@
     },
     {
       "sourceKey": "Tiger",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tiger",
         "ru": "Тигр",
         "fr": "Tigre",
         "de": "Tiger",
         "ko": "으로"
+      },
+      "revised": {
+        "en": "Tiger",
+        "ru": "Тигр",
+        "fr": "Tigre",
+        "de": "Tiger",
+        "ko": "타이거"
       }
     },
     {
@@ -6409,13 +6514,20 @@
     },
     {
       "sourceKey": "Urban",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Urban",
         "ru": "городской",
         "fr": "Urbain",
         "de": "Stadtbezirk",
         "ko": "의 도시"
+      },
+      "revised": {
+        "en": "Urban",
+        "ru": "Городской",
+        "fr": "Urbain",
+        "de": "Urban",
+        "ko": "도시"
       }
     },
     {
@@ -6514,13 +6626,20 @@
     },
     {
       "sourceKey": "Waiting for the team's review. Upvote the ones you want in the game: the team sees the votes.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Waiting for the team's review. Upvote the ones you want in the game: the team sees the votes.",
         "ru": "В ожидании отзыва команды. Отзывайте тех, кого вы хотите в игре: команда видит голоса.",
         "fr": "En attendant l'examen de l'équipe. Envoûtez ceux que vous voulez dans le jeu: l'équipe voit les votes.",
         "de": "Warten auf die Überprüfung des Teams. Stimmen Sie die Spieler, die Sie im Spiel haben wollen, hoch: Das Team sieht die Stimmen.",
         "ko": "팀의 검토를 기다리고 있습니다. 게임에서 원하는 것을 열었습니다. 팀은 투표를 볼 수 있습니다."
+      },
+      "revised": {
+        "en": "Awaiting team review. Upvote the designs you want to see in the game; the team can see your votes.",
+        "ru": "Работы ожидают проверки командой. Голосуйте за те, которые хотите увидеть в игре: команда видит результаты голосования.",
+        "fr": "En attente de validation par l’équipe. Votez pour les créations que vous souhaitez voir dans le jeu ; l’équipe voit vos votes.",
+        "de": "Wartet auf Prüfung durch das Team. Stimme für Designs ab, die du im Spiel sehen möchtest; das Team sieht deine Stimmen.",
+        "ko": "개발팀의 검토를 기다리고 있습니다. 게임에 추가되길 원하는 디자인에 추천하세요. 개발팀이 투표 결과를 확인합니다."
       }
     },
     {
@@ -6615,24 +6734,38 @@
     },
     {
       "sourceKey": "Woodland",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Woodland",
         "ru": "Вудленд",
         "fr": "Bois",
         "de": "Waldflächen",
         "ko": "우드랜드"
+      },
+      "revised": {
+        "en": "Woodland",
+        "ru": "Лесной",
+        "fr": "Forestier",
+        "de": "Waldtarnung",
+        "ko": "우드랜드"
       }
     },
     {
       "sourceKey": "Workshop 0.50 · Редактор скинов",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Workshop 0.50 · Skin Editor",
         "ru": "Workshop 0.50 · Редактор скинов",
         "fr": "Atelier 0.50 · Éditeur de peau",
         "de": "Workshop 0.50 · Skin Editor",
         "ko": "작업장 0.50 · 피부 편집기"
+      },
+      "revised": {
+        "en": "Workshop 0.50 · Skin editor",
+        "ru": "Workshop 0.50 · Редактор скинов",
+        "fr": "Workshop 0.50 · Éditeur de skins",
+        "de": "Workshop 0.50 · Skin-Editor",
+        "ko": "Workshop 0.50 · 스킨 편집기"
       }
     },
     {
@@ -6872,13 +7005,20 @@
     },
     {
       "sourceKey": "adds contrast: its light and dark parts push the layers below lighter and darker.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "adds contrast: its light and dark parts push the layers below lighter and darker.",
         "ru": "Добавляет контраст: его светлые и темные части подталкивают слои ниже светлее и темнее.",
         "fr": "ajoute le contraste : ses parties claires et sombres poussent les couches sous plus clair et plus foncé.",
         "de": "fügt Kontrast hinzu: Seine hellen und dunklen Teile drücken die Schichten unter heller und dunkler.",
         "ko": "대비를 추가하십시오: 빛과 어두운 부속은 점화기와 더 어두운의 밑에 층을 밀어냅니다."
+      },
+      "revised": {
+        "en": "increases contrast: light and dark areas lighten and darken the underlying layers respectively.",
+        "ru": "повышает контрастность: светлые и тёмные области соответственно осветляют и затемняют нижележащие слои.",
+        "fr": "augmente le contraste : les zones claires éclaircissent les calques inférieurs et les zones sombres les assombrissent.",
+        "de": "Erhöht den Kontrast: Helle Bereiche hellen die darunterliegenden Ebenen auf, dunkle dunkeln sie ab.",
+        "ko": "대비를 높입니다. 밝은 영역은 아래 레이어를 밝게 하고 어두운 영역은 어둡게 합니다."
       }
     },
     {
@@ -6894,24 +7034,38 @@
     },
     {
       "sourceKey": "blue",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "blue",
         "ru": "голубой",
         "fr": "bleu",
         "de": "Blau",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "blue",
+        "ru": "синий",
+        "fr": "bleu",
+        "de": "blau",
+        "ko": "파란색"
       }
     },
     {
       "sourceKey": "bottom",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "bottom",
         "ru": "дно",
         "fr": "inférieur",
         "de": "Boden",
         "ko": "bottom"
+      },
+      "revised": {
+        "en": "bottom",
+        "ru": "снизу",
+        "fr": "bas",
+        "de": "unten",
+        "ko": "아래"
       }
     },
     {
@@ -7059,13 +7213,20 @@
     },
     {
       "sourceKey": "colour mask",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "colour mask",
         "ru": "Цветная маска",
         "fr": "masque de couleur",
         "de": "Farbmaske",
         "ko": "색깔 가면"
+      },
+      "revised": {
+        "en": "colour mask",
+        "ru": "цветовая маска",
+        "fr": "masque de couleur",
+        "de": "Farbmaske",
+        "ko": "색상 마스크"
       }
     },
     {
@@ -7081,13 +7242,20 @@
     },
     {
       "sourceKey": "covers the layers below.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "covers the layers below.",
         "ru": "Покрывает слои ниже.",
         "fr": "couvre les couches ci-dessous.",
         "de": "Deckt die Schichten darunter.",
         "ko": "아래 층을 덮습니다."
+      },
+      "revised": {
+        "en": "covers the layers below.",
+        "ru": "перекрывает нижележащие слои.",
+        "fr": "recouvre les calques inférieurs.",
+        "de": "deckt die darunterliegenden Ebenen ab.",
+        "ko": "아래 레이어를 덮습니다."
       }
     },
     {
@@ -7114,13 +7282,20 @@
     },
     {
       "sourceKey": "darkens. Its white parts vanish, its dark parts stain the layers below.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "darkens. Its white parts vanish, its dark parts stain the layers below.",
         "ru": "Его белые части исчезают, его темные части окрашивают слои ниже.",
         "fr": "ses parties blanches disparaissent, ses parties sombres tachent les couches en dessous.",
         "de": "seine weißen Teile verschwinden, seine dunklen Teile färben die darunter liegenden Schichten.",
         "ko": "어둠. 그것의 백색 부속은, 그것의 어두운 부속 층을 아래에 얼룩이 집니다."
+      },
+      "revised": {
+        "en": "darkens the underlying layers. White has no effect; darker areas darken them.",
+        "ru": "затемняет нижележащие слои. Белый цвет не влияет на результат, тёмные области затемняют его.",
+        "fr": "assombrit les calques inférieurs. Le blanc reste sans effet ; les zones sombres les assombrissent.",
+        "de": "Dunkelt die darunterliegenden Ebenen ab. Weiß hat keine Wirkung; dunkle Bereiche dunkeln sie ab.",
+        "ko": "아래 레이어를 어둡게 합니다. 흰색은 영향을 주지 않으며 어두운 영역은 더 어둡게 만듭니다."
       }
     },
     {
@@ -7147,13 +7322,20 @@
     },
     {
       "sourceKey": "exact colour",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "exact colour",
         "ru": "точный цвет",
         "fr": "couleur exacte",
         "de": "genaue Farbe",
         "ko": "정확한 색깔"
+      },
+      "revised": {
+        "en": "exact colour",
+        "ru": "точное совпадение цвета",
+        "fr": "couleur exacte",
+        "de": "Exakte Farbe",
+        "ko": "정확한 색상"
       }
     },
     {
@@ -7235,35 +7417,56 @@
     },
     {
       "sourceKey": "glass",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "glass",
         "ru": "стекло",
         "fr": "verre",
         "de": "Glas",
         "ko": "의 글"
+      },
+      "revised": {
+        "en": "glass",
+        "ru": "стекло",
+        "fr": "verre",
+        "de": "Glas",
+        "ko": "유리"
       }
     },
     {
       "sourceKey": "gloss",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "gloss",
         "ru": "блеск",
         "fr": "brillant",
         "de": "Glanz",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "gloss",
+        "ru": "глянец",
+        "fr": "brillance",
+        "de": "Glanz",
+        "ko": "광택"
       }
     },
     {
       "sourceKey": "green",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "green",
         "ru": "зеленый",
         "fr": "vert",
         "de": "grün",
         "ko": "은"
+      },
+      "revised": {
+        "en": "green",
+        "ru": "зелёный",
+        "fr": "vert",
+        "de": "grün",
+        "ko": "초록색"
       }
     },
     {
@@ -7290,13 +7493,20 @@
     },
     {
       "sourceKey": "hard",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "hard",
         "ru": "твердый",
         "fr": "dur",
         "de": "hart",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "hard",
+        "ru": "жёсткий",
+        "fr": "dur",
+        "de": "hart",
+        "ko": "단단하게"
       }
     },
     {
@@ -7334,13 +7544,20 @@
     },
     {
       "sourceKey": "high",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "high",
         "ru": "высокий",
         "fr": "élevé",
         "de": "hoch",
         "ko": "의 의"
+      },
+      "revised": {
+        "en": "high",
+        "ru": "высокий",
+        "fr": "élevé",
+        "de": "hoch",
+        "ko": "높음"
       }
     },
     {
@@ -7367,13 +7584,20 @@
     },
     {
       "sourceKey": "in use",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "in use",
         "ru": "в использовании",
         "fr": "en cours d' utilisation",
         "de": "in Gebrauch",
         "ko": "의 사용"
+      },
+      "revised": {
+        "en": "in use",
+        "ru": "используется",
+        "fr": "en cours d’utilisation",
+        "de": "In Verwendung",
+        "ko": "사용 중"
       }
     },
     {
@@ -7389,35 +7613,56 @@
     },
     {
       "sourceKey": "keeps whichever colour is darker, its own or the one below.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "keeps whichever colour is darker, its own or the one below.",
         "ru": "Он сохраняет любой цвет темнее, свой или тот, что ниже.",
         "fr": "garde la couleur la plus foncée, la sienne ou la suivante.",
         "de": "Die Farbe ist dunkler, die eigene oder die darunter liegende.",
         "ko": "색상이 더 어둡고, 그 자체 또는 아래 하나를 유지하십시오."
+      },
+      "revised": {
+        "en": "keeps the darker of the current and underlying colours.",
+        "ru": "сохраняет более тёмный из текущего и нижележащего цветов.",
+        "fr": "conserve la couleur la plus sombre entre celle du calque et celle du dessous.",
+        "de": "Behält die dunklere Farbe der aktuellen oder darunterliegenden Ebene bei.",
+        "ko": "현재 색상과 아래 색상 중 더 어두운 색상을 유지합니다."
       }
     },
     {
       "sourceKey": "keeps whichever colour is lighter, its own or the one below.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "keeps whichever colour is lighter, its own or the one below.",
         "ru": "Он может быть любого цвета, будь то его собственный или ниже.",
         "fr": "garde la couleur la plus légère, la sienne ou la suivante.",
         "de": "die Farbe, die heller ist, ihre eigene oder die darunter liegende.",
         "ko": "어느 색깔든지 점화기, 그것의 자신의 또는 아래에 하나 유지하십시오."
+      },
+      "revised": {
+        "en": "keeps the lighter of the current and underlying colours.",
+        "ru": "сохраняет более светлый из текущего и нижележащего цветов.",
+        "fr": "conserve la couleur la plus claire entre celle du calque et celle du dessous.",
+        "de": "Behält die hellere Farbe der aktuellen oder darunterliegenden Ebene bei.",
+        "ko": "현재 색상과 아래 색상 중 더 밝은 색상을 유지합니다."
       }
     },
     {
       "sourceKey": "large",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "large",
         "ru": "большой",
         "fr": "grandes",
         "de": "groß",
         "ko": "큰 가슴"
+      },
+      "revised": {
+        "en": "large",
+        "ru": "большой",
+        "fr": "grand",
+        "de": "groß",
+        "ko": "크게"
       }
     },
     {
@@ -7477,13 +7722,20 @@
     },
     {
       "sourceKey": "left",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "left",
         "ru": "левый",
         "fr": "gauche",
         "de": "links",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "left",
+        "ru": "слева",
+        "fr": "gauche",
+        "de": "links",
+        "ko": "왼쪽"
       }
     },
     {
@@ -7510,13 +7762,20 @@
     },
     {
       "sourceKey": "lightens. Its black parts vanish, its light parts glow over the layers below.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "lightens. Its black parts vanish, its light parts glow over the layers below.",
         "ru": "Его черные части исчезают, его светлые части светятся над слоями ниже.",
         "fr": "ses parties noires disparaissent, ses parties lumineuses brillent sur les couches ci-dessous.",
         "de": "Seine schwarzen Teile verschwinden, seine hellen Teile leuchten über den Schichten darunter.",
         "ko": "lightens. 그것의 까만 부속은, 그것의 가벼운 부속은 아래에 층을 위에 놀."
+      },
+      "revised": {
+        "en": "lightens the underlying layers. Black has no effect; lighter areas brighten them.",
+        "ru": "осветляет нижележащие слои. Чёрный цвет не влияет на результат, светлые области осветляют его.",
+        "fr": "éclaircit les calques inférieurs. Le noir reste sans effet ; les zones claires les éclaircissent.",
+        "de": "Hellt die darunterliegenden Ebenen auf. Schwarz hat keine Wirkung; helle Bereiche hellen sie auf.",
+        "ko": "아래 레이어를 밝게 합니다. 검은색은 영향을 주지 않으며 밝은 영역은 더 밝게 만듭니다."
       }
     },
     {
@@ -7532,13 +7791,20 @@
     },
     {
       "sourceKey": "low",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "low",
         "ru": "низкий",
         "fr": "faible",
         "de": "niedrig",
         "ko": "의 의"
+      },
+      "revised": {
+        "en": "low",
+        "ru": "низкий",
+        "fr": "faible",
+        "de": "niedrig",
+        "ko": "낮음"
       }
     },
     {
@@ -7565,21 +7831,35 @@
     },
     {
       "sourceKey": "matte",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "matte",
         "ru": "матовый",
         "fr": "Matte",
         "de": "Matt",
         "ko": "팟캐스트"
+      },
+      "revised": {
+        "en": "matte",
+        "ru": "матовый",
+        "fr": "mat",
+        "de": "matt",
+        "ko": "무광"
       }
     },
     {
       "sourceKey": "metal",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "metal",
         "ru": "металлический",
+        "fr": "métal",
+        "de": "Metall",
+        "ko": "금속"
+      },
+      "revised": {
+        "en": "metal",
+        "ru": "металл",
         "fr": "métal",
         "de": "Metall",
         "ko": "금속"
@@ -7620,13 +7900,20 @@
     },
     {
       "sourceKey": "no code",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "no code",
         "ru": "Без кода",
         "fr": "Pas de code",
         "de": "Kein Code",
         "ko": "없음 코드"
+      },
+      "revised": {
+        "en": "no code",
+        "ru": "без кода",
+        "fr": "sans code",
+        "de": "ohne Code",
+        "ko": "코드 없음"
       }
     },
     {
@@ -7719,24 +8006,38 @@
     },
     {
       "sourceKey": "only editors see this",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "only editors see this",
         "ru": "Только редакторы видят это.",
         "fr": "seuls les éditeurs voient ceci",
         "de": "Nur die Redakteure sehen das",
         "ko": "단지 편집기가 본다"
+      },
+      "revised": {
+        "en": "only editors see this",
+        "ru": "видно только редакторам",
+        "fr": "visible uniquement par les éditeurs",
+        "de": "Nur für Bearbeiter sichtbar",
+        "ko": "편집자에게만 표시"
       }
     },
     {
       "sourceKey": "only its hue: the layers below keep their shading and strength of colour.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "only its hue: the layers below keep their shading and strength of colour.",
         "ru": "Только его оттенок: слои ниже сохраняют свое затенение и силу цвета.",
         "fr": "seulement sa teinte: les couches ci-dessous gardent leur ombrage et leur force de couleur.",
         "de": "nur den Farbton: die darunter liegenden Schichten behalten ihre Schattierung und Farbstärke.",
         "ko": "그것의 hue: 아래에 층은 색깔의 그들의 셰이딩 그리고 힘을 지킵니다."
+      },
+      "revised": {
+        "en": "applies only its hue; the underlying layers retain their shading and colour intensity.",
+        "ru": "изменяет только цветовой тон, сохраняя светотень и насыщенность нижележащих слоёв.",
+        "fr": "applique uniquement sa teinte ; les calques inférieurs conservent leur ombrage et leur intensité de couleur.",
+        "de": "Überträgt nur den Farbton; die darunterliegenden Ebenen behalten Schattierung und Farbstärke.",
+        "ko": "색조만 적용하고 아래 레이어의 음영과 색상 강도는 유지합니다."
       }
     },
     {
@@ -7752,24 +8053,38 @@
     },
     {
       "sourceKey": "only on the picked colours",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "only on the picked colours",
         "ru": "Только на выбранных цветах",
         "fr": "seulement sur les couleurs sélectionnées",
         "de": "Nur in den ausgewählten Farben",
         "ko": "갓 구운 색상에만"
+      },
+      "revised": {
+        "en": "only on the selected colours",
+        "ru": "только на выбранных цветах",
+        "fr": "uniquement sur les couleurs sélectionnées",
+        "de": "Nur auf ausgewählten Farben",
+        "ko": "선택한 색상에만 적용"
       }
     },
     {
       "sourceKey": "only where you paint",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "only where you paint",
         "ru": "Только там, где рисуют",
         "fr": "seulement là où vous peignez",
         "de": "Nur dort, wo du malst",
         "ko": "페인트만"
+      },
+      "revised": {
+        "en": "only where you paint",
+        "ru": "только в области рисования",
+        "fr": "uniquement là où vous peignez",
+        "de": "Nur im bemalten Bereich",
+        "ko": "그린 영역에만 표시"
       }
     },
     {
@@ -7785,13 +8100,20 @@
     },
     {
       "sourceKey": "or drop it here",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "or drop it here",
         "ru": "или бросить здесь",
         "fr": "ou laisse-le ici.",
         "de": "oder hier hinfallen lassen",
         "ko": "또는 그것을 드롭"
+      },
+      "revised": {
+        "en": "or drop it here",
+        "ru": "или перетащите сюда",
+        "fr": "ou déposez-le ici",
+        "de": "oder hier ablegen",
+        "ko": "또는 여기에 놓으세요"
       }
     },
     {
@@ -7807,24 +8129,38 @@
     },
     {
       "sourceKey": "painted mask",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "painted mask",
         "ru": "Красная маска",
         "fr": "masque peint",
         "de": "Maske",
         "ko": "페인트 마스크"
+      },
+      "revised": {
+        "en": "painted mask",
+        "ru": "нарисованная маска",
+        "fr": "masque peint",
+        "de": "Gemalte Maske",
+        "ko": "직접 그린 마스크"
       }
     },
     {
       "sourceKey": "paints its hue and saturation onto the shapes and shading below.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "paints its hue and saturation onto the shapes and shading below.",
         "ru": "Он красит свой оттенок и насыщенность на формы и затенение ниже.",
         "fr": "peint sa teinte et sa saturation sur les formes et l'ombrage ci-dessous.",
         "de": "Malt seinen Farbton und seine Sättigung auf die Formen und Schattierungen unten.",
         "ko": "그 턱과 포화가를 형성하고 아래 형성합니다."
+      },
+      "revised": {
+        "en": "applies its hue and saturation to the underlying shapes and shading.",
+        "ru": "применяет свой цветовой тон и насыщенность к нижележащим фигурам и светотени.",
+        "fr": "applique sa teinte et sa saturation aux formes et aux ombrages sous-jacents.",
+        "de": "Überträgt Farbton und Sättigung auf die darunterliegenden Formen und Schattierungen.",
+        "ko": "아래 도형과 음영에 색조와 채도를 적용합니다."
       }
     },
     {
@@ -7895,13 +8231,20 @@
     },
     {
       "sourceKey": "red",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "red",
         "ru": "красный",
         "fr": "rouge",
         "de": "rot",
         "ko": "은"
+      },
+      "revised": {
+        "en": "red",
+        "ru": "красный",
+        "fr": "rouge",
+        "de": "rot",
+        "ko": "빨간색"
       }
     },
     {
@@ -7939,13 +8282,20 @@
     },
     {
       "sourceKey": "right",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "right",
         "ru": "правильно",
         "fr": "droite",
         "de": "rechts",
         "ko": "right"
+      },
+      "revised": {
+        "en": "right",
+        "ru": "справа",
+        "fr": "droite",
+        "de": "rechts",
+        "ko": "오른쪽"
       }
     },
     {
@@ -8060,24 +8410,38 @@
     },
     {
       "sourceKey": "shape edit",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "shape edit",
         "ru": "Формат редактирования",
         "fr": "modification de la forme",
         "de": "Shape Edit",
         "ko": "모양 편집"
+      },
+      "revised": {
+        "en": "shape edit",
+        "ru": "изменение фигуры",
+        "fr": "modification de forme",
+        "de": "Formänderung",
+        "ko": "도형 편집"
       }
     },
     {
       "sourceKey": "shape edits. Clear some first.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "shape edits. Clear some first.",
         "ru": "Сначала проверьте форму.",
         "fr": "- C'est la première fois que ça s'arrange.",
         "de": "Form bearbeiten. Zuerst etwas löschen.",
         "ko": "모양 편집. 약간을 첫째로 지우십시오."
+      },
+      "revised": {
+        "en": "shape edits. Clear some first.",
+        "ru": "изменений фигур. Сначала удалите часть изменений.",
+        "fr": "modifications de formes. Effacez-en d’abord quelques-unes.",
+        "de": "Formänderungen. Lösche zuerst einige davon.",
+        "ko": "도형 편집 항목입니다. 먼저 일부를 지우세요."
       }
     },
     {
@@ -8137,24 +8501,38 @@
     },
     {
       "sourceKey": "similar colours",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "similar colours",
         "ru": "похожие цвета",
         "fr": "couleurs similaires",
         "de": "ähnliche Farben",
         "ko": "유사한 색깔"
+      },
+      "revised": {
+        "en": "similar colours",
+        "ru": "похожие цвета",
+        "fr": "couleurs similaires",
+        "de": "Ähnliche Farben",
+        "ko": "유사 색상"
       }
     },
     {
       "sourceKey": "skin shape",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "skin shape",
         "ru": "форма кожи",
         "fr": "forme de la peau",
         "de": "Hautform",
         "ko": "피부 모양"
+      },
+      "revised": {
+        "en": "skin shape",
+        "ru": "геометрия скина",
+        "fr": "géométrie du skin",
+        "de": "Skin-Geometrie",
+        "ko": "스킨 형태"
       }
     },
     {
@@ -8170,13 +8548,20 @@
     },
     {
       "sourceKey": "small",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "small",
         "ru": "маленький",
         "fr": "petite",
         "de": "klein",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "small",
+        "ru": "малый",
+        "fr": "petit",
+        "de": "klein",
+        "ko": "작게"
       }
     },
     {
@@ -8203,24 +8588,38 @@
     },
     {
       "sourceKey": "soft",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "soft",
         "ru": "мягкий",
         "fr": "doux",
         "de": "weich",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "soft",
+        "ru": "мягкий",
+        "fr": "doux",
+        "de": "weich",
+        "ko": "부드럽게"
       }
     },
     {
       "sourceKey": "soft edges",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "soft edges",
         "ru": "мягкие края",
         "fr": "bords doux",
         "de": "weiche Kanten",
         "ko": "연한 가장자리"
+      },
+      "revised": {
+        "en": "soft edges",
+        "ru": "мягкие края",
+        "fr": "bords adoucis",
+        "de": "Weiche Kanten",
+        "ko": "부드러운 가장자리"
       }
     },
     {
@@ -8401,13 +8800,20 @@
     },
     {
       "sourceKey": "top",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "top",
         "ru": "топ",
         "fr": "haut",
         "de": "oben",
         "ko": "top"
+      },
+      "revised": {
+        "en": "top",
+        "ru": "сверху",
+        "fr": "haut",
+        "de": "oben",
+        "ko": "위"
       }
     },
     {
@@ -8522,13 +8928,20 @@
     },
     {
       "sourceKey": "worn to metal",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "worn to metal",
         "ru": "износиться до металла",
         "fr": "porté au métal",
         "de": "Metallverschleiß",
         "ko": "금속에 착용"
+      },
+      "revised": {
+        "en": "worn to metal",
+        "ru": "износ до металла",
+        "fr": "usure jusqu’au métal",
+        "de": "Bis aufs Metall abgenutzt",
+        "ko": "금속이 드러날 정도로 마모"
       }
     },
     {
@@ -11679,30 +12092,51 @@
     },
     {
       "sourceKey": "Файл повреждён или имеет другой формат",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The file is corrupted or has a different format",
         "ru": "Файл повреждён или имеет другой формат",
         "fr": "Le fichier est corrompu ou a un format différent",
         "de": "Die Datei ist beschädigt oder hat ein anderes Format",
         "ko": "파일은 손상되거나 다른 형식이 있습니다."
+      },
+      "revised": {
+        "en": "The file is damaged or has an unexpected format",
+        "ru": "Файл повреждён или имеет неподдерживаемый формат",
+        "fr": "Le fichier est endommagé ou son format n’est pas pris en charge",
+        "de": "Die Datei ist beschädigt oder hat ein nicht unterstütztes Format",
+        "ko": "파일이 손상되었거나 지원하지 않는 형식입니다"
       }
     },
     {
       "sourceKey": "Файл проекта подготовлен",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Project file prepared",
         "ru": "Файл проекта подготовлен",
         "fr": "Dossier de projet préparé",
         "de": "Projektdatei erstellt",
         "ko": "계획된 프로젝트"
+      },
+      "revised": {
+        "en": "Project file ready",
+        "ru": "Файл проекта подготовлен",
+        "fr": "Fichier de projet prêt",
+        "de": "Projektdatei bereit",
+        "ko": "프로젝트 파일 준비 완료"
       }
     },
     {
       "sourceKey": "Цвет",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Colour",
+        "ru": "Цвет",
+        "fr": "Couleur",
+        "de": "Farbe",
+        "ko": "색상"
+      },
+      "revised": {
         "en": "Colour",
         "ru": "Цвет",
         "fr": "Couleur",
@@ -11712,30 +12146,51 @@
     },
     {
       "sourceKey": "Черновик сохранён в этом браузере",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "The draft is saved in this browser",
         "ru": "Черновик сохранён в этом браузере",
         "fr": "Le brouillon est enregistré dans ce navigateur",
         "de": "Der Entwurf wird in diesem Browser gespeichert",
         "ko": "이 브라우저에서 초안이 저장됩니다."
+      },
+      "revised": {
+        "en": "Draft saved in this browser",
+        "ru": "Черновик сохранён в этом браузере",
+        "fr": "Brouillon enregistré dans ce navigateur",
+        "de": "Entwurf in diesem Browser gespeichert",
+        "ko": "이 브라우저에 초안이 저장되었습니다"
       }
     },
     {
       "sourceKey": "Читаю выгрузку и проверяю связи с геометрией…",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "I read the unloading and check the geometry links.",
         "ru": "Читаю выгрузку и проверяю связи с геометрией…",
         "fr": "J'ai lu le déchargement et vérifié les liaisons géométriques.",
         "de": "Ich lese die Entladung und überprüfe die Geometrie-Links.",
         "ko": "나는 언로드를 읽고 Geometry 링크를 확인합니다."
+      },
+      "revised": {
+        "en": "Reading exported data and checking geometry links…",
+        "ru": "Чтение выгрузки и проверка связей с геометрией…",
+        "fr": "Lecture des données exportées et vérification des liens avec la géométrie…",
+        "de": "Exportdaten werden gelesen und Geometrieverknüpfungen geprüft…",
+        "ko": "내보낸 데이터를 읽고 지오메트리 연결을 확인하는 중…"
       }
     },
     {
       "sourceKey": "Шероховатость",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Roughness",
+        "ru": "Шероховатость",
+        "fr": "Rugosité",
+        "de": "Rauheit",
+        "ko": "거칠기"
+      },
+      "revised": {
         "en": "Roughness",
         "ru": "Шероховатость",
         "fr": "Rugosité",
@@ -11745,35 +12200,56 @@
     },
     {
       "sourceKey": "Экран",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Screen",
         "ru": "Экран",
         "fr": "Superposition",
         "de": "Negativ multiplizieren",
         "ko": "스크린"
+      },
+      "revised": {
+        "en": "Screen",
+        "ru": "Экран",
+        "fr": "Écran",
+        "de": "Negativ multiplizieren",
+        "ko": "스크린"
       }
     },
     {
       "sourceKey": "Экспорт модели со сведённой текстурой",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Export of model with reduced texture",
         "ru": "Экспорт модели со сведённой текстурой",
         "fr": "Exportation de modèle avec texture réduite",
         "de": "Export von Modellen mit reduzierter Textur",
         "ko": "감소된 질감으로 모델 수출"
+      },
+      "revised": {
+        "en": "Export model with flattened texture",
+        "ru": "Экспорт модели со сведённой текстурой",
+        "fr": "Exporter le modèle avec la texture aplatie",
+        "de": "Modell mit zusammengeführter Textur exportieren",
+        "ko": "병합된 텍스처와 함께 모델 내보내기"
       }
     },
     {
       "sourceKey": "Экспорт не удался:",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Exports failed:",
         "ru": "Экспорт не удался:",
         "fr": "Les exportations ont échoué :",
         "de": "Ausfuhren gescheitert:",
         "ko": "수출 실패:"
+      },
+      "revised": {
+        "en": "Export failed:",
+        "ru": "Ошибка экспорта:",
+        "fr": "Échec de l’exportation :",
+        "de": "Export fehlgeschlagen:",
+        "ko": "내보내기 실패:"
       }
     },
     {
@@ -11877,46 +12353,74 @@
     },
     {
       "sourceKey": "↑ Up",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "↑ Up",
         "ru": "↑ Up",
         "fr": "↑ En haut",
         "de": "↑ Aufwärts",
         "ko": "↑ 위로"
+      },
+      "revised": {
+        "en": "↑ Up",
+        "ru": "↑ Вверх",
+        "fr": "↑ Monter",
+        "de": "↑ Nach oben",
+        "ko": "↑ 위로"
       }
     },
     {
       "sourceKey": "↓ Down",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "↓ Down",
         "ru": "↓ Down",
         "fr": "↓ vers le bas",
         "de": "↓ Abwärts",
         "ko": "↓ 아래로"
+      },
+      "revised": {
+        "en": "↓ Down",
+        "ru": "↓ Вниз",
+        "fr": "↓ Descendre",
+        "de": "↓ Nach unten",
+        "ko": "↓ 아래로"
       }
     },
     {
       "sourceKey": "▲ Upvote",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "▲ Upvote",
         "ru": "↑ Упвото",
         "fr": "▲ Upvote",
         "de": "▲ Upvote",
         "ko": "▲ Upvote"
+      },
+      "revised": {
+        "en": "▲ Upvote",
+        "ru": "▲ Поддержать",
+        "fr": "▲ Voter pour",
+        "de": "▲ Dafür stimmen",
+        "ko": "▲ 추천"
       }
     },
     {
       "sourceKey": "▲ Upvoted",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "▲ Upvoted",
         "ru": "⁇  Отклонено",
         "fr": "- Modifié",
         "de": "▲ Upvoted",
         "ko": "▲ 정성"
+      },
+      "revised": {
+        "en": "▲ Upvoted",
+        "ru": "▲ Голос учтён",
+        "fr": "▲ Vote enregistré",
+        "de": "▲ Stimme abgegeben",
+        "ko": "▲ 추천함"
       }
     },
     {
@@ -11932,8 +12436,15 @@
     },
     {
       "sourceKey": "Asphalt",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Asphalt",
+        "ru": "Асфальт",
+        "fr": "Asphalte",
+        "de": "Asphalt",
+        "ko": "아스팔트"
+      },
+      "revised": {
         "en": "Asphalt",
         "ru": "Асфальт",
         "fr": "Asphalte",
@@ -11943,8 +12454,15 @@
     },
     {
       "sourceKey": "Bronze",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Bronze",
+        "ru": "Бронза",
+        "fr": "Bronze",
+        "de": "Bronze",
+        "ko": "청동"
+      },
+      "revised": {
         "en": "Bronze",
         "ru": "Бронза",
         "fr": "Bronze",
@@ -11954,19 +12472,33 @@
     },
     {
       "sourceKey": "Candy red",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Candy red",
         "ru": "Красный лак",
         "fr": "Laque rouge",
         "de": "Roter Lack",
         "ko": "빨간 래커"
+      },
+      "revised": {
+        "en": "Candy red",
+        "ru": "Красный кэнди",
+        "fr": "Rouge candy",
+        "de": "Candy-Rot",
+        "ko": "캔디 레드"
       }
     },
     {
       "sourceKey": "Canvas",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Canvas",
+        "ru": "Холст",
+        "fr": "Toile",
+        "de": "Leinwand",
+        "ko": "캔버스"
+      },
+      "revised": {
         "en": "Canvas",
         "ru": "Холст",
         "fr": "Toile",
@@ -11976,21 +12508,35 @@
     },
     {
       "sourceKey": "Carbon",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Carbon",
         "ru": "Карбон",
         "fr": "Carbone",
         "de": "Carbon",
         "ko": "탄소 섬유"
+      },
+      "revised": {
+        "en": "Carbon",
+        "ru": "Углепластик",
+        "fr": "Fibre de carbone",
+        "de": "Carbonfaser",
+        "ko": "카본"
       }
     },
     {
       "sourceKey": "Denim",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Denim",
         "ru": "Джинса",
+        "fr": "Denim",
+        "de": "Jeansstoff",
+        "ko": "데님"
+      },
+      "revised": {
+        "en": "Denim",
+        "ru": "Джинсовая ткань",
         "fr": "Denim",
         "de": "Jeansstoff",
         "ko": "데님"
@@ -11998,10 +12544,17 @@
     },
     {
       "sourceKey": "Ebony",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Ebony",
         "ru": "Эбен",
+        "fr": "Ébène",
+        "de": "Ebenholz",
+        "ko": "흑단"
+      },
+      "revised": {
+        "en": "Ebony",
+        "ru": "Эбеновое дерево",
         "fr": "Ébène",
         "de": "Ebenholz",
         "ko": "흑단"
@@ -12009,30 +12562,51 @@
     },
     {
       "sourceKey": "Jade",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Jade",
         "ru": "Нефрит",
         "fr": "Jade",
         "de": "Jade",
         "ko": "옥"
+      },
+      "revised": {
+        "en": "Jade",
+        "ru": "Нефрит",
+        "fr": "Jade",
+        "de": "Jade",
+        "ko": "비취"
       }
     },
     {
       "sourceKey": "Kevlar",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Kevlar",
         "ru": "кевлар",
         "fr": "Kevlar",
         "de": "Kevlar",
         "ko": "뚱 베어"
+      },
+      "revised": {
+        "en": "Kevlar",
+        "ru": "Кевлар",
+        "fr": "Kevlar",
+        "de": "Kevlar",
+        "ko": "케블라"
       }
     },
     {
       "sourceKey": "Leather",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Leather",
+        "ru": "Кожа",
+        "fr": "Cuir",
+        "de": "Leder",
+        "ko": "가죽"
+      },
+      "revised": {
         "en": "Leather",
         "ru": "Кожа",
         "fr": "Cuir",
@@ -12042,8 +12616,15 @@
     },
     {
       "sourceKey": "Maple",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Maple",
+        "ru": "Клён",
+        "fr": "Érable",
+        "de": "Ahorn",
+        "ko": "단풍나무"
+      },
+      "revised": {
         "en": "Maple",
         "ru": "Клён",
         "fr": "Érable",
@@ -12053,8 +12634,15 @@
     },
     {
       "sourceKey": "Marble",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Marble",
+        "ru": "Мрамор",
+        "fr": "Marbre",
+        "de": "Marmor",
+        "ko": "대리석"
+      },
+      "revised": {
         "en": "Marble",
         "ru": "Мрамор",
         "fr": "Marbre",
@@ -12064,8 +12652,15 @@
     },
     {
       "sourceKey": "Obsidian",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Obsidian",
+        "ru": "Обсидиан",
+        "fr": "Obsidienne",
+        "de": "Obsidian",
+        "ko": "흑요석"
+      },
+      "revised": {
         "en": "Obsidian",
         "ru": "Обсидиан",
         "fr": "Obsidienne",
@@ -12075,8 +12670,15 @@
     },
     {
       "sourceKey": "Oxide",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Oxide",
+        "ru": "Оксид",
+        "fr": "Oxyde",
+        "de": "Oxid",
+        "ko": "산화물"
+      },
+      "revised": {
         "en": "Oxide",
         "ru": "Оксид",
         "fr": "Oxyde",
@@ -12086,8 +12688,15 @@
     },
     {
       "sourceKey": "Rose gold",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Rose gold",
+        "ru": "Розовое золото",
+        "fr": "Or rose",
+        "de": "Roségold",
+        "ko": "로즈 골드"
+      },
+      "revised": {
         "en": "Rose gold",
         "ru": "Розовое золото",
         "fr": "Or rose",
@@ -12097,8 +12706,15 @@
     },
     {
       "sourceKey": "Sandstone",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Sandstone",
+        "ru": "Песчаник",
+        "fr": "Grès",
+        "de": "Sandstein",
+        "ko": "사암"
+      },
+      "revised": {
         "en": "Sandstone",
         "ru": "Песчаник",
         "fr": "Grès",
@@ -12108,8 +12724,15 @@
     },
     {
       "sourceKey": "Steel",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Steel",
+        "ru": "Сталь",
+        "fr": "Acier",
+        "de": "Stahl",
+        "ko": "강철"
+      },
+      "revised": {
         "en": "Steel",
         "ru": "Сталь",
         "fr": "Acier",
@@ -12119,8 +12742,15 @@
     },
     {
       "sourceKey": "Titanium",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Titanium",
+        "ru": "Титан",
+        "fr": "Titane",
+        "de": "Titan",
+        "ko": "티타늄"
+      },
+      "revised": {
         "en": "Titanium",
         "ru": "Титан",
         "fr": "Titane",
@@ -12130,8 +12760,15 @@
     },
     {
       "sourceKey": "Violet lacquer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Violet lacquer",
+        "ru": "Фиолетовый лак",
+        "fr": "Laque violette",
+        "de": "Violetter Lack",
+        "ko": "보라색 래커"
+      },
+      "revised": {
         "en": "Violet lacquer",
         "ru": "Фиолетовый лак",
         "fr": "Laque violette",
@@ -12141,30 +12778,51 @@
     },
     {
       "sourceKey": "Walnut",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Walnut",
         "ru": "Орех",
         "fr": "Noyer",
         "de": "Nussbaum",
         "ko": "호두나무"
+      },
+      "revised": {
+        "en": "Walnut",
+        "ru": "Орех",
+        "fr": "Noyer",
+        "de": "Walnussholz",
+        "ko": "호두나무"
       }
     },
     {
       "sourceKey": "Выберите деталь на модели. Shift + перетаскивание перемещает её. Ctrl добавляет к выбору.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Click a part to select it. Shift-drag to move. Ctrl adds to the selection.",
         "ru": "Выберите деталь на модели. Shift + перетаскивание перемещает её. Ctrl добавляет к выбору.",
         "fr": "Choisissez une pièce. Maj + glisser pour déplacer. Ctrl pour ajouter à la sélection.",
         "de": "Teil anklicken. Mit Umschalt ziehen, mit Strg weitere Teile auswählen.",
         "ko": "부품을 선택하세요. Shift를 누르고 드래그하여 이동하거나 Ctrl로 추가 선택하세요."
+      },
+      "revised": {
+        "en": "Click a model part to select it. Shift-drag to move it. Ctrl-click to add to the selection.",
+        "ru": "Нажмите на деталь модели для выбора. Удерживайте Shift при перетаскивании, чтобы переместить её. Ctrl добавляет детали к выделению.",
+        "fr": "Cliquez sur une pièce du modèle pour la sélectionner. Maintenez Maj en la faisant glisser pour la déplacer. Ctrl ajoute des pièces à la sélection.",
+        "de": "Klicke auf ein Bauteil, um es auszuwählen. Ziehe mit gedrückter Umschalttaste, um es zu verschieben. Mit Strg weitere Teile auswählen.",
+        "ko": "모델의 부품을 클릭하여 선택하세요. Shift를 누른 채 드래그하여 이동하고 Ctrl로 선택 항목에 추가하세요."
       }
     },
     {
       "sourceKey": "Добавить OBJ",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Add OBJ",
+        "ru": "Добавить OBJ",
+        "fr": "Ajouter un OBJ",
+        "de": "OBJ hinzufügen",
+        "ko": "OBJ 추가"
+      },
+      "revised": {
         "en": "Add OBJ",
         "ru": "Добавить OBJ",
         "fr": "Ajouter un OBJ",
@@ -12174,8 +12832,15 @@
     },
     {
       "sourceKey": "Добавить слой",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Add layer",
+        "ru": "Добавить слой",
+        "fr": "Ajouter un calque",
+        "de": "Ebene hinzufügen",
+        "ko": "레이어 추가"
+      },
+      "revised": {
         "en": "Add layer",
         "ru": "Добавить слой",
         "fr": "Ajouter un calque",
@@ -12185,8 +12850,15 @@
     },
     {
       "sourceKey": "Добавить текстуру",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Add texture",
+        "ru": "Добавить текстуру",
+        "fr": "Ajouter une texture",
+        "de": "Textur hinzufügen",
+        "ko": "텍스처 추가"
+      },
+      "revised": {
         "en": "Add texture",
         "ru": "Добавить текстуру",
         "fr": "Ajouter une texture",
@@ -12196,8 +12868,15 @@
     },
     {
       "sourceKey": "Масштаб",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Scale",
+        "ru": "Масштаб",
+        "fr": "Échelle",
+        "de": "Skalierung",
+        "ko": "크기 조절"
+      },
+      "revised": {
         "en": "Scale",
         "ru": "Масштаб",
         "fr": "Échelle",
@@ -12207,8 +12886,15 @@
     },
     {
       "sourceKey": "Моя библиотека",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "My library",
+        "ru": "Моя библиотека",
+        "fr": "Ma bibliothèque",
+        "de": "Meine Bibliothek",
+        "ko": "내 라이브러리"
+      },
+      "revised": {
         "en": "My library",
         "ru": "Моя библиотека",
         "fr": "Ma bibliothèque",
@@ -12218,19 +12904,33 @@
     },
     {
       "sourceKey": "Нажмите на модель для размещения стикера",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Click the model to place the sticker",
         "ru": "Нажмите на модель для размещения стикера",
         "fr": "Cliquez sur le modèle pour placer l’autocollant",
         "de": "Zum Platzieren auf das Modell klicken",
         "ko": "모델을 클릭하여 스티커 배치"
+      },
+      "revised": {
+        "en": "Click the model to place the sticker",
+        "ru": "Нажмите на модель, чтобы разместить наклейку",
+        "fr": "Cliquez sur le modèle pour placer l’autocollant",
+        "de": "Klicke auf das Modell, um den Aufkleber zu platzieren",
+        "ko": "모델을 클릭하여 스티커를 배치하세요"
       }
     },
     {
       "sourceKey": "Название",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Name",
+        "ru": "Название",
+        "fr": "Nom",
+        "de": "Name",
+        "ko": "이름"
+      },
+      "revised": {
         "en": "Name",
         "ru": "Название",
         "fr": "Nom",
@@ -12240,30 +12940,51 @@
     },
     {
       "sourceKey": "Назначить зону",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Assign zone",
         "ru": "Назначить зону",
         "fr": "Attribuer la zone",
         "de": "Zone zuweisen",
         "ko": "영역 지정"
+      },
+      "revised": {
+        "en": "Assign zone",
+        "ru": "Назначить зону",
+        "fr": "Attribuer une zone",
+        "de": "Zone zuweisen",
+        "ko": "영역 할당"
       }
     },
     {
       "sourceKey": "Недостаточно места для слоя",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Not enough space for a layer",
         "ru": "Недостаточно места для слоя",
         "fr": "Pas assez d'espace pour un calque",
         "de": "Nicht genug Platz für eine Schicht",
         "ko": "층을 위한 충분한 공간"
+      },
+      "revised": {
+        "en": "No free layer slots",
+        "ru": "Нет свободных слоёв",
+        "fr": "Aucun emplacement de calque libre",
+        "de": "Keine freien Ebenenplätze",
+        "ko": "빈 레이어 슬롯이 없습니다"
       }
     },
     {
       "sourceKey": "Показать",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Show",
+        "ru": "Показать",
+        "fr": "Afficher",
+        "de": "Einblenden",
+        "ko": "표시"
+      },
+      "revised": {
         "en": "Show",
         "ru": "Показать",
         "fr": "Afficher",
@@ -12273,19 +12994,33 @@
     },
     {
       "sourceKey": "Проверьте OBJ. До 8 МБ и 21 845 треугольников.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Check out OBJs up to 8MB and 21,845 triangles.",
         "ru": "Проверьте OBJ. До 8 МБ и 21 845 треугольников.",
         "fr": "Consultez les OBJs jusqu'à 8MB et 21 845 triangles.",
         "de": "Schauen Sie sich OBJs bis zu 8MB und 21.845 Dreiecke an.",
         "ko": "8MB 및 21,845 삼각형까지 OBJs를 확인하십시오."
+      },
+      "revised": {
+        "en": "Check the OBJ file. Maximum 8 MB and 21,845 triangles.",
+        "ru": "Проверьте файл OBJ: не более 8 МБ и 21 845 треугольников.",
+        "fr": "Vérifiez le fichier OBJ : 8 Mo et 21 845 triangles maximum.",
+        "de": "Prüfe die OBJ-Datei: maximal 8 MB und 21.845 Dreiecke.",
+        "ko": "OBJ 파일을 확인하세요. 최대 8MB 및 21,845개 삼각형을 지원합니다."
       }
     },
     {
       "sourceKey": "Сбросить",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Reset",
+        "ru": "Сбросить",
+        "fr": "Réinitialiser",
+        "de": "Zurücksetzen",
+        "ko": "초기화"
+      },
+      "revised": {
         "en": "Reset",
         "ru": "Сбросить",
         "fr": "Réinitialiser",
@@ -12295,8 +13030,15 @@
     },
     {
       "sourceKey": "Сохранить скин",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Save skin",
+        "ru": "Сохранить скин",
+        "fr": "Enregistrer le skin",
+        "de": "Skin speichern",
+        "ko": "스킨 저장"
+      },
+      "revised": {
         "en": "Save skin",
         "ru": "Сохранить скин",
         "fr": "Enregistrer le skin",
@@ -12306,8 +13048,15 @@
     },
     {
       "sourceKey": "Сохранить слой",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Save layer",
+        "ru": "Сохранить слой",
+        "fr": "Enregistrer le calque",
+        "de": "Ebene speichern",
+        "ko": "레이어 저장"
+      },
+      "revised": {
         "en": "Save layer",
         "ru": "Сохранить слой",
         "fr": "Enregistrer le calque",
@@ -12317,8 +13066,15 @@
     },
     {
       "sourceKey": "Удалить",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
+        "en": "Delete",
+        "ru": "Удалить",
+        "fr": "Supprimer",
+        "de": "Löschen",
+        "ko": "삭제"
+      },
+      "revised": {
         "en": "Delete",
         "ru": "Удалить",
         "fr": "Supprimer",
@@ -12328,432 +13084,742 @@
     },
     {
       "sourceKey": "Хранится в этом браузере. UV разных моделей могут не совпадать.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Saved in this browser. UV layouts may differ between models.",
         "ru": "Хранится в этом браузере. UV разных моделей могут не совпадать.",
         "fr": "Stockage local. Les UV peuvent varier selon le modèle.",
         "de": "Lokal gespeichert. UVs können je nach Modell abweichen.",
         "ko": "현재 브라우저에 저장됩니다. 모델마다 UV가 다를 수 있습니다."
+      },
+      "revised": {
+        "en": "Stored in this browser. UV layouts may differ between models.",
+        "ru": "Хранится в этом браузере. UV-развёртки разных моделей могут не совпадать.",
+        "fr": "Enregistré dans ce navigateur. Les cartes UV peuvent varier selon les modèles.",
+        "de": "In diesem Browser gespeichert. UV-Layouts können je nach Modell abweichen.",
+        "ko": "이 브라우저에 저장됩니다. 모델마다 UV 레이아웃이 다를 수 있습니다."
       }
     },
     {
       "sourceKey": "Экспорт и отчёты",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Export and reports",
         "ru": "Экспорт и отчёты",
         "fr": "Export et rapports",
+        "de": "Export und Berichte",
+        "ko": "내보내기 및 보고서"
+      },
+      "revised": {
+        "en": "Export and reports",
+        "ru": "Экспорт и отчёты",
+        "fr": "Exportation et rapports",
         "de": "Export und Berichte",
         "ko": "내보내기 및 보고서"
       }
     },
     {
       "sourceKey": "Узор A",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Pattern A",
         "ru": "Узор A",
         "fr": "Motif A",
         "de": "Muster A",
         "ko": "패턴 A"
-      }
+      },
+      "revised": {
+        "en": "Pattern A",
+        "ru": "Узор A",
+        "fr": "Motif A",
+        "de": "Muster A",
+        "ko": "패턴 A"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Узор B",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Pattern B",
         "ru": "Узор B",
         "fr": "Motif B",
         "de": "Muster B",
         "ko": "패턴 B"
-      }
+      },
+      "revised": {
+        "en": "Pattern B",
+        "ru": "Узор B",
+        "fr": "Motif B",
+        "de": "Muster B",
+        "ko": "패턴 B"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Зоны",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Zones",
         "ru": "Зоны",
         "fr": "Zones",
         "de": "Zonen",
         "ko": "영역"
-      }
+      },
+      "revised": {
+        "en": "Zones",
+        "ru": "Зоны",
+        "fr": "Zones",
+        "de": "Zonen",
+        "ko": "영역"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Materials",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Materials",
         "ru": "Материалы",
         "fr": "Matériaux",
         "de": "Materialien",
         "ko": "재질"
-      }
+      },
+      "revised": {
+        "en": "Materials",
+        "ru": "Материалы",
+        "fr": "Matériaux",
+        "de": "Materialien",
+        "ko": "재질"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Стикеры",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Stickers",
         "ru": "Стикеры",
         "fr": "Autocollants",
         "de": "Sticker",
         "ko": "스티커"
-      }
+      },
+      "revised": {
+        "en": "Stickers",
+        "ru": "Наклейки",
+        "fr": "Autocollants",
+        "de": "Aufkleber",
+        "ko": "스티커"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Код и отправка",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Code & send",
         "ru": "Код и отправка",
         "fr": "Code et envoi",
         "de": "Code und Versand",
         "ko": "코드 및 전송"
-      }
+      },
+      "revised": {
+        "en": "Code & submit",
+        "ru": "Код и отправка",
+        "fr": "Code et envoi",
+        "de": "Code und Einreichung",
+        "ko": "코드 및 제출"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Save project",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save project",
         "ru": "Сохранить проект",
         "fr": "Enregistrer le projet",
         "de": "Projekt speichern",
         "ko": "프로젝트 저장"
-      }
+      },
+      "revised": {
+        "en": "Save project",
+        "ru": "Сохранить проект",
+        "fr": "Enregistrer le projet",
+        "de": "Projekt speichern",
+        "ko": "프로젝트 저장"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Open project",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Open project",
         "ru": "Открыть проект",
         "fr": "Ouvrir le projet",
         "de": "Projekt öffnen",
         "ko": "프로젝트 열기"
-      }
+      },
+      "revised": {
+        "en": "Open project",
+        "ru": "Открыть проект",
+        "fr": "Ouvrir le projet",
+        "de": "Projekt öffnen",
+        "ko": "프로젝트 열기"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "My library",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "My library",
         "ru": "Моя библиотека",
         "fr": "Ma bibliothèque",
         "de": "Meine Bibliothek",
         "ko": "내 라이브러리"
-      }
+      },
+      "revised": {
+        "en": "My library",
+        "ru": "Моя библиотека",
+        "fr": "Ma bibliothèque",
+        "de": "Meine Bibliothek",
+        "ko": "내 라이브러리"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Save layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save layer",
         "ru": "Сохранить слой",
         "fr": "Enregistrer le calque",
         "de": "Ebene speichern",
         "ko": "레이어 저장"
-      }
+      },
+      "revised": {
+        "en": "Save layer",
+        "ru": "Сохранить слой",
+        "fr": "Enregistrer le calque",
+        "de": "Ebene speichern",
+        "ko": "레이어 저장"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Save skin",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save skin",
         "ru": "Сохранить скин",
         "fr": "Enregistrer le skin",
         "de": "Skin speichern",
         "ko": "스킨 저장"
-      }
+      },
+      "revised": {
+        "en": "Save skin",
+        "ru": "Сохранить скин",
+        "fr": "Enregistrer le skin",
+        "de": "Skin speichern",
+        "ko": "스킨 저장"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Add texture",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Add texture",
         "ru": "Добавить текстуру",
         "fr": "Ajouter une texture",
         "de": "Textur hinzufügen",
         "ko": "텍스처 추가"
-      }
+      },
+      "revised": {
+        "en": "Add texture",
+        "ru": "Добавить текстуру",
+        "fr": "Ajouter une texture",
+        "de": "Textur hinzufügen",
+        "ko": "텍스처 추가"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Add layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Add layer",
         "ru": "Добавить слой",
         "fr": "Ajouter un calque",
         "de": "Ebene hinzufügen",
         "ko": "레이어 추가"
-      }
+      },
+      "revised": {
+        "en": "Add layer",
+        "ru": "Добавить слой",
+        "fr": "Ajouter un calque",
+        "de": "Ebene hinzufügen",
+        "ko": "레이어 추가"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Name",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Name",
         "ru": "Название",
         "fr": "Nom",
         "de": "Name",
         "ko": "이름"
-      }
+      },
+      "revised": {
+        "en": "Name",
+        "ru": "Название",
+        "fr": "Nom",
+        "de": "Name",
+        "ko": "이름"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Models and parts",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Models and parts",
         "ru": "Модели и детали",
         "fr": "Modèles et pièces",
         "de": "Modelle und Teile",
         "ko": "모델 및 부품"
-      }
+      },
+      "revised": {
+        "en": "Models and parts",
+        "ru": "Модели и детали",
+        "fr": "Modèles et pièces",
+        "de": "Modelle und Bauteile",
+        "ko": "모델 및 부품"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Search models…",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Search models…",
         "ru": "Поиск модели…",
         "fr": "Rechercher un modèle…",
         "de": "Modell suchen…",
         "ko": "모델 검색…"
-      }
+      },
+      "revised": {
+        "en": "Search models…",
+        "ru": "Поиск моделей…",
+        "fr": "Rechercher des modèles…",
+        "de": "Modelle suchen…",
+        "ko": "모델 검색…"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Search by number or name",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Search by number or name",
         "ru": "Поиск детали по номеру или имени",
         "fr": "Numéro ou nom",
         "de": "Nummer oder Name",
         "ko": "번호 또는 이름 검색"
-      }
+      },
+      "revised": {
+        "en": "Search parts by ID or name",
+        "ru": "Поиск деталей по номеру или имени",
+        "fr": "Rechercher des pièces par identifiant ou nom",
+        "de": "Bauteile nach Nummer oder Name suchen",
+        "ko": "번호 또는 이름으로 부품 검색"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Assign zone",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Assign zone",
         "ru": "Назначить зону",
         "fr": "Attribuer la zone",
         "de": "Zone zuweisen",
         "ko": "영역 지정"
-      }
+      },
+      "revised": {
+        "en": "Assign zone",
+        "ru": "Назначить зону",
+        "fr": "Attribuer une zone",
+        "de": "Zone zuweisen",
+        "ko": "영역 할당"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Clear selection",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Clear selection",
         "ru": "Снять выбор",
         "fr": "Désélectionner",
         "de": "Auswahl aufheben",
         "ko": "선택 해제"
-      }
+      },
+      "revised": {
+        "en": "Clear selection",
+        "ru": "Снять выделение",
+        "fr": "Désélectionner",
+        "de": "Auswahl aufheben",
+        "ko": "선택 해제"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Add OBJ",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Add OBJ",
         "ru": "Добавить OBJ",
         "fr": "Ajouter un OBJ",
         "de": "OBJ hinzufügen",
         "ko": "OBJ 추가"
-      }
+      },
+      "revised": {
+        "en": "Add OBJ",
+        "ru": "Добавить OBJ",
+        "fr": "Ajouter un OBJ",
+        "de": "OBJ hinzufügen",
+        "ko": "OBJ 추가"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Export and reports",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Export and reports",
         "ru": "Экспорт и отчёты",
         "fr": "Export et rapports",
         "de": "Export und Berichte",
         "ko": "내보내기 및 보고서"
-      }
+      },
+      "revised": {
+        "en": "Export and reports",
+        "ru": "Экспорт и отчёты",
+        "fr": "Exportation et rapports",
+        "de": "Export und Berichte",
+        "ko": "내보내기 및 보고서"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Reset",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Reset",
         "ru": "Сбросить",
         "fr": "Réinitialiser",
         "de": "Zurücksetzen",
         "ko": "초기화"
-      }
+      },
+      "revised": {
+        "en": "Reset",
+        "ru": "Сбросить",
+        "fr": "Réinitialiser",
+        "de": "Zurücksetzen",
+        "ko": "초기화"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Done",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Done",
         "ru": "Готово",
         "fr": "Terminé",
         "de": "Fertig",
         "ko": "완료"
-      }
+      },
+      "revised": {
+        "en": "Done",
+        "ru": "Готово",
+        "fr": "Terminé",
+        "de": "Fertig",
+        "ko": "완료"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Redo",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Redo",
         "ru": "Вернуть",
         "fr": "Rétablir",
         "de": "Wiederholen",
         "ko": "다시 실행"
-      }
+      },
+      "revised": {
+        "en": "Redo",
+        "ru": "Повторить",
+        "fr": "Rétablir",
+        "de": "Wiederholen",
+        "ko": "다시 실행"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Cancel",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Cancel",
         "ru": "Отмена",
         "fr": "Annuler",
         "de": "Abbrechen",
         "ko": "취소"
-      }
+      },
+      "revised": {
+        "en": "Cancel",
+        "ru": "Отмена",
+        "fr": "Annuler",
+        "de": "Abbrechen",
+        "ko": "취소"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Save",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save",
         "ru": "Сохранить",
         "fr": "Enregistrer",
         "de": "Speichern",
         "ko": "저장"
-      }
+      },
+      "revised": {
+        "en": "Save",
+        "ru": "Сохранить",
+        "fr": "Enregistrer",
+        "de": "Speichern",
+        "ko": "저장"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Animation",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Animation",
         "ru": "Анимация",
         "fr": "Animation",
         "de": "Animation",
         "ko": "애니메이션"
-      }
+      },
+      "revised": {
+        "en": "Animation",
+        "ru": "Анимация",
+        "fr": "Animation",
+        "de": "Animation",
+        "ko": "애니메이션"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Turntable",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Turntable",
         "ru": "Вращение",
         "fr": "Rotation auto",
         "de": "Drehteller",
         "ko": "자동 회전"
-      }
+      },
+      "revised": {
+        "en": "Turntable",
+        "ru": "Автовращение",
+        "fr": "Rotation automatique",
+        "de": "Automatische Drehung",
+        "ko": "자동 회전"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Snapshot",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Snapshot",
         "ru": "Снимок",
         "fr": "Capture",
         "de": "Aufnahme",
         "ko": "스크린샷"
-      }
+      },
+      "revised": {
+        "en": "Snapshot",
+        "ru": "Снимок",
+        "fr": "Capture",
+        "de": "Schnappschuss",
+        "ko": "스냅샷"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "UV map",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "UV map",
         "ru": "UV-карта",
         "fr": "Carte UV",
         "de": "UV-Karte",
         "ko": "UV 맵"
-      }
+      },
+      "revised": {
+        "en": "UV map",
+        "ru": "UV-развёртка",
+        "fr": "Carte UV",
+        "de": "UV-Layout",
+        "ko": "UV 맵"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Surface detail",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Surface detail",
         "ru": "Рельеф",
         "fr": "Relief",
         "de": "Relief",
         "ko": "표면 디테일"
-      }
+      },
+      "revised": {
+        "en": "Surface relief",
+        "ru": "Рельеф",
+        "fr": "Relief de surface",
+        "de": "Oberflächenrelief",
+        "ko": "표면 요철"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Other side",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Other side",
         "ru": "Другая сторона",
         "fr": "Autre côté",
         "de": "Andere Seite",
         "ko": "반대쪽"
-      }
+      },
+      "revised": {
+        "en": "Other side",
+        "ru": "Другая сторона",
+        "fr": "Autre côté",
+        "de": "Andere Seite",
+        "ko": "반대쪽"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Reset view",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Reset view",
         "ru": "Сброс вида",
         "fr": "Réinitialiser la vue",
         "de": "Ansicht zurücksetzen",
         "ko": "보기 초기화"
-      }
+      },
+      "revised": {
+        "en": "Reset view",
+        "ru": "Сбросить вид",
+        "fr": "Réinitialiser la vue",
+        "de": "Ansicht zurücksetzen",
+        "ko": "보기 초기화"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Основная",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Main",
         "ru": "Основная",
         "fr": "Principale",
         "de": "Hauptzone",
         "ko": "기본"
-      }
+      },
+      "revised": {
+        "en": "Main",
+        "ru": "Основное",
+        "fr": "Principal",
+        "de": "Hauptbereich",
+        "ko": "주 영역"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Акцент",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Accent",
         "ru": "Акцент",
         "fr": "Accent",
         "de": "Akzent",
         "ko": "강조"
-      }
+      },
+      "revised": {
+        "en": "Accent",
+        "ru": "Акценты",
+        "fr": "Accents",
+        "de": "Akzente",
+        "ko": "강조 영역"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Детали",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Detail",
         "ru": "Детали",
         "fr": "Détail",
         "de": "Detail",
         "ko": "세부"
-      }
+      },
+      "revised": {
+        "en": "Detail",
+        "ru": "Детали",
+        "fr": "Détails",
+        "de": "Details",
+        "ko": "세부 영역"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Доп.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Extra",
         "ru": "Доп.",
         "fr": "Extra",
         "de": "Zusatz",
         "ko": "추가"
-      }
+      },
+      "revised": {
+        "en": "Extra",
+        "ru": "Дополнительно",
+        "fr": "Extras",
+        "de": "Extras",
+        "ko": "추가 영역"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "+ Layer",
@@ -12768,751 +13834,1295 @@
     },
     {
       "sourceKey": "Слои ·",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Layers ·",
         "ru": "Слои ·",
         "fr": "Calques ·",
         "de": "Ebenen ·",
         "ko": "레이어 ·"
-      }
+      },
+      "revised": {
+        "en": "Layers ·",
+        "ru": "Слои ·",
+        "fr": "Calques ·",
+        "de": "Ebenen ·",
+        "ko": "레이어 ·"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "3D layers",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "3D layers",
         "ru": "Слои 3D",
         "fr": "Calques 3D",
         "de": "3D-Ebenen",
         "ko": "3D 레이어"
-      }
+      },
+      "revised": {
+        "en": "3D layers",
+        "ru": "Слои 3D",
+        "fr": "Calques 3D",
+        "de": "3D-Ebenen",
+        "ko": "3D 레이어"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Move up",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Move up",
         "ru": "Выше",
         "fr": "Monter",
         "de": "Nach oben",
         "ko": "위로"
-      }
+      },
+      "revised": {
+        "en": "Move up",
+        "ru": "Переместить выше",
+        "fr": "Monter",
+        "de": "Nach oben verschieben",
+        "ko": "위로 이동"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Move down",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Move down",
         "ru": "Ниже",
         "fr": "Descendre",
         "de": "Nach unten",
         "ko": "아래로"
-      }
+      },
+      "revised": {
+        "en": "Move down",
+        "ru": "Переместить ниже",
+        "fr": "Descendre",
+        "de": "Nach unten verschieben",
+        "ko": "아래로 이동"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Delete layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Delete layer",
         "ru": "Удалить слой",
         "fr": "Supprimer le calque",
         "de": "Ebene löschen",
         "ko": "레이어 삭제"
-      }
+      },
+      "revised": {
+        "en": "Delete layer",
+        "ru": "Удалить слой",
+        "fr": "Supprimer le calque",
+        "de": "Ebene löschen",
+        "ko": "레이어 삭제"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Visible",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Visible",
         "ru": "Видимый",
         "fr": "Visible",
         "de": "Sichtbar",
         "ko": "표시"
-      }
+      },
+      "revised": {
+        "en": "Visible",
+        "ru": "Видимый",
+        "fr": "Visible",
+        "de": "Sichtbar",
+        "ko": "표시됨"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Blending",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Blending",
         "ru": "Наложение",
         "fr": "Fusion",
         "de": "Mischmodus",
         "ko": "혼합"
-      }
+      },
+      "revised": {
+        "en": "Blending",
+        "ru": "Наложение",
+        "fr": "Fusion",
+        "de": "Mischmodus",
+        "ko": "혼합"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Invert mask",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Invert mask",
         "ru": "Инверсия маски",
         "fr": "Inverser le masque",
         "de": "Maske invertieren",
         "ko": "마스크 반전"
-      }
+      },
+      "revised": {
+        "en": "Invert mask",
+        "ru": "Инвертировать маску",
+        "fr": "Inverser le masque",
+        "de": "Maske invertieren",
+        "ko": "마스크 반전"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Disable mask",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Disable mask",
         "ru": "Отключить маску",
         "fr": "Désactiver le masque",
         "de": "Maske deaktivieren",
         "ko": "마스크 비활성화"
-      }
+      },
+      "revised": {
+        "en": "Disable mask",
+        "ru": "Отключить маску",
+        "fr": "Désactiver le masque",
+        "de": "Maske deaktivieren",
+        "ko": "마스크 비활성화"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Layer material · PBR",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Layer material · PBR",
         "ru": "Материал слоя · PBR",
         "fr": "Matériau du calque · PBR",
         "de": "Ebenenmaterial · PBR",
         "ko": "레이어 재질 · PBR"
-      }
+      },
+      "revised": {
+        "en": "Layer material · PBR",
+        "ru": "Материал слоя · PBR",
+        "fr": "Matériau du calque · PBR",
+        "de": "Ebenenmaterial · PBR",
+        "ko": "레이어 재질 · PBR"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Enable",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Enable",
         "ru": "Включить",
         "fr": "Activer",
         "de": "Aktivieren",
         "ko": "사용"
-      }
+      },
+      "revised": {
+        "en": "Enable",
+        "ru": "Включить",
+        "fr": "Activer",
+        "de": "Aktivieren",
+        "ko": "활성화"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Clip to layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Clip to layer",
         "ru": "Только по рисунку слоя",
         "fr": "Limiter au calque",
         "de": "Auf Ebene begrenzen",
         "ko": "레이어에 클리핑"
-      }
+      },
+      "revised": {
+        "en": "Clip to layer",
+        "ru": "Ограничить рисунком слоя",
+        "fr": "Écrêter sur le calque",
+        "de": "Auf Ebeneninhalt beschränken",
+        "ko": "레이어 내용에 클리핑"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Occlusion",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Occlusion",
         "ru": "Окклюзия",
         "fr": "Occlusion",
         "de": "Okklusion",
         "ko": "오클루전"
-      }
+      },
+      "revised": {
+        "en": "Occlusion",
+        "ru": "Окклюзия",
+        "fr": "Occlusion",
+        "de": "Okklusion",
+        "ko": "오클루전"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Normals",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Normals",
         "ru": "Нормали",
         "fr": "Normales",
         "de": "Normalen",
         "ko": "노멀"
-      }
+      },
+      "revised": {
+        "en": "Normals",
+        "ru": "Нормали",
+        "fr": "Normales",
+        "de": "Normalen",
+        "ko": "노멀"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Lighting",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Lighting",
         "ru": "Освещение",
         "fr": "Éclairage",
         "de": "Beleuchtung",
         "ko": "조명"
-      }
+      },
+      "revised": {
+        "en": "Lighting",
+        "ru": "Освещение",
+        "fr": "Éclairage",
+        "de": "Beleuchtung",
+        "ko": "조명"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "PBR library",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "PBR library",
         "ru": "Библиотека PBR",
         "fr": "Bibliothèque PBR",
         "de": "PBR-Bibliothek",
         "ko": "PBR 라이브러리"
-      }
+      },
+      "revised": {
+        "en": "PBR library",
+        "ru": "Библиотека PBR",
+        "fr": "Bibliothèque PBR",
+        "de": "PBR-Bibliothek",
+        "ko": "PBR 라이브러리"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Eraser",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Eraser",
         "ru": "Ластик",
         "fr": "Gomme",
         "de": "Radierer",
         "ko": "지우개"
-      }
+      },
+      "revised": {
+        "en": "Eraser",
+        "ru": "Ластик",
+        "fr": "Gomme",
+        "de": "Radiergummi",
+        "ko": "지우개"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Reveal",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Reveal",
         "ru": "Проявить",
         "fr": "Révéler",
         "de": "Freilegen",
         "ko": "드러내기"
-      }
+      },
+      "revised": {
+        "en": "Reveal",
+        "ru": "Проявить",
+        "fr": "Révéler",
+        "de": "Einblenden",
+        "ko": "표시"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Strength",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Strength",
         "ru": "Сила",
         "fr": "Intensité",
         "de": "Stärke",
         "ko": "강도"
-      }
+      },
+      "revised": {
+        "en": "Strength",
+        "ru": "Интенсивность",
+        "fr": "Intensité",
+        "de": "Stärke",
+        "ko": "강도"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Project image",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Project image",
         "ru": "Проекция картинки",
         "fr": "Projeter une image",
         "de": "Bild projizieren",
         "ko": "이미지 투영"
-      }
+      },
+      "revised": {
+        "en": "Image projection",
+        "ru": "Проекция изображения",
+        "fr": "Projection d’image",
+        "de": "Bildprojektion",
+        "ko": "이미지 투영"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Edit projection",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Edit projection",
         "ru": "Изменить проекцию",
         "fr": "Modifier la projection",
         "de": "Projektion ändern",
         "ko": "투영 편집"
-      }
+      },
+      "revised": {
+        "en": "Edit projection",
+        "ru": "Изменить проекцию",
+        "fr": "Modifier la projection",
+        "de": "Projektion bearbeiten",
+        "ko": "투영 편집"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Projection",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Projection",
         "ru": "Проекция",
         "fr": "Projection",
         "de": "Projektion",
         "ko": "투영"
-      }
+      },
+      "revised": {
+        "en": "Projection",
+        "ru": "Проекция",
+        "fr": "Projection",
+        "de": "Projektion",
+        "ko": "투영"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Mask",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Mask",
         "ru": "Маска",
         "fr": "Masque",
         "de": "Maske",
         "ko": "마스크"
-      }
+      },
+      "revised": {
+        "en": "Mask",
+        "ru": "Маска",
+        "fr": "Masque",
+        "de": "Maske",
+        "ko": "마스크"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Добавить стикер",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Add a sticker",
         "ru": "Добавить стикер",
         "fr": "Ajouter un autocollant",
         "de": "Sticker hinzufügen",
         "ko": "스티커 추가"
-      }
+      },
+      "revised": {
+        "en": "Add a sticker",
+        "ru": "Добавить наклейку",
+        "fr": "Ajouter un autocollant",
+        "de": "Aufkleber hinzufügen",
+        "ko": "스티커 추가"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Звезда",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Star",
         "ru": "Звезда",
         "fr": "Étoile",
         "de": "Stern",
         "ko": "별"
-      }
+      },
+      "revised": {
+        "en": "Star",
+        "ru": "Звезда",
+        "fr": "Étoile",
+        "de": "Stern",
+        "ko": "별"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Круг",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Circle",
         "ru": "Круг",
         "fr": "Cercle",
         "de": "Kreis",
         "ko": "원"
-      }
+      },
+      "revised": {
+        "en": "Circle",
+        "ru": "Круг",
+        "fr": "Cercle",
+        "de": "Kreis",
+        "ko": "원"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Полоса",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Stripe",
         "ru": "Полоса",
         "fr": "Bande",
         "de": "Streifen",
         "ko": "줄무늬"
-      }
+      },
+      "revised": {
+        "en": "Stripe",
+        "ru": "Полоса",
+        "fr": "Bande",
+        "de": "Streifen",
+        "ko": "줄무늬"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Шеврон",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Chevron",
         "ru": "Шеврон",
         "fr": "Chevron",
         "de": "Winkel",
         "ko": "갈매기형"
-      }
+      },
+      "revised": {
+        "en": "Chevron",
+        "ru": "Шеврон",
+        "fr": "Chevron",
+        "de": "Chevron",
+        "ko": "갈매기형"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Номер",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Number",
         "ru": "Номер",
         "fr": "Numéro",
         "de": "Nummer",
         "ko": "숫자"
-      }
+      },
+      "revised": {
+        "en": "Number",
+        "ru": "Число",
+        "fr": "Nombre",
+        "de": "Zahl",
+        "ko": "숫자"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Текст",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Text",
         "ru": "Текст",
         "fr": "Texte",
         "de": "Text",
         "ko": "텍스트"
-      }
+      },
+      "revised": {
+        "en": "Text",
+        "ru": "Текст",
+        "fr": "Texte",
+        "de": "Text",
+        "ko": "텍스트"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Картинка…",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Picture…",
         "ru": "Картинка…",
         "fr": "Image…",
         "de": "Bild…",
         "ko": "그림…"
-      }
+      },
+      "revised": {
+        "en": "Image…",
+        "ru": "Изображение…",
+        "fr": "Image…",
+        "de": "Bild…",
+        "ko": "이미지…"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Блеск",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Finish",
         "ru": "Блеск",
         "fr": "Brillance",
         "de": "Glanz",
         "ko": "광택"
-      }
+      },
+      "revised": {
+        "en": "Finish",
+        "ru": "Отделка",
+        "fr": "Finition",
+        "de": "Oberflächenfinish",
+        "ko": "표면 마감"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Износ",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Wear",
         "ru": "Износ",
         "fr": "Usure",
         "de": "Abnutzung",
         "ko": "마모"
-      }
+      },
+      "revised": {
+        "en": "Wear",
+        "ru": "Износ",
+        "fr": "Usure",
+        "de": "Abnutzung",
+        "ko": "마모"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Царапины",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Scratches",
         "ru": "Царапины",
         "fr": "Rayures",
         "de": "Kratzer",
         "ko": "긁힘"
-      }
+      },
+      "revised": {
+        "en": "Scratches",
+        "ru": "Царапины",
+        "fr": "Rayures",
+        "de": "Kratzer",
+        "ko": "긁힘"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Оттенок",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tint colour",
         "ru": "Оттенок",
         "fr": "Teinte",
         "de": "Farbton",
         "ko": "색조"
-      }
+      },
+      "revised": {
+        "en": "Tint colour",
+        "ru": "Цвет тонирования",
+        "fr": "Couleur de teinte",
+        "de": "Tönungsfarbe",
+        "ko": "색조 색상"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Сила оттенка",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tint strength",
         "ru": "Сила оттенка",
         "fr": "Intensité",
         "de": "Farbintensität",
         "ko": "색조 강도"
-      }
+      },
+      "revised": {
+        "en": "Tint strength",
+        "ru": "Интенсивность тонирования",
+        "fr": "Intensité de la teinte",
+        "de": "Tönungsstärke",
+        "ko": "색조 강도"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Zone materials",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Zone materials",
         "ru": "Материалы зоны",
         "fr": "Matériaux de zone",
         "de": "Zonenmaterialien",
         "ko": "영역 재질"
-      }
+      },
+      "revised": {
+        "en": "Zone materials",
+        "ru": "Материалы зоны",
+        "fr": "Matériaux de la zone",
+        "de": "Zonenmaterialien",
+        "ko": "영역 재질"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Сталь",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Steel",
         "ru": "Сталь",
         "fr": "Acier",
         "de": "Stahl",
         "ko": "강철"
-      }
+      },
+      "revised": {
+        "en": "Steel",
+        "ru": "Сталь",
+        "fr": "Acier",
+        "de": "Stahl",
+        "ko": "강철"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Copper",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Copper",
         "ru": "Медь",
         "fr": "Cuivre",
         "de": "Kupfer",
         "ko": "구리"
-      }
+      },
+      "revised": {
+        "en": "Copper",
+        "ru": "Медь",
+        "fr": "Cuivre",
+        "de": "Kupfer",
+        "ko": "구리"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Brass",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Brass",
         "ru": "Латунь",
         "fr": "Laiton",
         "de": "Messing",
         "ko": "황동"
-      }
+      },
+      "revised": {
+        "en": "Brass",
+        "ru": "Латунь",
+        "fr": "Laiton",
+        "de": "Messing",
+        "ko": "황동"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Rubber",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Rubber",
         "ru": "Резина",
         "fr": "Caoutchouc",
         "de": "Gummi",
         "ko": "고무"
-      }
+      },
+      "revised": {
+        "en": "Rubber",
+        "ru": "Резина",
+        "fr": "Caoutchouc",
+        "de": "Gummi",
+        "ko": "고무"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Graphite",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Graphite",
         "ru": "Графит",
         "fr": "Graphite",
         "de": "Graphit",
         "ko": "흑연"
-      }
+      },
+      "revised": {
+        "en": "Graphite",
+        "ru": "Графит",
+        "fr": "Graphite",
+        "de": "Graphit",
+        "ko": "흑연"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Ceramic",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Ceramic",
         "ru": "Керамика",
         "fr": "Céramique",
         "de": "Keramik",
         "ko": "세라믹"
-      }
+      },
+      "revised": {
+        "en": "Ceramic",
+        "ru": "Керамика",
+        "fr": "Céramique",
+        "de": "Keramik",
+        "ko": "세라믹"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Хром",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Chrome",
         "ru": "Хром",
         "fr": "Chrome",
         "de": "Chrom",
         "ko": "크롬"
-      }
+      },
+      "revised": {
+        "en": "Chrome",
+        "ru": "Хром",
+        "fr": "Chrome",
+        "de": "Chrom",
+        "ko": "크롬"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Blue enamel",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Blue enamel",
         "ru": "Синяя эмаль",
         "fr": "Émail bleu",
         "de": "Blauer Lack",
         "ko": "파란 에나멜"
-      }
+      },
+      "revised": {
+        "en": "Blue enamel",
+        "ru": "Синяя эмаль",
+        "fr": "Émail bleu",
+        "de": "Blaue Emaille",
+        "ko": "파란색 에나멜"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Patina",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Patina",
         "ru": "Патина",
         "fr": "Patine",
         "de": "Patina",
         "ko": "녹청"
-      }
+      },
+      "revised": {
+        "en": "Patina",
+        "ru": "Патина",
+        "fr": "Patine",
+        "de": "Patina",
+        "ko": "파티나"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Золото",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Gold",
         "ru": "Золото",
         "fr": "Or",
         "de": "Gold",
         "ko": "금"
-      }
+      },
+      "revised": {
+        "en": "Gold",
+        "ru": "Золото",
+        "fr": "Or",
+        "de": "Gold",
+        "ko": "금"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Розовое золото",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Rose gold",
         "ru": "Розовое золото",
         "fr": "Or rose",
         "de": "Roségold",
         "ko": "로즈 골드"
-      }
+      },
+      "revised": {
+        "en": "Rose gold",
+        "ru": "Розовое золото",
+        "fr": "Or rose",
+        "de": "Roségold",
+        "ko": "로즈 골드"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Бронза",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Bronze",
         "ru": "Бронза",
         "fr": "Bronze",
         "de": "Bronze",
         "ko": "청동"
-      }
+      },
+      "revised": {
+        "en": "Bronze",
+        "ru": "Бронза",
+        "fr": "Bronze",
+        "de": "Bronze",
+        "ko": "청동"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Титан",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Titanium",
         "ru": "Титан",
         "fr": "Titane",
         "de": "Titan",
         "ko": "티타늄"
-      }
+      },
+      "revised": {
+        "en": "Titanium",
+        "ru": "Титан",
+        "fr": "Titane",
+        "de": "Titan",
+        "ko": "티타늄"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Оксид",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Oxide",
         "ru": "Оксид",
         "fr": "Oxyde",
         "de": "Oxid",
         "ko": "산화물"
-      }
+      },
+      "revised": {
+        "en": "Oxide",
+        "ru": "Оксид",
+        "fr": "Oxyde",
+        "de": "Oxid",
+        "ko": "산화물"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Карбон",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Carbon",
         "ru": "Карбон",
         "fr": "Carbone",
         "de": "Carbon",
         "ko": "탄소 섬유"
-      }
+      },
+      "revised": {
+        "en": "Carbon",
+        "ru": "Углепластик",
+        "fr": "Fibre de carbone",
+        "de": "Carbonfaser",
+        "ko": "카본"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Джинса",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Denim",
         "ru": "Джинса",
         "fr": "Denim",
         "de": "Jeansstoff",
         "ko": "데님"
-      }
+      },
+      "revised": {
+        "en": "Denim",
+        "ru": "Джинсовая ткань",
+        "fr": "Denim",
+        "de": "Jeansstoff",
+        "ko": "데님"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Холст",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Canvas",
         "ru": "Холст",
         "fr": "Toile",
         "de": "Leinwand",
         "ko": "캔버스"
-      }
+      },
+      "revised": {
+        "en": "Canvas",
+        "ru": "Холст",
+        "fr": "Toile",
+        "de": "Leinwand",
+        "ko": "캔버스"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Орех",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Walnut",
         "ru": "Орех",
         "fr": "Noyer",
         "de": "Nussbaum",
         "ko": "호두나무"
-      }
+      },
+      "revised": {
+        "en": "Walnut",
+        "ru": "Орех",
+        "fr": "Noyer",
+        "de": "Walnussholz",
+        "ko": "호두나무"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Клён",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Maple",
         "ru": "Клён",
         "fr": "Érable",
         "de": "Ahorn",
         "ko": "단풍나무"
-      }
+      },
+      "revised": {
+        "en": "Maple",
+        "ru": "Клён",
+        "fr": "Érable",
+        "de": "Ahorn",
+        "ko": "단풍나무"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Эбен",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Ebony",
         "ru": "Эбен",
         "fr": "Ébène",
         "de": "Ebenholz",
         "ko": "흑단"
-      }
+      },
+      "revised": {
+        "en": "Ebony",
+        "ru": "Эбеновое дерево",
+        "fr": "Ébène",
+        "de": "Ebenholz",
+        "ko": "흑단"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Мрамор",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Marble",
         "ru": "Мрамор",
         "fr": "Marbre",
         "de": "Marmor",
         "ko": "대리석"
-      }
+      },
+      "revised": {
+        "en": "Marble",
+        "ru": "Мрамор",
+        "fr": "Marbre",
+        "de": "Marmor",
+        "ko": "대리석"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Нефрит",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Jade",
         "ru": "Нефрит",
         "fr": "Jade",
         "de": "Jade",
         "ko": "옥"
-      }
+      },
+      "revised": {
+        "en": "Jade",
+        "ru": "Нефрит",
+        "fr": "Jade",
+        "de": "Jade",
+        "ko": "비취"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Обсидиан",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Obsidian",
         "ru": "Обсидиан",
         "fr": "Obsidienne",
         "de": "Obsidian",
         "ko": "흑요석"
-      }
+      },
+      "revised": {
+        "en": "Obsidian",
+        "ru": "Обсидиан",
+        "fr": "Obsidienne",
+        "de": "Obsidian",
+        "ko": "흑요석"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Кожа",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Leather",
         "ru": "Кожа",
         "fr": "Cuir",
         "de": "Leder",
         "ko": "가죽"
-      }
+      },
+      "revised": {
+        "en": "Leather",
+        "ru": "Кожа",
+        "fr": "Cuir",
+        "de": "Leder",
+        "ko": "가죽"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Асфальт",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Asphalt",
         "ru": "Асфальт",
         "fr": "Asphalte",
         "de": "Asphalt",
         "ko": "아스팔트"
-      }
+      },
+      "revised": {
+        "en": "Asphalt",
+        "ru": "Асфальт",
+        "fr": "Asphalte",
+        "de": "Asphalt",
+        "ko": "아스팔트"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Песчаник",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Sandstone",
         "ru": "Песчаник",
         "fr": "Grès",
         "de": "Sandstein",
         "ko": "사암"
-      }
+      },
+      "revised": {
+        "en": "Sandstone",
+        "ru": "Песчаник",
+        "fr": "Grès",
+        "de": "Sandstein",
+        "ko": "사암"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Красный лак",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Candy red",
         "ru": "Красный лак",
         "fr": "Laque rouge",
         "de": "Roter Lack",
         "ko": "빨간 래커"
-      }
+      },
+      "revised": {
+        "en": "Candy red",
+        "ru": "Красный кэнди",
+        "fr": "Rouge candy",
+        "de": "Candy-Rot",
+        "ko": "캔디 레드"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Фиолетовый лак",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Violet lacquer",
         "ru": "Фиолетовый лак",
         "fr": "Laque violette",
         "de": "Violetter Lack",
         "ko": "보라색 래커"
-      }
+      },
+      "revised": {
+        "en": "Violet lacquer",
+        "ru": "Фиолетовый лак",
+        "fr": "Laque violette",
+        "de": "Violetter Lack",
+        "ko": "보라색 래커"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Океан",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Ocean",
         "ru": "Океан",
         "fr": "Océan",
         "de": "Ozean",
         "ko": "바다"
-      }
+      },
+      "revised": {
+        "en": "Ocean",
+        "ru": "Океан",
+        "fr": "Océan",
+        "de": "Ozean",
+        "ko": "해양"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Вращение мышью · масштаб колесом или щипком",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Drag to turn · scroll or pinch to zoom",
         "ru": "Вращение мышью · масштаб колесом или щипком",
         "fr": "Glisser pour tourner · molette ou pincement pour zoomer",
         "de": "Ziehen zum Drehen · Scrollen zum Zoomen",
         "ko": "드래그하여 회전 · 스크롤하여 확대"
-      }
+      },
+      "revised": {
+        "en": "Drag to rotate · scroll or pinch to zoom",
+        "ru": "Перетаскивание — поворот · колёсико или жест двумя пальцами — масштаб",
+        "fr": "Faites glisser pour pivoter · molette ou pincement pour zoomer",
+        "de": "Ziehen zum Drehen · scrollen oder Zwei-Finger-Geste zum Zoomen",
+        "ko": "드래그하여 회전 · 스크롤 또는 두 손가락으로 확대/축소"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Import Workshop catalog",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Import Workshop catalog",
         "ru": "Открыть выгрузку Workshop",
         "fr": "Importer le catalogue Workshop",
         "de": "Workshop-Katalog laden",
         "ko": "Workshop 카탈로그 가져오기"
-      }
+      },
+      "revised": {
+        "en": "Import Workshop catalogue",
+        "ru": "Импортировать каталог Workshop",
+        "fr": "Importer le catalogue Workshop",
+        "de": "Workshop-Katalog importieren",
+        "ko": "Workshop 카탈로그 가져오기"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Download Workshop 0.104",
@@ -13626,58 +15236,98 @@
     },
     {
       "sourceKey": "Цветовой тон",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Hue",
         "ru": "Цветовой тон",
         "fr": "Teinte",
         "de": "Farbton",
         "ko": "색상"
-      }
+      },
+      "revised": {
+        "en": "Hue",
+        "ru": "Цветовой тон",
+        "fr": "Teinte",
+        "de": "Farbton",
+        "ko": "색조"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Яркость",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Brightness",
         "ru": "Яркость",
         "fr": "Luminosité",
         "de": "Helligkeit",
         "ko": "밝기"
-      }
+      },
+      "revised": {
+        "en": "Brightness",
+        "ru": "Яркость",
+        "fr": "Luminosité",
+        "de": "Helligkeit",
+        "ko": "밝기"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Контраст",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Contrast",
         "ru": "Контраст",
         "fr": "Contraste",
         "de": "Kontrast",
         "ko": "대비"
-      }
+      },
+      "revised": {
+        "en": "Contrast",
+        "ru": "Контрастность",
+        "fr": "Contraste",
+        "de": "Kontrast",
+        "ko": "대비"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Насыщенность",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Saturation",
         "ru": "Насыщенность",
         "fr": "Saturation",
         "de": "Sättigung",
         "ko": "채도"
-      }
+      },
+      "revised": {
+        "en": "Saturation",
+        "ru": "Насыщенность",
+        "fr": "Saturation",
+        "de": "Sättigung",
+        "ko": "채도"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Click a part to select it. Shift-drag to move. Ctrl adds to the selection.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Click a part to select it. Shift-drag to move. Ctrl adds to the selection.",
         "ru": "Выберите деталь на модели. Shift + перетаскивание перемещает её. Ctrl добавляет к выбору.",
         "fr": "Choisissez une pièce. Maj + glisser pour déplacer. Ctrl pour ajouter à la sélection.",
         "de": "Teil anklicken. Mit Umschalt ziehen, mit Strg weitere Teile auswählen.",
         "ko": "부품을 선택하세요. Shift를 누르고 드래그하여 이동하거나 Ctrl로 추가 선택하세요."
-      }
+      },
+      "revised": {
+        "en": "Click a model part to select it. Shift-drag to move it. Ctrl-click to add to the selection.",
+        "ru": "Нажмите на деталь модели для выбора. Удерживайте Shift при перетаскивании, чтобы переместить её. Ctrl добавляет детали к выделению.",
+        "fr": "Cliquez sur une pièce du modèle pour la sélectionner. Maintenez Maj en la faisant glisser pour la déplacer. Ctrl ajoute des pièces à la sélection.",
+        "de": "Klicke auf ein Bauteil, um es auszuwählen. Ziehe mit gedrückter Umschalttaste, um es zu verschieben. Mit Strg weitere Teile auswählen.",
+        "ko": "모델의 부품을 클릭하여 선택하세요. Shift를 누른 채 드래그하여 이동하고 Ctrl로 선택 항목에 추가하세요."
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Pick a sticker type, then click the gun · drag to turn",
@@ -13725,135 +15375,231 @@
     },
     {
       "sourceKey": "Тяните для рисования · Alt или правая кнопка для вращения · колесо для масштаба",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Drag to paint · Alt-drag or right-drag to turn · scroll to zoom",
         "ru": "Тяните для рисования · Alt или правая кнопка для вращения · колесо для масштаба",
         "fr": "Glisser pour peindre · Alt pour tourner · molette pour zoomer",
         "de": "Ziehen zum Malen · Alt zum Drehen · Scrollen zum Zoomen",
         "ko": "드래그하여 그리기 · Alt로 회전 · 스크롤로 확대"
-      }
+      },
+      "revised": {
+        "en": "Drag to paint · Alt-drag or right-button drag to rotate · scroll to zoom",
+        "ru": "Перетаскивание — рисование · Alt или правая кнопка мыши с перетаскиванием — поворот · колёсико — масштаб",
+        "fr": "Faites glisser pour peindre · Alt + glisser ou glisser avec le bouton droit pour pivoter · molette pour zoomer",
+        "de": "Ziehen zum Malen · mit Alt oder rechter Maustaste ziehen zum Drehen · scrollen zum Zoomen",
+        "ko": "드래그하여 그리기 · Alt 또는 마우스 오른쪽 버튼을 누른 채 드래그하여 회전 · 스크롤하여 확대/축소"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Click the model to place the sticker",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Click the model to place the sticker",
         "ru": "Нажмите на модель для размещения стикера",
         "fr": "Cliquez sur le modèle pour placer l’autocollant",
         "de": "Zum Platzieren auf das Modell klicken",
         "ko": "모델을 클릭하여 스티커 배치"
-      }
+      },
+      "revised": {
+        "en": "Click the model to place the sticker",
+        "ru": "Нажмите на модель, чтобы разместить наклейку",
+        "fr": "Cliquez sur le modèle pour placer l’autocollant",
+        "de": "Klicke auf das Modell, um den Aufkleber zu platzieren",
+        "ko": "모델을 클릭하여 스티커를 배치하세요"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Saved in this browser. UV layouts may differ between models.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Saved in this browser. UV layouts may differ between models.",
         "ru": "Хранится в этом браузере. UV разных моделей могут не совпадать.",
         "fr": "Stockage local. Les UV peuvent varier selon le modèle.",
         "de": "Lokal gespeichert. UVs können je nach Modell abweichen.",
         "ko": "현재 브라우저에 저장됩니다. 모델마다 UV가 다를 수 있습니다."
-      }
+      },
+      "revised": {
+        "en": "Stored in this browser. UV layouts may differ between models.",
+        "ru": "Хранится в этом браузере. UV-развёртки разных моделей могут не совпадать.",
+        "fr": "Enregistré dans ce navigateur. Les cartes UV peuvent varier selon les modèles.",
+        "de": "In diesem Browser gespeichert. UV-Layouts können je nach Modell abweichen.",
+        "ko": "이 브라우저에 저장됩니다. 모델마다 UV 레이아웃이 다를 수 있습니다."
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Создать",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Generate",
         "ru": "Создать",
         "fr": "Générer",
         "de": "Erzeugen",
         "ko": "생성"
-      }
+      },
+      "revised": {
+        "en": "Generate",
+        "ru": "Сгенерировать",
+        "fr": "Générer",
+        "de": "Generieren",
+        "ko": "생성"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Генератор",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Generator",
         "ru": "Генератор",
         "fr": "Générateur",
         "de": "Generator",
         "ko": "생성기"
-      }
+      },
+      "revised": {
+        "en": "Generator",
+        "ru": "Генератор",
+        "fr": "Générateur",
+        "de": "Generator",
+        "ko": "생성기"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Копировать",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Copy",
         "ru": "Копировать",
         "fr": "Copier",
         "de": "Kopieren",
         "ko": "복사"
-      }
+      },
+      "revised": {
+        "en": "Copy",
+        "ru": "Копировать",
+        "fr": "Copier",
+        "de": "Kopieren",
+        "ko": "복사"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Загрузить",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Upload",
         "ru": "Загрузить",
         "fr": "Importer",
         "de": "Hochladen",
         "ko": "업로드"
-      }
+      },
+      "revised": {
+        "en": "Upload",
+        "ru": "Отправить файл",
+        "fr": "Téléverser",
+        "de": "Hochladen",
+        "ko": "업로드"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Основа",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Base",
         "ru": "Основа",
         "fr": "Base",
         "de": "Basis",
         "ko": "기본"
-      }
+      },
+      "revised": {
+        "en": "Base",
+        "ru": "Основа",
+        "fr": "Base",
+        "de": "Basis",
+        "ko": "기본"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Зернистость",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Grain",
         "ru": "Зернистость",
         "fr": "Grain",
         "de": "Körnung",
         "ko": "입자"
-      }
+      },
+      "revised": {
+        "en": "Grain",
+        "ru": "Зернистость",
+        "fr": "Grain",
+        "de": "Körnung",
+        "ko": "입자감"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Глянец",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Gloss",
         "ru": "Глянец",
         "fr": "Brillant",
         "de": "Glanz",
         "ko": "광택"
-      }
+      },
+      "revised": {
+        "en": "Gloss",
+        "ru": "Глянец",
+        "fr": "Brillance",
+        "de": "Glanz",
+        "ko": "광택"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Зерно генератора",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Seed",
         "ru": "Зерно генератора",
         "fr": "Graine",
         "de": "Startwert",
         "ko": "시드"
-      }
+      },
+      "revised": {
+        "en": "Seed",
+        "ru": "Зерно генерации",
+        "fr": "Graine aléatoire",
+        "de": "Zufalls-Seed",
+        "ko": "시드"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Однотонный",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Solid",
         "ru": "Однотонный",
         "fr": "Uni",
         "de": "Einfarbig",
         "ko": "단색"
-      }
+      },
+      "revised": {
+        "en": "Solid",
+        "ru": "Сплошной",
+        "fr": "Uni",
+        "de": "Einfarbig",
+        "ko": "단색"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Plain",
@@ -13879,267 +15625,459 @@
     },
     {
       "sourceKey": "Плитка",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tile",
         "ru": "Плитка",
         "fr": "Tuile",
         "de": "Kachel",
         "ko": "타일"
-      }
+      },
+      "revised": {
+        "en": "Tile",
+        "ru": "Текстурная плитка",
+        "fr": "Tuile",
+        "de": "Kachel",
+        "ko": "타일"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Изображение",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Picture",
         "ru": "Изображение",
         "fr": "Image",
         "de": "Bild",
         "ko": "사진"
-      }
+      },
+      "revised": {
+        "en": "Image",
+        "ru": "Изображение",
+        "fr": "Image",
+        "de": "Bild",
+        "ko": "이미지"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Допуск",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Tolerance",
         "ru": "Допуск",
         "fr": "Tolérance",
         "de": "Toleranz",
         "ko": "허용 오차"
-      }
+      },
+      "revised": {
+        "en": "Tolerance",
+        "ru": "Допуск",
+        "fr": "Tolérance",
+        "de": "Toleranz",
+        "ko": "허용 오차"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Обновить",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Refresh",
         "ru": "Обновить",
         "fr": "Actualiser",
         "de": "Aktualisieren",
         "ko": "새로 고침"
-      }
+      },
+      "revised": {
+        "en": "Refresh",
+        "ru": "Обновить",
+        "fr": "Actualiser",
+        "de": "Aktualisieren",
+        "ko": "새로고침"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Сохранено",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Saved",
         "ru": "Сохранено",
         "fr": "Enregistré",
         "de": "Gespeichert",
         "ko": "저장됨"
-      }
+      },
+      "revised": {
+        "en": "Saved",
+        "ru": "Сохранено",
+        "fr": "Enregistré",
+        "de": "Gespeichert",
+        "ko": "저장됨"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Restore ·",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Restore ·",
         "ru": "Восстановить ·",
         "fr": "Restaurer ·",
         "de": "Wiederherstellen ·",
         "ko": "복원 ·"
-      }
+      },
+      "revised": {
+        "en": "Restore ·",
+        "ru": "Восстановить ·",
+        "fr": "Restaurer ·",
+        "de": "Wiederherstellen ·",
+        "ko": "복원 ·"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Сохранить PNG",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Save PNG",
         "ru": "Сохранить PNG",
         "fr": "Enregistrer PNG",
         "de": "PNG speichern",
         "ko": "PNG 저장"
-      }
+      },
+      "revised": {
+        "en": "Save PNG",
+        "ru": "Сохранить PNG",
+        "fr": "Enregistrer le PNG",
+        "de": "PNG speichern",
+        "ko": "PNG 저장"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Download PNG",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Download PNG",
         "ru": "Скачать PNG",
         "fr": "Télécharger PNG",
         "de": "PNG herunterladen",
         "ko": "PNG 다운로드"
-      }
+      },
+      "revised": {
+        "en": "Download PNG",
+        "ru": "Скачать PNG",
+        "fr": "Télécharger le PNG",
+        "de": "PNG herunterladen",
+        "ko": "PNG 다운로드"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Import mask",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Import mask",
         "ru": "Загрузить маску",
         "fr": "Importer un masque",
         "de": "Maske laden",
         "ko": "마스크 불러오기"
-      }
+      },
+      "revised": {
+        "en": "Import mask",
+        "ru": "Импортировать маску",
+        "fr": "Importer un masque",
+        "de": "Maske importieren",
+        "ko": "마스크 가져오기"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Add images",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Add images",
         "ru": "Добавить изображения",
         "fr": "Ajouter des images",
         "de": "Bilder hinzufügen",
         "ko": "이미지 추가"
-      }
+      },
+      "revised": {
+        "en": "Add images",
+        "ru": "Добавить изображения",
+        "fr": "Ajouter des images",
+        "de": "Bilder hinzufügen",
+        "ko": "이미지 추가"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "UV · Import and export layers",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "UV · Import and export layers",
         "ru": "UV · Импорт и экспорт слоёв",
         "fr": "UV · Import et export de calques",
         "de": "UV · Ebenen importieren und exportieren",
         "ko": "UV · 레이어 가져오기 및 내보내기"
-      }
+      },
+      "revised": {
+        "en": "UV · Layer import and export",
+        "ru": "UV · Импорт и экспорт слоёв",
+        "fr": "UV · Importation et exportation de calques",
+        "de": "UV · Ebenenimport und -export",
+        "ko": "UV · 레이어 가져오기 및 내보내기"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Original layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Original layer",
         "ru": "Исходный слой",
         "fr": "Calque original",
         "de": "Originalebene",
         "ko": "원본 레이어"
-      }
+      },
+      "revised": {
+        "en": "Original layer",
+        "ru": "Исходный слой",
+        "fr": "Calque d’origine",
+        "de": "Originalebene",
+        "ko": "원본 레이어"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Masked layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Masked layer",
         "ru": "Слой с маской",
         "fr": "Calque masqué",
         "de": "Maskierte Ebene",
         "ko": "마스크 적용 레이어"
-      }
+      },
+      "revised": {
+        "en": "Masked layer",
+        "ru": "Слой с маской",
+        "fr": "Calque avec masque",
+        "de": "Ebene mit Maske",
+        "ko": "마스크가 있는 레이어"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Apply to new layer",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Apply to new layer",
         "ru": "Нанести на новый слой",
         "fr": "Appliquer sur un nouveau calque",
         "de": "Auf neue Ebene anwenden",
         "ko": "새 레이어에 적용"
-      }
+      },
+      "revised": {
+        "en": "Apply to new layer",
+        "ru": "Нанести на новый слой",
+        "fr": "Appliquer sur un nouveau calque",
+        "de": "Auf neue Ebene anwenden",
+        "ko": "새 레이어에 적용"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Update projection",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Update projection",
         "ru": "Обновить проекцию",
         "fr": "Actualiser la projection",
         "de": "Projektion aktualisieren",
         "ko": "투영 업데이트"
-      }
+      },
+      "revised": {
+        "en": "Update projection",
+        "ru": "Обновить проекцию",
+        "fr": "Mettre à jour la projection",
+        "de": "Projektion aktualisieren",
+        "ko": "투영 업데이트"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Remove zone patterns",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Remove zone patterns",
         "ru": "Убрать узор зон",
         "fr": "Retirer les motifs de zone",
         "de": "Zonenmuster entfernen",
         "ko": "영역 패턴 제거"
-      }
+      },
+      "revised": {
+        "en": "Remove zone patterns",
+        "ru": "Убрать узоры зон",
+        "fr": "Supprimer les motifs des zones",
+        "de": "Zonenmuster entfernen",
+        "ko": "영역 패턴 제거"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Копировать во все зоны",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Copy to all zones",
         "ru": "Копировать во все зоны",
         "fr": "Copier dans toutes les zones",
         "de": "Auf alle Zonen anwenden",
         "ko": "모든 영역에 복사"
-      }
+      },
+      "revised": {
+        "en": "Copy to all zones",
+        "ru": "Копировать во все зоны",
+        "fr": "Copier vers toutes les zones",
+        "de": "In alle Zonen kopieren",
+        "ko": "모든 영역에 복사"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Сбросить материал",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Reset finish",
         "ru": "Сбросить материал",
         "fr": "Réinitialiser la finition",
         "de": "Material zurücksetzen",
         "ko": "재질 초기화"
-      }
+      },
+      "revised": {
+        "en": "Reset finish",
+        "ru": "Сбросить отделку",
+        "fr": "Réinitialiser la finition",
+        "de": "Oberfläche zurücksetzen",
+        "ko": "표면 마감 초기화"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Далее — стикеры →",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Next: Stickers →",
         "ru": "Далее — стикеры →",
         "fr": "Autocollants →",
         "de": "Weiter zu Stickern →",
         "ko": "다음 스티커 →"
-      }
+      },
+      "revised": {
+        "en": "Next: Stickers →",
+        "ru": "Далее: наклейки →",
+        "fr": "Suivant : autocollants →",
+        "de": "Weiter: Aufkleber →",
+        "ko": "다음: 스티커 →"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Далее — материалы →",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Next: Finish →",
         "ru": "Далее — материалы →",
         "fr": "Matériaux →",
         "de": "Weiter zu Materialien →",
         "ko": "다음 재질 →"
-      }
+      },
+      "revised": {
+        "en": "Next: Finish →",
+        "ru": "Далее: отделка →",
+        "fr": "Suivant : finition →",
+        "de": "Weiter: Oberflächenfinish →",
+        "ko": "다음: 표면 마감 →"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Далее — код и отправка →",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Next: Code & send →",
         "ru": "Далее — код и отправка →",
         "fr": "Code et envoi →",
         "de": "Weiter zum Code →",
         "ko": "다음 코드 및 전송 →"
-      }
+      },
+      "revised": {
+        "en": "Next: Code & submit →",
+        "ru": "Далее: код и отправка →",
+        "fr": "Suivant : code et envoi →",
+        "de": "Weiter: Code und Einreichung →",
+        "ko": "다음: 코드 및 제출 →"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Choose Workshop_models_and_skins_resumed.json on your computer.",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Choose Workshop_models_and_skins_resumed.json on your computer.",
         "ru": "Выберите Workshop_models_and_skins_resumed.json с вашего компьютера.",
         "fr": "Sélectionnez Workshop_models_and_skins_resumed.json sur votre ordinateur.",
         "de": "Workshop_models_and_skins_resumed.json auf dem Computer auswählen.",
         "ko": "컴퓨터에서 Workshop_models_and_skins_resumed.json 파일을 선택하세요."
-      }
+      },
+      "revised": {
+        "en": "Select Workshop_models_and_skins_resumed.json from your computer.",
+        "ru": "Выберите файл Workshop_models_and_skins_resumed.json на компьютере.",
+        "fr": "Sélectionnez le fichier Workshop_models_and_skins_resumed.json sur votre ordinateur.",
+        "de": "Wähle die Datei Workshop_models_and_skins_resumed.json auf deinem Computer aus.",
+        "ko": "컴퓨터에서 Workshop_models_and_skins_resumed.json 파일을 선택하세요."
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Loading ·",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Loading ·",
         "ru": "Загрузка ·",
         "fr": "Chargement ·",
         "de": "Laden ·",
         "ko": "불러오는 중 ·"
-      }
+      },
+      "revised": {
+        "en": "Loading ·",
+        "ru": "Загрузка ·",
+        "fr": "Chargement ·",
+        "de": "Wird geladen ·",
+        "ko": "불러오는 중 ·"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Project opened ·",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Project opened ·",
         "ru": "Открыт проект ·",
         "fr": "Projet ouvert ·",
         "de": "Projekt geöffnet ·",
         "ko": "프로젝트 열림 ·"
-      }
+      },
+      "revised": {
+        "en": "Project opened ·",
+        "ru": "Проект открыт ·",
+        "fr": "Projet ouvert ·",
+        "de": "Projekt geöffnet ·",
+        "ko": "프로젝트 열림 ·"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "No stickers on this gun yet.",
@@ -14165,36 +16103,60 @@
     },
     {
       "sourceKey": "Загрузить полную текстуру…",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Use a full texture…",
         "ru": "Загрузить полную текстуру…",
         "fr": "Utiliser une texture complète…",
         "de": "Vollständige Textur verwenden…",
         "ko": "전체 텍스처 사용…"
-      }
+      },
+      "revised": {
+        "en": "Use a full texture…",
+        "ru": "Использовать полную текстуру…",
+        "fr": "Utiliser une texture complète…",
+        "de": "Vollständige Textur verwenden…",
+        "ko": "전체 텍스처 사용…"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Полный скин",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "Full skin",
         "ru": "Полный скин",
         "fr": "Skin complet",
         "de": "Vollständiger Skin",
         "ko": "전체 스킨"
-      }
+      },
+      "revised": {
+        "en": "Full skin",
+        "ru": "Полный скин",
+        "fr": "Skin intégral",
+        "de": "Vollständiger Skin",
+        "ko": "전체 스킨"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Нет (полный скин)",
-      "status": "pending-language-review",
+      "status": "language-reviewed-draft",
       "original": {
         "en": "None (full skin)",
         "ru": "Нет (полный скин)",
         "fr": "Aucun (skin complet)",
         "de": "Kein Muster (vollständiger Skin)",
         "ko": "없음 (전체 스킨)"
-      }
+      },
+      "revised": {
+        "en": "None (full skin)",
+        "ru": "Нет (полный скин)",
+        "fr": "Aucun (skin intégral)",
+        "de": "Keine (vollständiger Skin)",
+        "ko": "없음(전체 스킨)"
+      },
+      "reviewNote": "Exact English alias; contextual validation pending."
     },
     {
       "sourceKey": "Select a zone and a material.",
