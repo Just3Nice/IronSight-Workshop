@@ -137,6 +137,34 @@ function imageDimensions104(source) {
   return { width, height, bytes };
 }
 
+// Validate geometry before import/export, including already-known model IDs.
+ // 12288 encoded characters = 9216 bytes, divisible by 4, 2 and 3.
+ // Keep the existing unpadded Base64 compatibility; no full decoded copy here.
+function geometryChunks104(encoded, visit) {
+  const block = 12288;
+  for (let offset = 0; offset < encoded.length; offset += block) {
+    let segment = encoded.slice(offset,offset+block);
+    if(segment.length%4)segment += "=".repeat(4-segment.length%4);
+    visit(atob(segment));
+  }
+}
+function validateGeometryValues104(model, part, vertices) {
+  geometryChunks104(part.pos, raw => {
+    for(let i=0;i<raw.length;i+=4) {
+      // Float32 little-endian exponent all ones is either Infinity or NaN.
+      const exponent=((raw.charCodeAt(i+3)&127)<<1)|(raw.charCodeAt(i+2)>>>7);
+      limitProject104(exponent!==255,"неконечные координаты геометрии");
+    }
+  });
+  geometryChunks104(part.idx,raw=>{
+    for(let i=0;i<raw.length;i+=2)
+      limitProject104((raw.charCodeAt(i)|(raw.charCodeAt(i+1)<<8))<vertices,"индекс вершины геометрии");
+  });
+  if(part.pid)geometryChunks104(part.pid,raw=>{
+    for(let i=0;i<raw.length;i++)
+      limitProject104(raw.charCodeAt(i)<model.pieces.length,"идентификатор детали геометрии");
+  });
+}
 function validateProjectLimits104(data) {
   limitProject104(!!data && typeof data === "object" && !Array.isArray(data), "корневой объект");
   const L = PROJECT_LIMITS104;
@@ -201,6 +229,7 @@ function validateProjectLimits104(data) {
       limitProject104(vertices <= L.maxVertices, "общее число вершин");
       limitProject104(triangles <= L.maxTriangles, "общее число треугольников");
       limitProject104(geometryBytes <= L.maxGeometryBytes, "общий объём геометрии");
+      validateGeometryValues104(model,part,count);
     }
   }
 
