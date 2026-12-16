@@ -1,0 +1,66 @@
+name: Stabilization encrypted recovery backup
+on:
+  push:
+    branches: [stabilization/workshop-104]
+    paths: ['.github/workflows/stabilization-encrypted-backup.yml']
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8ffa30ee02c13ea6f7f3293f4de3d83fdbfc151d
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Create and encrypt exact baseline bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$GITHUB_WORKSPACE"
+          git branch backup-original-104 34f3e7c5c8f4f6df4c1b7f33fae6e92e6a9b246e
+          git branch backup-production-104 8ffa30ee02c13ea6f7f3293f4de3d83fdbfc151d
+          git bundle create "$RUNNER_TEMP/workshop104.bundle" backup-original-104 backup-production-104
+          git bundle verify "$RUNNER_TEMP/workshop104.bundle"
+          mkdir -p "$RUNNER_TEMP/encrypted-backup"
+          git bundle list-heads "$RUNNER_TEMP/workshop104.bundle" > "$RUNNER_TEMP/encrypted-backup/refs.txt"
+          sha256sum "$RUNNER_TEMP/workshop104.bundle" > "$RUNNER_TEMP/encrypted-backup/bundle.sha256"
+          cat > "$RUNNER_TEMP/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEPTCCAqWgAwIBAgIUBnTcK7Ln3nby9ijZSq7zNRR6R5kwDQYJKoZIhvcNAQEL
+          BQAwLjEsMCoGA1UEAwwjV29ya3Nob3AgYmFzZWxpbmUgYmFja3VwIDIwMjYtMTIt
+          MTYwHhcNMjYxMjE2MDM1OTU2WhcNMjYxMjE4MDM1OTU2WjAuMSwwKgYDVQQDDCNX
+          b3Jrc2hvcCBiYXNlbGluZSBiYWNrdXAgMjAyNi0xMi0xNjCCAaIwDQYJKoZIhvcN
+          AQEBBQADggGPADCCAYoCggGBAMkf1d4CybbW5va9CvKm+2K8K8OBX8xIT4uheQAF
+          E0PIKi5YD1AVcGHgOax/0XONDDT9Is08Zd52JJ+/LdbmOe51Xl4cgkek5IxDmuk8
+          z3jdmiZRS0L4x6AfdJsb3/+15IMst7gM1XZxVsrzg0RqjLsZfYtXlOtPqaHJAcjz
+          1j59N2mPlEZZbghkYaZjXG8QAmI/XxoKsytb6cQaaAtjNxhTjmlnPH5QKt2BLiS5
+          /u01OLBGwffm5upYGEKiCNTkdrUu1ERzv0LmTolNesy4F3C73NId6IgJ77M7PW1z
+          tfjVH7wjkdVo4KoJib5jIZBdcb3mKY+kQn51pGsuBHujQz6X/z/gWhU3Ufr/Ym5h
+          fkA13Ukqd+LoFbElXIZ7zp2MlLsfgi2nZZxF1Y/Cm5+ggtUlfBe1WP2Fo86Stq6C
+          nVSBgRlFb4YhPkjckzsrg5bUrxMuVysPsXA8cPFHNLAjC45FO7pLFvb5+/vEhiVy
+          HDRbeGiTkOxA7uQpY9v0ds4KLQIDAQABo1MwUTAdBgNVHQ4EFgQUwDpYHAq+vGXk
+          l8SJz3FD+g3gb9YwHwYDVR0jBBgwFoAUwDpYHAq+vGXkl8SJz3FD+g3gb9YwDwYD
+          VR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAT8SYS0MXHTbPBbeYQSG/
+          41cgkqqS1rC06otZ4gPi4w/QvRpfxdQ3/CFvOPDydLcgxvqKeksNUDG8asgmOjPS
+          q/WMlh9IC5NgL2oOuyUHP4cgNU+7h48ha4SWNAX73ApLNNMZhXNQqOuO9l9pLXZG
+          1Nd0HLPqK9rt9ZNW6G88q6u+iNR2T/+luMVnVBZQhR6GnB6Cgv92QC0ESaS/nd9s
+          5knWq78IKdFwHUg6+EF8l6xeBUAfIwMfXwd6eJPD7mie4krAteJPFxdW6LBVpI5T
+          gscrC5KOXoWmrRcXsKzjT+3DDKSUqj8yhtdD572uoeEZqLxZAjDvUAb35pTjAvYd
+          eBPzWs3b4/UtbYSN4yxzIIaCfzzZ0qhwyfvViVaH4mDD3Ejpj2SbMsGw5V/Sj8KU
+          ill35U/k/CkS5RMaDigR1vrvLVScmu3LYYH5NRVJwNB9Aqw9KgBg9fXqfjXgDIkX
+          sFphX3D1qUCgi8H3KFJ62yJ3aFAqOBOq4vP3dcVYKT+x
+          -----END CERTIFICATE-----
+          CERT
+          openssl cms -encrypt -aes-256-gcm -binary -outform DER -in "$RUNNER_TEMP/workshop104.bundle" -out "$RUNNER_TEMP/encrypted-backup/workshop104.bundle.cms" "$RUNNER_TEMP/recipient.pem"
+          sha256sum "$RUNNER_TEMP/encrypted-backup/workshop104.bundle.cms"
+          rm "$RUNNER_TEMP/workshop104.bundle"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-workshop104-backup
+          path: ${{ runner.temp }}/encrypted-backup/
+          retention-days: 1
+          compression-level: 0
