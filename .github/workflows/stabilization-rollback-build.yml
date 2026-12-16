@@ -1,4 +1,4 @@
-name: Selection rollback candidate gate
+name: Selection rollback candidate gate (real GPU mutations and callback boundaries)
 on:
   push:
     branches: [stabilization/104-selection-transaction]
