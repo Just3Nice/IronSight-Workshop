@@ -4,6 +4,8 @@ change('  if (!gl) { $("#noGL").hidden = false;',
        '  api.fallbackSetGun104=noop.setGun;\n  if (!gl) { $("#noGL").hidden = false;')
 change('  api.online103=true;', '  api.online103=true;api.hadRenderer104=true;')
 change('async setGun(i,valid104) {', 'async setGun(i,valid104,before104) {')
+change('      want = i; $("#glLoading").hidden = false;',
+       '      if(valid104&&!valid104())return false;\n      want = i; $("#glLoading").hidden = false;')
 change('      const entering=WS.guns[g.gi]?.zone90',
        '      if(before104&&!before104())return false;\n      const entering=WS.guns[g.gi]?.zone90')
 start=s.index('async function selectGun(i) {')
