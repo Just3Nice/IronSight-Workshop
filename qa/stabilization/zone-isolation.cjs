@@ -35,6 +35,25 @@ fs.writeFileSync(file,source.replace(marker,marker+'window.zoneQA={WS,state,geo,
   const first=await read();assert.equal(first.zone,fixture.a);assert.equal(first.saved,fixture.a);assert.deepEqual(first.catalog,fixture.expected);
   await p.locator('#desk104 [data-doc="2"]').evaluate(b=>b.click());await p.waitForSelector('#desk104 [data-doc="2"][aria-selected=true]');
   const second=await read();assert.equal(second.zone,fixture.b);assert.equal(second.saved,fixture.b);assert.deepEqual(second.catalog,fixture.expected);
+  await p.locator('[data-act=save]').evaluate(b=>b.click());
+  await p.waitForSelector('[data-act=restore]:not([hidden])');
+  await p.waitForSelector('#desk104:not([inert])');
+  await p.reload();
+  await p.waitForSelector('#projects:not([inert])');
+  await p.waitForSelector('[data-act=restore]:not([hidden])',{state:'attached'});
+  await p.locator('[data-act=restore]').evaluate(b=>b.click());
+  await p.waitForSelector('#desk104:not([inert])');
+  await p.waitForFunction(()=>document.querySelectorAll('#desk104 [data-doc]').length===2);
+  const tabs=await p.locator('#desk104 [data-doc]').evaluateAll(nodes=>nodes.map(n=>n.dataset.doc));
+  const values=[];
+  for(const id of tabs){
+   await p.locator('#desk104 [data-doc="'+id+'"]').evaluate(b=>b.click());
+   await p.waitForSelector('#desk104 [data-doc="'+id+'"][aria-selected=true]');
+   const restored=await read();assert.equal(restored.saved,restored.zone);
+   assert.deepEqual(restored.catalog,fixture.expected);values.push(restored.zone);
+  }
+  assert.deepEqual(values,[fixture.a,fixture.b]);
+  console.log('ZONE_CHECKPOINT_QA '+JSON.stringify({restoredOverrides:values,distinct:true,catalogUnchanged:true,pass:true}));
   console.log('ZONE_ISOLATION_QA '+JSON.stringify({name:fixture.name,pieces:fixture.expected.length,rawAccepted:true,computedAccepted:true,metadataRejected:true,catalogUnchanged:true,firstOverride:first.zone,secondOverride:second.zone,pass:true}));
  }finally{await browser.close();fs.rmSync(file,{force:true})}
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1});
