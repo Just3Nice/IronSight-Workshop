@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),{chromium}=require('playwright-core');
 const source=fs.readFileSync('../Workshop_104.html','utf8'),marker='installWorkspace100();install101();initCaps();',file=path.resolve('../.known-model-integrity-qa.html');
 assert.equal(source.split(marker).length,2);
-fs.writeFileSync(file,source.replace(marker,marker+'window.modelQA104={captureProject,validateProjectLimits104,get desk(){return desk104},viewer,WS,state};'));
+fs.writeFileSync(file,source.replace(marker,marker+'window.modelQA104={captureProject,validateProjectLimits104,get desk(){return desk104},viewer,WS,state,modelPayloadConflict104,decodeGeometry,classify91};'));
 const results={browser:process.env.WORKSHOP_BROWSER||'chrome',cases:[]},baseline=process.env.EXPECT_BASELINE==='1';
 (async()=>{
  const browser=await chromium.launch({channel:results.browser,headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -38,6 +38,23 @@ const results={browser:process.env.WORKSHOP_BROWSER||'chrome',cases:[]},baseline
     },field);
     row.pageErrors=errors;results.cases.push(row);console.log('KNOWN_MODEL_QA '+JSON.stringify(row));assert.equal(errors.length,0);
    }finally{await ctx.close()}
+  }
+  if(!baseline){
+    const ctx=await browser.newContext(),p=await ctx.newPage();
+    try{
+      await p.goto(pathToFileURL(file).href);await p.waitForFunction(()=>window.modelQA104&&modelQA104.desk&&modelQA104.viewer.online103,null,{timeout:90000});
+      const derived=await p.evaluate(()=>{
+        const q=modelQA104,local=q.WS.guns.find((g,i)=>i!==q.state.gun&&!g.lazy&&g.parts?.length&&g.pieces?.length>1);
+        const before=JSON.stringify(local.pieces),saved=JSON.parse(JSON.stringify(local));
+        const zones=q.classify91(q.decodeGeometry(local)).a.map(p=>p.zone);
+        saved.pieces.forEach((p,i)=>p.z=zones[i]);
+        const computedAccepted=q.modelPayloadConflict104(saved,local,6)===null;
+        saved.pieces[0].z=(zones[0]+1)%4;
+        const arbitraryRejected=q.modelPayloadConflict104(saved,local,6)==='pieces';
+        return {different:before!==JSON.stringify(saved.pieces),computedAccepted,arbitraryRejected,unchanged:before===JSON.stringify(local.pieces)};
+      });console.log('DERIVED_ZONE_QA '+JSON.stringify(derived));
+      assert(derived.computedAccepted&&derived.arbitraryRejected&&derived.unchanged);
+    }finally{await ctx.close()}
   }
   results.completed=true;
   results.silentLoss=results.cases.filter(r=>r.accepted&&!r.preserved&&r.revertedToCatalog).map(r=>r.field);
