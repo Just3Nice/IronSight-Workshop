@@ -14,11 +14,13 @@
     "de",
     "ko"
   ],
-  "status": "Main dictionary classified; language drafts are not runtime-ready. Context-required fragments and technical candidates must be checked against call sites; supplemental entries remain pending.",
+  "status": "Main dictionary classified; dynamic templates require whole-message localization; runtime validation pending.",
   "counts": {
     "technical-candidate-do-not-integrate": 59,
     "language-reviewed-draft": 914,
-    "context-required": 41
+    "context-located-template-required": 31,
+    "context-unresolved": 4,
+    "non-ui-source-comment": 6
   },
   "entries": [
     {
@@ -70,7 +72,7 @@
     },
     {
       "sourceKey": "(older",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "(older",
         "ru": "(старший)",
@@ -78,7 +80,10 @@
         "de": "(älter)",
         "ko": "(오래)"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        1281
+      ]
     },
     {
       "sourceKey": "(pointer: coarse)",
@@ -1567,7 +1572,7 @@
     },
     {
       "sourceKey": "Click to place the",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "Click to place the",
         "ru": "Нажмите, чтобы разместить",
@@ -1575,7 +1580,10 @@
         "de": "Klicken Sie, um die",
         "ko": "을 클릭"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8251
+      ]
     },
     {
       "sourceKey": "Code & send",
@@ -3810,7 +3818,7 @@
     },
     {
       "sourceKey": "Now click the gun where the",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "Now click the gun where the",
         "ru": "Теперь нажмите на пистолет, где",
@@ -3818,7 +3826,10 @@
         "de": "Klicken Sie auf die Waffe, wo die",
         "ko": "이제 총을 클릭"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        10025
+      ]
     },
     {
       "sourceKey": "Now click the gun where the sticker should go.",
@@ -4428,7 +4439,7 @@
     },
     {
       "sourceKey": "Pick a sticker type, then",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "Pick a sticker type, then",
         "ru": "Выберите тип наклейки, затем",
@@ -4436,7 +4447,10 @@
         "de": "Wählen Sie einen Aufklebertyp, dann",
         "ko": "스티커 유형을 선택, 그 후에"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8263
+      ]
     },
     {
       "sourceKey": "Pick any colour",
@@ -4764,7 +4778,7 @@
     },
     {
       "sourceKey": "Reset zones on",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "Reset zones on",
         "ru": "Зоны сброса на",
@@ -4772,7 +4786,10 @@
         "de": "Zurücksetzen der Zonen am",
         "ko": "재설정 영역"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8784
+      ]
     },
     {
       "sourceKey": "Review queue",
@@ -5897,7 +5914,7 @@
     },
     {
       "sourceKey": "Start from one of the",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "Start from one of the",
         "ru": "Начнем с одного из",
@@ -5905,7 +5922,10 @@
         "de": "Beginnen Sie mit einem der",
         "ko": "시작 중 하나"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8967
+      ]
     },
     {
       "sourceKey": "Start from one of the ten Revival camos, then tune it, recolour its shapes, paint over it or rotate it.",
@@ -6226,7 +6246,7 @@
     },
     {
       "sourceKey": "The design on the",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "The design on the",
         "ru": "Дизайн на шее",
@@ -6234,7 +6254,10 @@
         "de": "Das Design auf der",
         "ko": "디자인에"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        10669
+      ]
     },
     {
       "sourceKey": "The flat tile below still shows your camo.",
@@ -6382,7 +6405,7 @@
     },
     {
       "sourceKey": "The team reviews every camo and answers under Your camos. Rather use Discord? Save the PNGs and post them in",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "The team reviews every camo and answers under Your camos. Rather use Discord? Save the PNGs and post them in",
         "ru": "Команда просматривает каждое камуфляж и отвечает под Вашим камуфляжем. Скорее используйте Discord? Сохраните PNG и разместите их в",
@@ -6390,7 +6413,10 @@
         "de": "Das Team überprüft jede Tarnung und Antworten unter Deine Tarnungen.",
         "ko": "팀은 모든 camo를 검토하고 당신의 camos의 답변을. Rather use Discord? PNG를 저장하고 그들에 게시"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        10853
+      ]
     },
     {
       "sourceKey": "The team reviews every camo before it goes in a launcher update.",
@@ -6846,7 +6872,7 @@
     },
     {
       "sourceKey": "Using your",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "Using your",
         "ru": "Используя свой",
@@ -6854,7 +6880,11 @@
         "de": "Mit Ihrer",
         "ko": "당신의 이름"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        7345,
+        7346
+      ]
     },
     {
       "sourceKey": "WEBKIT_EXT_texture_filter_anisotropic",
@@ -7259,7 +7289,7 @@
     },
     {
       "sourceKey": "a part to move it to",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "a part to move it to",
         "ru": "Часть, чтобы переместить его в",
@@ -7267,11 +7297,14 @@
         "de": "Ein Teil, um es zu bewegen",
         "ko": "그것을 이동 하는 부분"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8259
+      ]
     },
     {
       "sourceKey": "a part to pick its zone · drag to turn",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "a part to pick its zone · drag to turn",
         "ru": "Часть, чтобы выбрать свою зону · перетащить, чтобы повернуть",
@@ -7279,7 +7312,10 @@
         "de": "ein Teil, um seine Zone zu wählen · ziehen Sie sich um",
         "ko": "그 영역을 선택하기 위해 부분 · 턴을 드래그"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8260
+      ]
     },
     {
       "sourceKey": "a second pattern",
@@ -7459,7 +7495,7 @@
     },
     {
       "sourceKey": "by",
-      "status": "context-required",
+      "status": "context-unresolved",
       "original": {
         "en": "by",
         "ru": "через",
@@ -7467,7 +7503,7 @@
         "de": "durch",
         "ko": "으로"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "No unambiguous standalone call site confirmed; do not integrate automatically."
     },
     {
       "sourceKey": "can we add all the weapons",
@@ -7996,7 +8032,7 @@
     },
     {
       "sourceKey": "images (a canvas each, at most 1024 px), by the sticker",
-      "status": "context-required",
+      "status": "non-ui-source-comment",
       "original": {
         "en": "images (a canvas each, at most 1024 px), by the sticker",
         "ru": "изображения (каждый холст, максимум 1024 px), наклейкой",
@@ -8004,11 +8040,14 @@
         "de": "Bilder (jeweils eine Leinwand, höchstens 1024 px), durch den Aufkleber",
         "ko": "이미지 (각 캔버스, 대부분의 1024 px), 스티커에"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed source comment; do not translate at runtime.",
+      "sourceLines": [
+        5110
+      ]
     },
     {
       "sourceKey": "in",
-      "status": "context-required",
+      "status": "context-unresolved",
       "original": {
         "en": "in",
         "ru": "в",
@@ -8016,7 +8055,7 @@
         "de": "in",
         "ko": "으로"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "No unambiguous standalone call site confirmed; do not integrate automatically."
     },
     {
       "sourceKey": "in use",
@@ -8147,7 +8186,7 @@
     },
     {
       "sourceKey": "layers).",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "layers).",
         "ru": "слои).",
@@ -8155,11 +8194,14 @@
         "de": "Schichten.",
         "ko": "층)."
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        10104
+      ]
     },
     {
       "sourceKey": "layers.",
-      "status": "context-required",
+      "status": "context-unresolved",
       "original": {
         "en": "layers.",
         "ru": "слои.",
@@ -8167,7 +8209,7 @@
         "de": "Schichten.",
         "ko": "층."
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "No unambiguous standalone call site confirmed; do not integrate automatically."
     },
     {
       "sourceKey": "layers. Delete one to add another.",
@@ -8262,7 +8304,7 @@
     },
     {
       "sourceKey": "ll see the team",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "ll see the team",
         "ru": "Увидим команду",
@@ -8270,7 +8312,10 @@
         "de": "Wir sehen das Team",
         "ko": "ll는 팀을 볼"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        10644
+      ]
     },
     {
       "sourceKey": "low",
@@ -8459,7 +8504,7 @@
     },
     {
       "sourceKey": "of",
-      "status": "context-required",
+      "status": "context-unresolved",
       "original": {
         "en": "of",
         "ru": "из",
@@ -8467,7 +8512,7 @@
         "de": "von",
         "ko": "of"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "No unambiguous standalone call site confirmed; do not integrate automatically."
     },
     {
       "sourceKey": "off",
@@ -8507,7 +8552,7 @@
     },
     {
       "sourceKey": "on Layer",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "on Layer",
         "ru": "на уровне",
@@ -8515,7 +8560,11 @@
         "de": "über Schicht",
         "ko": "층의"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        6078,
+        6322
+      ]
     },
     {
       "sourceKey": "on the Ironsight Revival Discord.",
@@ -8748,7 +8797,7 @@
     },
     {
       "sourceKey": "paired)",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "paired)",
         "ru": "в паре",
@@ -8756,7 +8805,10 @@
         "de": "gepaart",
         "ko": "묶음)"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8242
+      ]
     },
     {
       "sourceKey": "part",
@@ -8912,7 +8964,7 @@
     },
     {
       "sourceKey": "s box in the texture, inside the triangle",
-      "status": "context-required",
+      "status": "non-ui-source-comment",
       "original": {
         "en": "s box in the texture, inside the triangle",
         "ru": "s коробка в текстуре, внутри треугольника",
@@ -8920,11 +8972,14 @@
         "de": "s Box in der Textur, innerhalb des Dreiecks",
         "ko": "텍스처에 상자, 삼각형 내부"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed source comment; do not translate at runtime.",
+      "sourceLines": [
+        10503
+      ]
     },
     {
       "sourceKey": "s light and dark (crevices low), for weapons without the game",
-      "status": "context-required",
+      "status": "non-ui-source-comment",
       "original": {
         "en": "s light and dark (crevices low), for weapons without the game",
         "ru": "Свет и тьма (нижние кости) для оружия без игры",
@@ -8932,11 +8987,14 @@
         "de": "s hell und dunkel (spalten niedrig), für Waffen ohne das Spiel",
         "ko": "s 빛과 어두운 (낮은 장치), 게임없이 무기"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed source comment; do not translate at runtime.",
+      "sourceLines": [
+        1904
+      ]
     },
     {
       "sourceKey": "s my own work: no logos, brands or other people",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "s my own work: no logos, brands or other people",
         "ru": "Моя собственная работа: никаких логотипов, брендов или других людей",
@@ -8944,11 +9002,14 @@
         "de": "s meine eigene Arbeit: keine Logos, Marken oder andere Menschen",
         "ko": "s 나의 자신의 일: 로고 없음, 상표 또는 다른 사람"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        1228
+      ]
     },
     {
       "sourceKey": "s texture (or the player",
-      "status": "context-required",
+      "status": "non-ui-source-comment",
       "original": {
         "en": "s texture (or the player",
         "ru": "текстура (или игрок)",
@@ -8956,11 +9017,14 @@
         "de": "Textur (oder der Spieler)",
         "ko": "s 짜임새 (또는 플레이어"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed source comment; do not translate at runtime.",
+      "sourceLines": [
+        7265
+      ]
     },
     {
       "sourceKey": "s this gun",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "s this gun",
         "ru": "Этот пистолет",
@@ -8968,11 +9032,14 @@
         "de": "S this gun",
         "ko": "s 이 총"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        10182
+      ]
     },
     {
       "sourceKey": "s update service) load the first time they",
-      "status": "context-required",
+      "status": "non-ui-source-comment",
       "original": {
         "en": "s update service) load the first time they",
         "ru": "s Update Service) загрузить в первый раз",
@@ -8980,11 +9047,14 @@
         "de": "s Update-Service) laden Sie das erste Mal, wenn sie",
         "ko": "s 갱신 서비스)는 첫번째로 그(것)들을 적재합니다"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed source comment; do not translate at runtime.",
+      "sourceLines": [
+        2640
+      ]
     },
     {
       "sourceKey": "save the game texture and the UV map, paint at full size in any art program (Krita is free) with the UV map as a top layer, then load your painting with",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "save the game texture and the UV map, paint at full size in any art program (Krita is free) with the UV map as a top layer, then load your painting with",
         "ru": "сохранить текстуру игры и УФ-карту, нарисовать в полном размере в любой художественной программе (Krita бесплатна) с УФ-картой в качестве верхнего слоя, затем загрузить свою картину с помощью",
@@ -8992,7 +9062,10 @@
         "de": "Speichern Sie die Spieltextur und die UV-Karte, malen Sie in voller Größe in jedem Kunstprogramm (Krita ist kostenlos) mit der UV-Karte als oberste Schicht und laden Sie dann Ihr Gemälde mit",
         "ko": "게임 질감과 UV지도를 저장하고, 모든 예술 프로그램에 있는 풀 사이즈에 페인트 (Krita는 자유롭습니다) UV 지도로 최고 층으로, 그 후에 당신의 회화를 적재하십시오"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        885
+      ]
     },
     {
       "sourceKey": "see-through",
@@ -9124,7 +9197,7 @@
     },
     {
       "sourceKey": "should go.",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "should go.",
         "ru": "Пойдем.",
@@ -9132,7 +9205,13 @@
         "de": "sollte gehen.",
         "ko": "should go."
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        1179,
+        10025,
+        10038,
+        10053
+      ]
     },
     {
       "sourceKey": "show it",
@@ -9347,7 +9426,7 @@
     },
     {
       "sourceKey": "t square, so it was stretched to fit: the game",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "t square, so it was stretched to fit: the game",
         "ru": "t квадрат, так что он был растянут в соответствии: игра",
@@ -9355,7 +9434,10 @@
         "de": "t Quadrat, so wurde es gestreckt, um zu passen: das Spiel",
         "ko": "t 평방, 그래서 그것은 적합 스트레칭했다 : 게임"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        7346
+      ]
     },
     {
       "sourceKey": "tag",
@@ -9392,7 +9474,7 @@
     },
     {
       "sourceKey": "texture on the",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "texture on the",
         "ru": "текстура на",
@@ -9400,11 +9482,14 @@
         "de": "Textur auf der",
         "ko": "텍스처"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        7345
+      ]
     },
     {
       "sourceKey": "the composite below i",
-      "status": "context-required",
+      "status": "non-ui-source-comment",
       "original": {
         "en": "the composite below i",
         "ru": "Композит ниже i",
@@ -9412,11 +9497,14 @@
         "de": "der Verbundwerkstoff unter i",
         "ko": "아래 복합물"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed source comment; do not translate at runtime.",
+      "sourceLines": [
+        5598
+      ]
     },
     {
       "sourceKey": "the gun to place the",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "the gun to place the",
         "ru": "Оружие, чтобы поместить",
@@ -9424,11 +9512,14 @@
         "de": "Die Waffe, um die",
         "ko": "총을 배치"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8263
+      ]
     },
     {
       "sourceKey": "the gun · drag to turn",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "the gun · drag to turn",
         "ru": "Оружие: перетаскивать",
@@ -9436,7 +9527,10 @@
         "de": "Die Waffe · Drag to Turn",
         "ko": "총 · 턴"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8263
+      ]
     },
     {
       "sourceKey": "the main camo",
@@ -9497,7 +9591,7 @@
     },
     {
       "sourceKey": "to move it into the selected zone;",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "to move it into the selected zone;",
         "ru": "переместить его в выбранную зону;",
@@ -9505,7 +9599,10 @@
         "de": "Um es in die ausgewählte Zone zu bewegen;",
         "ko": "선택한 영역으로 이동하기;"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        1131
+      ]
     },
     {
       "sourceKey": "too big",
@@ -9610,7 +9707,7 @@
     },
     {
       "sourceKey": "where it should go. No logos, real brands or other people's art.",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "where it should go. No logos, real brands or other people's art.",
         "ru": "Там, где должно быть. Никаких логотипов, настоящих брендов или чужого искусства.",
@@ -9618,7 +9715,10 @@
         "de": "Keine Logos, echte Marken oder Kunst anderer Leute.",
         "ko": "어디로 가야. 로고, 실제 브랜드 또는 다른 사람의 예술이 없습니다."
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        1179
+      ]
     },
     {
       "sourceKey": "where you paint.\" : \"This layer shows",
@@ -9729,7 +9829,7 @@
     },
     {
       "sourceKey": "· click to move it to",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "· click to move it to",
         "ru": "• Нажмите, чтобы переместить его",
@@ -9737,7 +9837,10 @@
         "de": "· Klicken Sie, um es zu verschieben",
         "ko": "· 이동을 클릭합니다"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8243
+      ]
     },
     {
       "sourceKey": "· drag to turn",
@@ -9759,7 +9862,7 @@
     },
     {
       "sourceKey": "· in",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "· in",
         "ru": "· в",
@@ -9767,7 +9870,10 @@
         "de": "· in",
         "ko": "·"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8243
+      ]
     },
     {
       "sourceKey": "· shift-drag to paint · drag to turn",
@@ -9789,7 +9895,7 @@
     },
     {
       "sourceKey": "· tried on",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "· tried on",
         "ru": "· Попробовал",
@@ -9797,7 +9903,10 @@
         "de": "· probiert",
         "ko": "· 에 시도"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        10746
+      ]
     },
     {
       "sourceKey": "· Выбрано:",
@@ -9819,7 +9928,7 @@
     },
     {
       "sourceKey": "· изменится",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "change",
         "ru": "· изменится",
@@ -9827,7 +9936,10 @@
         "de": "Änderung",
         "ko": "change"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        3225
+      ]
     },
     {
       "sourceKey": "· правка",
@@ -13151,7 +13263,7 @@
     },
     {
       "sourceKey": "из",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "from",
         "ru": "из",
@@ -13159,7 +13271,10 @@
         "de": "von",
         "ko": "으로"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        3225
+      ]
     },
     {
       "sourceKey": "моделей и скинов,",
@@ -13255,7 +13370,7 @@
     },
     {
       "sourceKey": "скинов для",
-      "status": "context-required",
+      "status": "context-located-template-required",
       "original": {
         "en": "skin",
         "ru": "скинов для",
@@ -13263,7 +13378,10 @@
         "de": "Haut",
         "ko": "뚱 베어"
       },
-      "reviewNote": "Incomplete or context-dependent source string. Locate full UI sentence and interpolation before translation; do not integrate verbatim."
+      "reviewNote": "Confirmed call site; replace full sentence/template rather than translating fragment independently.",
+      "sourceLines": [
+        8962
+      ]
     },
     {
       "sourceKey": "↑ Up",
