@@ -16,6 +16,8 @@ New-Item -ItemType Directory -Path $content | Out-Null
 foreach ($relative in $required) {
     Copy-Item -LiteralPath (Join-Path $root $relative) -Destination $content
 }
+# Generate the isolated 105 candidate; preserve the original 104 bytes for parity checks.
+& (Join-Path $PSScriptRoot 'Patch-Catalog105.ps1') -Source (Join-Path $content 'Workshop_104.html') -Destination (Join-Path $content 'Workshop_105.html')
 # Reassemble the existing tracked gallery directly into the distribution.
 # Use the exact same byte order and SHA-256 as prepare.py; do not change the checkout.
 $gallery = Join-Path $content 'gallery90.js'

@@ -23,7 +23,7 @@ jobs:
           & ./desktop105/Build-Workshop105.ps1
           $dir = Get-ChildItem -Directory -Filter 'dist105-*' | Sort-Object Name -Descending | Select-Object -First 1
           if (-not $dir) { throw 'No distribution directory' }
-          foreach ($file in @('Workshop105.exe','content/Workshop_104.html','content/opt90.js','content/gallery90.js')) {
+          foreach ($file in @('Workshop105.exe','content/Workshop_104.html','content/Workshop_105.html','content/opt90.js','content/gallery90.js')) {
             if (-not (Test-Path -LiteralPath (Join-Path $dir.FullName $file) -PathType Leaf)) {
               throw "Missing publish output: $file"
             }

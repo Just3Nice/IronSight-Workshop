@@ -60,7 +60,7 @@ internal sealed class WorkshopWindow : Form
         try
         {
             var folder = Path.Combine(AppContext.BaseDirectory, "content");
-            if (!File.Exists(Path.Combine(folder, "Workshop_104.html")))
+            if (!File.Exists(Path.Combine(folder, "Workshop_105.html")))
                 throw new FileNotFoundException("Editor content is missing. Run Build-Workshop105.ps1.");
             var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "IronSightWorkshop", "105-test", "WebView2");
@@ -95,7 +95,7 @@ internal sealed class WorkshopWindow : Form
                 if (reportPath != null && !finished)
                     await ProbeAsync(core);
             };
-            core.Navigate("https://" + Host + "/Workshop_104.html");
+            core.Navigate("https://" + Host + "/Workshop_105.html");
         }
         catch (Exception ex)
         {
@@ -129,7 +129,8 @@ internal sealed class WorkshopWindow : Form
                 webgl: false, localStorage: false, indexedDB: false, opt90: false,
                 galleryResource: false, galleryInitialized: false, gameModelsDialog: false, skinCatalogDialog: false,
                 catalogEmbeddedPreview: false, catalogThumbnails: false, catalogMissingDisabled: false,
-                catalogFolderRejectsInvalid: false, catalogZipRejectsInvalid: false
+                catalogFolderRejectsInvalid: false, catalogZipRejectsInvalid: false,
+                catalogReadyGate: false, catalogCloseReset: false
               };
               let renderer = null, vendor = null, storageError = null;
               try {
@@ -210,6 +211,12 @@ internal sealed class WorkshopWindow : Form
                     catalog.enabledRows = skin.querySelectorAll('.list94 button:enabled').length;
                     catalog.disabledRows = skin.querySelectorAll('.list94 button:disabled').length;
                     catalog.previews = [];
+                    let earlyOpen = false;
+                    const gate = el('go94');
+                    const gateObserver = new MutationObserver(()=>{
+                      if(!gate.disabled && canvas.dataset.ready !== skin.querySelector('.list94 .active')?.dataset.id) earlyOpen = true;
+                    });
+                    gateObserver.observe(gate,{attributes:true,attributeFilter:['disabled']});
                     for (const id of ['qbz95','v-m4a1-ice']) {
                       filter(id);
                       const button = find(id);
@@ -236,6 +243,8 @@ internal sealed class WorkshopWindow : Form
                       x.pixels?.covered>0 && x.pixels?.colours>1 && x.rawPixels?.covered>0 && x.rawPixels?.colours>1 &&
                       /[1-9][0-9]* × [1-9][0-9]*.*[1-9][0-9]* △/.test(x.facts));
                     checks.catalogThumbnails = catalog.previews.every(x=>x.thumbnail);
+                    checks.catalogReadyGate = !earlyOpen && catalog.previews.every(x=>x.ready && x.openEnabled);
+                    gateObserver.disconnect();
                     filter('m93r');
                     checks.catalogMissingDisabled = !!find('m93r') && find('m93r').disabled;
                     const folder = skin.querySelector('input[webkitdirectory]');
@@ -250,7 +259,9 @@ internal sealed class WorkshopWindow : Form
                     const zipDone = await waitFor(()=>!el('zip103').disabled && !el('folder94').disabled);
                     catalog.invalidZipMessage = skin.querySelector('footer').textContent;
                     checks.catalogZipRejectsInvalid = zipDone && /Check the ZIP and file versions|Проверьте ZIP и версии файлов|Vérifiez le ZIP|ZIP und Dateiversionen|ZIP과 파일 버전/.test(catalog.invalidZipMessage);
+                    filter('qbz95');
                     el('exit94').click();
+                    checks.catalogCloseReset = await waitFor(()=>gate.disabled && !canvas.dataset.ready);
                   }
                 }
               } catch (e) { catalogError = String(e); }

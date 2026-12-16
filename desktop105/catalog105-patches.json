@@ -1,0 +1,32 @@
+[
+  {
+    "id": "catalog-1",
+    "old": "const shape=importedModels.get(g.geo);\n  if(shape)g={...g,parts:shape.parts,pieces:shape.pieces,edge:shape.edge}",
+    "new": "let shape=importedModels.get(g.geo);\n  if(!shape&&/^geo-[a-z0-9]{1,30}$/.test(g.geo)){\n   if(LB)shape=await LB.call('gun',{gun:g.geo});\n   else{const response=await fetch('guns/'+g.geo+'.json');if(response.ok)shape=await response.json()}\n  }\n  if(shape&&Array.isArray(shape.parts)&&Array.isArray(shape.pieces))g={...g,parts:shape.parts,pieces:shape.pieces,edge:shape.edge}"
+  },
+  {
+    "id": "catalog-2",
+    "old": "go.disabled=false;renderer??=preview94(q('canvas'));",
+    "new": "renderer??=preview94(q('canvas'));"
+  },
+  {
+    "id": "catalog-3",
+    "old": "if(turn===rank&&info){\n    renderer.mode(raw);hint.textContent=t(7);",
+    "new": "if(turn===rank&&box.open&&chosen===r&&info&&stage.dataset.ready===r.id){\n    renderer.mode(raw);hint.textContent=t(7);go.disabled=false;"
+  },
+  {
+    "id": "catalog-4",
+    "old": "}catch(err){if(turn===rank){fail.set(r.id,err.message);hint.textContent=reason102(err)+' · '+r.id;refresh103()}}",
+    "new": "}catch(err){if(turn===rank){go.disabled=true;renderer?.reset();fail.set(r.id,err.message);hint.textContent=reason102(err)+' · '+r.id;refresh103()}}"
+  },
+  {
+    "id": "catalog-5",
+    "old": "go.onclick=async()=>{if(!chosen)return;const r=chosen;go.disabled=true;try{if(await selectGun(WS.guns.indexOf(model(r)))){remember103(r.id);box.close()}else status.textContent=t(14)}finally{if(chosen===r)go.disabled=false}};",
+    "new": "go.onclick=async()=>{if(!box.open||go.disabled||!chosen||stage.dataset.ready!==chosen.id)return;const r=chosen,turn=rank;go.disabled=true;try{if(await selectGun(WS.guns.indexOf(model(r)))){remember103(r.id);if(turn===rank&&box.open)box.close()}else if(turn===rank)status.textContent=t(14)}finally{if(turn===rank&&box.open&&chosen===r&&stage.dataset.ready===r.id&&!lost103.has(stage))go.disabled=false}};"
+  },
+  {
+    "id": "catalog-6",
+    "old": "box.onclose=()=>{cancelCards();rank++;renderer?.reset();miniature?.reset()};",
+    "new": "box.onclose=()=>{if(box.open)return;cancelCards();rank++;go.disabled=true;chosen=null;renderer?.reset();miniature?.reset()};"
+  }
+]
