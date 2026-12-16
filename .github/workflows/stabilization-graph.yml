@@ -43,12 +43,13 @@ jobs:
               row['changed_paths_vs_production_merge_base']=git('diff','--name-status',mb,sha).stdout.splitlines() if mb else None
               branches.append(row)
           prs=[]
+          remote_heads={b['name']:b['sha'] for b in inventory['branches']}
           for p in inventory['open_pull_requests']:
-              base,head=p['base_sha'],p['head_sha']
+              base,head=remote_heads.get(p['base'],p['base_sha']),p['head_sha']
               stats=ancestry(base,head)
               merge=git('merge-tree','--write-tree','--name-only',base,head,check=False)
               state={0:'clean',1:'conflict'}.get(merge.returncode,'error')
-              prs.append({**p,**stats,'merge_tree_status':state,
+              prs.append({**p,**stats,'actual_base_sha':base,'base_snapshot_stale':base!=p['base_sha'],'merge_tree_status':state,
                   'merge_tree_diagnostics':merge.stdout.splitlines()[1:]+merge.stderr.splitlines(),
                   'changed_paths':git('diff','--name-status',stats['merge_base'],head).stdout.splitlines() if stats['merge_base'] else None,
                   'commits':git('log','--format=%H%x09%s',base+'..'+head).stdout.splitlines()})
@@ -63,6 +64,7 @@ jobs:
           result={'branches':len(branches),'prs':len(prs),'merge_tree':dict(collections.Counter(p['merge_tree_status'] for p in prs)),
               'branches_fully_ancestor_of_production':sum(b['vs_production']['ahead']==0 for b in branches),
               'branches_fully_ancestor_of_main':sum(b['vs_main']['ahead']==0 for b in branches),
+              'stale_pr_base_snapshots':sum(p['base_snapshot_stale'] for p in prs),
               'production_prs':len(equivalent),
               'production_prs_with_patch_equivalence':[p['number'] for p in equivalent if p['equivalent_commits']],
               'production_conflicts':[p['number'] for p in prs if p['base']=='feature/studio-104' and p['merge_tree_status']=='conflict']}
