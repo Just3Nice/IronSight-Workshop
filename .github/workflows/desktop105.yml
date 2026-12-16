@@ -9,6 +9,18 @@ on:
 permissions:
   contents: read
 jobs:
+  texture-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tested image decoder
+        run: python -m pip install --disable-pip-version-check Pillow==12.3.0
+      - name: Exact RGBA comparison regressions (synthetic only)
+        run: python desktop105/Test-Audit-Texture105.py
   windows-build:
     runs-on: windows-latest
     timeout-minutes: 20
@@ -83,4 +95,13 @@ jobs:
           $shard = [int]$env:WORKSHOP105_CATALOG_SHARD
           $expected = if ($shard -eq 0) { 93 } else { 92 }
           if ($audit.shard -ne $shard -or $audit.inventory -ne $true -or $audit.total -ne 369 -or $audit.expected -ne $expected -or $audit.passed -ne $expected -or @($audit.failed).Count -ne 0) { throw 'Catalog shard coverage mismatch' }
+          # Explicitly require the critical Stage 4 checks, even if the probe accidentally omits them.
+          foreach ($check in @('gameModelsInventory','gameModelsPayloadShard','gameModelsRenderShard')) {
+            if ($result.probe.checks.$check -ne $true) { throw "Game Models check missing or failed: $check" }
+          }
+          $game = $result.probe.catalog.gameRender
+          $gameExpected = if ($shard -eq 3) { 140 } else { 141 }
+          if ($game.shard -ne $shard -or $game.total -ne 563 -or $game.expected -ne $gameExpected -or $game.passed -ne $gameExpected -or @($game.failed).Count -ne 0) { throw 'Game Models shard coverage mismatch' }
+          if ($shard -eq 0 -and $result.probe.checks.gameModelsLongSession -ne $true) { throw 'Long session check missing or failed' }
+          if ($shard -eq 1 -and $result.probe.checks.workshopExportImport -ne $true) { throw 'Export import check missing or failed' }
       # No game assets or distribution binaries are uploaded.
