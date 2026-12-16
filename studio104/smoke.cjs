@@ -458,6 +458,37 @@ async function main(){
  }
  console.log('PASS export guards reject oversized/invalid projects before download and accept the exact size boundary');
 
+ // Fault injection through actual .workshop import/export, including a model
+ // already present in the catalog that prepareProject would otherwise skip.
+ const digestGeometry104=()=>{const data=ctx.captureProject();delete data.saved;return JSON.stringify(data)};
+ const geomBaseline104=digestGeometry104(),geomRuntime104=ctx.runtime(),geomMenu104=q('#gunMenu').value;
+ const geomData104=JSON.parse(geomBaseline104);
+ const geomModel104=geomData104.models.find(g=>g.name===ctx.gunName());
+ assert(geomModel104?.parts.length);
+ const geomPart104=geomModel104.parts[0],geomGun104=WS.guns[state.gun],geomLive104=geomGun104.parts[0];
+ const corruptGeometry104=(part,key)=>{
+  const bytes=Buffer.from(part[key],'base64');
+  if(key==='pos')bytes.writeFloatLE(NaN,0);
+  else if(key==='idx')bytes.writeUInt16LE(Math.floor(Buffer.from(part.pos,'base64').length/12),0);
+  else bytes[0]=geomGun104.pieces.length;
+  return bytes.toString('base64');
+ };
+ const faultsGeometry104=['pos','idx'];
+ if(geomPart104.pid&&geomGun104.pieces.length<256)faultsGeometry104.push('pid');
+ for(const key of faultsGeometry104){
+  const corrupted=JSON.parse(geomBaseline104);
+  const part=corrupted.models.find(g=>g.name===ctx.gunName()).parts[0];
+  part[key]=corruptGeometry104(part,key);
+  await assert.rejects(ctx.openProject(corrupted,true),/лимит ресурсов проекта/i);
+  assert.equal(digestGeometry104(),geomBaseline104);assert.deepEqual(ctx.runtime(),geomRuntime104);assert.equal(q('#gunMenu').value,geomMenu104);
+  let calls=0;const originalSave=ctx.replaceSave(()=>{calls++}),originalValue=geomLive104[key];
+  try{geomLive104[key]=part[key];ctx.downloadProject();assert.equal(calls,0);assert.match(q('#projectStatus').textContent,/лимит ресурсов проекта/i)}
+  finally{geomLive104[key]=originalValue;ctx.replaceSave(originalSave)}
+  assert.equal(digestGeometry104(),geomBaseline104);
+ }
+ console.log('PASS geometry contents rejected by actual import and export for known models; live state unchanged: '+faultsGeometry104.join(','));
+
+
  const brushKey104=ctx.gunName(),oldSurface104=ctx.surfaces.get(brushKey104);
  const brushSurface104=ctx.newSurface(d.createElement('canvas'),false);
  ctx.surfaces.set(brushKey104,brushSurface104);
