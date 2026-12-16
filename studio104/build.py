@@ -136,6 +136,7 @@ change("available:!!ready(r),importError:", "solidSource4x4:mono104.has(r.id),av
 change('</head>', '<style>\n'+(here/'tabs.css').read_text()+'</style>\n</head>')
 s=s.replace('Workshop 0.103','Workshop 0.104').replace('Workshop_103','Workshop_104')
 exec((here/"fixes.py").read_text())
+exec((here/"selection.py").read_text())
 out=(root if base.parent==root else here)/'Workshop_104.html'
 if '--check' in sys.argv:assert out.read_bytes()==s.encode()
 else:out.write_bytes(s.encode())
