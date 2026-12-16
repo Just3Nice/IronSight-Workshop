@@ -1,4 +1,4 @@
-name: Zone override isolation audit
+name: Zone override isolation and checkpoint audit
 on:
   push:
     branches: [stabilization/workshop-104]
