@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IronSight · Проверка редакторов</title>
+<style>
+*{box-sizing:border-box}body{background:#10161f;color:#e8eff7;font:16px/1.55 system-ui;max-width:860px;margin:6vh auto;padding:20px}h1{line-height:1.2}small{color:#7edbca;letter-spacing:.08em}p,output{color:#bbc8d9}button,.open{background:#315272;border:0;border-radius:8px;padding:12px 16px;color:white;font:inherit;cursor:pointer;display:inline-block;margin:4px 4px 4px 0}button:last-child{background:#70e0c1;color:#10161f;font-weight:600}button:disabled{opacity:.45;cursor:default}.open input{position:absolute;width:1px;opacity:0}.open:focus-within{outline:2px solid white}section label{display:block;background:#1b2636;padding:14px;border-radius:8px;margin:8px 0;overflow-wrap:anywhere;cursor:pointer}input{accent-color:#70e0c1}output{display:block;margin:16px 0}section span{display:block;font-size:13px;color:#abc2dc;margin-left:23px}
+</style>
+<small>IRONSIGHT &nbsp; / &nbsp; ЛОКАЛЬНАЯ ПРОВЕРКА</small>
+<h1>Weapon Workshop и Map Maker</h1>
+<p>Выберите распакованную папку Tools или отдельные HTML. Браузер может назвать выбор папки загрузкой. Страница работает локально, без сети. Содержимое файлов не запускается.</p>
+<label class="open">Выбрать папку<input type="file" webkitdirectory multiple id="folder"></label>
+<label class="open">Добавить HTML<input type="file" multiple accept=".html,.htm" id="pages"></label>
+<button id="clear">Очистить</button>
+<output id="status" aria-live="polite">Ожидаю выбора файлов.</output>
+<section id="list"></section>
+<p>Отметьте только страницы редакторов. В отчёт входят номера, размеры, версии и SHA-256. В ZIP также войдут отмеченные HTML с полным содержимым. Проверьте их перед передачей. Игровые архивы и внешние скрипты не собираются.</p>
+<footer><button disabled id="report">Скачать отчёт</button><button disabled id="pack">Скачать Editors.zip</button></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), rows=[], enc=new TextEncoder();
+const selected=()=>rows.filter(r=>r.box.checked);
+let busy=false;
+function refresh(){
+ const n=selected().length;
+ $('report').disabled=busy||!rows.length;
+ $('pack').disabled=busy||!n||n>6;
+ for(const id of ['folder','pages','clear'])$(id).disabled=busy;
+ $('status').textContent='Найдено страниц — '+rows.length+'. Выбрано — '+n+' из 6 возможных.';
+}
+$('clear').onclick=()=>{rows.length=0;$('list').replaceChildren();refresh()};
+async function scan(input){
+ if(busy)return;
+ busy=true;refresh();$('status').textContent='Проверяю HTML…';
+ let skipped=0;
+ for(const file of input.files){
+ const path=file.webkitRelativePath||file.name;
+ if(!/\.html?$/i.test(path)||/(^|\/)(profiles?|accounts?|webview2|ebwebview|cache|user data|local storage|node_modules|indexeddb|\.git)(\/|$)/i.test(path))continue;
+ if(file.size>32*1024**2||rows.length>=64||rows.reduce((n,r)=>n+r.info.size,file.size)>128*1024**2){skipped++;continue}
+ try{
+ const buf=await file.arrayBuffer(),html=new TextDecoder().decode(buf);
+ const title=html.match(/<title[^>]*>([^<]{1,250})<\/title>/i)?.[1]||'';
+ const hint=title+' '+path.split('/').slice(-2).join('/');
+ const kind=/map[ _-]?(maker|editor)|\bmaps?\//i.test(hint)?'MapMaker':/workshop/i.test(hint)||/function\s+setExplode\(/.test(html)?'Workshop':'HTML';
+ if(kind==='HTML'&&input.id==='folder'&&!/^index\.html?$/i.test(file.name))continue;
+ const sha256=!crypto.subtle?'':Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(rows.some(r=>{
+  if(sha256)return r.info.sha256===sha256;
+  if(r.buf.byteLength!==buf.byteLength)return false;
+  const a=new Uint8Array(r.buf),b=new Uint8Array(buf);
+  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;
+  return true
+ }))continue;
+ const info={id:rows.length+1,candidate:kind,titleVersion:title.match(/\b\d+\.\d+(?:\.\d+)?\b/)?.[0]||'',size:file.size,sha256,exactWorkshop0131:sha256==='090cc74fb40398573ea0998ea4793b05d7392f262c114288da246fe85c10ad97'};
+ const label=document.createElement('label'),box=document.createElement('input'),detail=document.createElement('span');
+ box.type='checkbox';box.onchange=refresh;
+ detail.textContent=path+' · '+file.size+' Б · '+(sha256.slice(0,12)||'SHA-256 недоступен');
+ label.append(box,' '+kind+' '+info.titleVersion+(info.exactWorkshop0131?' · подтверждена 0.13.1':''),detail);
+ $('list').append(label);rows.push({info,box,buf});
+ if(rows.length>=64){$('status').textContent='Выберите более узкую папку.';break}
+ }catch{skipped++}
+ }
+ input.value='';busy=false;refresh();
+ if(skipped)$('status').textContent+=' Пропущено из-за размера или ошибки чтения — '+skipped+'.';
+ if(rows.length>=64)$('status').textContent+=' Достигнут предел. Очистите список и выберите меньшую папку.';
+ if(!rows.length)$('status').textContent+=' Попробуйте выбрать index.html вручную в Chrome или Edge.';
+}
+for(const id of ['pages','folder'])$(id).onchange=e=>scan(e.target);
+function download(name,blob){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+const inventory=items=>enc.encode(JSON.stringify({schema:1,editors:items.map(r=>r.info)},null,2));
+$('report').onclick=()=>download('inventory.json',new Blob([inventory(selected().length?selected():rows)]));
+// ZIP store, ASCII entry names only. Write original bytes without re-encoding HTML.
+const crcTable=Uint32Array.from({length:256},(_,v)=>{for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);return v});
+const u16=n=>[n&255,(n>>>8)&255],u32=n=>[...u16(n),...u16(n>>>16)];
+$('pack').onclick=()=>{
+ const items=selected(),files=[['inventory.json',inventory(items)],...items.map(({info,buf})=>[info.candidate+'-'+info.id+'.html',new Uint8Array(buf)])];
+ const body=[],dir=[];let offset=0;
+ for(const [name,bytes] of files){
+ let crc=-1;for(const b of bytes)crc=crcTable[(crc^b)&255]^(crc>>>8);
+ const n=enc.encode(name),h=[20,0,0,0,0,0,0,0,33,0,...u32(~crc),...u32(bytes.length),...u32(bytes.length),...u16(n.length),0,0];
+ const local=Uint8Array.of(80,75,3,4,...h,...n);body.push(local,bytes);
+ dir.push(80,75,1,2,20,0,...h,...new Array(10).fill(0),...u32(offset),...n);
+ offset+=local.length+bytes.length;
+ }
+ const end=Uint8Array.of(80,75,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(dir.length),...u32(offset),0,0);
+ download('Editors.zip',new Blob([...body,new Uint8Array(dir),end],{type:'application/zip'}))
+};
+</script></html>
