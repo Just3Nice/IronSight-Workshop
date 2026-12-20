@@ -32,7 +32,7 @@ $('clear').onclick=()=>{rows.length=0;$('list').replaceChildren();refresh()};
 async function scan(input){
  if(busy)return;
  busy=true;refresh();$('status').textContent='Проверяю HTML…';
- let skipped=0;
+ let skipped=0,selfSkipped=false;
  for(const file of input.files){
  const path=file.webkitRelativePath||file.name;
  if(!/\.html?$/i.test(path)||/(^|\/)(profiles?|accounts?|webview2|ebwebview|cache|user data|local storage|node_modules|indexeddb|\.git)(\/|$)/i.test(path))continue;
@@ -40,6 +40,7 @@ async function scan(input){
  try{
  const buf=await file.arrayBuffer(),html=new TextDecoder().decode(buf);
  const title=html.match(/<title[^>]*>([^<]{1,250})<\/title>/i)?.[1]||'';
+ if(title.trim()==='IronSight · Проверка редакторов'){selfSkipped=true;continue}
  const hint=title+' '+path.split('/').slice(-2).join('/');
  const kind=/map[ _-]?(maker|editor)|\bmaps?\//i.test(hint)?'MapMaker':/workshop/i.test(hint)||/function\s+setExplode\(/.test(html)?'Workshop':'HTML';
  if(kind==='HTML'&&input.id==='folder'&&!/^index\.html?$/i.test(file.name))continue;
@@ -63,7 +64,8 @@ async function scan(input){
  input.value='';busy=false;refresh();
  if(skipped)$('status').textContent+=' Пропущено из-за размера или ошибки чтения — '+skipped+'.';
  if(rows.length>=64)$('status').textContent+=' Достигнут предел. Очистите список и выберите меньшую папку.';
- if(!rows.length)$('status').textContent+=' Попробуйте выбрать index.html вручную в Chrome или Edge.';
+ if(selfSkipped)$('status').textContent+=' Сам сканер исключён.';
+ if(!rows.length)$('status').textContent+=' Выберите папку установленного комплекта Tools или его подпапку ui. В папке original-tools находятся только файлы сканера.';
 }
 for(const id of ['pages','folder'])$(id).onchange=e=>scan(e.target);
 function download(name,blob){
