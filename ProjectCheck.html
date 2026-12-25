@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revival · Project Check</title>
+<style>
+*{box-sizing:border-box}body{background:#10151c;color:#edf3f8;max-width:1080px;margin:auto;padding:4vh 5vw;font:15px/1.55 system-ui}header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}header b{letter-spacing:.13em;color:#88e1ce;font-size:13px}h1{font-size:clamp(25px,5vw,39px);line-height:1.1;letter-spacing:-.03em;margin:32px 0 10px}p,small{color:#b9c7d6}button,select{background:#243141;color:inherit;font:inherit;border:1px solid #394c60;border-radius:8px;padding:8px 12px;cursor:pointer}button:disabled{opacity:.45}button:hover:enabled,select:hover{border-color:#84dfcb}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}label{display:block;border:1px dashed #57708a;padding:18px;background:#19232e;border-radius:12px;min-width:0;cursor:pointer}label:hover,label:focus-within,label.over{border-color:#8cf6d9;background:#203540}label b{display:block;color:#8ce4d0}label span{display:block;overflow-wrap:anywhere;margin:15px 0;font-size:18px;font-weight:600}input{width:1px;height:1px;position:absolute;opacity:0}#save{background:#89e1ce;color:#0b2421;font-weight:600}article{padding:16px 0;border-top:1px solid #334358;margin-top:20px}h2{font-size:18px;overflow-wrap:anywhere}li{overflow-wrap:anywhere}ul{padding-left:20px}.warn{color:#ffc98b}.diff{font:13px/1.55 ui-monospace,monospace;overflow-wrap:anywhere;border-bottom:1px solid #273440;padding:10px 0;white-space:pre-wrap}.diff strong{display:block;color:#91dfd7}footer{font-size:13px;margin:26px 0;color:#aec0d3}summary{cursor:pointer}@media(max-width:620px){.grid{grid-template-columns:1fr}label{padding:13px}}
+</style>
+<header><b>REVIVAL / PROJECT CHECK &nbsp; 01</b><select id="lang" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></header>
+<h1 id="title"></h1><p id="intro"></p>
+<div class="grid"></div>
+<div class="row"><button id="clear"></button><button id="save" disabled></button></div>
+<main aria-live="polite"></main><footer></footer>
+<script>
+'use strict';
+const $=q=>document.querySelector(q),lang=$('#lang');
+const texts={
+title:'Проверка проектов|Project check|Vérifier des projets|Projekte prüfen|프로젝트 확인',
+intro:'Откройте проект или сравните два сохранения одного типа. Файлы остаются на компьютере.|Open a project or compare two saves of the same type. Files stay on this device.|Ouvrez un projet ou comparez deux sauvegardes du même type. Les fichiers restent sur cet appareil.|Ein Projekt öffnen oder zwei Speicherstände desselben Typs vergleichen. Die Dateien bleiben lokal.|프로젝트를 열거나 같은 유형의 저장본 두 개를 비교하세요. 파일은 이 기기에만 남습니다.',
+a:'A · Исходный проект|A · Original|A · Original|A · Original|A · 원본',b:'B · После изменений|B · Edited|B · Après modification|B · Bearbeitet|B · 변경 후',
+pick:'Выбрать или перетащить|Choose or drop a file|Choisir ou déposer un fichier|Datei wählen oder ablegen|파일 선택 또는 끌어놓기',
+clear:'Очистить|Clear|Effacer|Leeren|초기화',save:'Скачать отчёт|Download report|Télécharger le rapport|Bericht herunterladen|보고서 다운로드',
+foot:'Сравнение по индексам массивов. Значения видны только на экране. Отчёт содержит пути полей, проверьте их перед отправкой. Проверка не гарантирует совместимость с игрой.|Arrays are compared by index. Values stay on screen. Check field paths before sharing the report. Game compatibility is not verified.|Comparaison par indice. Seuls les chemins des champs figurent dans le rapport. Vérifiez-les avant partage. Compatibilité en jeu non vérifiée.|Vergleich nach Array-Index. Werte erscheinen nur am Bildschirm. Feldpfade vor dem Teilen prüfen. Spielkompatibilität ungeprüft.|배열은 인덱스로 비교합니다. 값은 화면에만 표시됩니다. 공유 전에 보고서의 필드 경로를 확인하세요. 게임 호환성은 검증하지 않습니다.',
+generic:'Только структура JSON. Схема этой версии не подтверждена.|JSON structure only. Schema unconfirmed for this version.|Structure JSON uniquement. Schéma de cette version non confirmé.|Nur JSON-Struktur. Schema dieser Version unbestätigt.|JSON 구조만 확인합니다. 해당 버전의 스키마는 미확인입니다.',
+skin:'Проверены связи по формату v1 из Workshop 0.13.1|References checked against Workshop 0.13.1 format v1|Références vérifiées selon le format v1 de Workshop 0.13.1|Verweise nach Workshop 0.13.1 Format v1 geprüft|Workshop 0.13.1 형식 v1 기준 참조 확인',
+invalid:'Не удалось прочитать JSON-объект UTF-8|Cannot read a UTF-8 JSON object|Objet JSON UTF-8 illisible|Kein lesbares UTF-8-JSON-Objekt|UTF-8 JSON 객체를 읽을 수 없습니다',
+size:'Предел инструмента 64 МиБ на файл|Tool limit 64 MiB per file|Limite de 64 Mio par fichier|Werkzeuglimit 64 MiB pro Datei|도구 제한은 파일당 64 MiB입니다',
+type:'Выберите .map.json или .skin.json|Choose .map.json or .skin.json|Choisissez .map.json ou .skin.json|.map.json oder .skin.json wählen|.map.json 또는 .skin.json을 선택하세요',
+mismatch:'Разные типы проектов|Different project types|Types de projets différents|Unterschiedliche Projekttypen|프로젝트 유형이 다릅니다',
+limit:'Превышен предел сложности. Проверка остановлена.|Complexity limit reached. Check stopped.|Limite de complexité dépassée. Vérification interrompue.|Komplexitätsgrenze erreicht. Prüfung abgebrochen.|복잡도 한도 초과로 확인을 중단했습니다.',
+bad:'Проверить поля|Inspect these fields|Champs à vérifier|Felder prüfen|확인할 필드',
+missing:'Нет изображения|Missing image|Image manquante|Fehlendes Bild|이미지 없음',
+changes:'Различия|Differences|Différences|Unterschiede|차이점',same:'Различий в разобранном JSON нет|No differences in parsed JSON|Aucune différence dans le JSON analysé|Keine Unterschiede im eingelesenen JSON|파싱한 JSON에 차이가 없습니다',
+ignored:'Время сохранения saved исключено|Save time saved excluded|Horodatage saved ignoré|Zeitstempel saved ignoriert|저장 시각 saved 제외',
+arrays:'Массивы и длины|Arrays and lengths|Tableaux et tailles|Arrays und Längen|배열과 길이',
+partial:'Показаны первые 200|First 200 shown|200 premiers affichés|Erste 200 angezeigt|처음 200개만 표시',
+loading:'Чтение…|Reading…|Lecture…|Lesen…|읽는 중…',
+stats:'Слоты · Слои · Маски · Рисунки|Slots · Layers · Masks · Images|Emplacements · Calques · Masques · Images|Slots · Ebenen · Masken · Bilder|슬롯 · 레이어 · 마스크 · 이미지'
+};
+const t=k=>texts[k].split('|')[lang.selectedIndex],add=(e,k,s,c='')=>{let n=document.createElement(k);n.className=c;n.textContent=s;e.append(n);return n};
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const path=(p,k)=>p+'/'+String(k).replaceAll('~','~0').replaceAll('/','~1');
+const kind=x=>Array.isArray(x)?'array':object(x)?'object':typeof x;
+function analyze(doc,type){
+ let warnings=[],count=0,arrays=[],nodes=0;
+ function warn(p,code='bad'){count++;if(warnings.length<200)warnings.push({path:p,code})}
+ function walk(x,p,d){
+  if(++nodes>800000||d>72)throw Error('limit');
+  if(typeof x==='number'&&(!Number.isFinite(x)||Number.isInteger(x)&&!Number.isSafeInteger(x)))throw Error('limit');
+  if(!x||typeof x!=='object')return;
+  if(Array.isArray(x)&&arrays.length<24)arrays.push([p,x.length]);
+  for(const k of Object.keys(x)){if(k.length>512)throw Error('limit');walk(x[k],path(p,k),d+1)}
+ }
+ walk(doc,'',0);
+ const known=type==='skin'&&doc.format==='ironsight-skin'&&doc.version===1;
+ if(type==='map'&&doc.format==='ironsight-skin')throw Error('mismatch');
+ if(type==='skin'&&doc.format!=='ironsight-skin')warn('/format');
+ let stats=null;
+ if(known){
+  const m=doc.model;
+  if(!object(m))warn('/model');
+  else if(m.kind==='game'){if(!String(m.id??'').trim())warn('/model/id')}
+  else if(m.kind==='import'){if(typeof m.glb!=='string'||!m.glb)warn('/model/glb')}
+  else warn('/model/kind');
+  const imgs=object(doc.imgs)?doc.imgs:{};
+  if(doc.imgs!=null&&!object(doc.imgs))warn('/imgs');
+  if(!Array.isArray(doc.slots)||!doc.slots.length)warn('/slots');
+  else{
+   stats=[doc.slots.length,0,0,Object.keys(imgs).length];
+   doc.slots.forEach((s,i)=>{
+    const q='/slots/'+i+'/layers';
+    if(!Array.isArray(s?.layers))return warn(q);
+    stats[1]+=s.layers.length;
+    s.layers.forEach((l,j)=>{
+     const p=path(q,j);
+     if(!object(l))return warn(p);
+     if(l.img!=null&&l.img!==''&&(!own(imgs,l.img)||typeof imgs[l.img]?.src!=='string'||!imgs[l.img].src))warn(p+'/img','missing');
+     if(l.lmask)stats[2]++;
+     for(const key of ['lmask','canvas'])if(l[key]!=null&&(typeof l[key]!=='string'||!l[key].startsWith('data:image/png;base64,')||l[key].length<=22))warn(p+'/'+key);
+    })
+   })
+  }
+ }
+ return {type,known,stats,arrays,warnings,count,nodes}
+}
+function compare(a,b,ignore){
+ const changes=[];let count=0;
+ function visit(x,y,p,op='~'){
+  if(op==='~'&&Object.is(x,y))return;
+  if(op==='~'&&x&&y&&typeof x==='object'&&kind(x)===kind(y)){
+   for(const k of Object.keys(x)){
+    if(!p&&ignore&&k==='saved')continue;
+    if(own(y,k))visit(x[k],y[k],path(p,k));else visit(x[k],undefined,path(p,k),'-')
+   }
+   for(const k of Object.keys(y))if(!own(x,k)&&(p||!ignore||k!=='saved'))visit(undefined,y[k],path(p,k),'+');
+   return
+  }
+  count++;if(changes.length<200)changes.push({op,path:p,x,y})
+ }
+ visit(a,b,'');return {count,changes,ignore}
+}
+function show(x){
+ if(x===undefined)return '∅';
+ if(Array.isArray(x))return '['+x.length+']';
+ if(object(x))return '{'+Object.keys(x).length+'}';
+ return typeof x==='string'&&x.length>78?'… ('+x.length+')':JSON.stringify(x)
+}
+let state=[null,null],ticket=[0,0],report;
+function draw(){
+ document.documentElement.lang=['ru','en','fr','de','ko'][lang.selectedIndex];
+ for(const key of ['title','intro','clear','save'])$('#'+key).textContent=t(key);
+ $('footer').textContent=t('foot');const main=$('main');main.replaceChildren();
+ report={tool:'ProjectCheck/1',files:[]};
+ for(const [i,x] of state.entries()){
+  const l=document.querySelectorAll('label')[i];l.querySelector('b').textContent=t(i?'b':'a');l.querySelector('span').textContent=x?.name||t('pick');
+  if(!x)continue;
+  if(x.error){add(main,'p',t(x.error),'warn');continue}
+  const e=add(main,'article',''),v=x.summary;
+  report.files.push({side:i?'B':'A',...v});
+  add(e,'h2',(i?'B':'A')+' · '+(v.type==='map'?'Map Maker':'Weapon Workshop')+' · '+(x.size/1048576).toFixed(2)+' MiB');
+  add(e,'p',t(v.known?'skin':'generic'));
+  if(v.stats)add(e,'div',t('stats')+' — '+v.stats.join(' / '));
+  if(v.count){add(e,'h2',t('bad')+' · '+v.count,'warn');for(const w of v.warnings)add(e,'div',t(w.code)+'  '+w.path,'diff');if(v.count>200)add(e,'p',t('partial'))}
+  if(v.arrays.length){let d=add(e,'details','');add(d,'summary',t('arrays')+' · ≤ 24');for(const [p,n] of v.arrays)add(d,'div',p+'  ['+n+']','diff')}
+ }
+ $('#save').disabled=!report.files.length||state.some(x=>x?.error);
+ if(!state.every(x=>x?.summary))return;
+ const [a,b]=state;
+ if(a.summary.type!==b.summary.type){add(main,'p',t('mismatch'),'warn');$('#save').disabled=true;return}
+ const diff=compare(a.doc,b.doc,a.summary.known&&b.summary.known);
+ report.comparison={total:diff.count,excludeRootSaved:diff.ignore,changes:diff.changes.map(({op,path})=>({op,path}))};
+ const e=document.createElement('article');main.prepend(e);
+ add(e,'h2',diff.count?t('changes')+' · '+diff.count:t('same'));
+ if(diff.ignore)add(e,'small',t('ignored'));
+ if(diff.count>200)add(e,'p',t('partial'));
+ for(const c of diff.changes){
+  let d=add(e,'div','','diff');add(d,'strong',c.op+'  '+c.path);d.append(show(c.x)+'  →  '+show(c.y))
+ }
+}
+async function load(i,f){
+ if(!f)return;
+ const id=++ticket[i];state[i]={name:f.name,error:'loading'};draw();
+ try{
+  const ext=f.name.match(/\.(map|skin)\.json$/i);
+  if(!ext)throw Error('type');
+  if(f.size>64*1024**2)throw Error('size');
+  const data=await f.arrayBuffer();if(ticket[i]!==id)return;
+  const doc=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));
+  if(!object(doc))throw Error('invalid');
+  state[i]={name:f.name,size:f.size,doc,summary:analyze(doc,ext[1].toLowerCase())}
+ }catch(e){if(ticket[i]!==id)return;state[i]={name:f.name,error:['type','size','limit','mismatch'].includes(e.message)?e.message:'invalid'}}
+ draw()
+}
+for(let i=0;i<2;i++){
+ const l=add($('.grid'),'label','');add(l,'b','');add(l,'span','');add(l,'small','.map.json  /  .skin.json');
+ const input=add(l,'input','');input.type='file';input.accept='.json';
+ input.onchange=()=>{load(i,input.files[0]);input.value=''};
+ l.ondragover=e=>{e.preventDefault();l.classList.add('over')};l.ondragleave=()=>l.classList.remove('over');
+ l.ondrop=e=>{e.preventDefault();l.classList.remove('over');load(i,e.dataTransfer.files[0])}
+}
+lang.onchange=draw;
+$('#clear').onclick=()=>{ticket[0]++;ticket[1]++;state=[null,null];draw()};
+$('#save').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='project-check.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+};
+draw()
+</script></html>
