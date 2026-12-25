@@ -18,3 +18,17 @@ build/
 .env
 .env.*
 !.env.example
+
+# Offline checks and local inputs
+__pycache__/
+*.pyc
+*.rar
+*.map.json
+*.skin.json
+*.irtest
+*.irskin
+*.dmp
+Editors.zip
+inventory.json
+project-check.json
+session-report.json

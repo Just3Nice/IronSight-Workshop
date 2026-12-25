@@ -1,3 +1,16 @@
+# Ironsight Revival · original-tools
+
+Скачайте [ZIP этой ветки](https://github.com/Just3Nice/IronSight-Workshop/archive/refs/heads/original-tools.zip), распакуйте и откройте **Start.html** в Chrome или Edge. Локальный поиск читает оглавления RAR и ZIP. Встроенная проверка сравнивает сохранения карт и скинов и проверяет экспорт моделей. Инструменты работают без входа в аккаунт и PowerShell.
+
+- [Поиск редакторов и проектов](ORIGINAL_TOOLS.md)
+- [Проверка сохранений, масок и GLB](PROJECTS_RU.md)
+
+Download the branch ZIP, extract it and open **Start.html** in Chrome or Edge. Choose English, Russian, French, German or Korean from the menu. The offline tools inspect archive indexes, compare saved projects and check GLB exports. No installation or game files are included.
+
+---
+
+## Historical repository overview
+
 # IronSight Workshop
 
 A development workspace for organizing and improving the IronSight Workshop 0.92 editor and its asset library.

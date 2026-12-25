@@ -1,92 +1,1277 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<html lang="ru" data-tool="revival-scan">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IronSight · Проверка редакторов</title>
+<title>Revival · Local Scan</title>
 <style>
-*{box-sizing:border-box}body{background:#10161f;color:#e8eff7;font:16px/1.55 system-ui;max-width:860px;margin:6vh auto;padding:20px}h1{line-height:1.2}small{color:#7edbca;letter-spacing:.08em}p,output{color:#bbc8d9}button,.open{background:#315272;border:0;border-radius:8px;padding:12px 16px;color:white;font:inherit;cursor:pointer;display:inline-block;margin:4px 4px 4px 0}button:last-child{background:#70e0c1;color:#10161f;font-weight:600}button:disabled{opacity:.45;cursor:default}.open input{position:absolute;width:1px;opacity:0}.open:focus-within{outline:2px solid white}section label{display:block;background:#1b2636;padding:14px;border-radius:8px;margin:8px 0;overflow-wrap:anywhere;cursor:pointer}input{accent-color:#70e0c1}output{display:block;margin:16px 0}section span{display:block;font-size:13px;color:#abc2dc;margin-left:23px}
+:root{color-scheme:dark;--ink:#eef3fa;--dim:#adbbce;--mint:#87e3cd;--edge:#344458;--panel:#182331;--bg:#101720;--gold:#ffcc85}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1080px;padding:32px 28px 64px;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+header,nav,.row,.actions,.source,.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:20px;border-bottom:1px solid var(--edge)}header b{font-size:13px;letter-spacing:.09em;color:var(--mint)}header b:before{content:"";display:inline-block;width:9px;height:9px;background:var(--mint);border-radius:3px;margin:0 8px 0 0}
+a{color:var(--mint);text-underline-offset:4px}h1{font-size:clamp(27px,4vw,41px);letter-spacing:-.035em;line-height:1.15;margin:34px 0 10px}h2{font-size:20px;margin:0}p,small,output{color:var(--dim);margin:8px 0 18px}p{max-width:82ch}small{font-size:13px}output{display:block;margin-bottom:8px}
+button,.button,select{display:inline-flex;gap:10px;align-items:center;background:#243344;color:var(--ink);padding:10px 15px;border:1px solid #42556c;border-radius:8px;font:inherit;font-weight:540;cursor:pointer;position:relative}
+select{padding:7px 10px;font-size:14px}button:disabled,.button:has(input:disabled){opacity:.47;cursor:default}
+button:hover:enabled,.button:hover,select:hover{border-color:var(--mint)}:focus-visible,.button:focus-within{outline:2px solid var(--mint);outline-offset:4px}
+.button input{position:absolute;width:1px;height:1px;opacity:0}#zone{background:var(--panel);border:1px dashed #58718b;border-radius:14px;padding:24px 22px;margin:24px 0 12px}#zone .actions{justify-content:flex-start}#zone.over{border-color:var(--mint);background:#1d393b}#zone small{display:block;margin:14px 0 0}
+.primary{background:var(--mint);color:#0d2325;border-color:transparent;font-weight:650}.primary:hover:enabled,.primary.button:hover{background:#a8f4df}
+#clear{background:transparent}#totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:26px}#totals div{padding:16px 18px;background:var(--panel);border:1px solid var(--edge);border-radius:11px}
+#totals span{font-size:14px;color:var(--dim);display:block;overflow-wrap:anywhere}#totals b{font-size:26px;font-variant-numeric:tabular-nums;color:var(--mint)}
+#sources{margin-top:8px}.source,.entry{padding:12px 2px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}.source>div,.entry>div{min-width:0;flex:1}.source small,.entry small{display:block;margin:2px 0}
+.tag{display:inline-block;padding:3px 8px;background:#263749;border-radius:5px;font-size:12px;font-weight:600;letter-spacing:.04em;color:#cfe0f8;max-width:100%;overflow-wrap:anywhere}.ok{color:var(--mint);background:#1d3c3a}.warn{color:var(--gold)}.entry{display:flex;align-items:flex-start;gap:12px;line-height:1.6}.entry b{margin-right:9px}.entry input{accent-color:var(--mint);width:18px;height:18px;margin:4px 0}
+code{font:13px/1.55 ui-monospace,monospace;color:var(--dim);overflow-wrap:anywhere;white-space:pre-wrap}
+#detail,#help,footer{margin-top:28px}footer{padding-top:18px;border-top:1px solid var(--edge)}footer p{font-size:14px}details{margin-top:14px}summary{cursor:pointer;color:#b7cbe2;overflow-wrap:anywhere}pre{border-radius:10px;background:#0a111b;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}
+#tip{font-size:14px;border-left:3px solid #59718e;padding-left:14px;margin-top:20px}#tip:empty{display:none}#status{overflow-wrap:anywhere}progress{width:100%;accent-color:var(--mint)}[hidden]{display:none!important}
+@media(max-width:600px){body{padding:18px 16px 40px}#zone{padding:16px}.row,.actions{gap:8px}.button,button{padding:10px 12px}#totals{gap:6px}#totals div{padding:10px}#totals span{font-size:12px}#totals b{font-size:22px}.source{align-items:flex-start}.source>div{flex-basis:100%}nav{width:100%}}
+.pickSide{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--dim);font-size:13px}.pickSide button{min-width:42px;justify-content:center;padding:6px 12px;color:var(--mint)}
 </style>
-<small>IRONSIGHT &nbsp; / &nbsp; ЛОКАЛЬНАЯ ПРОВЕРКА</small>
-<h1>Weapon Workshop и Map Maker</h1>
-<p>Выберите распакованную папку Tools или отдельные HTML. Браузер может назвать выбор папки загрузкой. Страница работает локально, без сети. Содержимое файлов не запускается.</p>
-<label class="open">Выбрать папку<input type="file" webkitdirectory multiple id="folder"></label>
-<label class="open">Добавить HTML<input type="file" multiple accept=".html,.htm" id="pages"></label>
-<button id="clear">Очистить</button>
-<output id="status" aria-live="polite">Ожидаю выбора файлов.</output>
-<section id="list"></section>
-<p>Отметьте только страницы редакторов. В отчёт входят номера, размеры, версии и SHA-256. В ZIP также войдут отмеченные HTML с полным содержимым. Проверьте их перед передачей. Игровые архивы и внешние скрипты не собираются.</p>
-<footer><button disabled id="report">Скачать отчёт</button><button disabled id="pack">Скачать Editors.zip</button></footer>
+</head>
+<body>
+<div id="finder">
+<header><b>REVIVAL &nbsp; / &nbsp; LOCAL SCAN &nbsp; 02</b><nav>
+<a href="ProjectCheck.html" id="jump" data-t="check"></a>
+<select id="lang" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select>
+</nav></header>
+<h1 data-t="title"></h1><p data-t="intro"></p>
+<div id="zone">
+<div class="row"><div class="actions">
+<label class="button primary"><span aria-hidden="true">＋</span><span data-t="add"></span><input type="file" id="pages" accept=".rar,.zip,.html,.htm,.json" multiple></label>
+<label class="button"><span data-t="folder"></span><input type="file" id="folder" webkitdirectory multiple></label>
+</div><button id="clear" data-t="clear"></button></div>
+<small data-t="drop"></small>
+</div>
+<output id="status" role="status" aria-live="polite"></output><progress id="progress" hidden max="1"></progress>
+<div id="results" hidden>
+ <div id="totals"></div>
+ <div class="row"><h2 data-t="sources"></h2><button class="primary" id="report" data-t="save" disabled></button></div>
+ <section id="sources"></section>
+ <p id="tip"></p>
+ <details id="json"><summary data-t="preview"></summary><pre></pre></details>
+ <section id="detail" hidden>
+  <div class="row"><h2 data-t="matches"></h2><select id="filter" aria-label="Filter"></select></div>
+  <p data-t="paths"></p><div id="list"></div>
+  <button id="more" data-t="more" hidden></button>
+  <details id="export" hidden>
+   <summary data-t="copy"></summary><p class="warn" data-t="privacy"></p>
+   <div id="choices"></div>
+   <div class="actions"><button id="pack" disabled data-t="pack"></button><small id="picked"></small></div>
+  </details>
+ </section>
+</div>
+<footer><b data-t="where"></b><p data-t="help"></p><small data-t="local"></small></footer>
+</div>
+<div id="checkHost" hidden></div>
+<!-- ARCHIVE BEGIN -->
+<script>
+// Local, bounded archive readers. No paths are written and no archive code is run.
+const Archive = (() => {
+  'use strict';
+  const MiB = 1048576, MAX_META = 32 * MiB, MAX_ENTRIES = 200000;
+  const utf8 = new TextDecoder('utf-8', {fatal: true}), legacy = new TextDecoder('windows-1251');
+  const fail = reason => { throw Error(reason); };
+  const check = (ok, reason = 'broken') => { if (!ok) fail(reason); };
+  const valid = n => Number.isSafeInteger(n) && n >= 0;
+  const view = b => new DataView(b.buffer, b.byteOffset, b.length);
+  const u16 = (b, p) => view(b).getUint16(p, true);
+  const u32 = (b, p) => view(b).getUint32(p, true);
+  const table = Uint32Array.from({length: 256}, (_, x) => {
+    for (let i = 0; i < 8; i++) x = (x >>> 1) ^ ((x & 1) ? 0xedb88320 : 0);
+    return x;
+  });
+  function crc(bytes) {
+    let x = -1;
+    for (const y of bytes) x = table[(x ^ y) & 255] ^ (x >>> 8);
+    return (~x) >>> 0;
+  }
+  async function range(f, p, n) {
+    check(valid(p) && valid(n) && valid(p + n) && p + n <= f.size);
+    const b = new Uint8Array(await f.slice(p, p + n).arrayBuffer());
+    check(b.length === n);
+    return b;
+  }
+  function safe(path) {
+    return path.length > 0 && path.length <= 2048 &&
+      !/^(?:[\\/]|[a-z]:)|[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]|(?:^|[\\/])\.\.(?:[\\/]|$)/i.test(path);
+  }
+  function decode(raw, utf) {
+    try {return utf8.decode(raw);}
+    catch {if (utf) fail('broken'); return legacy.decode(raw);}
+  }
+
+  // Single-volume ZIP. Only the central directory is indexed. A separate opt-in
+  // read validates the chosen entry and inflates at most the advertised size.
+  async function zip(f, onItem, limit = MAX_ENTRIES) {
+    check(f.size >= 22);
+    const tail = await range(f, Math.max(0, f.size - 65557), Math.min(f.size, 65557));
+    let e = tail.length - 22;
+    for (; e >= 0; e--) {
+      if (tail[e] === 80 && u32(tail,e) === 0x06054b50 && e + 22 + u16(tail,e+20) === tail.length) break;
+    }
+    check(e >= 0);
+    const count = u16(tail, e+10), bytes = u32(tail,e+12), base = u32(tail,e+16);
+    check(count !== 65535 && bytes !== 0xffffffff && base !== 0xffffffff, 'zip64');
+    check(!(u16(tail,e+4) || u16(tail,e+6)) && u16(tail,e+8) === count, 'split');
+    check(count <= limit && bytes <= MAX_META, 'limit');
+    check(base + bytes === f.size - tail.length + e && count * 46 <= bytes);
+    const cd = await range(f, base, bytes);
+    let p = 0;
+    for (let i = 0; i < count; i++) {
+      check(p + 46 <= cd.length && u32(cd,p) === 0x02014b50);
+      const flags = u16(cd,p+8), method = u16(cd,p+10), crc32 = u32(cd,p+16);
+      const packed = u32(cd,p+20), size = u32(cd,p+24), offset = u32(cd,p+42), len = u16(cd,p+28);
+      const next = p+46+len+u16(cd,p+30)+u16(cd,p+32);
+      check(next <= cd.length && offset + 30 + packed <= base && len > 0);
+      check(u16(cd,p+34) === 0, 'split');
+      check(size !== 0xffffffff && packed !== 0xffffffff && offset !== 0xffffffff, 'zip64');
+      const raw = cd.subarray(p+46,p+46+len);
+      const name = decode(raw, flags & 2048).replaceAll('\\','/');
+      if (!name.endsWith('/')) onItem({name,size,packed,offset,flags,method,crc32,raw,base});
+      p = next;
+    }
+    check(p === bytes);
+    return {format:'ZIP', count};
+  }
+
+  async function readZip(f, item, cap) {
+    const {name,size,packed,offset,flags,method,crc32,raw,base} = item;
+    check(safe(name), 'unsafe');
+    check(size <= cap && packed <= cap + MiB, 'size');
+    check(!(flags & 0x2041), 'locked');
+    check((method === 0 || method === 8) && !(flags & ~0x080e), 'codec');
+    const lh = await range(f,offset,30);
+    check(u32(lh,0) === 0x04034b50 && u16(lh,6) === flags && u16(lh,8) === method);
+    if (!(flags & 8)) check(u32(lh,14) === crc32 && u32(lh,18) === packed && u32(lh,22) === size);
+    const len = u16(lh,26), start = offset + 30 + len + u16(lh,28);
+    check(start + packed <= base && len === raw.length);
+    const local = await range(f,offset+30,len);
+    check(local.every((v,i) => raw[i] === v));
+    let bytes;
+    if (method === 0) {
+      check(packed === size);
+      bytes = await range(f,start,size);
+    } else {
+      let codec;
+      try {codec = new DecompressionStream('deflate-raw');} catch {fail('codec');}
+      const reader = f.slice(start,start+packed).stream().pipeThrough(codec).getReader();
+      bytes = new Uint8Array(size);
+      let p = 0;
+      try {
+        for (;;) {
+          const {value, done} = await reader.read();
+          if (done) break;
+          check(p + value.length <= size);
+          bytes.set(value,p);
+          p += value.length;
+        }
+        check(p === size);
+      } catch {
+        try {await reader.cancel();} catch {}
+        fail('broken');
+      } finally {reader.releaseLock();}
+    }
+    check(crc(bytes) === crc32, 'crc');
+    return bytes;
+  }
+  // RAR 3/4 can store an ANSI fallback followed by a compact UTF-16 name.
+  // Preserve Cyrillic and other non-ASCII names when the Unicode flag is set.
+  function name4(raw, unicode) {
+    const split = raw.indexOf(0);
+    if (!unicode || split < 0) return decode(raw,false);
+    const ansi = raw.subarray(0,split), packed = raw.subarray(split+1);
+    if (!packed.length) return decode(ansi,false);
+    let at = 1, text = '';
+    const next = () => {check(at < packed.length); return packed[at++];};
+    const upper = packed[0] << 8;
+    while (at < packed.length) {
+      const controls = next();
+      for (let shift = 6; shift >= 0 && at < packed.length; shift -= 2) {
+        const code = (controls >>> shift) & 3;
+        const word = next();
+        if (code === 3) {
+          const length = 2 + (word & 127), corrected = (word & 128) !== 0;
+          const adjust = corrected ? next() : 0;
+          check(text.length+length <= ansi.length);
+          for (let j = 0; j < length; j++) {
+            const lo = (ansi[text.length]+adjust) & 255;
+            text += String.fromCharCode(lo | (corrected ? upper : 0));
+          }
+        } else {
+          const high = code === 0 ? 0 : code === 1 ? upper : next() << 8;
+          text += String.fromCharCode(word | high);
+        }
+      }
+    }
+    return text;
+  }
+  // RAR catalogues use the common header, never the compressed stream.
+  // RAR5 vint fields may be padded. Every computed seek must fit a JS integer.
+  function cursor(buf, p = 0) {
+    return {
+      get pos() {return p;},
+      bytes(n) {check(valid(n) && p + n <= buf.length); p += n; return buf.subarray(p-n,p);},
+      vint() {
+        let x = 0, f = 1;
+        for (let j = 0; j < 10; j++) {
+          check(p < buf.length);
+          const t = buf[p++];
+          x += (t & 127) * f;
+          check(valid(x));
+          if (t < 128) return x;
+          f *= 128;
+        }
+        fail('broken');
+      }
+    };
+  }
+  async function rar(f, onItem, tick = () => {}) {
+    const sig = await range(f,0,8);
+    check(u32(sig,0) === 0x21726152 && u16(sig,4) === 0x071a);
+    const v5 = sig[6] === 1 && sig[7] === 0;
+    check(v5 || sig[6] === 0);
+    const format = v5 ? 'RAR5' : 'RAR4';
+    let p = v5 ? 8 : 7, used = 0, count = 0, main = false, split = false, ended = false;
+    // Bounded read-ahead amortises I/O on archives with many small members.
+    let cache = new Uint8Array(), at = 0;
+    async function get(pos,n) {
+      check(valid(pos) && valid(n) && pos+n <= f.size);
+      if (pos < at || pos+n > at+cache.length) {
+        at = pos;
+        cache = await range(f,pos,Math.min(f.size-pos,Math.max(n,8192)));
+      }
+      return cache.subarray(pos-at,pos-at+n);
+    }
+    while (p < f.size) {
+      check(++count <= MAX_ENTRIES, 'limit');
+      if (count === 1 || count % 128 === 0) tick(p,f.size,count);
+      let packed = 0, len = 0;
+      if (v5) {
+        const lead = cursor(await get(p,Math.min(14,f.size-p)),4);
+        const payload = lead.vint();
+        len = lead.pos + payload;
+        check(payload >= 2 && len <= 2*MiB);
+        check((used += len) <= MAX_META, 'limit');
+        const b = await get(p,len);
+        check(crc(b.subarray(4)) === u32(b,0), 'crc');
+        const c = cursor(b,lead.pos);
+        const type = c.vint(), flags = c.vint();
+        const extra = (flags & 1) ? c.vint() : 0;
+        if (flags & 2) packed = c.vint();
+        if (flags & 24) split = true;
+        if (type === 4) fail('locked');
+        if (type === 1) {
+          check(!main); main = true;
+          if (c.vint() & 1) split = true;
+        } else if (type === 2) {
+          check(main);
+          const ff = c.vint(), size = c.vint();
+          c.vint(); // file attributes
+          if (ff & 2) c.bytes(4);
+          if (ff & 4) c.bytes(4);
+          c.vint(); c.vint(); // compression information and host OS
+          const name = decode(c.bytes(c.vint()), true).replaceAll('\\','/');
+          if (!(ff & 1)) onItem({name,size:(ff & 8) ? null : size});
+        } else if (type === 5) {
+          if (c.vint() & 1) split = true;
+          ended = true;
+        } else check(type === 3 || (flags & 4));
+        check(c.pos + extra <= len);
+      } else {
+        const head = await get(p,7);
+        const type = head[2], flags = u16(head,3);
+        len = u16(head,5);
+        check(len >= 7 && len <= 65535);
+        check((used += len) <= MAX_META,'limit');
+        const b = await get(p,len);
+        check((crc(b.subarray(2)) & 65535) === u16(b,0), 'crc');
+        if ((flags & 0x8000) || type === 0x74 || type === 0x7a) {
+          check(len >= 11);
+          packed = u32(b,7);
+        }
+        if (type === 0x73) {
+          check(!main && len >= 13); main = true;
+          if (flags & 0x80) fail('locked');
+          if (flags & 1) split = true;
+        } else if (type === 0x74 || type === 0x7a) {
+          check(main && len >= 32);
+          let size = u32(b,11), start = 32;
+          if (flags & 0x100) {
+            check(len >= 40);
+            packed += u32(b,32) * 4294967296;
+            size += u32(b,36) * 4294967296;
+            start += 8;
+          }
+          if (flags & 3) split = true;
+          const n = u16(b,26);
+          check(start+n <= len);
+          if (type === 0x74 && (flags & 0xe0) !== 0xe0) {
+            const raw = b.subarray(start,start+n);
+            const name = name4(raw,flags & 0x200).replaceAll('\\','/');
+            onItem({name,size:valid(size)?size:null});
+          }
+        } else if (type === 0x7b) {
+          if (flags & 1) split = true;
+          ended = true;
+        } else check((type >= 0x75 && type <= 0x79) || (flags & 0x4000));
+      }
+      check(valid(p + len + packed) && p + len + packed <= f.size);
+      p += len + packed;
+      if (ended) break;
+    }
+    check(main && ended);
+    return {format,count,split};
+  }
+  return {zip,readZip,rar,crc,safe};
+})();
+</script>
+<!-- ARCHIVE END -->
+<!-- CHECKER BEGIN -->
+<template id="checkTemplate">
+<style>*{box-sizing:border-box}:host{display:block;background:#10151c;color:#edf3f8;max-width:1080px;margin:auto;padding:0;font:15px/1.55 system-ui}header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}header b{letter-spacing:.13em;color:#88e1ce;font-size:13px}h1{font-size:clamp(25px,5vw,39px);line-height:1.1;letter-spacing:-.03em;margin:32px 0 10px}p,small{color:#b9c7d6}button,select{background:#243141;color:inherit;font:inherit;border:1px solid #394c60;border-radius:8px;padding:8px 12px;cursor:pointer}button:disabled{opacity:.45}button:hover:enabled,select:hover{border-color:#84dfcb}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}label{display:block;border:1px dashed #57708a;padding:18px;background:#19232e;border-radius:12px;min-width:0;cursor:pointer}label:hover,label:focus-within,label.over{border-color:#8cf6d9;background:#203540}label b{display:block;color:#8ce4d0}label span{display:block;overflow-wrap:anywhere;margin:15px 0;font-size:18px;font-weight:600}input{width:1px;height:1px;position:absolute;opacity:0}#save{background:#89e1ce;color:#0b2421;font-weight:600}article{padding:16px 0;border-top:1px solid #334358;margin-top:20px}h2{font-size:18px;overflow-wrap:anywhere}li{overflow-wrap:anywhere}ul{padding-left:20px}.warn{color:#ffc98b}.diff{font:13px/1.55 ui-monospace,monospace;overflow-wrap:anywhere;border-bottom:1px solid #273440;padding:10px 0;white-space:pre-wrap}.diff strong{display:block;color:#91dfd7}footer{font-size:13px;margin:26px 0;color:#aec0d3}summary{cursor:pointer}@media(max-width:620px){.grid{grid-template-columns:1fr}label{padding:13px}}
+a{color:#8ce4d0;text-underline-offset:4px;margin-left:auto;margin-right:10px}.slot{min-width:0}.inside>*{margin-top:10px;max-width:100%;overflow-wrap:anywhere}.inside select{width:100%}.inside button{margin-right:8px}.inside .verify{color:#89e1ce}.entry{overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;color:#bed1ec}
+.stats{font-variant-numeric:tabular-nums;margin:7px 0;color:#a6eedf}
+details{margin:14px 0}summary{color:#b8cde3;cursor:pointer}#redacted{display:block;margin-top:12px}
+pre{border-radius:10px;padding:14px;background:#0c1118;color:#c2d9e9;max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+:focus-visible{outline:2px solid #8ce4d0;outline-offset:4px}
+@media(max-width:650px){header b{flex-basis:100%}header a{margin:0}}
+</style>
+<header><b>REVIVAL / PROJECT CHECK &nbsp; 02</b><a id="scan" href="Start.html"></a><select id="lang" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></header>
+<h1 id="title"></h1><p id="intro"></p>
+<div class="grid"></div>
+<div class="row"><button id="clear"></button><button id="save" disabled></button></div>
+<small id="redacted"></small><details id="reportBox" hidden><summary id="reportPreview"></summary><pre id="reportText"></pre></details><main aria-live="polite"></main><footer></footer>
+</template>
 <script>
 'use strict';
-const $=id=>document.getElementById(id), rows=[], enc=new TextEncoder();
-const selected=()=>rows.filter(r=>r.box.checked);
-let busy=false;
-function refresh(){
- const n=selected().length;
- $('report').disabled=busy||!rows.length;
- $('pack').disabled=busy||!n||n>6;
- for(const id of ['folder','pages','clear'])$(id).disabled=busy;
- $('status').textContent='Найдено страниц — '+rows.length+'. Выбрано — '+n+' из 6 возможных.';
+function projectChecker(root){
+const $=q=>root.querySelector(q),lang=$('#lang');
+const texts={
+checkGlb:'Проверить GLB|Check GLB|Vérifier le GLB|GLB prüfen|GLB 확인',
+glbStructure:'GLB 2 · проверены структура и ссылки|GLB 2 · structure and references checked|GLB 2 · structure et références vérifiées|GLB 2 · Struktur und Verweise geprüft|GLB 2 · 구조와 참조 확인 완료',
+counts:'Узлы / сетки / изображения|Nodes / meshes / images|Nœuds / maillages / images|Knoten / Meshes / Bilder|노드 / 메시 / 이미지',
+outside:'Внешние ссылки · файлы по ним не загружались|External references · no linked files were loaded|Références externes · aucune ressource chargée|Externe Verweise · keine Dateien nachgeladen|외부 참조 · 연결된 파일을 불러오지 않았습니다',
+modelSize:'Лимит проверки GLB — 128 МиБ|GLB check limit is 128 MiB|Vérification limitée à 128 Mio par GLB|GLB-Prüfgrenze 128 MiB|GLB 확인 한도 128 MiB',
+selectGlb:'Выберите файл GLB|Choose a GLB file|Choisir un fichier GLB|GLB-Datei wählen|GLB 파일 선택',
+unverified:'Файл GLB найден по имени. Для проверки откройте его кнопкой выше.|GLB found by name. Use the button above to check it.|GLB détecté par nom. Vérifiez-le avec le bouton ci-dessus.|GLB-Dateiname gefunden. Oben zur Prüfung auswählen.|이름으로 GLB를 찾았습니다. 위의 버튼으로 확인하세요.',
+emptyMesh:'В выбранном GLB нет сеток|No meshes in this GLB|Aucun maillage dans ce GLB|Keine Meshes in dieser GLB-Datei|선택한 GLB에 메시가 없습니다',
+
+zip:'Архив ZIP|ZIP archive|Archive ZIP|ZIP-Archiv|ZIP 압축 파일',
+noProject:'В ZIP нет .map.json или .skin.json|No .map.json or .skin.json in ZIP|Aucun .map.json ou .skin.json dans le ZIP|Keine .map.json oder .skin.json im ZIP|ZIP에 .map.json 또는 .skin.json이 없습니다',
+choose:'Выберите проект из ZIP|Choose a project in the ZIP|Choisir un projet dans le ZIP|Projekt im ZIP wählen|ZIP에서 프로젝트 선택',
+copy:'Сохранить копию проекта|Save a copy of the project|Enregistrer une copie du projet|Projektkopie speichern|프로젝트 사본 저장',
+broken:'Не удалось прочитать ZIP. Проверьте архив.|Cannot read ZIP. Check the archive.|Lecture du ZIP impossible. Vérifiez l’archive.|ZIP-Datei nicht lesbar. Archiv prüfen.|ZIP을 읽을 수 없습니다. 압축 파일을 확인하세요.',
+locked:'Закрытый ZIP. Откройте распакованный проект.|Encrypted ZIP. Choose the extracted project.|ZIP chiffré. Ouvrez le projet extrait.|Verschlüsseltes ZIP. Entpacktes Projekt öffnen.|암호화된 ZIP입니다. 압축을 푼 프로젝트를 여세요.',
+split:'Многотомный ZIP. Откройте распакованный проект.|Spanned ZIP. Choose the extracted project.|ZIP fractionné. Ouvrez le projet extrait.|Mehrteiliges ZIP. Entpacktes Projekt öffnen.|분할 ZIP입니다. 압축을 푼 프로젝트를 여세요.',
+zip64:'ZIP64. Откройте распакованный проект.|ZIP64. Choose the extracted project.|ZIP64. Ouvrez le projet extrait.|ZIP64. Entpacktes Projekt öffnen.|ZIP64입니다. 압축을 푼 프로젝트를 여세요.',
+codec:'Способ сжатия недоступен. Откройте распакованный проект.|Unsupported compression. Choose the extracted project.|Compression non prise en charge. Ouvrez le projet extrait.|Kompression nicht unterstützt. Entpacktes Projekt öffnen.|지원되지 않는 압축 방식입니다. 압축을 푼 프로젝트를 여세요.',
+crc:'Контрольная сумма проекта в ZIP не совпадает|Project checksum mismatch in ZIP|Somme de contrôle du projet incorrecte dans le ZIP|Prüfsumme des Projekts im ZIP stimmt nicht|ZIP 내부 프로젝트의 체크섬이 일치하지 않습니다',
+unsafe:'Недопустимый или повторяющийся путь в ZIP|Unsafe or duplicate ZIP path|Chemin dangereux ou en double dans le ZIP|Unsicherer oder doppelter ZIP-Pfad|ZIP에 안전하지 않거나 중복된 경로가 있습니다',
+noGlb:'В архиве нет отдельного файла .glb. Если нужен экспорт для 3D, проверьте его в редакторе.|No separate .glb file in the archive. If you need a 3D export, check it in the editor.|Pas de .glb séparé dans l’archive. Si vous avez besoin d’un export 3D, vérifiez-le dans l’éditeur.|Keine separate .glb-Datei im Archiv. Bei Bedarf 3D-Export im Editor prüfen.|별도 .glb 파일이 없습니다. 3D 내보내기가 필요하면 편집기에서 확인하세요.',
+png:'Проверьте структуру PNG|Check PNG structure|Vérifier la structure PNG|PNG-Struktur prüfen|PNG 구조 확인',
+dimensions:'Размер PNG отличается от разрешения проекта|PNG dimensions differ from project resolution|Dimensions PNG différentes de la résolution du projet|PNG-Maße weichen von der Projektauflösung ab|PNG 크기와 프로젝트 해상도가 다릅니다',
+glb:'Проверьте контейнер GLB 2|Check GLB 2 container|Vérifier le conteneur GLB 2|GLB-2-Container prüfen|GLB 2 컨테이너 확인',
+geometry:'Геометрия · детали / вершины / треугольники|Geometry · parts / vertices / triangles|Géométrie · pièces / sommets / triangles|Geometrie · Teile / Punkte / Dreiecke|지오메트리 · 부품 / 정점 / 삼각형',
+matrix:'Нужна матрица из 16 чисел|Expected a 16-number matrix|Matrice de 16 nombres attendue|Matrix mit 16 Zahlen erwartet|숫자 16개로 된 행렬이 필요합니다',
+slot:'Нет такого слота материала|Material slot not found|Emplacement de matériau introuvable|Material-Slot nicht gefunden|해당 재질 슬롯이 없습니다',
+mesh:'Проверьте размер и значения буфера|Check buffer length and values|Vérifier la longueur et les valeurs du tampon|Länge und Werte des Puffers prüfen|버퍼 길이와 값 확인',
+index:'Индекс за пределами сетки или неполный треугольник|Invalid vertex index or incomplete triangle|Indice hors limites ou triangle incomplet|Ungültiger Index oder unvollständiges Dreieck|정점 인덱스 오류 또는 불완전한 삼각형',
+opacity:'Непрозрачность должна быть от 0 до 1|Opacity must be from 0 to 1|L’opacité doit être comprise entre 0 et 1|Deckkraft muss zwischen 0 und 1 liegen|불투명도는 0에서 1 사이여야 합니다',
+shape:'Структура полей без значений|Field structure without values|Structure des champs sans les valeurs|Feldstruktur ohne Werte|값을 제외한 필드 구조',
+redacted:'В отчёте скрыты нестандартные ключи. Файлы и значения полей в него не входят.|Custom keys are masked in the report. Files and field values are excluded.|Les clés personnalisées sont masquées. Le rapport ne contient ni fichiers ni valeurs.|Eigene Schlüssel werden maskiert. Der Bericht enthält weder Dateien noch Feldwerte.|보고서에는 사용자 키가 가려지며 파일과 필드 값은 포함되지 않습니다.',
+reportPreview:'Посмотреть отчёт|Preview report|Aperçu du rapport|Bericht ansehen|보고서 미리 보기',
+trunc:'Структура показана частично|Partial structure|Structure partielle|Teilstruktur|구조 일부만 표시',
+duplicate:'Повторяющийся ключ в JSON. Проверьте исходный файл.|Duplicate JSON key. Check the source file.|Clé JSON en double. Vérifiez le fichier source.|Doppelter JSON-Schlüssel. Quelldatei prüfen.|JSON 키가 중복되었습니다. 원본 파일을 확인하세요.',
+scan:'Поиск файлов|Find files|Chercher des fichiers|Dateien finden|파일 찾기',
+
+title:'Проверка проектов|Project check|Vérifier des projets|Projekte prüfen|프로젝트 확인',
+intro:'Откройте проект или сравните два сохранения одного типа. Файлы остаются на компьютере.|Open a project or compare two saves of the same type. Files stay on this device.|Ouvrez un projet ou comparez deux sauvegardes du même type. Les fichiers restent sur cet appareil.|Ein Projekt öffnen oder zwei Speicherstände desselben Typs vergleichen. Die Dateien bleiben lokal.|프로젝트를 열거나 같은 유형의 저장본 두 개를 비교하세요. 파일은 이 기기에만 남습니다.',
+a:'A · Исходный проект|A · Original|A · Original|A · Original|A · 원본',b:'B · После изменений|B · Edited|B · Après modification|B · Bearbeitet|B · 변경 후',
+pick:'Выбрать или перетащить|Choose or drop a file|Choisir ou déposer un fichier|Datei wählen oder ablegen|파일 선택 또는 끌어놓기',
+clear:'Очистить|Clear|Effacer|Leeren|초기화',save:'Скачать отчёт|Download report|Télécharger le rapport|Bericht herunterladen|보고서 다운로드',
+foot:'Массивы сравниваются по индексам. Изображения и модели не выводятся на экран. Наличие .glb в ZIP определяется по имени. Совместимость с игрой не проверяется.|Arrays are compared by index. Images and models are not rendered. ZIPs are checked for .glb names. Game compatibility is not verified.|Les tableaux sont comparés par indice. Images et modèles ne sont pas affichés. Les .glb du ZIP sont comptés par nom. Compatibilité en jeu non vérifiée.|Vergleich nach Array-Index. Keine Darstellung von Bildern oder Modellen. Im ZIP werden .glb-Dateinamen gezählt. Spielkompatibilität ungeprüft.|배열은 인덱스로 비교합니다. 이미지와 모델은 렌더링하지 않습니다. ZIP에서 .glb 파일명만 확인합니다. 게임 호환성은 검증하지 않습니다.',
+generic:'Только структура JSON. Схема этой версии не подтверждена.|JSON structure only. Schema unconfirmed for this version.|Structure JSON uniquement. Schéma de cette version non confirmé.|Nur JSON-Struktur. Schema dieser Version unbestätigt.|JSON 구조만 확인합니다. 해당 버전의 스키마는 미확인입니다.',
+skin:'Проверены связи по формату v1 из Workshop 0.13.1|References checked against Workshop 0.13.1 format v1|Références vérifiées selon le format v1 de Workshop 0.13.1|Verweise nach Workshop 0.13.1 Format v1 geprüft|Workshop 0.13.1 형식 v1 기준 참조 확인',
+invalid:'Не удалось прочитать JSON-объект UTF-8|Cannot read a UTF-8 JSON object|Objet JSON UTF-8 illisible|Kein lesbares UTF-8-JSON-Objekt|UTF-8 JSON 객체를 읽을 수 없습니다',
+size:'Предел инструмента 64 МиБ на файл|Tool limit 64 MiB per file|Limite de 64 Mio par fichier|Werkzeuglimit 64 MiB pro Datei|도구 제한은 파일당 64 MiB입니다',
+type:'Выберите .map.json, .skin.json или .zip|Choose .map.json, .skin.json or .zip|Choisissez .map.json, .skin.json ou .zip|.map.json, .skin.json oder .zip wählen|.map.json, .skin.json 또는 .zip을 선택하세요',
+mismatch:'Разные типы проектов|Different project types|Types de projets différents|Unterschiedliche Projekttypen|프로젝트 유형이 다릅니다',
+limit:'Превышен предел сложности. Проверка остановлена.|Complexity limit reached. Check stopped.|Limite de complexité dépassée. Vérification interrompue.|Komplexitätsgrenze erreicht. Prüfung abgebrochen.|복잡도 한도 초과로 확인을 중단했습니다.',
+bad:'Проверить поля|Inspect these fields|Champs à vérifier|Felder prüfen|확인할 필드',
+missing:'Нет изображения|Missing image|Image manquante|Fehlendes Bild|이미지 없음',
+changes:'Различия|Differences|Différences|Unterschiede|차이점',same:'Различий в разобранном JSON нет|No differences in parsed JSON|Aucune différence dans le JSON analysé|Keine Unterschiede im eingelesenen JSON|파싱한 JSON에 차이가 없습니다',
+ignored:'Время сохранения saved исключено|Save time saved excluded|Horodatage saved ignoré|Zeitstempel saved ignoriert|저장 시각 saved 제외',
+arrays:'Массивы и длины|Arrays and lengths|Tableaux et tailles|Arrays und Längen|배열과 길이',
+partial:'Показаны первые 200|First 200 shown|200 premiers affichés|Erste 200 angezeigt|처음 200개만 표시',
+loading:'Чтение…|Reading…|Lecture…|Lesen…|읽는 중…',
+stats:'Слоты · Слои · Маски · Рисунки|Slots · Layers · Masks · Images|Emplacements · Calques · Masques · Images|Slots · Ebenen · Masken · Bilder|슬롯 · 레이어 · 마스크 · 이미지'
+};
+const t=k=>texts[k].split('|')[lang.selectedIndex],add=(e,k,s,c='')=>{let n=document.createElement(k);n.className=c;n.textContent=s;e.append(n);return n};
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const path=(p,k)=>p+'/'+String(k).replaceAll('~','~0').replaceAll('/','~1');
+const kind=x=>Array.isArray(x)?'array':object(x)?'object':typeof x;
+// Paths shown locally retain their spelling. Exports retain array indices and
+// common schema fields, replacing other keys (including image IDs) with aliases.
+const publicNames = new Set(('format version saved model kind id name glb imgs src slots layers img lmask canvas res geo fx v parts added slot visible matrix pos nrm uv idx type opacity blend where finish rough metal nstr scale rotation rot position size transform center length width height depth x y z w rx ry rz sx sy sz a b c r g alpha color colour objects items pieces blocks shapes groups parent group children material materials meshes assets imports models map level scene metadata settings active points vertices angles pivot turn angles yaw pitch roll normal indices faces triangles texture textures mask outline points corners stairs ramps sides spawns spawn team objectives objective surface paint radius target data uid uuid elements maps platforms grid gridSize enabled mode offset quaternion translation bounds start end flags path tag title dataURL file image url uri count draw fill closed units nodes meshes children primitives extras data name added type baseColor flipX flipY').split(' '));
+// A structural pass before JSON.parse rejects duplicate keys (including escaped
+// aliases) and runaway depth. JSON.parse checks grammar. The walk checks unsafe integers.
+function parseText(text) {
+  let i=0,nodes=0;
+  const space=()=>{while(i<text.length&&' \n\r\t'.includes(text[i]))i++;};
+  function str(){
+    if(text[i++]!=='"')throw Error('invalid');
+    const start=i-1;
+    while(i<text.length){
+      const c=text[i++];
+      if(c==='"')return start;
+      if(c==='\\')i++;
+    }
+    throw Error('invalid');
+  }
+  function value(d) {
+    if(++nodes>800000||d>72)throw Error('limit');
+    space();
+    const first=text[i];
+    if(first==='"'){str();return;}
+    if(first!=='{'&&first!=='['){
+      const start=i;
+      while(i<text.length&&!',}] \n\r\t'.includes(text[i]))i++;
+      if(start===i)throw Error('invalid');
+      return;
+    }
+    const obj=first==='{',end=obj?'}':']',keys=obj?new Set():null;
+    i++;space();
+    if(text[i]===end){i++;return;}
+    for(;;){
+      if(obj){
+        space();
+        const start=str();
+        if(i-start>3074)throw Error('limit');
+        const key=JSON.parse(text.slice(start,i));
+        if(key.length>512)throw Error('limit');
+        if(keys.has(key))throw Error('duplicate');
+        keys.add(key);space();
+        if(text[i++]!==':')throw Error('invalid');
+      }
+      value(d+1);space();
+      if(text[i]===end){i++;return;}
+      if(text[i++]!==',')throw Error('invalid');
+    }
+  }
+  value(0);space();
+  if(i!==text.length)throw Error('invalid');
+  const doc=JSON.parse(text);
+  if(!object(doc))throw Error('invalid');
+  return doc;
 }
-$('clear').onclick=()=>{rows.length=0;$('list').replaceChildren();refresh()};
-async function scan(input){
- if(busy)return;
- busy=true;refresh();$('status').textContent='Проверяю HTML…';
- let skipped=0,selfSkipped=false;
- for(const file of input.files){
- const path=file.webkitRelativePath||file.name;
- if(!/\.html?$/i.test(path)||/(^|\/)(profiles?|accounts?|webview2|ebwebview|cache|user data|local storage|node_modules|indexeddb|\.git)(\/|$)/i.test(path))continue;
- if(file.size>32*1024**2||rows.length>=64||rows.reduce((n,r)=>n+r.info.size,file.size)>128*1024**2){skipped++;continue}
- try{
- const buf=await file.arrayBuffer(),html=new TextDecoder().decode(buf);
- const title=html.match(/<title[^>]*>([^<]{1,250})<\/title>/i)?.[1]||'';
- if(title.trim()==='IronSight · Проверка редакторов'){selfSkipped=true;continue}
- const hint=title+' '+path.split('/').slice(-2).join('/');
- const kind=/map[ _-]?(maker|editor)|\bmaps?\//i.test(hint)?'MapMaker':/workshop/i.test(hint)||/function\s+setExplode\(/.test(html)?'Workshop':'HTML';
- if(kind==='HTML'&&input.id==='folder'&&!/^index\.html?$/i.test(file.name))continue;
- const sha256=!crypto.subtle?'':Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),b=>b.toString(16).padStart(2,'0')).join('');
- if(rows.some(r=>{
-  if(sha256)return r.info.sha256===sha256;
-  if(r.buf.byteLength!==buf.byteLength)return false;
-  const a=new Uint8Array(r.buf),b=new Uint8Array(buf);
-  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;
-  return true
- }))continue;
- const info={id:rows.length+1,candidate:kind,titleVersion:title.match(/\b\d+\.\d+(?:\.\d+)?\b/)?.[0]||'',size:file.size,sha256,exactWorkshop0131:sha256==='090cc74fb40398573ea0998ea4793b05d7392f262c114288da246fe85c10ad97'};
- const label=document.createElement('label'),box=document.createElement('input'),detail=document.createElement('span');
- box.type='checkbox';box.onchange=refresh;
- detail.textContent=path+' · '+file.size+' Б · '+(sha256.slice(0,12)||'SHA-256 недоступен');
- label.append(box,' '+kind+' '+info.titleVersion+(info.exactWorkshop0131?' · подтверждена 0.13.1':''),detail);
- $('list').append(label);rows.push({info,box,buf});
- if(rows.length>=64){$('status').textContent='Выберите более узкую папку.';break}
- }catch{skipped++}
+function maskPath(p,doc,aliases){
+  let x=doc,previous='',out='';
+  for(const raw of p.slice(1).split('/')){
+    const k=raw.replaceAll('~1','/').replaceAll('~0','~');
+    const indexed=Array.isArray(x)&&/^\d+$/.test(k);
+    let label=k;
+    if(!indexed&&(previous==='imgs'||!publicNames.has(k))){
+      if(!aliases.has(k))aliases.set(k,'$'+(aliases.size+1));
+      label=aliases.get(k);
+    }
+    out=path(out,label);
+    x=x!=null&&own(x,k)?x[k]:null;
+    previous=k;
+  }
+  return p?out:'';
+}
+function bytes64(s){
+  if(typeof s!=='string'||!s||s.length%4||/[^0-9a-zA-Z+/=]/.test(s))return null;
+  const pads=s.endsWith('==')?2:s.endsWith('=')?1:0;
+  if(s.indexOf('=')!==-1&&s.indexOf('=')!==s.length-pads)return null;
+  try{
+    if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);
+    const b=new Uint8Array((s.length/4)*3-pads);
+    for(let i=0,p=0;i<s.length;i+=32768){
+      const part=atob(s.slice(i,i+32768));
+      for(let j=0;j<part.length;j++)b[p++]=part.charCodeAt(j);
+    }
+    return b;
+  } catch{return null;}
+}
+function pngInfo(s){
+  const prefix='data:image/png;base64,';
+  if(typeof s!=='string'||!s.startsWith(prefix))return null;
+  const b=bytes64(s.slice(prefix.length));
+  if(!b||b.length<57)return null;
+  const v=new DataView(b.buffer,b.byteOffset,b.byteLength);
+  if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a)return null;
+  let p=8,w=0,h=0,chunks=0,pixels=false;
+  while(p+12<=b.length&&++chunks<=8192){
+    const len=v.getUint32(p),tag=v.getUint32(p+4),end=p+len+8;
+    if(end+4>b.length||Archive.crc(b.subarray(p+4,end))!==v.getUint32(end))return null;
+    if(p===8){
+      if(tag!==0x49484452||len!==13)return null;
+      w=v.getUint32(p+8);h=v.getUint32(p+12);
+      if(!w||!h||w>0x7fffffff||h>0x7fffffff)return null;
+    }else if(tag===0x49484452)return null;
+    if(tag===0x49444154&&len)pixels=true;
+    if(tag===0x49454e44)return pixels&&len===0&&end+4===b.length?{w,h}:null;
+    p=end+4;
+  }
+  return null;
+}
+// Inspect only on request. No WebGL, external URI resolution or GLTF execution.
+function glbLayout(b){
+  if(!b||b.length<24)throw Error('glb');
+  const v=new DataView(b.buffer,b.byteOffset,b.byteLength),get=p=>v.getUint32(p,true);
+  if(get(0)!==0x46546c67||get(4)!==2||get(8)!==b.length)throw Error('glb');
+  let p=12,chunks=0,metadata=null,bin=null;
+  while(p+8<=b.length){
+    const len=get(p),tag=get(p+4);
+    if(++chunks>4096||len%4||p+8+len>b.length)throw Error('glb');
+    if(chunks===1){
+      if(tag!==0x4e4f534a||len<4)throw Error('glb');
+      metadata=b.subarray(p+8,p+8+len);
+    }else if(tag===0x4e4f534a)throw Error('glb');
+    if(tag===0x004e4942){
+      if(chunks!==2)throw Error('glb');
+      bin=len;
+    }
+    p+=8+len;
+  }
+  if(p!==b.length||!metadata)throw Error('glb');
+  return {metadata,bin};
+}
+function glbContainer(s){
+  try{glbLayout(bytes64(s));return true;}catch{return false;}
+}
+function inspectModel(bytes){
+  const {metadata,bin}=glbLayout(bytes);
+  if(metadata.length>16*1048576)throw Error('limit');
+  const doc=parseText(new TextDecoder('utf-8',{fatal:true}).decode(metadata));
+  function check(ok){if(!ok)throw Error('glb');}
+  check(doc.asset?.version==='2.0');
+  const index=(x,list)=>Number.isInteger(x)&&x>=0&&x<list.length;
+  const size=n=>Number.isSafeInteger(n)&&n>=0;
+  function list(key){
+    const items=doc[key]===undefined?[]:doc[key];
+    check(Array.isArray(items)&&items.every(object));
+    return items;
+  }
+  const nodes=list('nodes'),meshes=list('meshes'),views=list('bufferViews');
+  const buffers=list('buffers'),images=list('images'),accessors=list('accessors'),scenes=list('scenes');
+  let external=0;
+  function uri(s){
+    check(typeof s==='string'&&s.length>0);
+    if(!/^data:/i.test(s))external++;
+  }
+  if(doc.scene!==undefined)check(index(doc.scene,scenes));
+  if(bin!==null)check(buffers.length>0&&buffers[0].uri===undefined);
+  for(const [i,b] of buffers.entries()){
+    check(size(b.byteLength)&&b.byteLength>0);
+    if(b.uri!==undefined)uri(b.uri);
+    else check(i===0&&bin!==null&&b.byteLength<=bin&&bin-b.byteLength<=3);
+  }
+  for(const w of views){
+    const start=w.byteOffset??0;
+    check(index(w.buffer,buffers)&&size(start)&&size(w.byteLength)&&w.byteLength>0&&
+      start+w.byteLength<=buffers[w.buffer].byteLength);
+  }
+  for(const a of accessors)if(a.bufferView!==undefined)check(index(a.bufferView,views));
+  for(const n of nodes){
+    if(n.mesh!==undefined)check(index(n.mesh,meshes));
+    if(n.children!==undefined)check(Array.isArray(n.children)&&n.children.every(k=>index(k,nodes)));
+  }
+  for(const s of scenes)if(s.nodes!==undefined)check(Array.isArray(s.nodes)&&s.nodes.every(k=>index(k,nodes)));
+  for(const m of meshes){
+    check(Array.isArray(m.primitives)&&m.primitives.length);
+    for(const p of m.primitives){
+      check(object(p)&&object(p.attributes));
+      check(Object.values(p.attributes).every(k=>index(k,accessors)));
+      if(p.indices!==undefined)check(index(p.indices,accessors));
+    }
+  }
+  for(const im of images){
+    if(im.uri!==undefined)uri(im.uri);
+    else check(index(im.bufferView,views));
+  }
+  return {nodes:nodes.length,meshes:meshes.length,images:images.length,external};
+}
+async function checkModel(i,x,model){
+  if(state[i]!==x||x.checking)return;
+  x.checking=true;x.modelCheck=null;draw();
+  const selected=x.bundle.models.indexOf(model)+1;
+  try{
+    const data=await Archive.readZip(x.bundle.file,model,128*1048576);
+    if(state[i]!==x)return;
+    x.modelCheck={selected,code:'glbStructure',...inspectModel(data)};
+  }catch(e){
+    const code=['size','broken','crc','locked','codec','limit','unsafe'].includes(e.message)?e.message:'glb';
+    x.modelCheck={selected,code:code==='size'?'modelSize':code};
+  }finally{
+    x.checking=false;
+    if(state[i]===x)draw();
+  }
+}
+function meshStats(geo,slots,warn){
+  if(geo==null)return null;
+  if(!object(geo)||geo.v!==1||!Array.isArray(geo.parts)){warn('/geo');return null;}
+  let verts=0,triangles=0;
+  const validSlot=s=>Number.isInteger(s)&&s>=0&&s<slots;
+  if(geo.added!=null&&geo.added!==-1&&!validSlot(geo.added))warn('/geo/added','slot');
+  const get=(s,width,indices=false)=>{
+    const b=bytes64(s);
+    if(!b||!b.length||b.length%(width*4))return null;
+    const v=new DataView(b.buffer,b.byteOffset,b.byteLength);
+    if(!indices)for(let off=0;off<b.length;off+=4)if(!Number.isFinite(v.getFloat32(off,true)))return null;
+    return v;
+  };
+  if(!geo.parts.length)warn('/geo/parts');
+  geo.parts.forEach((part,i)=>{
+    const p='/geo/parts/'+i;
+    if(!object(part)){warn(p);return;}
+    if(!validSlot(part.slot))warn(p+'/slot','slot');
+    if(!Array.isArray(part.matrix)||part.matrix.length!==16||!part.matrix.every(Number.isFinite))warn(p+'/matrix','matrix');
+    const pos=get(part.pos,3);
+    if(!pos){warn(p+'/pos','mesh');return;}
+    const n=pos.byteLength/12;
+    verts+=n;
+    for(const [k,size] of [['nrm',3],['uv',2]])if(part[k]!=null&&get(part[k],size)?.byteLength!==n*size*4)warn(p+'/'+k,'mesh');
+    if(part.idx==null){
+      if(n%3)warn(p+'/pos','index');else triangles+=n/3;
+    }else{
+      const idx=get(part.idx,3,true);
+      if(!idx)warn(p+'/idx','index');
+      else{
+        for(let j=0;j<idx.byteLength;j+=4)if(idx.getUint32(j,true)>=n){warn(p+'/idx','index');return;}
+        triangles+=idx.byteLength/12;
+      }
+    }
+  });
+  return [geo.parts.length,verts,triangles];
+}
+function analyze(doc,type){
+  const warnings=[],arrays=[],shape=new Map();
+  let count=0,nodes=0,partialShape=false;
+  function warn(p,code='bad'){count++;if(warnings.length<200)warnings.push({path:p,code});}
+  function walk(x,p,d,sk,dynamic=false){
+    if(++nodes>800000||d>72||p.length>2048)throw Error('limit');
+    if(typeof x==='number'&&(!Number.isFinite(x)||Number.isInteger(x)&&!Number.isSafeInteger(x)))throw Error('limit');
+    if(!shape.has(sk)&&shape.size<320)shape.set(sk,{path:sk,types:new Set(),count:0});
+    const field=shape.get(sk);
+    if(field){field.types.add(x===null?'null':kind(x));field.count++;}else partialShape=true;
+    if(!x||typeof x!=='object')return;
+    const arr=Array.isArray(x);
+    if(arr&&arrays.length<24)arrays.push([p,x.length]);
+    for(const k of Object.keys(x)){
+      const key=arr?'*':dynamic||!publicNames.has(k)?'$':k;
+      walk(x[k],path(p,k),d+1,path(sk,key),k==='imgs');
+    }
+  }
+  walk(doc,'',0,'');
+  const known=type==='skin'&&doc.format==='ironsight-skin'&&doc.version===1;
+  if(type==='map'&&doc.format==='ironsight-skin')throw Error('mismatch');
+  if(type==='skin'&&doc.format!=='ironsight-skin')warn('/format');
+  let stats=null,geo=null;
+  if(known){
+    const m=doc.model;
+    const idOK=id=>typeof id==='number'||(typeof id==='string'&&id.trim()!=='');
+    if(!object(m))warn('/model');
+    else if(m.kind==='game'){if(!idOK(m.id))warn('/model/id');}
+    else if(m.kind==='import'){if(!glbContainer(m.glb))warn('/model/glb','glb');}
+    else warn('/model/kind');
+    if(doc.res!=null&&(!Number.isInteger(doc.res)||doc.res<=0))warn('/res');
+    const imgs=object(doc.imgs)?doc.imgs:{};
+    if(doc.imgs!=null&&!object(doc.imgs))warn('/imgs');
+    if(!Array.isArray(doc.slots)||!doc.slots.length)warn('/slots');
+    else{
+      stats=[doc.slots.length,0,0,Object.keys(imgs).length];
+      doc.slots.forEach((s,i)=>{
+        const q='/slots/'+i+'/layers';
+        if(!Array.isArray(s?.layers))return warn(q);
+        stats[1]+=s.layers.length;
+        s.layers.forEach((l,j)=>{
+          const p=path(q,j);
+          if(!object(l))return warn(p);
+          if((l.img!=null&&l.img!=='')||['sticker','camo','image'].includes(l.type)){
+            if(!idOK(l.img)||!own(imgs,l.img)||typeof imgs[l.img]?.src!=='string'||!imgs[l.img].src.trim())warn(p+'/img','missing');
+          }
+          if(l.opacity!=null&&(!Number.isFinite(l.opacity)||l.opacity<0||l.opacity>1))warn(p+'/opacity','opacity');
+          if(l.lmask)stats[2]++;
+          for(const key of ['lmask','canvas'])if(l[key]!=null){
+            const image=pngInfo(l[key]);
+            if(!image)warn(p+'/'+key,'png');
+            else if(doc.res>0&&(image.w!==doc.res||image.h!==doc.res))warn(p+'/'+key,'dimensions');
+          }
+        });
+      });
+    }
+    for(const [key,im] of Object.entries(imgs))if(typeof im?.src==='string'&&im.src.startsWith('data:image/png;base64,')&&!pngInfo(im.src))warn(path('/imgs',key)+'/src','png');
+    geo=meshStats(doc.geo,Array.isArray(doc.slots)?doc.slots.length:0,warn);
+  }
+  const structure=Array.from(shape.values(),({path,types,count})=>({path,types:Array.from(types),count}));
+  return {type,known,stats,geo,arrays,warnings,count,nodes,structure,partialShape};
+}
+function compare(a,b,ignore){
+ const changes=[];let count=0;
+ function visit(x,y,p,op='~'){
+  if(op==='~'&&Object.is(x,y))return;
+  if(op==='~'&&x&&y&&typeof x==='object'&&kind(x)===kind(y)){
+   for(const k of Object.keys(x)){
+    if(!p&&ignore&&k==='saved')continue;
+    if(own(y,k))visit(x[k],y[k],path(p,k));else visit(x[k],undefined,path(p,k),'-')
+   }
+   for(const k of Object.keys(y))if(!own(x,k)&&(p||!ignore||k!=='saved'))visit(undefined,y[k],path(p,k),'+');
+   return
+  }
+  count++;if(changes.length<200)changes.push({op,path:p,x,y})
  }
- input.value='';busy=false;refresh();
- if(skipped)$('status').textContent+=' Пропущено из-за размера или ошибки чтения — '+skipped+'.';
- if(rows.length>=64)$('status').textContent+=' Достигнут предел. Очистите список и выберите меньшую папку.';
- if(selfSkipped)$('status').textContent+=' Сам сканер исключён.';
- if(!rows.length)$('status').textContent+=' Выберите папку установленного комплекта Tools или его подпапку ui. В папке original-tools находятся только файлы сканера.';
+ visit(a,b,'');return {count,changes,ignore}
 }
-for(const id of ['pages','folder'])$(id).onchange=e=>scan(e.target);
+function show(x){
+ if(x===undefined)return '∅';
+ if(Array.isArray(x))return '['+x.length+']';
+ if(object(x))return '{'+Object.keys(x).length+'}';
+ return typeof x==='string'&&x.length>78?'… ('+x.length+')':JSON.stringify(x)
+}
+let state=[null,null],ticket=[0,0],report;
 function download(name,blob){
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-const inventory=items=>enc.encode(JSON.stringify({schema:1,editors:items.map(r=>r.info)},null,2));
-$('report').onclick=()=>download('inventory.json',new Blob([inventory(selected().length?selected():rows)]));
-// ZIP store, ASCII entry names only. Write original bytes without re-encoding HTML.
-const crcTable=Uint32Array.from({length:256},(_,v)=>{for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);return v});
+function options(i,x){
+  const group=root.querySelectorAll('.slot')[i],row=group.querySelector('.inside');
+  row.replaceChildren();
+  if(!x?.bundle)return;
+  const {items,choice}=x.bundle;
+  if(items.length>1){
+    const s=add(row,'select','');
+    s.setAttribute('aria-label',t('choose')+' '+(i?'B':'A'));
+    const blank=add(s,'option',t('choose'));blank.value='';blank.disabled=true;
+    items.forEach((e,j)=>{add(s,'option',e.name).value=String(j);});
+    s.value=choice==null?'':String(choice);
+    s.onchange=()=>load(i,x.bundle.file,{...x.bundle,choice:Number(s.value)});
+  }
+  if(x.summary){
+    const copy=add(row,'button',t('copy')+' · .'+x.summary.type+'.json');
+    copy.onclick=()=>download('project-'+(i?'B':'A')+'.'+x.summary.type+'.json',new Blob([x.bytes],{type:'application/json'}));
+    const models=x.bundle.models;
+    if(models.length){
+      if(models.length>1){
+        const picker=add(row,'select','');
+        picker.setAttribute('aria-label',t('selectGlb'));
+        const blank=add(picker,'option',t('selectGlb'));blank.value='';blank.disabled=true;
+        for(const [j,m] of models.entries())add(picker,'option',m.name).value=String(j);
+        picker.value=x.modelIndex==null?'':String(x.modelIndex);
+        picker.disabled=!!x.checking;
+        picker.onchange=()=>{x.modelIndex=Number(picker.value);x.modelCheck=null;draw();};
+      }else x.modelIndex=0;
+      const verify=add(row,'button',x.checking?t('loading'):t('checkGlb'),'verify');
+      verify.disabled=!!x.checking||x.modelIndex==null;
+      verify.onclick=()=>checkModel(i,x,models[x.modelIndex]);
+    }
+  }
+}
+function draw(){
+  document.documentElement.lang=['ru','en','fr','de','ko'][lang.selectedIndex];
+  for(const key of ['title','intro','clear','save','redacted','scan','reportPreview'])$('#'+key).textContent=t(key);
+  $('footer').textContent=t('foot');
+  const main=$('main');main.replaceChildren();
+  const aliases=new Map();
+  report={tool:'ProjectCheck/2',privateKeys:'masked',files:[]};
+  for(const [i,x] of state.entries()){
+    const l=root.querySelectorAll('.slot label')[i];l.querySelector('b').textContent=t(i?'b':'a');l.querySelector('span').textContent=x?.name||t('pick');
+    options(i,x);
+    if(!x)continue;
+    const side=i?'B':'A';
+    if(x.error){add(main,'p',side+' · '+t(x.error),x.error==='loading'?'loading':'warn');continue;}
+    const e=add(main,'article',''),v=x.summary;
+    const safe=p=>maskPath(p,x.doc,aliases);
+    const file={side,...v,arrays:v.arrays.map(([p,n])=>[safe(p),n]),warnings:v.warnings.map(w=>({...w,path:safe(w.path)}))};
+    report.files.push(file);
+    add(e,'h2',side+' · '+(v.type==='map'?'Map Maker':'Weapon Workshop')+' · '+(x.size<1024?x.size+' B':x.size<1048576?(x.size/1024).toFixed(1)+' KiB':(x.size/1048576).toFixed(2)+' MiB'));
+    if(x.bundle){
+      const {items,choice,glb}=x.bundle;
+      file.zip={projectCount:items.length,glbCount:glb};
+      add(e,'div',t('zip')+' · '+items[choice].name+' · .glb × '+glb,'entry');
+      if(!glb)add(e,'p',t('noGlb'),'warn');
+      else if(x.modelCheck){
+        const m=x.modelCheck;
+        file.zip.modelCheck=m;
+        add(e,'div',x.bundle.models[m.selected-1].name+' · '+t(m.code),m.code==='glbStructure'?'stats':'warn');
+        if(m.code==='glbStructure'){
+          add(e,'div',t('counts')+' — '+[m.nodes,m.meshes,m.images].join(' / '),'entry');
+          if(m.external)add(e,'div',t('outside')+' · '+m.external,'warn');
+          if(!m.meshes)add(e,'div',t('emptyMesh'),'warn');
+        }
+      }else add(e,'small',x.checking?t('loading'):t('unverified'));
+    }
+    add(e,'p',t(v.known?'skin':'generic'));
+    if(v.stats)add(e,'div',t('stats')+' — '+v.stats.join(' / '),'stats');
+    if(v.geo)add(e,'div',t('geometry')+' — '+v.geo.join(' / '),'stats');
+    if(v.count){
+      add(e,'h2',t('bad')+' · '+v.count,'warn');
+      for(const w of v.warnings)add(e,'div',t(w.code)+'  '+w.path,'diff');
+      if(v.count>200)add(e,'p',t('partial'));
+    }
+    if(v.arrays.length){
+      const d=add(e,'details','');add(d,'summary',t('arrays')+' · ≤ 24');
+      for(const [p,n] of v.arrays)add(d,'div',p+'  ['+n+']','diff');
+    }
+    const d=add(e,'details','');
+    add(d,'summary',t('shape')+' · '+v.structure.length);
+    if(v.partialShape)add(d,'p',t('trunc'),'warn');
+    for(const field of v.structure)add(d,'div',(field.path||'/')+'  '+field.types.join(', ')+'  × '+field.count,'diff');
+  }
+  const ok=report.files.length&&!state.some(x=>x?.error||x?.checking);
+  const [a,b]=state;
+  const both=!!(a?.summary&&b?.summary);
+  const mismatch=both&&a.summary.type!==b.summary.type;
+  $('#save').disabled=!ok||mismatch;
+  $('#reportBox').hidden=!ok||mismatch;
+  $('#reportText').textContent='';
+  if(mismatch){add(main,'p',t('mismatch'),'warn');return;}
+  if(both){
+    const diff=compare(a.doc,b.doc,a.summary.known&&b.summary.known);
+    report.comparison={total:diff.count,excludeRootSaved:diff.ignore,changes:diff.changes.map(({op,path})=>({op,path:maskPath(path,op==='+'?b.doc:a.doc,aliases)}))};
+    const e=document.createElement('article');main.prepend(e);
+    add(e,'h2',diff.count?t('changes')+' · '+diff.count:t('same'));
+    if(diff.ignore)add(e,'small',t('ignored'));
+    if(diff.count>200)add(e,'p',t('partial'));
+    for(const c of diff.changes){
+      const d=add(e,'div','','diff');add(d,'strong',c.op+'  '+c.path);d.append(show(c.x)+'  →  '+show(c.y));
+    }
+  }
+  if(ok)$('#reportText').textContent=JSON.stringify(report,null,2);
+}
+async function load(i,f,bundle=null,preferred=null){
+  if(!f)return;
+  const id=++ticket[i];state[i]={name:f.name,error:'loading'};draw();
+  let inZip=false;
+  try{
+    let name=f.name,bytes;
+    if(/\.zip$/i.test(f.name)){
+      inZip=true;
+      if(!bundle){
+        const items=[],models=[],names=new Set();
+        await Archive.zip(f,item=>{
+          if(/(^|\/)__macosx\/|(^|\/)\._/i.test(item.name))return;
+          const isModel=/\.glb$/i.test(item.name);
+          if(!isModel&&!/\.(map|skin)\.json$/i.test(item.name))return;
+          const key=item.name.toLowerCase().normalize('NFC');
+          if(!Archive.safe(item.name)||names.has(key))throw Error('unsafe');
+          const dest=isModel?models:items;
+          if(dest.length>=128)throw Error('limit');
+          names.add(key);dest.push(item);
+        });
+        if(ticket[i]!==id)return;
+        if(!items.length)throw Error('noProject');
+        const found=preferred==null?-1:items.findIndex(item=>item.name===preferred);
+        if(preferred!=null&&found<0)throw Error('noProject');
+        bundle={file:f,items,models,glb:models.length,choice:found>=0?found:items.length===1?0:null};
+      }
+      if(bundle.choice==null){state[i]={name:f.name,bundle,error:'choose'};draw();return;}
+      const item=bundle.items[bundle.choice];
+      name=item.name;
+      bytes=await Archive.readZip(f,item,64*1048576);
+      inZip=false;
+    }else{
+      if(!/\.(map|skin)\.json$/i.test(f.name))throw Error('type');
+      if(f.size>64*1048576)throw Error('size');
+      bytes=new Uint8Array(await f.arrayBuffer());
+    }
+    if(ticket[i]!==id)return;
+    const type=name.match(/\.(map|skin)\.json$/i)[1].toLowerCase();
+    const doc=parseText(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    state[i]={name:f.name,size:bytes.length,doc,bundle,bytes:bundle?bytes:null,summary:analyze(doc,type)};
+  } catch(e){
+    if(ticket[i]!==id)return;
+    const error=['type','size','limit','duplicate','mismatch','noProject','broken','locked','split','zip64','codec','crc','unsafe'].includes(e.message)?e.message:inZip?'broken':'invalid';
+    state[i]={name:f.name,bundle,error};
+  }
+  draw();
+}
+for(let i=0;i<2;i++){
+  const g=add($('.grid'),'div','','slot'),l=add(g,'label','');
+  add(l,'b','');add(l,'span','');add(l,'small','.map.json  /  .skin.json  /  .zip');
+  const input=add(l,'input','');input.type='file';input.accept='.json,.zip';
+  input.onchange=()=>{load(i,input.files[0]);input.value='';};
+  l.ondragover=e=>{e.preventDefault();l.classList.add('over');};
+  l.ondragleave=()=>l.classList.remove('over');
+  l.ondrop=e=>{e.preventDefault();l.classList.remove('over');load(i,e.dataTransfer.files[0]);};
+  add(g,'div','','inside');
+}
+for (const event of ['dragover','drop'])window.addEventListener(event,e=>e.preventDefault());
+lang.onchange=draw;
+$('#clear').onclick=()=>{ticket[0]++;ticket[1]++;state=[null,null];$('#reportBox').open=false;draw();};
+$('#save').onclick=()=>download('project-check.json',new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+draw();
+return {load,lang,setLanguage(index){lang.selectedIndex=index;draw();},clear(){$('#clear').click();}};
+}
+</script>
+<!-- CHECKER END -->
+<script>
+'use strict';
+const msg = {
+openSide:'Открыть в поле|Open in slot|Ouvrir dans le champ|Öffnen in Feld|열 위치',
+openLabel:'Открыть|Open|Ouvrir|Öffnen|열기',
+rarTip:'Извлеките этот файл локально и добавьте его для проверки.|Extract this file locally, then add it for inspection.|Extrayez ce fichier localement puis ajoutez-le pour vérification.|Diese Datei lokal entpacken und zur Prüfung hinzufügen.|이 파일의 압축을 푼 다음 확인할 파일에 추가하세요.',
+title:'Поиск редакторов и проектов|Find editors and projects|Trouver les éditeurs et les projets|Editoren und Projekte finden|편집기와 프로젝트 찾기',
+check:'Проверить проект|Check a project|Vérifier un projet|Projekt prüfen|프로젝트 확인',
+intro:'Выберите архивы или папку с инструментами Ironsight Revival. Можно добавить сразу несколько RAR. Файлы остаются на вашем компьютере.|Select your archives or the Ironsight Revival tools folder. You can add several RAR files at once. Files stay on this computer.|Sélectionnez vos archives ou le dossier des outils Ironsight Revival. Vous pouvez ajouter plusieurs fichiers RAR à la fois. Tout reste sur cet ordinateur.|Archive oder den Werkzeugordner von Ironsight Revival auswählen. Mehrere RAR-Dateien sind möglich. Alle Dateien bleiben auf diesem Computer.|Ironsight Revival 도구 폴더나 압축 파일을 선택하세요. RAR 파일을 여러 개 추가할 수 있습니다. 모든 파일은 이 컴퓨터에만 남습니다.',
+add:'Добавить файлы|Add files|Ajouter des fichiers|Dateien hinzufügen|파일 추가',
+folder:'Выбрать папку|Choose folder|Choisir un dossier|Ordner wählen|폴더 선택',
+clear:'Очистить|Clear|Effacer|Leeren|초기화',
+cancel:'Остановить|Stop|Arrêter|Abbrechen|중지',
+drop:'Перетащите сюда RAR, ZIP, HTML, .map.json или .skin.json. В RAR читается только оглавление.|Drop RAR, ZIP, HTML, .map.json or .skin.json here. Only the index of a RAR archive is inspected.|Déposez ici des fichiers RAR, ZIP, HTML, .map.json ou .skin.json. Seul le répertoire des RAR est analysé.|RAR, ZIP, HTML, .map.json oder .skin.json hier ablegen. Bei RAR wird nur das Inhaltsverzeichnis geprüft.|RAR, ZIP, HTML, .map.json 또는 .skin.json을 여기에 놓으세요. RAR은 파일 목록만 확인합니다.',
+ready:'Ожидаю выбора файлов.|Ready for files.|En attente de fichiers.|Bereit zur Dateiauswahl.|파일을 선택하세요.',
+scan:'Проверка…|Scanning…|Analyse…|Prüfung läuft…|확인 중…',
+done:'Проверка завершена|Scan complete|Analyse terminée|Prüfung abgeschlossen|확인 완료',
+sources:'Источники|Sources|Sources|Quellen|원본',
+save:'Скачать inventory.json|Download inventory.json|Télécharger inventory.json|inventory.json speichern|inventory.json 다운로드',
+preview:'Посмотреть, что попадёт в отчёт|Preview report contents|Aperçu du rapport|Bericht vorab ansehen|보고서 미리 보기',
+matches:'Найденные файлы|Matching files|Fichiers trouvés|Gefundene Dateien|찾은 파일',
+paths:'Пути видны только здесь. В отчёт входят типы, размеры и числа, а для проверенных HTML ещё версия и SHA-256, если доступны.|Paths appear only here. Reports include types, sizes and counts, plus versions and SHA-256 when available for identified HTML.|Les chemins ne sont visibles qu’ici. Le rapport contient types, tailles et quantités, ainsi que les versions et SHA-256 disponibles pour les pages reconnues.|Pfade sind nur hier sichtbar. Der Bericht enthält Typen, Größen und Anzahlen sowie verfügbare Versionen und SHA-256 erkannter HTML-Seiten.|경로는 여기서만 보입니다. 보고서에는 유형, 크기, 개수와 확인된 HTML의 버전 및 SHA-256 정보가 포함됩니다.',
+where:'Где искать сохранения|Where to find saves|Où trouver les sauvegardes|Speicherstände finden|저장 파일 위치',
+help:'В лаунчере откройте CREATOR → Community tools → My files. Обычно проекты лежат в «Документы → Ironsight Revival». Для определения версии выберите папку Tools или нужную страницу из её подпапки ui.|Open CREATOR → Community tools → My files in the launcher. Projects are usually in Documents → Ironsight Revival. To check versions, select Tools or a page in its ui subfolder.|Dans le lanceur, ouvrez CREATOR → Community tools → My files. Les projets sont généralement dans Documents → Ironsight Revival. Pour la version, choisissez Tools ou une page de son sous-dossier ui.|Im Launcher CREATOR → Community tools → My files öffnen. Projekte liegen meist in Dokumente → Ironsight Revival. Für die Version den Ordner Tools oder eine Seite im Unterordner ui wählen.|런처에서 CREATOR → Community tools → My files를 여세요. 프로젝트는 보통 문서 → Ironsight Revival에 있습니다. 버전을 확인하려면 Tools 폴더나 ui 하위 폴더의 페이지를 선택하세요.',
+local:'Без сети и PowerShell. Код из выбранных файлов не запускается. Отчёт не содержит имён файлов, путей, журналов и содержимого проектов.|Offline, no PowerShell. Selected code is never run. Reports omit filenames, paths, logs and project contents.|Hors ligne, sans PowerShell. Aucun code sélectionné n’est exécuté. Le rapport exclut noms de fichiers, chemins, journaux et contenu des projets.|Offline, ohne PowerShell. Ausgewählter Code wird nicht ausgeführt. Keine Dateinamen, Pfade, Protokolle oder Projektinhalte im Bericht.|오프라인에서 PowerShell 없이 작동합니다. 선택한 파일의 코드는 실행되지 않으며 보고서에 파일명, 경로, 로그, 프로젝트 내용이 포함되지 않습니다.',
+editors:'Редакторы по HTML|Editors identified by HTML|Éditeurs identifiés par HTML|Per HTML erkannte Editoren|HTML로 확인한 편집기',
+projects:'Файлы проектов|Project files|Fichiers de projet|Projektdateien|프로젝트 파일',
+clues:'Требуют проверки|To review|À vérifier|Zu prüfen|확인 필요',
+files:'Файлов|Files|Fichiers|Dateien|파일',
+game:'Игровые ресурсы|Game assets|Ressources du jeu|Spielressourcen|게임 리소스',
+omitted:'Не проверено|Not inspected|Non vérifiés|Nicht geprüft|미확인',
+partial:'Показан неполный список|Partial list|Liste partielle|Unvollständige Liste|일부 목록만 표시',
+nohits:'На просмотренном уровне редакторов и проектов не найдено. Вложенные архивы не раскрывались. Попробуйте папку Tools или My files.|No editor or project found at this level. Nested archives were not opened. Try Tools or My files.|Aucun éditeur ni projet à ce niveau. Les archives imbriquées restent fermées. Essayez Tools ou My files.|Keine Editoren oder Projekte auf dieser Ebene. Enthaltene Archive wurden nicht geöffnet. Tools oder My files versuchen.|이 위치에서 편집기나 프로젝트를 찾지 못했습니다. 내부 압축 파일은 열지 않았습니다. Tools 또는 My files를 확인하세요.',
+hint:'Имя файла даёт только подсказку. Чтобы подтвердить редактор из RAR, выберите локальную копию нужного HTML или папку Tools. Для проверки сохранения откройте его в Project Check.|A filename is only a clue. For an editor in a RAR, select its local HTML or Tools folder. Open a save in Project Check to inspect it.|Un nom de fichier ne suffit pas. Pour confirmer un éditeur dans un RAR, sélectionnez sa page HTML locale ou le dossier Tools. Ouvrez le projet dans Project Check.|Ein Dateiname ist nur ein Hinweis. Für einen Editor in RAR die lokale HTML-Datei oder Tools wählen. Speicherstände in Project Check öffnen.|파일명은 단서일 뿐입니다. RAR의 편집기를 확인하려면 해당 HTML이나 Tools 폴더를 선택하세요. 저장 파일은 Project Check에서 여세요.',
+verified:'Страницы определены по содержимому. Какая версия сейчас активна в лаунчере, нужно сверить в самом редакторе.|Pages identified by content. Confirm the active version in the editor.|Pages reconnues par leur contenu. Confirmez la version active dans l’éditeur.|Seiten am Inhalt erkannt. Aktive Version im Editor prüfen.|페이지 내용으로 확인했습니다. 사용 중인 버전은 편집기에서 확인하세요.',
+more:'Показать ещё|Show more|Voir plus|Mehr anzeigen|더 보기',
+all:'Все|All|Tous|Alle|전체',
+candidate:'По имени|By name|Par nom|Nach Name|이름 기준',
+identified:'По содержимому|By content|Par contenu|Nach Inhalt|내용 기준',
+version:'Версия не указана|No version found|Version introuvable|Keine Version gefunden|버전 정보 없음',
+HTML:'Возможная страница редактора|Possible editor page|Page d’éditeur possible|Mögliche Editorseite|편집기 페이지 후보',
+MapHint:'Возможно, Map Maker|Possible Map Maker|Map Maker possible|Möglicherweise Map Maker|Map Maker 후보',
+WeaponHint:'Возможно, Weapon Workshop|Possible Weapon Workshop|Weapon Workshop possible|Möglicherweise Weapon Workshop|Weapon Workshop 후보',
+Tools:'Индекс инструментов|Tool manifest|Manifeste des outils|Werkzeugmanifest|도구 목록',
+Nested:'Вложенный архив инструментов|Nested tools archive|Archive d’outils imbriquée|Enthaltenes Werkzeugarchiv|내부 도구 압축 파일',
+Local:'Выбранные файлы|Selected files|Fichiers sélectionnés|Gewählte Dateien|선택한 파일',
+Folder:'Папка|Folder|Dossier|Ordner|폴더',
+locked:'Оглавление зашифровано. Выберите распакованную папку.|Encrypted directory. Select the extracted folder.|Répertoire chiffré. Choisissez le dossier extrait.|Verschlüsseltes Verzeichnis. Entpackten Ordner auswählen.|목록이 암호화되어 있습니다. 압축을 푼 폴더를 선택하세요.',
+broken:'Не удалось прочитать архив. Проверьте его целостность или выберите папку.|Cannot read archive. Check it or choose a folder.|Archive illisible. Vérifiez-la ou choisissez un dossier.|Archiv nicht lesbar. Prüfen oder Ordner auswählen.|압축 파일을 읽을 수 없습니다. 파일을 확인하거나 폴더를 선택하세요.',
+split:'Часть многотомного архива. Для полного списка выберите распакованную папку.|Part of a multi-volume archive. Select the extracted folder for a complete list.|Archive en plusieurs volumes. Choisissez le dossier extrait pour la liste complète.|Mehrteiliges Archiv. Für die vollständige Liste den entpackten Ordner wählen.|분할 압축 파일입니다. 전체 목록은 압축을 푼 폴더에서 확인하세요.',
+zip64:'ZIP64. Выберите распакованную папку.|ZIP64. Select the extracted folder.|ZIP64. Choisissez le dossier extrait.|ZIP64. Entpackten Ordner wählen.|ZIP64입니다. 압축을 푼 폴더를 선택하세요.',
+crc:'Контрольная сумма не совпадает|Checksum mismatch|Somme de contrôle incorrecte|Prüfsumme stimmt nicht überein|체크섬 불일치',
+limit:'Достигнут предел проверки. Выберите меньшую папку.|Scan limit reached. Select a smaller folder.|Limite atteinte. Sélectionnez un dossier plus petit.|Prüfgrenze erreicht. Kleineren Ordner auswählen.|확인 한도에 도달했습니다. 더 작은 폴더를 선택하세요.',
+copy:'Дополнительно · копии выбранных страниц|Optional · copies of selected pages|Option · copies des pages choisies|Optional · Kopien gewählter Seiten|선택 사항 · 페이지 사본',
+privacy:'В ZIP попадает полный HTML. Сохраняйте только разрешённые копии. Для отчёта достаточно inventory.json. До 6 страниц и до 31 МиБ суммарно.|ZIP includes the entire HTML. Copy only pages you may share. The inventory alone suffices for reporting. Up to 6 pages and 31 MiB in total.|Le ZIP contient tout le HTML. Ne copiez que les pages autorisées. Le rapport inventory.json suffit. Jusqu’à 6 pages et 31 Mio au total.|ZIP enthält vollständige HTML-Dateien. Nur erlaubte Kopien speichern. Für den Bericht reicht inventory.json. Höchstens 6 Seiten und 31 MiB insgesamt.|ZIP에는 전체 HTML이 포함됩니다. 허용된 페이지만 복사하세요. 보고서에는 inventory.json만 있으면 됩니다. 최대 6개 페이지, 합계 31 MiB까지 가능합니다.',
+pack:'Сохранить Editors.zip|Save Editors.zip|Enregistrer Editors.zip|Editors.zip speichern|Editors.zip 저장'
+};
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const t = k => msg[k]?.split('|')[$('lang').selectedIndex] ?? k;
+const make = (parent,tag,text='',cls='') => {
+  const e=document.createElement(tag); e.textContent=text; e.className=cls; parent.append(e); return e;
+};
+const MiB=1048576, MAX_FILES=200000, MAX_SOURCES=48, MAX_MATCHES=2048;
+const enc=new TextEncoder(), privatePath=/(^|\/)(?:[.](?:git|aws|ssh)|profiles?|accounts?|accountlaunch|run[ _-]?evidence|webview2?|ebwebview|cache|code cache|cookies?|local storage|user data|service worker|session storage|indexeddb|sessions?|dumps?|logs?|crashpad|temp|node_modules|__macosx)(?:\/|$)/i;
+const version=/\b\d{1,3}\.\d{1,3}(?:\.\d{1,4}){0,2}\b/;
+const expected='090cc74fb40398573ea0998ea4793b05d7392f262c114288da246fe85c10ad97';
+const state={sources:[],rows:[],budget:0,pages:0};
+let running=false, cancel=false, limitHit=false, pageSize=40;
+function source(name,format){
+  return {name,id:state.sources.length+1,format,files:0,game:0,projects:0,editors:0,clues:0,omitted:0,hidden:0,otherArchives:0,issue:null};
+}
+function classify(p,loose){
+  if (!Archive.safe(p)||privatePath.test(p)) return;
+  if (/\.map\.json$/i.test(p)) return 'MapProject';
+  if (/\.skin\.json$/i.test(p)) return 'SkinProject';
+  if (/(^|\/)current\.json$/i.test(p) && /(?:^|\/)(?:community[ _-]?)?tools?\//i.test(p)) return 'Tools';
+  if (/(?:workshop|map[ _-]?maker|tools?|editors?)[^/]*\.(?:rar|zip|7z)$/i.test(p)) return 'Nested';
+  if (!/\.html?$/i.test(p) || /(?:^|\/)(?:Start|ProjectCheck|LocalScan|[.]_.*?)\.html?$/i.test(p)) return;
+  if (/map[ ._-]?(?:maker|editor)|level[ ._-]?editor/i.test(p)) return 'MapHint';
+  if (/weapon[ ._-]?workshop/i.test(p)) return 'WeaponHint';
+  if (loose || /workshop|(?:^|\/)(?:index|editor|maker)(?:-\d+)?\.html?$|(?:^|\/)ui\//i.test(p)) return 'HTML';
+}
+function identify(text){
+  const title=(text.match(/<title\b[^>]*>([^<]{1,260})<\/title\s*>/i)?.[1]||'').trim().replace(/\s+/g,' ');
+  if (/^(?:Ironsight Revival|Skin vote|Camo Workshop|IronSight · Проверка редакторов|Revival · (?:Local Scan|Project Check))$/i.test(title) ||
+      /<html[^>]*\bdata-tool="revival-(?:scan|check)"/i.test(text.slice(0,500))) return null;
+  const isWeapon=/\bweapon[ ._-]*workshop\b/i.test(title) ||
+    (/["']ironsight-skin["']/.test(text)&&/\.skin\.json\b/i.test(text)&&!/\b(?:launcher|vote|camo)\b/i.test(title));
+  const isMap=/\b(?:map[ ._-]?(?:maker|editor)|level[ ._-]?editor)\b/i.test(title) ||
+    (/\.map\.json\b/i.test(text)&&/["']ironsight-map["']/.test(text)&&!/\b(?:launcher|vote|camo)\b/i.test(title));
+  if (isWeapon===isMap) return {};
+  const declared=text.match(/(?:^|[;\n])\s*(?:export\s+)?(?:const|let|var)\s+(?:APP_)?VERSION\s*=\s*["'](\d{1,3}\.\d{1,3}(?:\.\d{1,4}){0,2})["']/m)?.[1]||'';
+  const titleVersion=title.match(version)?.[0]||'';
+  return {candidate:isWeapon?'Workshop':'MapMaker',titleVersion,declared};
+}
+const category = k => ['Workshop','MapMaker'].includes(k)?'editors':k.endsWith('Project')?'projects':'clues';
+function record(src,entry,loose=false){
+  src.files++;
+  const path=entry.name.replaceAll('\\','/');
+  if (/\.(?:wpg|msh|bsn|pak|glb|gltf|obj|fbx|dds|wpk)$/i.test(path)) src.game++;
+  if (/\.(?:zip|rar|7z)$/i.test(path)) src.otherArchives++;
+  if (!Archive.safe(path)){src.omitted++;return;}
+  const k=classify(path,loose);
+  if (!k) return;
+  const group=category(k);src[group]++;
+  if (state.rows.length>=MAX_MATCHES){src.hidden++;return;}
+  state.rows.push({src,kind:k,path,size:entry.size,info:null,data:null,selected:false});
+  return state.rows.at(-1);
+}
+async function inspect(row,getData) {
+  if (!row?.path.match(/\.html?$/i)) return;
+  const {src,size}=row;
+  if (!(size>0&&size<=32*MiB) || state.budget+size>128*MiB || state.pages>=64) {src.omitted++;return;}
+  state.pages++;state.budget+=size;
+  try {
+    const bytes=await getData();
+    if (cancel) return;
+    const id=identify(new TextDecoder().decode(bytes));
+    if (id===null){
+      src.clues--;state.rows.splice(state.rows.indexOf(row),1);return;
+    }
+    if (!id.candidate) return;
+    let sha256='';
+    try {
+      if (globalThis.crypto?.subtle) sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+    } catch {}
+    const duplicate=state.rows.find(r=>r.info && (sha256?r.info.sha256===sha256
+      : r.data?.length===bytes.length && r.data.every((v,i)=>bytes[i]===v)));
+    row.kind=id.candidate;
+    row.info={...id,sha256,exactWorkshop0131:sha256===expected};
+    row.data=duplicate?.data||bytes;
+    src.clues--;src.editors++;
+  } catch {src.omitted++;}
+}
+function editorRows(){
+  const seen=new Set();
+  return state.rows.filter(r=>{if(!r.data || seen.has(r.data))return false;seen.add(r.data);return true;});
+}
+function inventory(pages=null) {
+  const editors=(pages||editorRows()).map((r,i)=>({id:i+1, ...r.info, size:r.size}));
+  if (pages) return {schema:2,editors};
+  const sources=state.sources.map(({name,...rest})=>rest);
+  const matches=state.rows.filter(r=>!r.data).map(r=>({source:r.src.id,kind:r.kind,size:r.size}));
+  return {schema:2,sources,editors,matches,limited:limitHit};
+}
+function progress(frac,i,n){
+  if(cancel) throw Error('cancel');
+  $('status').textContent=t('scan')+' '+(i+1)+' / '+n;
+  $('progress').value=Math.min(1,(i+frac)/n);
+}
+async function scanArchive(file,i,n) {
+  const rar=/\.rar$/i.test(file.name);
+  const s=source(file.name,rar?'RAR':'ZIP');
+  const start=state.rows.length;
+  const pending=[];
+  state.sources.push(s);
+  try {
+    if (rar){
+      const meta=await Archive.rar(file,e=>record(s,e),(p,len)=>progress(p/len,i,n));
+      s.format=meta.format;if(meta.split)s.issue='split';
+    } else {
+      await Archive.zip(file,e=>{
+        const row=record(s,e);
+        if(row&&category(row.kind)==='projects')row.file=file;
+        if(row&&/\.html?$/i.test(row.path))pending.push([row,e]);
+      });
+      for(const [row,e] of pending) {
+        if(cancel)throw Error('cancel');
+        await inspect(row,()=>Archive.readZip(file,e,32*MiB));
+      }
+    }
+    if(cancel) throw Error('cancel');
+  } catch(e) {
+    // Discard partial results on corruption. Never present them as a negative scan.
+    state.rows.splice(start);
+    if(cancel){state.sources.pop();return;}
+    const code=['locked','broken','crc','limit','zip64','split'].includes(e.message)?e.message:'broken';
+    Object.assign(s,source(file.name,rar?'RAR':'ZIP'),{id:state.sources.length,issue:code});
+  }
+}
+async function scan(files,folder=false) {
+  if (running||!files.length) return;
+  running=true;cancel=false;
+  $('progress').hidden=false;$('pages').disabled=$('folder').disabled=$('report').disabled=$('pack').disabled=true;
+  $('clear').textContent=t('cancel');
+  $('lang').disabled=true;
+  let loose=null;
+  const n=Math.min(files.length,MAX_FILES);
+  if (n<files.length) limitHit=true;
+  try {
+    for (let i=0;i<n&&!cancel;i++){
+      const f=files[i],path=f.webkitRelativePath||f.name;
+      if(i%128===0){progress(0,i,n);await new Promise(resolve=>setTimeout(resolve,0));}
+      if(cancel)break;
+      // Never recurse into nested archives or archives reached via a folder.
+      if(!folder&&/\.(rar|zip)$/i.test(path)) {
+        if(state.sources.length>=MAX_SOURCES){limitHit=true;break;}
+        progress(0,i,n);await scanArchive(f,i,n);
+      } else {
+        if(!loose) {
+          if(state.sources.length>=MAX_SOURCES){limitHit=true;break;}
+          loose=source(folder?path.split('/')[0]:'',folder?'Folder':'Local');state.sources.push(loose);
+        }
+        const row=record(loose,{name:path,size:f.size},!folder);
+        if(row&&category(row.kind)==='projects')row.file=f;
+        if(row)await inspect(row,async()=>new Uint8Array(await f.arrayBuffer()));
+      }
+    }
+  } catch {if(!cancel)limitHit=true;}
+  finally {
+    if(cancel && loose) loose.issue='partial';
+    running=false;
+    $('progress').hidden=true;$('pages').disabled=$('folder').disabled=$('lang').disabled=false;
+    $('filter').value='all';pageSize=40;render();
+  }
+}
+function describe(row) {
+  const names={MapMaker:'Map Maker',Workshop:'Weapon Workshop',MapProject:'Map Maker · .map.json',SkinProject:'Weapon Workshop · .skin.json'};
+  return names[row.kind]||t(row.kind);
+}
+const sizeText=n=>n==null?'—':n<1024?n+' B':n<MiB?(n/1024).toFixed(1)+' KiB':(n/MiB).toFixed(2)+' MiB';
+function renderRows(){
+  $('list').replaceChildren();
+  const group=$('filter').value;
+  const order={editors:1,projects:2,clues:3};
+  const rows=state.rows.filter(r=>group==='all'||group===category(r.kind)).sort((a,b)=>order[category(a.kind)]-order[category(b.kind)]);
+  for (const r of rows.slice(0,pageSize)){
+    const n=make($('list'),'div','','entry');
+    const el=make(n,'div');
+    make(el,'b',describe(r)+(r.info?' · '+(r.info.declared||r.info.titleVersion||t('version')):''));
+    make(el,'span',t(r.info?'identified':'candidate'),'tag'+(r.info?' ok':''));
+    make(el,'small','#'+r.src.id+' · '+r.path+' · '+sizeText(r.size));
+    if(r.info?.sha256)make(el,'code','SHA-256 '+r.info.sha256);
+    if(r.file){
+      const controls=make(el,'div','','pickSide');
+      make(controls,'span',t('openLabel'));
+      for(const [index,code] of ['A','B'].entries()){
+        const btn=make(controls,'button',code);
+        btn.type='button';
+        btn.title=t('openSide')+' '+code;
+        btn.setAttribute('aria-label',btn.title+' · '+r.path);
+        btn.onclick=()=>switchView(r,index);
+      }
+    }else if(category(r.kind)==='projects')make(el,'small',t('rarTip'),'warn');
+  }
+  $('more').hidden=rows.length<=pageSize;
+}
+const selected=()=>editorRows().filter(r=>r.selected);
+function updatePack(){
+  const a=selected(), size=a.reduce((s,r)=>s+r.size,0);
+  $('pack').disabled=running||!a.length||a.length>6||size>31*MiB;
+  $('picked').textContent=a.length+' / 6 · '+sizeText(size)+' / 31 MiB';
+}
+function render(){
+  document.documentElement.lang=['ru','en','fr','de','ko'][$('lang').selectedIndex];
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  const pages=editorRows();
+  const total=k=>state.sources.reduce((n,s)=>n+s[k],0);
+  const active=state.sources.length>0;
+  $('status').textContent=(active?t('done'):t('ready'))+(limitHit?' · '+t('limit'):'');
+  $('status').className=limitHit?'warn':'';
+  $('results').hidden=!active;
+  $('report').disabled=!active||running;
+  $('totals').replaceChildren();
+  const stats={editors:pages.length,projects:total('projects'),clues:total('clues')};
+  for (const [k,v] of Object.entries(stats)){
+    const d=make($('totals'),'div');make(d,'b',String(v));make(d,'span',t(k));
+  }
+  $('sources').replaceChildren();
+  for (const s of state.sources){
+    const row=make($('sources'),'div','','source'), a=make(row,'div');
+    make(a,'b','#'+s.id+' · '+(s.name||t('Local')));
+    const ok=!s.issue&&!s.omitted&&!s.hidden;
+    const bits=['files','game','editors','projects','clues','omitted'].filter(k=>k==='files'||s[k]).map(k=>t(k)+' '+s[k]);
+    if (s.otherArchives)bits.push('RAR / ZIP / 7z '+s.otherArchives);
+    if(s.files||!s.issue)make(a,'small',bits.join('  ·  '));
+    if(s.issue)make(a,'div',t(s.issue),'warn');
+    if(s.hidden)make(a,'small',t('partial')+' · '+s.hidden,'warn');
+    make(row,'span',t(s.format)+' '+(ok?'✓':'!'),'tag '+(ok?'ok':'warn'));
+  }
+  $('tip').textContent=stats.clues||stats.projects?t('hint'):pages.length?t('verified'):state.sources.some(s=>!s.issue||s.files)?t('nohits'):'';
+  const old=$('filter').value||'all';
+  $('filter').replaceChildren();
+  for (const k of ['all',...Object.keys(stats)])if(k==='all'||stats[k])make($('filter'),'option',t(k)).value=k;
+  $('filter').value=old in stats&&stats[old]?old:'all';
+  $('detail').hidden=!state.rows.length;renderRows();
+  $('export').hidden=!pages.length;$('choices').replaceChildren();
+  for(const r of pages){
+    const label=make($('choices'),'label','','entry');
+    const b=make(label,'input');b.type='checkbox';b.checked=r.selected;
+    b.onchange=()=>{r.selected=b.checked;updatePack();};
+    make(label,'span',describe(r)+' · #'+r.src.id+' · '+r.path+' · '+sizeText(r.size));
+  }
+  updatePack();
+  document.querySelector('pre').textContent=active?JSON.stringify(inventory(),null,2):'';
+}
+function download(name,blob){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+$('report').onclick=()=>download('inventory.json',new Blob([JSON.stringify(inventory(),null,2)],{type:'application/json'}));
 const u16=n=>[n&255,(n>>>8)&255],u32=n=>[...u16(n),...u16(n>>>16)];
 $('pack').onclick=()=>{
- const items=selected(),files=[['inventory.json',inventory(items)],...items.map(({info,buf})=>[info.candidate+'-'+info.id+'.html',new Uint8Array(buf)])];
- const body=[],dir=[];let offset=0;
- for(const [name,bytes] of files){
- let crc=-1;for(const b of bytes)crc=crcTable[(crc^b)&255]^(crc>>>8);
- const n=enc.encode(name),h=[20,0,0,0,0,0,0,0,33,0,...u32(~crc),...u32(bytes.length),...u32(bytes.length),...u16(n.length),0,0];
- const local=Uint8Array.of(80,75,3,4,...h,...n);body.push(local,bytes);
- dir.push(80,75,1,2,20,0,...h,...new Array(10).fill(0),...u32(offset),...n);
- offset+=local.length+bytes.length;
- }
- const end=Uint8Array.of(80,75,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(dir.length),...u32(offset),0,0);
- download('Editors.zip',new Blob([...body,new Uint8Array(dir),end],{type:'application/zip'}))
+  const items=selected();
+  if ($('pack').disabled||!items.length)return;
+  const files=[['inventory.json',enc.encode(JSON.stringify(inventory(items),null,2))],
+    ...items.map((r,i)=>[r.kind+'-'+(i+1)+'.html',r.data])];
+  const body=[],dir=[];let offset=0;
+  for(const [name,bytes] of files){
+    const n=enc.encode(name),h=[20,0,0,0,0,0,0,0,33,0,...u32(Archive.crc(bytes)),...u32(bytes.length),...u32(bytes.length),...u16(n.length),0,0];
+    const local=Uint8Array.of(80,75,3,4,...h,...n);body.push(local,bytes);
+    dir.push(80,75,1,2,20,0,...h,...new Array(10).fill(0),...u32(offset),...n);
+    offset+=local.length+bytes.length;
+  }
+  const end=Uint8Array.of(80,75,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(dir.length),...u32(offset),0,0);
+  download('Editors.zip',new Blob([...body,new Uint8Array(dir),end],{type:'application/zip'}));
 };
-</script></html>
+$('lang').onchange=render;
+$('filter').onchange=()=>{pageSize=40;renderRows();};
+$('more').onclick=()=>{pageSize+=40;renderRows();};
+$('clear').onclick=()=>{
+  if (running){cancel=true;return;}
+  state.sources.length=0;state.rows.length=0;state.budget=0;state.pages=0;
+  inspector?.clear();limitHit=false;pageSize=40;$('json').open=false;$('export').open=false;render();
+};
+for(const key of ['pages','folder'])$(key).onchange=e=>{
+  const files=Array.from(e.target.files);
+  e.target.value='';scan(files,key==='folder');
+};
+for (const k of ['dragover','drop'])window.addEventListener(k,e=>e.preventDefault());
+$('zone').ondragover=()=>{$('zone').classList.add('over');};
+$('zone').ondragleave=()=>{$('zone').classList.remove('over');};
+$('zone').ondrop=e=>{$('zone').classList.remove('over');scan(Array.from(e.dataTransfer.files));};
+// The bundled checker runs in a separate DOM tree in this page. It only
+// receives an explicitly picked File. No network, storage or window messaging.
+let inspector=null, finderY=0;
+function switchView(row=null,index=0){
+  if(running)return;
+  const host=$('checkHost');
+  finderY=window.scrollY;
+  if(!inspector){
+    const root=host.attachShadow({mode:'open'});
+    root.append($('checkTemplate').content.cloneNode(true));
+    inspector=projectChecker(root);
+    root.querySelector('#scan').onclick=event=>{
+      event.preventDefault();
+      host.hidden=true;$('finder').hidden=false;
+      $('lang').selectedIndex=inspector.lang.selectedIndex;
+      render();
+      document.title='Revival · Local Scan';
+      window.scrollTo(0,finderY);
+      $('jump').focus({preventScroll:true});
+    };
+  }
+  inspector.setLanguage($('lang').selectedIndex);
+  $('finder').hidden=true;host.hidden=false;
+  if(row)inspector.load(index,row.file,null,row.src.format==='ZIP'?row.path:null);
+  document.title='Revival · Project Check';
+  window.scrollTo(0,0);
+  host.shadowRoot.querySelector('#scan').focus({preventScroll:true});
+}
+$('jump').onclick=e=>{e.preventDefault();switchView();};
+render();
+</script>
+</body></html>
