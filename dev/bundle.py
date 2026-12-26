@@ -21,7 +21,7 @@ for page in ('ProjectCheck.html', 'Start.html'):
         start, end = '// MAP BEGIN', '// MAP END'
         assert new.count(start) == new.count(end) == 1
         code = [new.split(start)[0]+start]
-        for relative in ('lab/schema.js', 'map-check.js'):
+        for relative in ('lab/schema.js', 'map-check.js', 'skin-check.js', 'series.js'):
             code.append((base/'dev'/relative).read_text(encoding='utf-8').strip())
         new = '\n'.join(code+[end+new.split(end)[1]])
         layout = '<style>' + new.split('<style>',1)[1].split('<!-- ARCHIVE BEGIN -->')[0].strip()

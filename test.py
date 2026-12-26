@@ -303,6 +303,19 @@ class Browser(unittest.TestCase):
             self.assertEqual(len(json.loads(z.read('inventory.json'))['editors']),1)
         self.languages()
 
+    def test_scan_editor_labels_are_hints(self):
+        weapon=('<title>Weapon Workshop 0.13.1</title>\nconst VERSION="0.14.0";\n'
+                'Open a Camo Workshop design | Shows on | Zones Main Accent Detail Extra')
+        level='<title>Map Maker</title>Draw outline (O) / Cut (X) / Round pieces'
+        data=self.scan(('workshop.html',weapon.encode()),('mapmaker.html',level.encode()))
+        w=next(e for e in data['editors'] if e['candidate']=='Workshop')
+        m=next(e for e in data['editors'] if e['candidate']=='MapMaker')
+        self.assertEqual((w['titleVersion'],w['declared']),('0.13.1','0.14.0'))
+        self.assertEqual(w['labels'],['legacyDesign','layerTarget','namedZones'])
+        self.assertEqual(m['labels'],['drawOutline','cutX','roundPiece'])
+        self.assertIn('TITLE 0.13.1 / VERSION 0.14.0',self.t.locator('#list').inner_text())
+        self.languages()
+
     def test_scan_account_tools_exception(self):
         yes=['AccountLaunch/tools/2026.12.1/workshop/index.html',
              'Nested/AccountLaunch/TOOLS/mapmaker/index.html','AccountLaunch/tools/current.json']
@@ -416,6 +429,50 @@ class Browser(unittest.TestCase):
         self.assert_disabled()
         self.t.locator('#clear').click()
         self.assert_disabled()
+
+    def test_check_zone_values_and_batch(self):
+        a=skin()
+        a['zones']={'Main':dict(parts=[1,2,3],fill='Pattern A',repeats=[3,3],
+                               finish={'metallic':0.61},motion={'speed':1.1}),
+                    'Accent':dict(parts=[4],finish={'tint':'private-finish'}),
+                    'Detail':dict(parts=[5]),'Extra':dict(parts=[])}
+        b=json.loads(json.dumps(a))
+        b['model']['id']='private-other'
+        b['zones']['Main']['finish']['metallic']=0.25
+        b['zones']['Main']['repeats'][1]=4
+        del b['zones']['Accent']
+        self.load(0,a)
+        self.assertEqual(self.report()['files'][0]['skinSignals']['zones']['Extra']['parts'],0)
+        self.load(1,b)
+        r=self.report()
+        delta=r['comparison']['skinSignals']
+        self.assertEqual(delta['model'],'different')
+        self.assertEqual(delta['zones']['Main']['placement']['changed'],1)
+        self.assertEqual(delta['zones']['Accent']['finish']['removed'],1)
+        self.assertNotIn('private-',str(r))
+        self.t.locator('main .values summary').first.click()
+        self.assertIn('0.61  →  0.25',self.t.locator('main').inner_text())
+        archive=zipdata([('private-a.skin.json',dict(a,saved='later')),
+                         ('private-b.skin.json',b),('other.map.json',{'objects':[]})])
+        self.t.locator('#seriesTitle').click()
+        self.t.locator('#seriesInput').set_input_files([self.input('private.zip',archive),
+            self.input('private-c.skin.json',b'{"flag":1,"flag":0}')])
+        self.t.locator('#seriesSave:visible').wait_for()
+        data=json.loads(self.t.locator('#seriesData').text_content())
+        self.assertNotIn('private-',str(data))
+        self.assertEqual(data,json.loads(self.download('#seriesSave')))
+        rows=data['candidates']
+        self.assertEqual([rows[0]['total'],rows[1]['skin']['model'],rows[2]['error'],rows[3]['error']],
+                         [0,'different','mismatch','duplicate'])
+        self.assertEqual(self.t.locator('#seriesRows button').count(),2)
+        self.languages()
+        self.t.locator('#seriesRows button').first.click()
+        self.t.locator('#seriesPanel:not([open])').wait_for(state='attached')
+        self.assertEqual(self.report()['comparison']['total'],0)
+        self.assertEqual(self.report()['files'][1]['zip']['projectCount'],3)
+        self.load(0,b)
+        self.assertEqual(self.t.locator('#seriesData').text_content(),'')
+        self.assertFalse(self.t.locator('#seriesRows button').count())
 
     def test_check_v1_geometry_png_and_glb(self):
         a=skin()

@@ -30,7 +30,7 @@ code{font:13px/1.55 ui-monospace,monospace;color:var(--dim);overflow-wrap:anywhe
 </head>
 <body>
 <div id="finder">
-<header><b>REVIVAL &nbsp; / &nbsp; LOCAL SCAN &nbsp; 03</b><nav>
+<header><b>REVIVAL &nbsp; / &nbsp; LOCAL SCAN &nbsp; 04</b><nav>
 <a href="ProjectCheck.html" id="jump" data-t="check"></a>
 <select id="lang" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select>
 </nav></header>
@@ -333,20 +333,99 @@ a{color:#8ce4d0;text-underline-offset:4px;margin-left:auto;margin-right:10px}.sl
 .stats{font-variant-numeric:tabular-nums;margin:7px 0;color:#a6eedf}
 details{margin:14px 0}summary{color:#b8cde3;cursor:pointer}#redacted{display:block;margin-top:12px}
 pre{border-radius:10px;padding:14px;background:#0c1118;color:#c2d9e9;max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.signals{padding:16px;border-radius:12px;background:#17212c;border:1px solid #2d4053;margin:14px 0;min-width:0}
+.signals h3{margin:0;color:#e7f2fa;font-size:17px}.signals h4{margin:12px 0 2px}.signals p{margin:8px 0;font-size:14px}
+.signals .observed{font-variant-numeric:tabular-nums;font-size:13px;color:#c1d0da;overflow-wrap:anywhere;white-space:pre-wrap}
+.zoneGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:8px;margin-top:12px}
+.zoneCard{border-left:3px solid #8be2d3;background:#101921;padding:9px 13px;border-radius:4px}
+.zoneCard:nth-child(2){border-color:#f4c683}.zoneCard:nth-child(3){border-color:#8eb3fa}.zoneCard:nth-child(4){border-color:#c6a9e9}
+.zoneCard div{color:#bccbd7;font-size:14px;margin-top:3px;overflow-wrap:anywhere}
+.matrix{max-width:100%;overflow:auto;margin:8px 0 6px}.matrix table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.matrix th,.matrix td{padding:8px 12px;border-bottom:1px solid #334459}.matrix thead th{font-size:13px;color:#91dfd7;background:#121b25}
+.matrix th:first-child,.matrix td:first-child{text-align:left}.matrix tbody th{font-weight:500}
+.matrix tr:hover{background:#1e2e3f}.matrix td.warn{font-weight:bold}
+.signals details{border-top:1px solid #334459;margin:0;padding:9px 0}.signals details:last-child{padding-bottom:0}
+.signals .diff{font-size:13px;overflow-wrap:anywhere}.signals summary{color:#9ce4d6}
+@media(max-width:620px){.signals{padding:12px}.matrix th,.matrix td{padding:7px 8px}.matrix table{font-size:13px}.zoneGrid{grid-template-columns:repeat(2,1fr)}}
+#seriesPanel{padding:12px 16px;background:#16212c;border:1px solid #304458;border-radius:10px}
+#seriesTitle{color:#a2eadb;font-weight:600}#seriesHint{font-size:14px;margin:10px 0}
+#seriesStatus{display:block;font-size:14px;color:#c0d2e2;margin-top:12px}
+#seriesPanel progress{width:100%;accent-color:#89e1ce}
+#seriesPanel .row{justify-content:flex-start}#seriesPanel button{white-space:normal}
+#seriesRows{max-height:55vh;overflow:auto;overscroll-behavior:contain}
+.seriesRow{padding:12px 6px;display:grid;align-items:center;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) auto;gap:12px;font-size:14px;overflow-wrap:anywhere;border-bottom:1px solid #334459}
+.seriesRow>div{grid-column:2}.seriesRow>button{font-size:13px}.seriesRow>b{font-weight:500}
+.seriesRow:hover{background:#1e2e3f}.seriesRow small{font-size:13px}
+@media(max-width:620px){.seriesRow{grid-template-columns:1fr;gap:6px}.seriesRow>div{grid-column:1}.seriesRow>button{justify-self:start}#seriesPanel{padding:12px}}
 :focus-visible{outline:2px solid #8ce4d0;outline-offset:4px}
 @media(max-width:650px){header b{flex-basis:100%}header a{margin:0}}
 </style>
-<header><b>REVIVAL / PROJECT CHECK &nbsp; 03</b><a id="scan" href="Start.html"></a><select id="lang" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></header>
+<header><b>REVIVAL / PROJECT CHECK &nbsp; 04</b><a id="scan" href="Start.html"></a><select id="lang" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></header>
 <h1 id="title"></h1><p id="intro"></p>
 <div class="grid"></div>
+<details id="seriesPanel">
+<summary id="seriesTitle"></summary>
+<p id="seriesHint"></p>
+<div class="row"><button id="seriesPick" disabled></button><input id="seriesInput" type="file" accept=".json,.zip" hidden multiple>
+<button id="seriesClear" hidden></button><button id="seriesSave" hidden></button></div>
+<output id="seriesStatus" aria-live="polite"></output><progress id="seriesProgress" hidden aria-labelledby="seriesStatus"></progress>
+<div id="seriesRows"></div>
+<details id="seriesReport" hidden><summary id="seriesPreview"></summary><pre id="seriesData"></pre></details>
+</details>
 <div class="row"><button id="clear"></button><button id="save" disabled></button></div>
-<small id="redacted"></small><details id="reportBox" hidden><summary id="reportPreview"></summary><pre id="reportText"></pre></details><main aria-live="polite"></main><footer></footer>
+<small id="redacted"></small><details id="reportBox" hidden><summary id="reportPreview"></summary><pre id="reportText"></pre></details><main tabindex="-1" aria-live="polite"></main><footer></footer>
 </template>
 <script>
 'use strict';
 function projectChecker(root){
 const $=q=>root.querySelector(q),lang=$('#lang');
 const texts={
+localSettings:"Значения в файле · до 32 на группу, только на этом экране|Saved values · up to 32 per group, visible here only|Valeurs enregistrées · 32 par groupe au maximum, visibles ici uniquement|Gespeicherte Werte · bis zu 32 je Gruppe, nur hier sichtbar|저장된 값 · 그룹당 최대 32개, 이 화면에만 표시",
+unscoped:"Без явной привязки к зоне|No explicit zone assignment|Sans zone explicitement indiquée|Ohne ausdrückliche Zonenzuordnung|명시적인 영역 지정 없음",
+seriesTitle:"Сравнить серию проектов с A|Compare a batch of projects with A|Comparer plusieurs projets à A|Mehrere Projekte mit A vergleichen|여러 프로젝트를 A와 비교",
+seriesNeedA:"Сначала откройте исходное сохранение в поле A.|First open a reference save in A.|Ouvrez d’abord la sauvegarde de référence dans A.|Zuerst einen Referenzstand in A öffnen.|먼저 A에 기준 저장 파일을 여세요.",
+seriesInfo:"Выберите копии JSON или ZIP. Каждый проект сравнивается с A. Откройте строку в B для подробностей. В отдельном отчёте серии остаются номера и сводки без имён файлов.|Choose JSON saves or ZIPs. Each project is compared with A. Open a row in B for details. The separate batch report contains numbered summaries without filenames.|Sélectionnez des sauvegardes JSON ou des ZIP. Chaque projet est comparé à A. Ouvrez une ligne dans B pour les détails. Le rapport séparé contient des résumés numérotés sans noms de fichiers.|JSON-Dateien oder ZIP-Archive auswählen. Jedes Projekt wird mit A verglichen. Eine Zeile in B öffnen, um Details zu sehen. Der separate Bericht enthält nummerierte Zusammenfassungen ohne Dateinamen.|JSON 저장 파일이나 ZIP을 선택하세요. 각 프로젝트를 A와 비교합니다. 자세한 내용은 B에서 여세요. 별도 보고서에는 파일 이름 없이 번호와 요약만 포함됩니다.",
+seriesPick:"Выбрать несколько файлов|Choose multiple files|Sélectionner plusieurs fichiers|Mehrere Dateien auswählen|파일 여러 개 선택",
+seriesSave:"Скачать отчёт серии|Download batch report|Télécharger le rapport du lot|Sammelbericht herunterladen|일괄 보고서 다운로드",
+seriesPreview:"Посмотреть отчёт серии|Preview batch report|Aperçu du rapport du lot|Vorschau des Sammelberichts|일괄 보고서 미리 보기",
+seriesDone:"Обработано|Processed|Traités|Bearbeitet|처리 완료",
+seriesErrors:"С ошибками|Errors|Erreurs|Fehler|오류",
+seriesLimit:"Для одной серии выберите до 128 проектов общим объёмом до 512 МиБ после распаковки.|Select up to 128 projects totalling at most 512 MiB uncompressed per batch.|Limite par lot de 128 projets et de 512 Mio après décompression.|Je Durchgang maximal 128 Projekte und insgesamt 512 MiB entpackte Daten auswählen.|한 번에 최대 128개 프로젝트를 선택하세요. 압축 해제 후 총 512 MiB까지 가능합니다.",
+seriesCancel:"Остановить и очистить|Stop and clear|Arrêter et effacer|Abbrechen und leeren|중지하고 지우기",
+seriesOpen:"Открыть в B|Open in B|Ouvrir dans B|In B öffnen|B에서 열기",
+seriesModel_unknown:"ID моделей не сопоставлены|Model IDs unavailable|ID des modèles non comparables|Modell-IDs nicht vergleichbar|모델 ID 비교 불가",
+seriesModel_different:"Другая модель по ID|Different model ID|ID de modèle différent|Andere Modell-ID|다른 모델 ID",
+seriesModel_same:"Та же модель по ID|Same model ID|Même ID de modèle|Gleiche Modell-ID|같은 모델 ID",
+seriesPartial:"Часть полей не распознана|Some fields were not recognised|Certains champs ne sont pas reconnus|Einige Felder wurden nicht erkannt|일부 필드 인식 불가",
+zoneData:"Зоны и параметры в JSON|Zones and settings in JSON|Zones et paramètres du JSON|Zonen und Einstellungen in der JSON-Datei|JSON의 영역 및 설정",
+foundZone:"Есть запись|Entry found|Entrée trouvée|Eintrag vorhanden|항목 있음",
+partNumber:"Записи деталей|Part entries|Entrées de pièces|Teileinträge|부품 항목 수",
+undetected:"Именованные зоны не распознаны. Их данные могут храниться иначе.|No named zones recognised. Their data may be stored differently.|Aucune zone nommée reconnue. Les données peuvent être enregistrées autrement.|Keine benannten Zonen erkannt. Die Daten können anders gespeichert sein.|이름이 있는 영역을 인식하지 못했습니다. 다른 형식으로 저장되었을 수 있습니다.",
+noFields:"Нет распознанных полей для сравнения.|No recognised fields to compare.|Aucun champ reconnu à comparer.|Keine erkannten Felder zum Vergleichen.|비교할 수 있는 필드를 찾지 못했습니다.",
+fieldsFound:"Поля по категориям|Fields by category|Champs par catégorie|Felder nach Kategorie|분류별 필드 수",
+duplicateParts:"Повторные ID в пределах одной зоны|Repeated IDs within a zone|Identifiants répétés dans une zone|Mehrfach vorkommende IDs in einer Zone|같은 영역 안에서 중복된 ID",
+overlapParts:"ID деталей встречаются в нескольких зонах одной группы. Проверьте назначение|Part IDs shared by zones in the same set. Check the assignments|Des zones du même ensemble partagent des identifiants de pièces. Vérifiez les affectations|Teile-IDs in mehreren Zonen desselben Satzes. Zuordnung prüfen|한 그룹의 여러 영역에 같은 부품 ID가 있습니다. 할당을 확인하세요",
+partialSignals:"Часть полей или зон не удалось сопоставить. Проверьте структуру JSON ниже.|Some fields or zones could not be matched. Check the JSON structure below.|Certains champs ou zones ne sont pas identifiés. Vérifiez la structure JSON ci-dessous.|Einige Felder oder Zonen konnten nicht zugeordnet werden. Bitte unten die JSON-Struktur prüfen.|일부 필드나 영역을 대조할 수 없습니다. 아래 JSON 구조를 확인하세요.",
+skinDiff:"Какие настройки изменились|Changes to skin settings|Évolution des réglages du skin|Änderungen der Skin-Einstellungen|스킨 설정 변경 내역",
+model_unknown:"Нет двух сопоставимых ID игровых моделей.|Two comparable in-game model IDs are unavailable.|Impossible de comparer les identifiants des modèles du jeu.|Es liegen keine zwei vergleichbaren Spielmodell-IDs vor.|두 게임 모델의 ID를 비교할 수 없습니다.",
+model_same:"ID игровой модели совпадает.|The game model ID matches.|Même identifiant de modèle du jeu.|Die Spielmodell-ID stimmt überein.|게임 모델 ID가 같습니다.",
+model_different:"Разные ID моделей. Состав деталей и UV могут различаться. Проверьте рисунок на обеих моделях.|Different model IDs. Parts and UVs may vary. Check the pattern on both models.|Modèles différents. Les pièces et les UV peuvent varier. Vérifiez le motif sur les deux modèles.|Unterschiedliche Modell-IDs. Teile und UVs können abweichen. Muster an beiden Modellen prüfen.|모델 ID가 다릅니다. 부품과 UV가 다를 수 있으니 두 모델에서 무늬를 확인하세요.",
+fieldHint:"Счётчики основаны на именах и путях полей. Переименование выглядит как удаление и добавление. Внешний вид проверьте в игре.|Counts use field names and paths. A rename looks like removal and addition. Check the look in game.|Le décompte repose sur les noms et les chemins. Un renommage apparaît comme une suppression et un ajout. Vérifiez le rendu en jeu.|Die Zählung basiert auf Feldnamen und Pfaden. Eine Umbenennung erscheint als Entfernen und Hinzufügen. Aussehen im Spiel prüfen.|필드 이름과 경로를 기준으로 집계합니다. 이름 변경은 삭제와 추가로 표시됩니다. 게임에서 외형을 확인하세요.",
+examples:"Изменённые значения · до 12 на категорию, только на этом экране|Changed values · up to 12 per category, visible here only|Valeurs modifiées · 12 par catégorie au maximum, visibles ici uniquement|Geänderte Werte · bis zu 12 je Kategorie, nur hier sichtbar|변경된 값 · 분류당 최대 12개, 이 화면에만 표시",
+parameter:"Категория|Category|Catégorie|Kategorie|분류",
+removedField:"Только A|A only|A seul|Nur A|A에만 있음",
+changedField:"Изменено|Changed|Modifiés|Geändert|변경",
+addedField:"Только B|B only|B seul|Nur B|B에만 있음",
+sameField:"Совпало|Unchanged|Identiques|Unverändert|동일",
+group_parts:"Детали|Parts|Pièces|Teile|부품",
+group_fill:"Узор и заливка|Pattern and fill|Motif et remplissage|Muster und Füllung|무늬 및 채우기",
+group_placement:"Размещение и повторы|Placement and tiling|Placement et répétition|Position und Kachelung|배치 및 반복",
+group_finish:"Покрытие и износ|Finish and wear|Finition et usure|Oberfläche und Abnutzung|표면 마감 및 마모",
+group_tone:"Коррекция цвета|Colour adjustments|Réglages des couleurs|Farbkorrektur|색상 보정",
+group_motion:"Анимация|Animation|Animation|Animation|애니메이션",
+group_target:"Видимость и маски|Visibility and masks|Visibilité et masques|Sichtbarkeit und Masken|표시 및 마스크",
+group_images:"Изображения|Images|Images|Bilder|이미지",
+group_optic:"Возможные поля прицелов и креплений|Possible optic and mount fields|Champs possibles pour les viseurs et les fixations|Mögliche Felder für Visiere und Halterungen|조준경 및 마운트 관련 추정 필드",
 mapProfile:'Map Maker · формат v1. Позиции в см, углы в градусах, размеры стандартных блоков в м|Map Maker · format v1. Positions in cm, angles in degrees, stock block sizes in m|Map Maker · format v1. Positions en cm, angles en degrés, dimensions des blocs standard en m|Map Maker · Format v1. Positionen in cm, Winkel in Grad, Standardblockmaße in m|Map Maker · v1 형식. 위치는 cm, 각도는 도, 기본 블록 크기는 m 단위',
 mapKinds:'Блоки · Игровые объекты · Модели игры · Импортированные объекты|Blocks · Entities · Game models · Imported instances|Blocs · Entités · Modèles du jeu · Objets importés|Blöcke · Entitäten · Spielmodelle · Importierte Objekte|블록 · 게임 요소 · 게임 모델 · 가져온 오브젝트',
 mapExtra:'Группы · Заготовки · Скрытые · Заблокированные|Groups · Saved pieces · Hidden · Locked|Groupes · Assemblages enregistrés · Masqués · Verrouillés|Gruppen · Gespeicherte Bauteile · Ausgeblendet · Gesperrt|그룹 · 저장한 부품 · 숨김 · 잠금',
@@ -679,7 +758,7 @@ function analyze(doc,type){
   }
   walk(doc,'',0,'');
   const known=type==='skin'&&doc.format==='ironsight-skin'&&doc.version===1;
-  if(type==='map'&&doc.format==='ironsight-skin')throw Error('mismatch');
+  if(type==='map'&&doc.format==='ironsight-skin'||type==='skin'&&doc.format==='ironsight-map')throw Error('mismatch');
   if(type==='skin'&&doc.format!=='ironsight-skin')warn('/format');
   let stats=null,geo=null,map=null;
   const knownMap=type==='map'&&doc.format==='ironsight-map'&&doc.version===1;
@@ -830,6 +909,420 @@ function checkMapStats(v,e){
   group('mapExtra',['groups','pieces','hidden','locked']);
   group('mapSpawn',['naf','eden']);
 }
+// These are field-name observations, not an assumed schema for a new launcher.
+// Never infer a zone assignment, appearance or motion speed from an image.
+const zoneNames=['Main','Accent','Detail','Extra'];
+const skinGroups=['parts','fill','placement','finish','tone','motion','target','images','optic'];
+const fieldsByGroup={
+  parts:'parts partids partindices members meshes meshids assignment assignments zoneparts partzones partmap zonemap',
+  fill:'pattern patterna patternb patternid tile tileid camo camoa camob fill filltype patternmode mode plain color colour basecolor basecolour solid solidcolor solidcolour',
+  placement:'placement mapping uvscale size scale scalex scaley rotation rotate angle turn offset offsetx offsety offsetu offsetv shiftx shifty repeat repeats repetitions repeatx repeaty repeatsx repeatsy tiling tiles tilesx tilesy tilerepeat tilerepeats tilewidth tileheight tilesize',
+  finish:'finish surface preset finishpreset matte gloss glossiness rough roughness metal metallic metalness wear scratches scratch tint tintcolor tintcolour tintamount tintstrength nstr normalstrength',
+  tone:'brightness contrast saturation exposure hue gamma',
+  motion:'anim animation animated motion moving move speed scroll scrollspeed direction movespeed movespeedx movespeedy phase',
+  target:'where showson target zone zoneid zoneids zonemask targetzone targetzones mask lmask lmaskon opacity visible blend',
+  images:'img image texture textures canvas',
+  optic:'scope scopeid sights sight sightid optic opticid mount mountpoint attachments attachment attachmentid socket sockets'
+};
+const keyGroups=new Map();
+for(const g of skinGroups)for(const name of fieldsByGroup[g].split(' '))keyGroups.set(name,g);
+const semanticKey=k=>typeof k==='string'&&k.length<72?k.toLowerCase().replace(/[_ .-]/g,''):'';
+const zoneOf=key=>zoneNames.find(v=>v.toLowerCase()===semanticKey(key));
+function skinSignals(doc){
+  const rows=new Map(),seen=new Map(),parts=new Map(),groups={};
+  let truncated=false,unread=0,definitions=0,duplicateEntries=0,overlappingEntries=0;
+  const put=(p,g,z,v,type=kind(v))=>{
+    if(rows.size>=40000||p.length>1200){truncated=true;return;}
+    const key=[g,z||'',p].join(':');
+    if(rows.has(key)){truncated=true;return;}
+    rows.set(key,{g,z,v,type,p});
+    groups[g]=(groups[g]||0)+1;
+  };
+  function zoneRow(value,zone,p,members){
+    seen.set(zone,(seen.get(zone)||0)+1);
+    const candidates=object(value)?Object.keys(value).filter(k=>['parts','partids','members','partindices'].includes(semanticKey(k))&&Array.isArray(value[k])):[];
+    if(candidates.length>1||Array.isArray(value))unread++;
+    if(candidates.length===1){
+      const list=value[candidates[0]],n=list.length;
+      // Only compare explicitly enumerated, scalar IDs in the same zone set.
+      if(n<=40000&&list.every(id=>Number.isSafeInteger(id)||typeof id==='string'&&id.length<256&&id.trim())){
+        const unique=new Set(list);
+        duplicateEntries+=n-unique.size;
+        for(const id of unique){
+          if(members.has(id))overlappingEntries++;
+          members.add(id);
+        }
+      }
+      if(!parts.has(zone))parts.set(zone,[]);
+      parts.get(zone).push(n);
+    }
+    walk(value,p,zone,object(value)||Array.isArray(value)?null:'fill',true);
+  }
+  function zones(obj,p){
+    const mapped=new Map(),ambiguous=new Set(),members=new Set();
+    if(!obj||typeof obj!=='object'){unread++;return;}
+    let n=0;
+    for(const k of Object.keys(obj)){
+      if(++n>4096){truncated=true;break;}
+      const v=obj[k];
+      const key=Array.isArray(obj)?null:zoneOf(k);
+      const ids=new Set([key,...(object(v)?[v.id,v.zone,v.key,v.name].map(zoneOf):[])].filter(Boolean));
+      if(ids.size!==1){unread++;continue;}
+      const [id]=ids;
+      if(mapped.has(id)){ambiguous.add(id);unread++;continue;}
+      mapped.set(id,v);
+    }
+    if(!n)unread++;
+    for(const [id,v] of mapped)if(!ambiguous.has(id)){
+      if(v==null){unread++;continue;}
+      definitions++;
+      zoneRow(v,id,path(p,id),members);
+    }
+  }
+  function walk(obj,p,z,group=null,inZone=false){
+    if(truncated||!obj||typeof obj!=='object'){
+      if(group&&!truncated)put(p,group,z,obj);
+      return;
+    }
+    const list=Array.isArray(obj),keys=Object.keys(obj);
+    if(!keys.length&&group)put(p,group,z,null,kind(obj));
+    for(const key of keys){
+      if(truncated)break;
+      const child=obj[key],k=semanticKey(key),q=path(p,key);
+      if(!p&&['saved','imgs'].includes(k))continue;
+      if(!p&&k==='geo')continue;
+      if(p==='/model'&&['id','glb','kind','name'].includes(k))continue;
+      if(k==='zones'&&/\/layers\/\d+$/.test(p)&&Array.isArray(child)&&child.every(v=>v===null||typeof v!=='object')){
+        walk(child,q,z,'target',false);
+        continue;
+      }
+      if(['zones','zonestyles','zonesettings'].includes(k)){zones(child,q);continue;}
+      let g=group;
+      if(!list){
+        const local=keyGroups.get(k);
+        // Nested keys such as finish.tint.color and anim.offsetX belong to
+        // the owning property. Keep layer transforms separate from motion.
+        if(!['motion','parts','tone','images','optic'].includes(group)){
+          if(group==='finish')g=local==='tone'?'tone':'finish';
+          else if(local)g=local;
+          else if(inZone&&['x','y','u','v','rot','rotationdeg'].includes(k))g='placement';
+          else if(!group&&/\/layers\/\d+$/.test(p)&&['x','y','u','v','rot'].includes(k))g='placement';
+        }
+        if(k==='img'&&(typeof child==='string'||typeof child==='number')&&object(doc.imgs)&&own(doc.imgs,child)&&typeof doc.imgs[child]?.src==='string'){
+          put(q,'images',z,doc.imgs[child].src);
+          continue;
+        }
+      }
+      if(child&&typeof child==='object')walk(child,q,z,g,inZone);
+      else if(g)put(q,g,z,child);
+    }
+  }
+  walk(doc,'',null);
+  const zonesSummary={};
+  for(const z of zoneNames){
+    const count=seen.get(z)||0,explicit=parts.get(z)||[];
+    zonesSummary[z]={definitions:count,parts:count===1&&explicit.length===1?explicit[0]:null};
+  }
+  return {rows,summary:{groups,zones:zonesSummary,definitions,unread,duplicateEntries,overlappingEntries,truncated}};
+}
+function compareSkinSignals(a,b,onChange=null,reference=null){
+  const groups={},zones={};
+  const x=reference||skinSignals(a),y=skinSignals(b);
+  const changed=(bucket,name,state)=>{
+    const row=bucket[name]??={same:0,removed:0,added:0,changed:0};
+    row[state]++;
+  };
+  const delta=(row,mode)=>{
+    changed(groups,row.g,mode);
+    if(row.z){
+      const part=zones[row.z]??={};
+      changed(part,row.g,mode);
+    }
+  };
+  for(const [key,row] of x.rows){
+    const other=y.rows.get(key);
+    const state=!other?'removed':row.type===other.type&&Object.is(row.v,other.v)?'same':'changed';
+    delta(row,state);
+    if(onChange&&state!=='same')onChange(row,other);
+  }
+  for(const [key,row] of y.rows)if(!x.rows.has(key)){
+    delta(row,'added');
+    if(onChange)onChange(null,row);
+  }
+  const modelId=doc=>doc.model?.kind==='game'&&
+    (typeof doc.model.id==='number'||typeof doc.model.id==='string'&&doc.model.id.trim())?doc.model.id:null;
+  const am=modelId(a),bm=modelId(b);
+  const model=am==null||bm==null?'unknown':Object.is(am,bm)?'same':'different';
+  return {model,groups,zones,left:x.summary,right:y.summary,truncated:x.summary.truncated||y.summary.truncated};
+}
+function displaySkinSummary(host,signals){
+  const data=signals.summary;
+  const area=add(host,'section','','signals');
+  add(area,'h3',t('zoneData'));
+  if(data.definitions){
+    const grid=add(area,'div','','zoneGrid');
+    for(const z of zoneNames){
+      const v=data.zones[z],box=add(grid,'div','','zoneCard');
+      add(box,'strong',z);
+      add(box,'div',!v.definitions?'—':v.parts==null?t('foundZone'):t('partNumber')+' '+v.parts);
+    }
+  }else add(area,'p',t('undetected'));
+  const observed=skinGroups.filter(k=>data.groups[k]).map(k=>t('group_'+k)+' × '+data.groups[k]);
+  if(observed.length)add(area,'p',t('fieldsFound')+' · '+observed.join('  ·  '),'observed');
+  const preview=new Map();
+  for(const row of signals.rows.values()){
+    if(['images','parts'].includes(row.g))continue;
+    const label=row.z||'';
+    if(!preview.has(label))preview.set(label,[]);
+    const group=preview.get(label);
+    if(group.length<32)group.push(row);
+  }
+  if(preview.size){
+    const view=add(area,'details','','values');
+    add(view,'summary',t('localSettings'));
+    for(const zone of [...zoneNames,''])if(preview.has(zone)){
+      add(view,'h4',zone||t('unscoped'));
+      for(const row of preview.get(zone)){
+        const line=add(view,'div','','diff');
+        add(line,'strong',t('group_'+row.g)+' · '+row.p);
+        line.append(signalText(row));
+      }
+    }
+  }
+  if(data.duplicateEntries)add(area,'div',t('duplicateParts')+' · '+data.duplicateEntries,'warn');
+  if(data.overlappingEntries)add(area,'div',t('overlapParts')+' · '+data.overlappingEntries,'warn');
+  if(data.unread||data.truncated)add(area,'p',t('partialSignals'),'warn');
+}
+// Captured paths and values remain local. Only aggregated counters enter reports.
+const signalText=r=>!r?'∅':r.type==='array'?'[]':r.type==='object'?'{}':show(r.v);
+function showSkinChanges(host,a,b){
+  const samples=new Map();
+  const comparison=compareSkinSignals(a,b,(x,y)=>{
+    const {g,p}=x||y;
+    if(!samples.has(g))samples.set(g,[]);
+    const rows=samples.get(g);
+    if(rows.length<12)rows.push([p,signalText(x),signalText(y)]);
+  });
+  displaySkinDiff(host,comparison,samples);
+  return comparison;
+}
+function displaySkinDiff(host,summary,samples=new Map()){
+  const area=add(host,'section','','signals');
+  add(area,'h3',t('skinDiff'));
+  add(area,'p',t('model_'+summary.model),summary.model==='different'?'warn':'');
+  add(area,'p',t('fieldHint'));
+  if(summary.truncated||summary.left.unread||summary.right.unread)add(area,'p',t('partialSignals'),'warn');
+  const table=(e,rows)=>{
+    const list=skinGroups.filter(k=>rows[k]);
+    if(!list.length){add(e,'p',t('noFields'));return;}
+    const outer=add(e,'div','','matrix');
+    const table=add(outer,'table',''),tr=add(add(table,'thead',''),'tr','');
+    for(const head of ['parameter','removedField','changedField','addedField','sameField']){
+      add(tr,'th',t(head)).scope='col';
+    }
+    const body=add(table,'tbody','');
+    for(const key of list){
+      const row=add(body,'tr',''),info=rows[key];
+      add(row,'th',t('group_'+key)).scope='row';
+      for(const m of ['removed','changed','added','same'])add(row,'td',String(info[m]),info[m]&&m!=='same'?'warn':'');
+    }
+  };
+  table(area,summary.groups);
+  if(samples.size){
+    const local=add(area,'details','','values');
+    add(local,'summary',t('examples'));
+    for(const k of skinGroups)if(samples.has(k)){
+      add(local,'h4',t('group_'+k));
+      for(const [p,x,y] of samples.get(k)){
+        const line=add(local,'div','','diff');
+        add(line,'strong',p);line.append(x+'  →  '+y);
+      }
+    }
+  }
+  for(const z of zoneNames){
+    const before=summary.left.zones[z],after=summary.right.zones[z];
+    if(!before.definitions&&!after.definitions)continue;
+    const d=add(area,'details','');
+    const amount=v=>!v.definitions?'—':v.parts==null?'?':String(v.parts);
+    add(d,'summary',z+' · '+t('partNumber')+' '+amount(before)+' → '+amount(after));
+    table(d,summary.zones[z]||{});
+  }
+}
+// One reference, many candidate saves. A selected candidate is reopened in B.
+// Only File handles, entry names and small numeric summaries survive the loop.
+function readProject(bytes,type){
+  const doc=parseText(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  return {doc,summary:analyze(doc,type)};
+}
+function projectError(e,inZip){
+  const known=['type','size','limit','duplicate','mismatch','noProject','broken','locked','split','zip64','codec','crc','unsafe'];
+  return known.includes(e?.message)?e.message:inZip?'broken':'invalid';
+}
+async function projectArchive(f,preferred=null){
+  const items=[],models=[],names=new Set();
+  await Archive.zip(f,item=>{
+    if(/(^|\/)__macosx\/|(^|\/)\._/i.test(item.name))return;
+    const isModel=/\.glb$/i.test(item.name);
+    if(!isModel&&!/\.(map|skin)\.json$/i.test(item.name))return;
+    const key=item.name.toLowerCase().normalize('NFC');
+    if(!Archive.safe(item.name)||names.has(key))throw Error('unsafe');
+    const dest=isModel?models:items;
+    if(dest.length>=128)throw Error('limit');
+    names.add(key);dest.push(item);
+  });
+  if(!items.length)throw Error('noProject');
+  const found=preferred==null?-1:items.findIndex(item=>item.name===preferred);
+  if(preferred!=null&&found<0)throw Error('noProject');
+  return {file:f,items,models,glb:models.length,choice:found>=0?found:items.length===1?0:null};
+}
+function seriesComparison(base,doc,summary,signals){
+  const byId=!!(base.summary.map?.unique&&summary.map?.unique);
+  const structural=compare(base.doc,doc,base.summary.known&&summary.known,byId);
+  const out={total:structural.count,excludeRootSaved:structural.ignore,byId,
+    reordered:structural.reordered,known:summary.known,warnings:summary.count};
+  if(summary.type==='skin'){
+    const details=compareSkinSignals(base.doc,doc,null,signals);
+    out.skin={model:details.model,groups:details.groups,observed:details.right,
+      incomplete:!!(details.truncated||details.left.unread||details.right.unread)};
+  }
+  if(summary.map)out.map=summary.map.totals;
+  return out;
+}
+function seriesReport(s){
+  const reference={known:s.base.summary.known,warnings:s.base.summary.count};
+  if(s.reference)reference.observed=s.reference;
+  if(s.base.summary.map)reference.map=s.base.summary.map.totals;
+  return {tool:'ProjectSeries/1',type:s.base.summary.type,reference,
+    candidates:s.rows.map((r,i)=>({number:i+1,...r.result}))};
+}
+const seriesMax=128, seriesBytes=512*1048576;
+let series=null;
+async function inspectSeriesItem(job,base,signals){
+  if(job.error)return {error:job.error};
+  let inZip=!!job.item;
+  try{
+    const type=(job.item?.name||job.file.name).match(/\.(map|skin)\.json$/i)?.[1].toLowerCase();
+    if(!type)throw Error('type');
+    if(type!==base.summary.type)throw Error('mismatch');
+    if(job.size>64*1048576)throw Error('size');
+    const bytes=job.item?await Archive.readZip(job.file,job.item,64*1048576):new Uint8Array(await job.file.arrayBuffer());
+    inZip=false;
+    const {doc,summary}=readProject(bytes,type);
+    return seriesComparison(base,doc,summary,signals);
+  }catch(e){return {error:projectError(e,inZip)};}
+}
+async function runSeries(files){
+  const base=state[0];
+  if(!files.length||!base?.summary)return;
+  const s=series={base,rows:[],busy:true,total:0,error:null};
+  drawSeries();
+  const jobs=[];
+  let sum=0;
+  const live=()=>series===s&&base===state[0];
+  function enqueue(file,item=null,error=null){
+    const size=error?0:item?item.size:file.size;
+    if(size<=64*1048576)sum+=size;
+    if(sum>seriesBytes||jobs.length>=seriesMax)throw Error('seriesLimit');
+    jobs.push({file,item:item?{...item,raw:item.raw.slice()}:null,error,size});
+  }
+  try{
+    if(files.length>seriesMax)throw Error('seriesLimit');
+    for(const f of files){
+      if(!live())return;
+      if(!/\.zip$/i.test(f.name)){enqueue(f);continue;}
+      let bundle;
+      try{bundle=await projectArchive(f);}
+      catch(e){enqueue(f,null,projectError(e,true));continue;}
+      if(!live())return;
+      for(const item of bundle.items)enqueue(f,item);
+    }
+    s.total=jobs.length;
+    const signals=base.summary.type==='skin'?skinSignals(base.doc):null;
+    if(signals)s.reference=signals.summary;
+    for(const job of jobs){
+      if(!live())return;
+      const result=await inspectSeriesItem(job,base,signals);
+      if(!live())return;
+      s.rows.push({file:job.file,name:job.item?.name||null,result});
+      drawSeriesProgress(s);
+    }
+  }catch(e){
+    if(live())s.error=e.message==='seriesLimit'?'seriesLimit':'invalid';
+  }finally{
+    if(live()){s.busy=false;drawSeries();}
+  }
+}
+function drawSeriesProgress(s){
+  const bar=$('#seriesProgress');
+  bar.hidden=!s.busy;
+  bar.max=s.total||1;bar.value=s.rows.length;
+  const finished=s.rows.length,failed=s.rows.filter(r=>r.result.error).length;
+  $('#seriesStatus').textContent=s.error?t(s.error):
+    (s.busy?t('loading'):t('seriesDone'))+' '+finished+' / '+s.total+(failed?' · '+t('seriesErrors')+' '+failed:'');
+}
+function drawSeries(){
+  if(series&&series.base!==state[0])series=null;
+  const s=series,available=!!state[0]?.summary;
+  for(const k of ['seriesTitle','seriesPick','seriesSave','seriesPreview'])$('#'+k).textContent=t(k);
+  $('#seriesHint').textContent=t(available?'seriesInfo':'seriesNeedA');
+  $('#seriesStatus').textContent='';
+  $('#seriesPick').disabled=!available||!!s?.busy;
+  $('#seriesClear').hidden=!s;
+  $('#seriesClear').textContent=t(s?.busy?'seriesCancel':'clear');
+  const ready=!!(s&&!s.busy&&!s.error&&s.rows.length);
+  $('#seriesSave').hidden=!ready;
+  $('#seriesReport').hidden=!ready;
+  $('#seriesData').textContent=ready?JSON.stringify(seriesReport(s),null,2):'';
+  $('#seriesProgress').hidden=true;
+  const container=$('#seriesRows');
+  container.replaceChildren();
+  if(!s)return;
+  drawSeriesProgress(s);
+  if(!ready)return;
+  for(const [i,{file,name,result:r}] of s.rows.entries()){
+    const row=add(container,'div','','seriesRow');
+    const caption='#'+(i+1)+' · '+file.name+(name?' / '+name:'');
+    add(row,'b',caption);
+    const detail=add(row,'div','');
+    if(r.error){add(detail,'span',t(r.error),'warn');continue;}
+    add(detail,'div',r.total?t('changes')+' · '+r.total:t('same'),r.total?'':'stats');
+    if(!r.known)add(detail,'small',t('generic'));
+    if(r.reordered)add(detail,'div',t('reordered'));
+    if(r.warnings)add(detail,'div',t('bad')+' · '+r.warnings,'warn');
+    if(r.skin){
+      const keys=skinGroups.filter(k=>{
+        const g=r.skin.groups[k];return g&&(g.removed||g.changed||g.added);
+      });
+      add(detail,'small',t('seriesModel_'+r.skin.model),r.skin.model==='different'?'warn':'');
+      if(keys.length)add(detail,'div',keys.map(k=>t('group_'+k)).join(' · '));
+      if(s.reference?.definitions&&!r.skin.observed.definitions)add(detail,'div',t('undetected'),'warn');
+      if(r.skin.incomplete)add(detail,'div',t('seriesPartial'),'warn');
+    }
+    const button=add(row,'button',t('seriesOpen'));
+    button.setAttribute('aria-label',t('seriesOpen')+' · '+caption);
+    button.onclick=async()=>{
+      const expected=ticket[1]+1;
+      await load(1,file,null,name);
+      if(series!==s||ticket[1]!==expected)return;
+      $('#seriesPanel').open=false;
+      $('main').focus();
+    };
+  }
+}
+function bindSeries(){
+  const chooser=$('#seriesInput');
+  $('#seriesPick').onclick=()=>chooser.click();
+  chooser.onchange=()=>{
+    const files=Array.from(chooser.files);
+    chooser.value='';$('#seriesReport').open=false;
+    return runSeries(files);
+  };
+  $('#seriesClear').onclick=()=>{series=null;$('#seriesReport').open=false;drawSeries();};
+  $('#seriesSave').onclick=()=>{
+    if(!series||series.busy||series.error||!series.rows.length)return;
+    download('project-series.json',new Blob([JSON.stringify(seriesReport(series),null,2)],{type:'application/json'}));
+  };
+}
 // MAP END
 function show(x){
  if(x===undefined)return '∅';
@@ -880,9 +1373,10 @@ function draw(){
   document.documentElement.lang=['ru','en','fr','de','ko'][lang.selectedIndex];
   for(const key of ['title','intro','clear','save','redacted','scan','reportPreview'])$('#'+key).textContent=t(key);
   $('footer').textContent=t('foot');
+  drawSeries();
   const main=$('main');main.replaceChildren();
   const aliases=new Map();
-  report={tool:'ProjectCheck/3',privateKeys:'masked',files:[]};
+  report={tool:'ProjectCheck/4',privateKeys:'masked',files:[]};
   for(const [i,x] of state.entries()){
     const l=root.querySelectorAll('.slot label')[i];l.querySelector('b').textContent=t(i?'b':'a');l.querySelector('span').textContent=x?.name||t('pick');
     options(i,x);
@@ -912,6 +1406,11 @@ function draw(){
     }
     add(e,'p',t(v.map?'mapProfile':v.known?'skin':'generic'));
     if(v.map)checkMapStats(v,e);
+    if(v.type==='skin'){
+      const signals=skinSignals(x.doc);
+      file.skinSignals=signals.summary;
+      displaySkinSummary(e,signals);
+    }
     if(v.stats)add(e,'div',t('stats')+' — '+v.stats.join(' / '),'stats');
     if(v.geo)add(e,'div',t('geometry')+' — '+v.geo.join(' / '),'stats');
     if(v.count){
@@ -948,6 +1447,7 @@ function draw(){
     add(e,'h2',diff.count?t('changes')+' · '+diff.count:diff.reordered?t('reordered'):t('same'));
     if(diff.ignore)add(e,'small',t('ignored'));
     if(byId)add(e,'div',t('comparedId')+(diff.reordered&&diff.count?' · '+t('reordered'):''),'stats');
+    if(a.summary.type==='skin')report.comparison.skinSignals=showSkinChanges(e,a.doc,b.doc);
     if(diff.count>200)add(e,'p',t('partial'));
     for(const c of diff.changes){
       const d=add(e,'div','','diff');add(d,'strong',c.op+'  '+c.path+(c.path!==c.right?' → '+c.right:''));d.append(show(c.x)+'  →  '+show(c.y));
@@ -964,22 +1464,8 @@ async function load(i,f,bundle=null,preferred=null){
     if(/\.zip$/i.test(f.name)){
       inZip=true;
       if(!bundle){
-        const items=[],models=[],names=new Set();
-        await Archive.zip(f,item=>{
-          if(/(^|\/)__macosx\/|(^|\/)\._/i.test(item.name))return;
-          const isModel=/\.glb$/i.test(item.name);
-          if(!isModel&&!/\.(map|skin)\.json$/i.test(item.name))return;
-          const key=item.name.toLowerCase().normalize('NFC');
-          if(!Archive.safe(item.name)||names.has(key))throw Error('unsafe');
-          const dest=isModel?models:items;
-          if(dest.length>=128)throw Error('limit');
-          names.add(key);dest.push(item);
-        });
+        bundle=await projectArchive(f,preferred);
         if(ticket[i]!==id)return;
-        if(!items.length)throw Error('noProject');
-        const found=preferred==null?-1:items.findIndex(item=>item.name===preferred);
-        if(preferred!=null&&found<0)throw Error('noProject');
-        bundle={file:f,items,models,glb:models.length,choice:found>=0?found:items.length===1?0:null};
       }
       if(bundle.choice==null){state[i]={name:f.name,bundle,error:'choose'};draw();return;}
       const item=bundle.items[bundle.choice];
@@ -993,11 +1479,11 @@ async function load(i,f,bundle=null,preferred=null){
     }
     if(ticket[i]!==id)return;
     const type=name.match(/\.(map|skin)\.json$/i)[1].toLowerCase();
-    const doc=parseText(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-    state[i]={name:f.name,size:bytes.length,doc,bundle,bytes:bundle?bytes:null,summary:analyze(doc,type)};
+    const {doc,summary}=readProject(bytes,type);
+    state[i]={name:f.name,size:bytes.length,doc,bundle,bytes:bundle?bytes:null,summary};
   } catch(e){
     if(ticket[i]!==id)return;
-    const error=['type','size','limit','duplicate','mismatch','noProject','broken','locked','split','zip64','codec','crc','unsafe'].includes(e.message)?e.message:inZip?'broken':'invalid';
+    const error=projectError(e,inZip);
     state[i]={name:f.name,bundle,error};
   }
   draw();
@@ -1013,6 +1499,7 @@ for(let i=0;i<2;i++){
   add(g,'div','','inside');
 }
 for (const event of ['dragover','drop'])window.addEventListener(event,e=>e.preventDefault());
+bindSeries();
 lang.onchange=draw;
 $('#clear').onclick=()=>{ticket[0]++;ticket[1]++;state=[null,null];$('#reportBox').open=false;draw();};
 $('#save').onclick=()=>download('project-check.json',new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
@@ -1024,6 +1511,15 @@ return {load,lang,setLanguage(index){lang.selectedIndex=index;draw();},clear(){$
 <script>
 'use strict';
 const msg = {
+versionsDiffer:"Версии в HTML расходятся|Version strings differ|Les versions du HTML diffèrent|Abweichende Versionsangaben im HTML|HTML의 버전 표기가 서로 다름",
+labelHint:"Фразы в HTML, работу функций нужно проверить|Text in HTML, behaviour unverified|Libellés du HTML, fonctionnement à vérifier|Begriffe im HTML, Funktion ungeprüft|HTML에서 찾은 문구이며 실제 작동 여부는 미확인",
+legacyDesign:"Открытие проекта Camo Workshop|Open a Camo Workshop design|Ouvrir une création de Camo Workshop|Camo-Workshop-Entwurf öffnen|Camo Workshop 디자인 열기",
+layerTarget:"Область действия слоя|Shows on|Zone d’application du calque|Sichtbarer Bereich der Ebene|레이어 적용 범위",
+namedZones:"Четыре названия зон|Four zone names|Noms des quatre zones|Vier Zonennamen|네 영역의 이름",
+zoneFinish:"Покрытие по зонам|Finish per zone|Finition par zone|Oberfläche je Zone|영역별 마감",
+drawOutline:"Рисование контура|Draw outline|Tracer un contour|Umriss zeichnen|윤곽선 그리기",
+cutX:"Разрез блока|Cut block|Découper un bloc|Block zerschneiden|블록 자르기",
+roundPiece:"Круглые элементы|Round pieces|Pièces rondes|Runde Bauteile|원형 부품",
 compatible:'Совпадает с изученным файлом|Known source match|Fichier connu|Bekannte Originaldatei|확인된 원본과 일치',
 openSide:'Открыть в поле|Open in slot|Ouvrir dans le champ|Öffnen in Feld|열 위치',
 openLabel:'Открыть|Open|Ouvrir|Öffnen|열기',
@@ -1125,7 +1621,20 @@ function identify(text){
   if (isWeapon===isMap) return {};
   const declared=text.match(/(?:^|[;\n])\s*(?:export\s+)?(?:const|let|var)\s+(?:APP_)?VERSION\s*=\s*["'](\d{1,3}\.\d{1,3}(?:\.\d{1,4}){0,2})["']/m)?.[1]||'';
   const titleVersion=title.match(version)?.[0]||'';
-  return {candidate:isWeapon?'Workshop':'MapMaker',titleVersion,declared};
+  // Literal labels are clues, not a version test or evidence that a tool works.
+  const labels=[];
+  const note=(key,test)=>{if(test)labels.push(key);};
+  if(isWeapon){
+    note('legacyDesign',/\bopen\s+(?:a\s+)?camo\s+workshop\s+design\b/i.test(text));
+    note('layerTarget',/\bshows\s+on\b/i.test(text));
+    note('namedZones',/\bzones\b/i.test(text)&&['main','accent','detail','extra'].every(k=>new RegExp('\\b'+k+'\\b','i').test(text)));
+    note('zoneFinish',/\b(?:finish\s+(?:per|by|for\s+each)\s+zone|zone\s+finish)\b/i.test(text));
+  }else{
+    note('drawOutline',/\bdraw\s+outline\b/i.test(text));
+    note('cutX',/\bcut\s*(?:\(\s*x\s*\)|\[\s*x\s*\])|\bcut\s+(?:a\s+)?block\b/i.test(text));
+    note('roundPiece',/\bround\s+(?:piece|pieces|block|blocks)\b/i.test(text));
+  }
+  return {candidate:isWeapon?'Workshop':'MapMaker',titleVersion,declared,labels};
 }
 const category = k => ['Workshop','MapMaker'].includes(k)?'editors':k.endsWith('Project')?'projects':'clues';
 function record(src,entry,loose=false){
@@ -1265,6 +1774,10 @@ function renderRows(){
     make(el,'span',t((r.info?.exactWorkshop0131||r.info?.exactMapMaker)?'compatible':r.info?'identified':'candidate'),'tag'+(r.info?' ok':''));
     make(el,'small','#'+r.src.id+' · '+r.path+' · '+sizeText(r.size));
     if(r.info?.sha256)make(el,'code','SHA-256 '+r.info.sha256);
+    if(r.info?.declared&&r.info.titleVersion&&r.info.declared!==r.info.titleVersion){
+      make(el,'small',t('versionsDiffer')+' · TITLE '+r.info.titleVersion+' / VERSION '+r.info.declared,'warn');
+    }
+    if(r.info?.labels.length)make(el,'small',t('labelHint')+' · '+r.info.labels.map(k=>t(k)).join(' · '));
     if(r.file){
       const controls=make(el,'div','','pickSide');
       make(controls,'span',t('openLabel'));
