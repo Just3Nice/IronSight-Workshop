@@ -30,7 +30,7 @@ code{font:13px/1.55 ui-monospace,monospace;color:var(--dim);overflow-wrap:anywhe
 </head>
 <body>
 <div id="finder">
-<header><b>REVIVAL &nbsp; / &nbsp; LOCAL SCAN &nbsp; 02</b><nav>
+<header><b>REVIVAL &nbsp; / &nbsp; LOCAL SCAN &nbsp; 03</b><nav>
 <a href="ProjectCheck.html" id="jump" data-t="check"></a>
 <select id="lang" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select>
 </nav></header>
@@ -336,7 +336,7 @@ pre{border-radius:10px;padding:14px;background:#0c1118;color:#c2d9e9;max-height:
 :focus-visible{outline:2px solid #8ce4d0;outline-offset:4px}
 @media(max-width:650px){header b{flex-basis:100%}header a{margin:0}}
 </style>
-<header><b>REVIVAL / PROJECT CHECK &nbsp; 02</b><a id="scan" href="Start.html"></a><select id="lang" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></header>
+<header><b>REVIVAL / PROJECT CHECK &nbsp; 03</b><a id="scan" href="Start.html"></a><select id="lang" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></header>
 <h1 id="title"></h1><p id="intro"></p>
 <div class="grid"></div>
 <div class="row"><button id="clear"></button><button id="save" disabled></button></div>
@@ -347,6 +347,19 @@ pre{border-radius:10px;padding:14px;background:#0c1118;color:#c2d9e9;max-height:
 function projectChecker(root){
 const $=q=>root.querySelector(q),lang=$('#lang');
 const texts={
+mapProfile:'Map Maker · формат v1. Позиции в см, углы в градусах, размеры стандартных блоков в м|Map Maker · format v1. Positions in cm, angles in degrees, stock block sizes in m|Map Maker · format v1. Positions en cm, angles en degrés, dimensions des blocs standard en m|Map Maker · Format v1. Positionen in cm, Winkel in Grad, Standardblockmaße in m|Map Maker · v1 형식. 위치는 cm, 각도는 도, 기본 블록 크기는 m 단위',
+mapKinds:'Блоки · Игровые объекты · Модели игры · Импортированные объекты|Blocks · Entities · Game models · Imported instances|Blocs · Entités · Modèles du jeu · Objets importés|Blöcke · Entitäten · Spielmodelle · Importierte Objekte|블록 · 게임 요소 · 게임 모델 · 가져온 오브젝트',
+mapExtra:'Группы · Заготовки · Скрытые · Заблокированные|Groups · Saved pieces · Hidden · Locked|Groupes · Assemblages enregistrés · Masqués · Verrouillés|Gruppen · Gespeicherte Bauteile · Ausgeblendet · Gesperrt|그룹 · 저장한 부품 · 숨김 · 잠금',
+mapSpawn:'Видимые точки появления NAF · EDEN|Visible spawns NAF · EDEN|Points de départ visibles NAF · EDEN|Sichtbare Startpunkte NAF · EDEN|표시된 시작 지점 NAF · EDEN',
+mapFormat:'Неизвестный формат карты|Unknown map format|Format de carte inconnu|Unbekanntes Kartenformat|알 수 없는 맵 형식',
+mapId:'Идентификатор отсутствует, недопустим или повторяется|Missing, invalid or duplicate ID|Identifiant manquant, invalide ou en double|Fehlende, ungültige oder doppelte ID|ID가 없거나 잘못되었거나 중복됩니다',
+mapGroup:'Группа не найдена|Missing group|Groupe introuvable|Gruppe fehlt|그룹을 찾을 수 없습니다',
+mapVec:'Укажите три числа|Three numbers required|Trois nombres requis|Drei Zahlen erforderlich|숫자 세 개가 필요합니다',
+mapSize:'Размеры и масштаб должны быть больше нуля|Dimensions and scale must be positive|Dimensions et échelle strictement positives|Maße und Maßstab müssen positiv sein|크기와 배율은 양수여야 합니다',
+mapRef:'Проверьте тип или ссылку на объект. В новой версии могут быть дополнительные типы.|Check the type or object reference. Newer versions may add types.|Vérifiez le type ou la référence. Des versions plus récentes peuvent ajouter des types.|Typ oder Verweis prüfen. Neuere Versionen können weitere Typen enthalten.|유형 또는 오브젝트 참조를 확인하세요. 최신 버전에는 새 유형이 있을 수 있습니다.',
+mapImport:'Нет встроенной модели|Missing embedded model|Modèle intégré manquant|Eingebettetes Modell fehlt|포함된 모델을 찾을 수 없습니다',
+comparedId:'Объекты карты сопоставлены по идентификаторам|Map objects matched by ID|Objets de la carte associés par identifiant|Kartenobjekte nach ID zugeordnet|ID로 맵 오브젝트 비교',
+reordered:'Порядок объектов изменился|Object order changed|L’ordre des objets a changé|Reihenfolge der Objekte geändert|오브젝트 순서가 변경되었습니다',
 checkGlb:'Проверить GLB|Check GLB|Vérifier le GLB|GLB prüfen|GLB 확인',
 glbStructure:'GLB 2 · проверены структура и ссылки|GLB 2 · structure and references checked|GLB 2 · structure et références vérifiées|GLB 2 · Struktur und Verweise geprüft|GLB 2 · 구조와 참조 확인 완료',
 counts:'Узлы / сетки / изображения|Nodes / meshes / images|Nœuds / maillages / images|Knoten / Meshes / Bilder|노드 / 메시 / 이미지',
@@ -389,7 +402,7 @@ intro:'Откройте проект или сравните два сохран
 a:'A · Исходный проект|A · Original|A · Original|A · Original|A · 원본',b:'B · После изменений|B · Edited|B · Après modification|B · Bearbeitet|B · 변경 후',
 pick:'Выбрать или перетащить|Choose or drop a file|Choisir ou déposer un fichier|Datei wählen oder ablegen|파일 선택 또는 끌어놓기',
 clear:'Очистить|Clear|Effacer|Leeren|초기화',save:'Скачать отчёт|Download report|Télécharger le rapport|Bericht herunterladen|보고서 다운로드',
-foot:'Массивы сравниваются по индексам. Изображения и модели не выводятся на экран. Наличие .glb в ZIP определяется по имени. Совместимость с игрой не проверяется.|Arrays are compared by index. Images and models are not rendered. ZIPs are checked for .glb names. Game compatibility is not verified.|Les tableaux sont comparés par indice. Images et modèles ne sont pas affichés. Les .glb du ZIP sont comptés par nom. Compatibilité en jeu non vérifiée.|Vergleich nach Array-Index. Keine Darstellung von Bildern oder Modellen. Im ZIP werden .glb-Dateinamen gezählt. Spielkompatibilität ungeprüft.|배열은 인덱스로 비교합니다. 이미지와 모델은 렌더링하지 않습니다. ZIP에서 .glb 파일명만 확인합니다. 게임 호환성은 검증하지 않습니다.',
+foot:'Объекты карт v1 с уникальными ID сравниваются по ID, остальные массивы по индексам. Изображения и модели не выводятся на экран. Наличие .glb в ZIP определяется по имени. Совместимость с игрой не проверяется.|Map v1 objects with unique IDs are matched by ID. Other arrays are matched by index. Images and models are not rendered. ZIPs are checked for .glb names. Game compatibility is not verified.|Les objets des cartes v1 ayant des identifiants uniques sont associés par identifiant. Les autres tableaux sont comparés par indice. Images et modèles ne sont pas affichés. Les .glb du ZIP sont comptés par nom. Compatibilité en jeu non vérifiée.|Kartenobjekte in v1 werden bei eindeutiger ID nach ID verglichen, andere Listen nach Index. Keine Darstellung von Bildern oder Modellen. Im ZIP werden .glb-Dateinamen gezählt. Spielkompatibilität ungeprüft.|고유 ID가 있는 v1 맵 오브젝트는 ID로 비교하고, 그 외 배열은 인덱스로 비교합니다. 이미지와 모델은 렌더링하지 않습니다. ZIP에서 .glb 파일명만 확인합니다. 게임 호환성은 검증하지 않습니다.',
 generic:'Только структура JSON. Схема этой версии не подтверждена.|JSON structure only. Schema unconfirmed for this version.|Structure JSON uniquement. Schéma de cette version non confirmé.|Nur JSON-Struktur. Schema dieser Version unbestätigt.|JSON 구조만 확인합니다. 해당 버전의 스키마는 미확인입니다.',
 skin:'Проверены связи по формату v1 из Workshop 0.13.1|References checked against Workshop 0.13.1 format v1|Références vérifiées selon le format v1 de Workshop 0.13.1|Verweise nach Workshop 0.13.1 Format v1 geprüft|Workshop 0.13.1 형식 v1 기준 참조 확인',
 invalid:'Не удалось прочитать JSON-объект UTF-8|Cannot read a UTF-8 JSON object|Objet JSON UTF-8 illisible|Kein lesbares UTF-8-JSON-Objekt|UTF-8 JSON 객체를 읽을 수 없습니다',
@@ -412,7 +425,7 @@ const path=(p,k)=>p+'/'+String(k).replaceAll('~','~0').replaceAll('/','~1');
 const kind=x=>Array.isArray(x)?'array':object(x)?'object':typeof x;
 // Paths shown locally retain their spelling. Exports retain array indices and
 // common schema fields, replacing other keys (including image IDs) with aliases.
-const publicNames = new Set(('format version saved model kind id name glb imgs src slots layers img lmask canvas res geo fx v parts added slot visible matrix pos nrm uv idx type opacity blend where finish rough metal nstr scale rotation rot position size transform center length width height depth x y z w rx ry rz sx sy sz a b c r g alpha color colour objects items pieces blocks shapes groups parent group children material materials meshes assets imports models map level scene metadata settings active points vertices angles pivot turn angles yaw pitch roll normal indices faces triangles texture textures mask outline points corners stairs ramps sides spawns spawn team objectives objective surface paint radius target data uid uuid elements maps platforms grid gridSize enabled mode offset quaternion translation bounds start end flags path tag title dataURL file image url uri count draw fill closed units nodes meshes children primitives extras data name added type baseColor flipX flipY').split(' '));
+const publicNames = new Set(('format version saved model kind id name glb imgs src slots layers img lmask canvas res geo fx v parts added slot visible matrix pos nrm uv idx type opacity blend where finish rough metal nstr scale rotation rot position size transform center length width height depth x y z w rx ry rz sx sy sz a b c r g alpha color colour objects items pieces blocks shapes groups parent group children material materials meshes assets imports models map level scene metadata settings active points vertices angles pivot turn angles yaw pitch roll normal indices faces triangles texture textures mask outline points corners stairs ramps sides spawns spawn team objectives objective surface paint radius target data uid uuid elements maps platforms grid gridSize enabled mode offset quaternion translation bounds start end flags path tag title dataURL file image url uri count draw fill closed units nodes meshes children primitives extras data name added type ref hidden locked objs collision cat col baseColor flipX flipY').split(' '));
 // A structural pass before JSON.parse rejects duplicate keys (including escaped
 // aliases) and runaway depth. JSON.parse checks grammar. The walk checks unsafe integers.
 function parseText(text) {
@@ -470,7 +483,7 @@ function maskPath(p,doc,aliases){
     const k=raw.replaceAll('~1','/').replaceAll('~0','~');
     const indexed=Array.isArray(x)&&/^\d+$/.test(k);
     let label=k;
-    if(!indexed&&(previous==='imgs'||!publicNames.has(k))){
+    if(!indexed&&(['imgs','imports','groups'].includes(previous)||!publicNames.has(k))){
       if(!aliases.has(k))aliases.set(k,'$'+(aliases.size+1));
       label=aliases.get(k);
     }
@@ -661,14 +674,21 @@ function analyze(doc,type){
     if(arr&&arrays.length<24)arrays.push([p,x.length]);
     for(const k of Object.keys(x)){
       const key=arr?'*':dynamic||!publicNames.has(k)?'$':k;
-      walk(x[k],path(p,k),d+1,path(sk,key),k==='imgs');
+      walk(x[k],path(p,k),d+1,path(sk,key),['imgs','imports','groups'].includes(k));
     }
   }
   walk(doc,'',0,'');
   const known=type==='skin'&&doc.format==='ironsight-skin'&&doc.version===1;
   if(type==='map'&&doc.format==='ironsight-skin')throw Error('mismatch');
   if(type==='skin'&&doc.format!=='ironsight-skin')warn('/format');
-  let stats=null,geo=null;
+  let stats=null,geo=null,map=null;
+  const knownMap=type==='map'&&doc.format==='ironsight-map'&&doc.version===1;
+  if(knownMap){
+    map=mapProfile(doc,warn);
+    if(object(doc.imports))for(const [key,im] of Object.entries(doc.imports)){
+      if(typeof im?.glb==='string'&&im.glb.length&&!glbContainer(im.glb))warn(path('/imports',key)+'/glb','glb');
+    }
+  }
   if(known){
     const m=doc.model;
     const idOK=id=>typeof id==='number'||(typeof id==='string'&&id.trim()!=='');
@@ -706,24 +726,111 @@ function analyze(doc,type){
     geo=meshStats(doc.geo,Array.isArray(doc.slots)?doc.slots.length:0,warn);
   }
   const structure=Array.from(shape.values(),({path,types,count})=>({path,types:Array.from(types),count}));
-  return {type,known,stats,geo,arrays,warnings,count,nodes,structure,partialShape};
+  return {type,known:known||knownMap,stats,geo,map,arrays,warnings,count,nodes,structure,partialShape};
 }
-function compare(a,b,ignore){
- const changes=[];let count=0;
- function visit(x,y,p,op='~'){
-  if(op==='~'&&Object.is(x,y))return;
-  if(op==='~'&&x&&y&&typeof x==='object'&&kind(x)===kind(y)){
-   for(const k of Object.keys(x)){
-    if(!p&&ignore&&k==='saved')continue;
-    if(own(y,k))visit(x[k],y[k],path(p,k));else visit(x[k],undefined,path(p,k),'-')
-   }
-   for(const k of Object.keys(y))if(!own(x,k)&&(p||!ignore||k!=='saved'))visit(undefined,y[k],path(p,k),'+');
-   return
+// MAP BEGIN
+// Map Maker v1 uses positions in cm, Euler angles in degrees (YXZ),
+// brush dimensions in m, and one scale factor per object.
+function mapProfile(doc,problem) {
+  const own=(v,k)=>Object.prototype.hasOwnProperty.call(v,k);
+  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const key=v=>typeof v==='string'&&v.trim().length>0&&v.length<=512&&!['constructor','__proto__','prototype'].includes(v);
+  const triple=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+  const dims=v=>triple(v)&&v.every(s=>s>0);
+  const brushes=new Set(['box','wall','floor','ramp','stairs','cyl','door','cover']);
+  const entities=new Set(['spawn_naf','spawn_eden','site_a','site_b','flag_naf','flag_eden','point','supply','light','oob']);
+  const groups=record(doc.groups)?doc.groups:{}, imports=record(doc.imports)?doc.imports:{};
+  const pieces=Array.isArray(doc.pieces)?doc.pieces:[];
+  const totals={brush:0,entity:0,model:0,import:0,hidden:0,locked:0,groups:Object.keys(groups).length,pieces:pieces.length,assets:Object.keys(imports).length,naf:0,eden:0};
+  const idSet=new Set(),pieceSet=new Set();
+  let unique=true;
+  const path=(p,k)=>p+'/'+String(k).replaceAll('~','~0').replaceAll('/','~1');
+  if(doc.format!=='ironsight-map'||doc.version!==1)problem('/format','mapFormat');
+  if(!Array.isArray(doc.objects))problem('/objects','bad');
+  if(doc.groups!=null&&!record(doc.groups))problem('/groups','bad');
+  if(doc.imports!=null&&!record(doc.imports))problem('/imports','bad');
+  if(doc.pieces!=null&&!Array.isArray(doc.pieces))problem('/pieces','bad');
+  for(const [id,name] of Object.entries(groups)){
+    if(!key(id)||typeof name!=='string')problem(path('/groups',id),'bad');
   }
-  count++;if(changes.length<200)changes.push({op,path:p,x,y})
- }
- visit(a,b,'');return {count,changes,ignore}
+  for(const [id,im] of Object.entries(imports)){
+    const p=path('/imports',id);
+    if(!key(id)||!record(im)||typeof im.glb!=='string'||!im.glb.length)problem(p+'/glb','glb');
+  }
+  function visit(o,p,inside){
+    if(!record(o)){problem(p,'bad');if(!inside)unique=false;return;}
+    if(!inside){
+      if(!key(o.id)||idSet.has(o.id)){problem(p+'/id','mapId');unique=false;}
+      idSet.add(o.id);
+      if(o.hidden)totals.hidden++;
+      if(o.locked)totals.locked++;
+      if(o.group!=null&&o.group!==''&&(!key(o.group)||!own(groups,o.group)))problem(p+'/group','mapGroup');
+    }
+    if(!triple(o.pos))problem(p+'/pos','mapVec');
+    if(o.rot!==undefined&&!triple(o.rot))problem(p+'/rot','mapVec');
+    if(o.scale!==undefined&&(!Number.isFinite(o.scale)||o.scale<=0))problem(p+'/scale','mapSize');
+    if(!['brush','entity','model','import'].includes(o.type)){problem(p+'/type','mapRef');return;}
+    if(!inside)totals[o.type]++;
+    if(!key(o.ref)||(o.type==='brush'&&!brushes.has(o.ref))||(o.type==='entity'&&!entities.has(o.ref)))problem(p+'/ref','mapRef');
+    if(o.type==='brush'&&o.size!==undefined&&!dims(o.size))problem(p+'/size','mapSize');
+    if(o.type==='import'&&(!key(o.ref)||!own(imports,o.ref)))problem(p+'/ref','mapImport');
+    if(!inside&&!o.hidden&&o.type==='entity'){
+      if(o.ref==='spawn_naf')totals.naf++;
+      if(o.ref==='spawn_eden')totals.eden++;
+    }
+  }
+  for(const [i,o] of (Array.isArray(doc.objects)?doc.objects:[]).entries())visit(o,'/objects/'+i,false);
+  pieces.forEach((pc,i)=>{
+    const p='/pieces/'+i;
+    if(!record(pc)||!Array.isArray(pc.objs)){problem(p,'bad');return;}
+    if(!key(pc.id)||pieceSet.has(pc.id))problem(p+'/id','mapId');
+    pieceSet.add(pc.id);
+    pc.objs.forEach((o,j)=>visit(o,p+'/objs/'+j,true));
+  });
+  return {totals,unique:unique&&Array.isArray(doc.objects)};
 }
+// Matching by object ID prevents one deletion from changing every later entry.
+function compare(a,b,ignore,byId){
+  const changes=[];
+  let count=0,reordered=false;
+  function visit(x,y,p,op='~',right=p){
+    if(op==='~'&&Object.is(x,y))return;
+    if(op==='~'&&x&&y&&typeof x==='object'&&kind(x)===kind(y)){
+      if(byId&&p==='/objects'){
+        const index=new Map(y.map((v,i)=>[v.id,i]));
+        let lastIndex=-1;
+        x.forEach((o,i)=>{
+          if(!index.has(o.id))return visit(o,undefined,path(p,i),'-');
+          const j=index.get(o.id);index.delete(o.id);
+          if(j<lastIndex)reordered=true;
+          lastIndex=j;
+          visit(o,y[j],path(p,i),'~',path(right,j));
+        });
+        for(const j of index.values())visit(undefined,y[j],path(right,j),'+');
+        return;
+      }
+      for(const k of Object.keys(x)){
+        if(!p&&ignore&&k==='saved')continue;
+        if(own(y,k))visit(x[k],y[k],path(p,k),'~',path(right,k));
+        else visit(x[k],undefined,path(p,k),'-');
+      }
+      for(const k of Object.keys(y))if(!own(x,k)&&(p||!ignore||k!=='saved'))visit(undefined,y[k],path(right,k),'+');
+      return;
+    }
+    count++;
+    if(changes.length<200)changes.push({op,path:p,right,x,y});
+  }
+  visit(a,b,'');
+  return {count,changes,ignore,byId,reordered};
+}
+function checkMapStats(v,e){
+  const s=v.map.totals;
+  const group=(key,fields)=>add(e,'div',t(key)+' — '+fields.map(k=>s[k]).join(' / '),'stats');
+  group('mapKinds',['brush','entity','model','import']);
+  group('mapExtra',['groups','pieces','hidden','locked']);
+  group('mapSpawn',['naf','eden']);
+}
+// MAP END
 function show(x){
  if(x===undefined)return '∅';
  if(Array.isArray(x))return '['+x.length+']';
@@ -775,7 +882,7 @@ function draw(){
   $('footer').textContent=t('foot');
   const main=$('main');main.replaceChildren();
   const aliases=new Map();
-  report={tool:'ProjectCheck/2',privateKeys:'masked',files:[]};
+  report={tool:'ProjectCheck/3',privateKeys:'masked',files:[]};
   for(const [i,x] of state.entries()){
     const l=root.querySelectorAll('.slot label')[i];l.querySelector('b').textContent=t(i?'b':'a');l.querySelector('span').textContent=x?.name||t('pick');
     options(i,x);
@@ -803,7 +910,8 @@ function draw(){
         }
       }else add(e,'small',x.checking?t('loading'):t('unverified'));
     }
-    add(e,'p',t(v.known?'skin':'generic'));
+    add(e,'p',t(v.map?'mapProfile':v.known?'skin':'generic'));
+    if(v.map)checkMapStats(v,e);
     if(v.stats)add(e,'div',t('stats')+' — '+v.stats.join(' / '),'stats');
     if(v.geo)add(e,'div',t('geometry')+' — '+v.geo.join(' / '),'stats');
     if(v.count){
@@ -829,14 +937,20 @@ function draw(){
   $('#reportText').textContent='';
   if(mismatch){add(main,'p',t('mismatch'),'warn');return;}
   if(both){
-    const diff=compare(a.doc,b.doc,a.summary.known&&b.summary.known);
-    report.comparison={total:diff.count,excludeRootSaved:diff.ignore,changes:diff.changes.map(({op,path})=>({op,path:maskPath(path,op==='+'?b.doc:a.doc,aliases)}))};
+    const byId=!!(a.summary.map?.unique&&b.summary.map?.unique);
+    const diff=compare(a.doc,b.doc,a.summary.known&&b.summary.known,byId);
+    report.comparison={total:diff.count,excludeRootSaved:diff.ignore,byId,reordered:diff.reordered,
+      changes:diff.changes.map(({op,path,right})=>({
+        op,path:maskPath(path,op==='+'?b.doc:a.doc,aliases),
+        ...(right!==path?{pathB:maskPath(right,b.doc,aliases)}:{})
+      }))};
     const e=document.createElement('article');main.prepend(e);
-    add(e,'h2',diff.count?t('changes')+' · '+diff.count:t('same'));
+    add(e,'h2',diff.count?t('changes')+' · '+diff.count:diff.reordered?t('reordered'):t('same'));
     if(diff.ignore)add(e,'small',t('ignored'));
+    if(byId)add(e,'div',t('comparedId')+(diff.reordered&&diff.count?' · '+t('reordered'):''),'stats');
     if(diff.count>200)add(e,'p',t('partial'));
     for(const c of diff.changes){
-      const d=add(e,'div','','diff');add(d,'strong',c.op+'  '+c.path);d.append(show(c.x)+'  →  '+show(c.y));
+      const d=add(e,'div','','diff');add(d,'strong',c.op+'  '+c.path+(c.path!==c.right?' → '+c.right:''));d.append(show(c.x)+'  →  '+show(c.y));
     }
   }
   if(ok)$('#reportText').textContent=JSON.stringify(report,null,2);
@@ -910,6 +1024,7 @@ return {load,lang,setLanguage(index){lang.selectedIndex=index;draw();},clear(){$
 <script>
 'use strict';
 const msg = {
+compatible:'Совпадает с изученным файлом|Known source match|Fichier connu|Bekannte Originaldatei|확인된 원본과 일치',
 openSide:'Открыть в поле|Open in slot|Ouvrir dans le champ|Öffnen in Feld|열 위치',
 openLabel:'Открыть|Open|Ouvrir|Öffnen|열기',
 rarTip:'Извлеките этот файл локально и добавьте его для проверки.|Extract this file locally, then add it for inspection.|Extrayez ce fichier localement puis ajoutez-le pour vérification.|Diese Datei lokal entpacken und zur Prüfung hinzufügen.|이 파일의 압축을 푼 다음 확인할 파일에 추가하세요.',
@@ -981,13 +1096,20 @@ let running=false, cancel=false, limitHit=false, pageSize=40;
 function source(name,format){
   return {name,id:state.sources.length+1,format,files:0,game:0,projects:0,editors:0,clues:0,omitted:0,hidden:0,otherArchives:0,issue:null};
 }
+const expectedMap='70357f52c882510736279f8e6260be678ca83f5e0567af74aabfbe64e57dc613';
 function classify(p,loose){
-  if (!Archive.safe(p)||privatePath.test(p)) return;
+  if (!Archive.safe(p)) return;
+  // Only these known tool entries are allowed inside an AccountLaunch folder.
+  // Keep checking the rest of the path (including the build ID) for private subtrees.
+  if (privatePath.test(p)){
+    const allowed=p.replace(/(^|\/)accountlaunch\/(?=tools\/(?:current\.json|(?:[a-z0-9_-][a-z0-9_.-]{0,127}\/)?(?:mapmaker|workshop)\/index\.html)$)/i,'$1');
+    if (p===allowed||privatePath.test(allowed))return;
+  }
   if (/\.map\.json$/i.test(p)) return 'MapProject';
   if (/\.skin\.json$/i.test(p)) return 'SkinProject';
   if (/(^|\/)current\.json$/i.test(p) && /(?:^|\/)(?:community[ _-]?)?tools?\//i.test(p)) return 'Tools';
   if (/(?:workshop|map[ _-]?maker|tools?|editors?)[^/]*\.(?:rar|zip|7z)$/i.test(p)) return 'Nested';
-  if (!/\.html?$/i.test(p) || /(?:^|\/)(?:Start|ProjectCheck|LocalScan|[.]_.*?)\.html?$/i.test(p)) return;
+  if (!/\.html?$/i.test(p) || /(?:^|\/)(?:Start|Lab|ProjectCheck|LocalScan|(?:Workshop|MapMaker)[.]local|[.]_.*?)\.html?$/i.test(p)) return;
   if (/map[ ._-]?(?:maker|editor)|level[ ._-]?editor/i.test(p)) return 'MapHint';
   if (/weapon[ ._-]?workshop/i.test(p)) return 'WeaponHint';
   if (loose || /workshop|(?:^|\/)(?:index|editor|maker)(?:-\d+)?\.html?$|(?:^|\/)ui\//i.test(p)) return 'HTML';
@@ -995,7 +1117,7 @@ function classify(p,loose){
 function identify(text){
   const title=(text.match(/<title\b[^>]*>([^<]{1,260})<\/title\s*>/i)?.[1]||'').trim().replace(/\s+/g,' ');
   if (/^(?:Ironsight Revival|Skin vote|Camo Workshop|IronSight · Проверка редакторов|Revival · (?:Local Scan|Project Check))$/i.test(title) ||
-      /<html[^>]*\bdata-tool="revival-(?:scan|check)"/i.test(text.slice(0,500))) return null;
+      /<html[^>]*\bdata-tool="revival-(?:scan|check|lab|local)"/i.test(text.slice(0,500))) return null;
   const isWeapon=/\bweapon[ ._-]*workshop\b/i.test(title) ||
     (/["']ironsight-skin["']/.test(text)&&/\.skin\.json\b/i.test(text)&&!/\b(?:launcher|vote|camo)\b/i.test(title));
   const isMap=/\b(?:map[ ._-]?(?:maker|editor)|level[ ._-]?editor)\b/i.test(title) ||
@@ -1039,7 +1161,7 @@ async function inspect(row,getData) {
     const duplicate=state.rows.find(r=>r.info && (sha256?r.info.sha256===sha256
       : r.data?.length===bytes.length && r.data.every((v,i)=>bytes[i]===v)));
     row.kind=id.candidate;
-    row.info={...id,sha256,exactWorkshop0131:sha256===expected};
+    row.info={...id,sha256,exactWorkshop0131:sha256===expected,exactMapMaker:sha256===expectedMap};
     row.data=duplicate?.data||bytes;
     src.clues--;src.editors++;
   } catch {src.omitted++;}
@@ -1140,7 +1262,7 @@ function renderRows(){
     const n=make($('list'),'div','','entry');
     const el=make(n,'div');
     make(el,'b',describe(r)+(r.info?' · '+(r.info.declared||r.info.titleVersion||t('version')):''));
-    make(el,'span',t(r.info?'identified':'candidate'),'tag'+(r.info?' ok':''));
+    make(el,'span',t((r.info?.exactWorkshop0131||r.info?.exactMapMaker)?'compatible':r.info?'identified':'candidate'),'tag'+(r.info?' ok':''));
     make(el,'small','#'+r.src.id+' · '+r.path+' · '+sizeText(r.size));
     if(r.info?.sha256)make(el,'code','SHA-256 '+r.info.sha256);
     if(r.file){

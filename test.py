@@ -303,6 +303,24 @@ class Browser(unittest.TestCase):
             self.assertEqual(len(json.loads(z.read('inventory.json'))['editors']),1)
         self.languages()
 
+    def test_scan_account_tools_exception(self):
+        yes=['AccountLaunch/tools/2026.12.1/workshop/index.html',
+             'Nested/AccountLaunch/TOOLS/mapmaker/index.html','AccountLaunch/tools/current.json']
+        no=['Profiles/AccountLaunch/tools/mapmaker/index.html','ACCOUNTLAUNCH/tools/Cache/mapmaker/index.html',
+            'AccountLaunch/index.html','AccountLaunch/tools/other/index.html',
+            'AccountLaunch/tools/1234/workshop/account.skin.json','AccountLaunch/tools/build/workshop/index.html.bak',
+            'AccountLaunch/tools/logs/mapmaker/index.html','AccountLaunch/tools/User Data/mapmaker/index.html',
+            'AccountLaunch/AccountLaunch/tools/current.json','Lab.html','Workshop.local.html','MapMaker.local.html']
+        body='<title>Map Maker</title>'
+        entries=[(p,body if i else '<title>Weapon Workshop</title>') for i,p in enumerate(yes+no)]
+        entries.append(('renamed.html','<html data-tool="revival-local"><title>Map Maker</title>'))
+        out=self.scan(('a.zip',zipdata(entries)),('b.rar',rar5(yes+no)))
+        self.assertEqual([s['clues'] for s in out['sources']],[1,3])
+        self.assertEqual([s['editors'] for s in out['sources']],[2,0])
+        self.assertEqual([s['projects'] for s in out['sources']],[0,0])
+        self.assertNotIn('AccountLaunch',str(out))
+        self.assertNotIn('2026.12',str(out))
+
     def test_scan_folder_and_private_subtrees(self):
         with tempfile.TemporaryDirectory() as temp:
             d=Path(temp) / 'Tools'
@@ -318,6 +336,62 @@ class Browser(unittest.TestCase):
             self.assertEqual(out['sources'][0]['projects'],2)
             self.assertEqual(out['sources'][0]['otherArchives'],1)
             self.assertNotIn('private',str(out))
+
+    def test_check_supported_map_reorder_and_privacy(self):
+        a={'format':'ironsight-map','version':1,'name':'private-title','saved':'t0',
+           'groups':{'private-group':'private name','x':'xyz'},
+           'imports':{'private-glb':{'glb':b64(glb()),'name':'private-model'}},
+           'objects':[dict(id='private-one',type='brush',name='wall',group='private-group',
+                           ref='wall',pos=[300,1,-100],size=[3,1,1],rot=[0,90,0],locked=True),
+                      dict(id='two',type='import',ref='private-glb',pos=[0,0,0]),
+                      dict(id='three',type='entity',ref='spawn_naf',pos=[4,0,1]),
+                      dict(id='four',type='entity',ref='spawn_eden',pos=[4,0,1],hidden=True)]}
+        self.load(0,a,'a.map.json')
+        file=self.report()['files'][0]
+        self.assertTrue(file['known'])
+        self.assertEqual(file['count'],0)
+        totals=file['map']['totals']
+        self.assertEqual([totals[k] for k in ['brush','entity','import','groups','hidden','locked','naf','eden']],[1,2,1,2,1,1,1,0])
+        b=json.loads(json.dumps(a))
+        b['objects'].reverse()
+        b['saved']='t1'
+        self.load(1,b,'b.map.json')
+        out=self.report()
+        self.assertEqual(out['comparison']['total'],0)
+        self.assertTrue(out['comparison']['byId'])
+        self.assertTrue(out['comparison']['reordered'])
+        b['objects'][3]['pos'][1]=50
+        self.load(1,b,'b.map.json')
+        out=self.report()
+        self.assertEqual(out['comparison']['changes'],[{'op':'~','path':'/objects/0/pos/1','pathB':'/objects/3/pos/1'}])
+        self.assertNotIn('private',str(out['files']))
+        self.assertNotIn('private-',str(out))
+        self.assertNotIn('/groups/x',str(out))
+        del b['objects'][2]
+        self.load(1,b,'b.map.json')
+        self.assertEqual(self.report()['comparison']['total'],2)
+        self.assertEqual(self.report()['comparison']['changes'][1]['op'],'-')
+        b['objects'][1]['id']=b['objects'][0]['id']
+        self.load(1,b,'b.map.json')
+        self.assertFalse(self.report()['comparison']['byId'])
+        self.assertIn('mapId',str(self.report()['files'][1]['warnings']))
+
+    def test_check_map_bad_references_and_unknown_revision(self):
+        d={'format':'ironsight-map','version':1,
+           'groups':{},'imports':{'private-x':{'glb':'nonsense'}},
+           'objects':[dict(id='o1',type='brush',ref='bad',group='missing',pos=[1],size=[1,0,2]),
+                      dict(id='o2',type='import',ref='private-y',pos=[1,2,3])]}
+        self.load(0,d,'a.map.json')
+        out=self.report()
+        self.assertEqual({x['code'] for x in out['files'][0]['warnings']},
+                         {'glb','mapVec','mapSize','mapRef','mapGroup','mapImport'})
+        self.assertNotIn('private-',str(out))
+        for i in range(5):
+            self.t.select_option('#lang',index=i)
+            self.assertNotIn('undefined',self.t.locator('main').inner_text())
+        self.load(1,dict(d,version=2),'b.map.json')
+        self.assertFalse(self.report()['files'][1]['known'])
+        self.assertFalse(self.report()['comparison']['excludeRootSaved'])
 
     def test_check_references_and_compare(self):
         a=skin()
