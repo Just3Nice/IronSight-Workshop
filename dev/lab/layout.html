@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru" data-tool="revival-lab">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revival · Editor Lab</title>
+<style>
+:root{color-scheme:dark;--light:#eef4fb;--dim:#adbed2;--bright:#92ead0;--line:#32465c;--gold:#f4ca80}
+*{box-sizing:border-box}body{color:var(--light);background:#0e151e;margin:auto;max-width:1030px;padding:28px 30px 62px;font:15px/1.55 system-ui,sans-serif}
+header,.row,.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{border-bottom:1px solid var(--line);padding-bottom:20px}header b{color:var(--bright);font-size:13px;letter-spacing:.12em}
+header b:before{content:'';display:inline-block;vertical-align:1px;width:9px;height:9px;margin-right:10px;border-radius:3px;background:var(--bright)}
+a{color:var(--bright);text-underline-offset:4px}nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+button,select,.pick{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid #495e73;border-radius:8px;padding:10px 15px;background:#222f40;color:var(--light);font:inherit;cursor:pointer}
+button:enabled:hover,.pick:hover,select:hover{border-color:var(--bright)}:focus-visible,.pick:focus-within{outline:2px solid var(--bright);outline-offset:4px}
+select{padding:7px 10px;font-size:14px}.pick{position:relative;font-weight:650;background:var(--bright);color:#112420;border-color:transparent}
+input[type=file]{opacity:0;position:absolute;width:1px;height:1px}button:disabled,.pick:has(input:disabled){cursor:default;opacity:.52}
+h1{font-size:clamp(27px,4.7vw,44px);line-height:1.12;letter-spacing:-.04em;margin:36px 0 14px}p{margin:8px 0 18px;color:var(--dim);max-width:82ch}
+#target{padding:24px;border-radius:15px;background:#182534;border:1px dashed #60829e;margin:26px 0 12px}#target.over{border-color:var(--bright);background:#1f353b}
+small,output{font-size:14px;display:block;color:var(--dim)}small{margin-top:12px}
+#grid{margin:20px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{display:flex;flex-direction:column;background:#172230;border:1px solid var(--line);border-radius:14px;padding:20px}article.ready{border-color:#437d73}h2{font-size:21px;line-height:1.25;margin:12px 0 3px}article p{font-size:14px;flex:1;margin-bottom:22px}article button{font-size:14px}article.ready button{color:var(--bright);border-color:#477e74;background:#193639}
+.tag{font-weight:550;font-size:12px;color:#cedceb;letter-spacing:.025em;background:#27384b;display:inline-block;border-radius:5px;padding:3px 8px}article.ready .tag{color:var(--bright);background:#1c3c38}.finger{font:12px ui-monospace,monospace;color:#9ab3c9}
+#both{background:var(--bright);color:#0d2824;font-weight:650;border-color:transparent}#both[hidden]{display:none}.warn{color:var(--gold)}
+section{border-top:1px solid var(--line);margin-top:28px;padding-top:16px}footer{font-size:13px;color:var(--dim);overflow-wrap:anywhere}#status{overflow-wrap:anywhere;min-height:23px}
+@media(max-width:670px){body{padding:20px 16px 42px}#grid{grid-template-columns:1fr}article,#target{padding:16px}nav{justify-content:space-between;width:100%}.pick,button{padding:10px 13px}}
+</style>
+</head>
+<body>
+<header><b>REVIVAL &nbsp; / &nbsp; EDITOR LAB &nbsp; 03</b><nav><a href="Start.html" data-i="scan"></a><select id="language" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></nav></header>
+<h1 data-i="title"></h1><p data-i="intro"></p>
+<div id="target">
+<div class="row"><label class="pick"><span aria-hidden="true">＋</span><span data-i="add"></span><input id="pick" type="file" accept=".zip,.html,.htm" multiple></label><button id="clear" data-i="clear"></button></div>
+<small data-i="drop"></small>
+</div>
+<output id="status" aria-live="polite"></output>
+<div id="grid"></div>
+<div class="row"><button id="both" hidden data-i="both"></button></div>
+<section><h2 data-i="launch"></h2>
+<p data-i="use"></p>
+<p data-i="privacy"></p></section>
+<footer>Three.js r147 · fflate · MIT &nbsp; / &nbsp; <a href="LAB_RU.md" data-i="manual"></a></footer>
+<template id="localCover">
+<style>
+#projName[data-lab-unsaved]::before{content:'● ';color:#f4bd6e}
+#lab-cover{position:fixed;z-index:2147483640;inset:0;display:grid;place-items:center;background:#0f1722;color:#ebf4fa;padding:20px;overflow:auto;font:15px/1.55 system-ui,sans-serif}
+#lab-cover[hidden],#lab-actions[hidden]{display:none!important}
+#lab-cover .lab-panel{width:min(630px,100%);box-sizing:border-box;text-align:left;padding:clamp(20px,4vw,40px);background:#182535;border:1px solid #344960;border-radius:16px}
+#lab-cover #lab-locale{display:inline-block;margin-left:auto;max-width:125px;height:34px;font:14px system-ui,sans-serif;background:#203344;color:#e4f2fa;border:1px solid #496176;border-radius:6px;padding:4px 8px}
+#lab-cover .lab-brand{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-weight:650;letter-spacing:.12em;font-size:12px;color:#8ce4d0}
+#lab-cover .lab-title{line-height:1.15;font-size:clamp(24px,4vw,36px);letter-spacing:-.03em;color:#f1f6ff;margin:20px 0 12px;font-weight:700}
+#lab-cover #lab-note,#lab-cover #lab-hint{margin:12px 0;color:#b8ccde;font:15px/1.6 system-ui,sans-serif}
+#lab-cover #lab-hint{font-size:13px;margin:20px 0 0}
+#lab-cover #lab-actions{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
+#lab-cover label,#lab-cover button{display:inline-flex;position:relative;justify-content:center;cursor:pointer;align-items:center;padding:11px 14px;font:600 14px/1.4 system-ui,sans-serif;border:1px solid #45627b;border-radius:8px;color:#eff7ff;background:#213548;min-height:44px;height:auto;white-space:normal}
+#lab-cover label{background:#8ce4d0;color:#0d2721;border-color:transparent}#lab-cover label:focus-within,#lab-cover button:focus-visible{outline:2px solid #8ce4d0;outline-offset:3px}
+#lab-cover #lab-files{position:absolute;opacity:0;width:1px;height:1px;display:block}#lab-why{color:#ffd48e;overflow-wrap:anywhere}
+</style>
+<div id="lab-cover" role="dialog" aria-modal="true" aria-label="Local editor">
+<div class="lab-panel"><div class="lab-brand">REVIVAL &nbsp; / &nbsp; <span id="lab-local"></span><select id="lab-locale" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></div>
+<div class="lab-title">@@NAME@@</div><div id="lab-note"></div>
+<div id="lab-actions"><label><span id="lab-folder"></span><input type="file" id="lab-files" webkitdirectory multiple></label><button type="button" id="lab-start"></button></div>
+<div id="lab-why" role="status"></div><div id="lab-hint"></div></div></div>
+</template>
+<!-- BUNDLE -->
+</body></html>

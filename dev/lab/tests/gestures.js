@@ -1,0 +1,60 @@
+async function testGestures(){
+  const {S,LabSkin,LabInput,slot,setTool,strokeStart,strokeTo,strokeEnd,strokeCancel,setRes,undo,redo,projectDoc}=Q;
+  const {ok,eq,bad,close,makeModel,files}=await commonChecks();
+  const passed=[];
+  const done=label=>{if(bad())throw Error(close());passed.push(label);};
+  const model=await makeModel();
+  S.res=512;
+  await LabSkin.replace('import',{file:new File([model],'Color.glb')});
+  setTool('paint');
+  document.getElementById('bSize').value=12;
+  const start=()=>{strokeStart(LabInput.target(true),slot());};
+  const hit=(x,y=.5,island=0)=>strokeTo({slot:S.cur,x,y,island},'last');
+  const c=()=>slot().layers.at(-1).canvas;
+  const alpha=(x,y)=>c().getContext('2d').getImageData(x,y,1,1).data[3];
+  const img=()=>c().toDataURL();
+  const dispatch=name=>window.dispatchEvent(new Event(name));
+  start();hit(.25);ok(slot().layers.length===2&&S.hist.length===0,'provisional creation');
+  await Q.saveProject();eq(files.length,0,'saved provisional paint');
+  strokeCancel();ok(!S.dirty&&S.hist.length===0&&slot().layers.length===1,'cancelled layer');
+  start();hit(.25);dispatch('blur');
+  ok(!S.dirty&&slot().layers.length===1&&Q.controls.enabled,'blur rollback');
+  start();hit(.25);strokeEnd();ok(slot().layers.length===2&&S.hist.length===1,'new layer not atomic');
+  const a=img();
+  undo();eq(slot().layers.length,1,'empty layer remained');
+  redo();eq(img(),a,'redo new layer');
+  done('provisional layer rollback on cancel and blur, one-step Undo');
+  start();hit(.375,.5,7);hit(.4375,.5,8);strokeEnd();
+  ok(alpha(192,256)&&alpha(224,256)&&!alpha(208,256),'bridge between islands');
+  const b=img(),entry=S.hist.at(-1);
+  ok(entry.kind==='tiles'&&LabInput.bytes([entry])<512*512*4/4,'full image in history');
+  undo();eq(img(),a,'tile undo differs');redo();eq(img(),b,'tile redo differs');
+  start();hit(.375,.5,7);hit(.4375,.5,7);strokeEnd();
+  ok(alpha(208,256),'gap inside one island');
+  undo();eq(img(),b,'island undo');
+  const redoCount=S.fut.length;
+  start();hit(.001,.001);strokeCancel();
+  eq(img(),b,'cancel at UV seam');eq(S.fut.length,redoCount,'redo lost on cancel');
+  start();hit(.001,.001);strokeEnd();
+  ok([alpha(0,0),alpha(511,0),alpha(511,511),alpha(0,511)].every(Boolean),'brush seam coverage');
+  const wrap=img();undo();eq(img(),b,'corner undo');redo();eq(img(),wrap,'corner redo');
+  done('native 64px tile history, wrapped UV, separated and connected strokes');
+  await Q.saveProject();ok(!S.dirty,'save before resize');
+  setRes(256);ok(S.dirty&&S.res===256&&c().width===256,'resolution');
+  const small=img();undo();ok(S.res===512&&c().width===512,'restore dimensions');eq(img(),wrap,'restore original pixels');
+  undo();eq(img(),b,'pixel history across resize');redo();redo();eq(img(),small,'redo resolution');
+  const fx=document.querySelector('#fxbox select');
+  if(fx&&fx.options.length>1){
+    const before=JSON.stringify(S.fx||null);fx.selectedIndex=1;fx.dispatchEvent(new Event('change'));
+    const after=JSON.stringify(S.fx);ok(after!==before,'in-game effect unchanged');undo();
+    eq(JSON.stringify(S.fx||null),before,'FX undo');redo();eq(JSON.stringify(S.fx),after,'FX redo');
+  }
+  done('resolution changes retain pixel history and effect settings');
+  const pending={kind:'px',slot:slot().id,data:{data:{byteLength:64*1048576}}};
+  const hist=S.hist,fut=S.fut;S.hist=[pending,pending,pending];S.fut=[];
+  LabInput.trim();ok(S.hist.length===2,'pixel memory limit');S.hist=hist;S.fut=fut;
+  done('history payload budget');
+  // Leave a clean surface for subsequent physical mouse interaction.
+  await LabSkin.replace('import',{file:new File([model],'Mouse.glb')});setTool('paint');
+  return passed;
+}

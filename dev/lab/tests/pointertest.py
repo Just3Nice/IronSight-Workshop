@@ -1,0 +1,37 @@
+def drag(page):
+    surface=page.locator('#uv')
+    surf=surface.bounding_box()
+    assert surf and surf['width']>0,surf
+    pos=(surf['x']+surf['width']/2,surf['y']+surf['height']/2)
+    view=lambda:page.evaluate("()=>[Q.slot().layers.length,Q.S.hist.length,Q.S.fut.length,!!Q.state.stroke,!!Q.state.uvDrag,Q.controls.enabled]")
+    page.evaluate("""()=>{window.p=[];addEventListener('pointerdown',e=>p.push(e.pointerId),true);}""")
+    def start(delta=0):
+        page.mouse.move(pos[0]+delta,pos[1])
+        page.mouse.down()
+        page.mouse.move(pos[0]+delta+12,pos[1]+12,steps=3)
+    start()
+    assert view()[:5]==[2,0,0,True,True],view()
+    page.evaluate("()=>Q.uvc.dispatchEvent(new PointerEvent('pointerup',{pointerId:p.at(-1)+1,bubbles:true}))")
+    assert view()[:5]==[2,0,0,True,True],view()
+    page.keyboard.press('Escape');page.mouse.up()
+    assert view()[:5]==[1,0,0,False,False],view()
+    for why in ['pointercancel','lostpointercapture']:
+        start()
+        if why=='pointercancel':
+            page.evaluate("()=>Q.uvc.dispatchEvent(new PointerEvent('pointercancel',{pointerId:p.at(-1),bubbles:true}))")
+        else:
+            page.evaluate("()=>Q.uvc.releasePointerCapture(p.at(-1))")
+            page.mouse.move(pos[0]+24,pos[1])
+        page.mouse.up()
+        assert view()[:5]==[1,0,0,False,False],(why,view())
+    start()
+    page.mouse.up()
+    assert view()[:5]==[2,1,0,False,False],view()
+    page.locator('#tUndo').click()
+    assert view()[:3]==[1,0,1],view()
+    page.locator('#tRedo').click()
+    assert view()[:3]==[2,1,0],view()
+    start(-14)
+    page.mouse.up()
+    assert view()[:3]==[2,2,0],view()
+    print('PASS pointer ownership, Escape, pointercancel, lost capture, mouse commit, undo and redo', flush=True)

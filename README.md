@@ -1,3 +1,11 @@
+# Ironsight Revival · Editor Lab
+
+[Скачать эту ветку целиком](https://github.com/Just3Nice/IronSight-Workshop/archive/refs/heads/codex/revival-optics-map-qa.zip) · [Запуск и проверка](LAB_RU.md)
+
+Распакуйте ZIP и откройте **Lab.html** в Chrome или Edge. Собственные страницы редакторов подключаются локально.
+
+---
+
 # Ironsight Revival · original-tools
 
 Скачайте [ZIP этой ветки](https://github.com/Just3Nice/IronSight-Workshop/archive/refs/heads/original-tools.zip), распакуйте и откройте **Start.html** в Chrome или Edge. Локальный поиск читает оглавления RAR и ZIP. Встроенная проверка сравнивает сохранения карт и скинов и проверяет экспорт моделей. Инструменты работают без входа в аккаунт и PowerShell.

@@ -32,3 +32,14 @@ Editors.zip
 inventory.json
 project-check.json
 session-report.json
+
+# Local builds and private browser fixtures
+*.local.html
+*.assembly.zip
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.workshop
+*.zip
+guns/
