@@ -19,9 +19,9 @@ function transform(kind,source){
     one(line,s.replace(from,()=>to));
   };
   if(kind==='map'){
-    one(564,get(564)+'\n'+mapProfile.toString()+'\n'+mapTools.toString()+'\nconst LabMap=mapTools();');
+    one(564,get(564)+'\n'+mapProfile.toString()+'\n'+mapMeasure.toString()+'\n'+planShape.toString()+'\n'+mapDrawing.toString()+'\n'+mapTools.toString()+'\nconst LabMap=mapTools();let Drawing=null;');
     one(673,get(673)+' bmp.close?.();');
-    one(1701,get(1701)+'\nLocal.setup(LabMap.catalog());');
+    one(1701,get(1701)+'\nLocal.setup(LabMap.catalog());Drawing=mapDrawing();mapPanel(Drawing,Local);');
     one(758,"  if(CAT.failed)t.append(el('p','warn',Local.word('openLib')));");
     change(919,'null, legend','null, Local.printed(legend)');
     one(928,"    const e=el('div','emptydet');e.append(el('p',null,Local.word('emptySelection')));");
@@ -35,10 +35,18 @@ function transform(kind,source){
     change(630,'S.imports.get','assets.get');
     one(633,'    LabMap.fillNode(g,d,ph,assets);');
     one(746,"    d.style.backgroundImage='url('+Local.asset('models/thumbs/'+m.thumb[0])+')';d.style.backgroundSize='1000% auto';");
+    change(840,'scene.remove(h);','scene.remove(h);h.geometry.dispose();h.material.dispose();');
     one(843,'  LabMap.attach();');
     change(940,'gacts); return;', 'gacts); LabMap.rotationBar(det); return;');
     one(926,'LabMap.clearGuide();'+get(926));
     one(954,get(954).split('(k, v) =>')[0]+'(k,v)=>LabMap.resizeBrush(d,k,v))); LabMap.anchorBar(det,d);');
+    // Save only this project's pieces. The global browser list stays available
+    // for placement, but is never implicitly attached to someone else's map.
+    change(968,'groups: S.groups','groups: S.groups,pieces:LabMap.documentPieces()');
+    change(1244,'S.pieces.push(','LabMap.addPiece(');
+    change(1334,'of S.pieces','of LabMap.allPieces()');
+    change(1338,'S.pieces = S.pieces.filter(z => z !== pc);','LabMap.dropPiece(pc);');
+    change(1423,'pieces: S.pieces','pieces: LabMap.documentPieces()');
     range(975,983,[
       'function restore(json,keep){return LabMap.restoreMap(json,keep);}',
       'function undo(){LabMap.history(true);}',
@@ -47,7 +55,7 @@ function transform(kind,source){
     one(985,'function save(){LabMap.autosave();}');
     range(997,1007,"tc.addEventListener('dragging-changed',e=>LabMap.startDrag(e.value));\ntc.addEventListener('objectChange',LabMap.changed);");
     one(1135,'  LabMap.rotate(deg);');
-    change(1253,'S.hist.push(last);','S.hist.push(last);S.fut.length=0;');
+    change(1253,'S.hist.push(last);','LabMap.startNew();');
     range(1380,1420,saveCode);
     one(1425,'const fileName=()=>Local.safeName(S.name);');
     range(1427,1454,"$('#openFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';LabMap.open(f);});\nfunction exportGlb(){return LabMap.exportLevel();}");
@@ -64,7 +72,7 @@ function transform(kind,source){
       'const M={addSlot:null},slot=()=>S.slots[S.cur];',
       'function meshes(){const ms=[];holder.traverse(m=>{if(m.isMesh&&!m.userData.overlay)ms.push(m);});return ms;}',
       'function syncUvTris(){}',
-      get(684,695).replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
+      get(684,695).replace('const mat = new THREE.MeshStandardMaterial','comp.getContext("2d",{willReadFrequently:true});const mat = new THREE.MeshStandardMaterial').replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
       get(885),get(886).replace('if (!meta) return;',"Local.need(meta,'asset');"),
       get(889).replace('fetch(','Local.read('),
       "LabSkin.checkGame(g,S.res);",
@@ -77,7 +85,7 @@ function transform(kind,source){
       get(2676,2686),
       'return {loadGun,importModel,applyGeoDoc,added:()=>M.addSlot};}'
     ].join('\n');
-    one(638,get(638)+'\n'+scope+'\n'+skinTools.toString()+'\n'+skinGestures.toString()+'\nlet Fitting=null;const LabInput=skinGestures(),LabSkin=skinTools();\n'+nativeFitting.toString());
+    one(638,get(638)+'\n'+scope+'\n'+skinTools.toString()+'\n'+skinGestures.toString()+'\nlet Fitting=null,Transfer=null;const LabInput=skinGestures(),LabSkin=skinTools();\n'+nativeFitting.toString()+'\n'+layerTransfer.toString());
     change(1234,'null, d.name','null, Local.printed(d.name)');
     one(1281,"  if(!s){box.append(el('p','empty',Local.word('pickFirst')));return;}");
     one(1297,"  if(!S.slots.length){b.append(el('p','empty',Local.word('pickFirst')));return;}");
@@ -91,6 +99,7 @@ function transform(kind,source){
     one(1446,"  $('#libq').placeholder=Local.word('libq');");
     one(1452,"  if(!src.length){box.append(el('p','empty',Local.word('openLib')));return;}");
     one(1472,"  if(!GUNS.length){box.append(el('p','empty',Local.word('openLib')));return;}");
+    one(685,get(685)+' comp.getContext("2d",{willReadFrequently:true});');
     change(691,'o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)');
     one(657,'function loadImg(src){return LabSkin.picture(src);}');
     range(1433,1443,'async function modelDoc(meta){return LabSkin.packed(meta);}');
@@ -126,7 +135,7 @@ function transform(kind,source){
     change(1330,'S.imgs.get(c.img).src','Local.asset(S.imgs.get(c.img)?.src)');
     range(1412,1417,'function setRes(r){LabInput.setSize(r);}\nfunction resizeTargets(r){S.res=r;\n'+get(1414,1415)+'\n}');
     range(1853,1857,'function autosave(){LabInput.autosave();}');
-    one(2706,get(2706)+'\nLabInput.bind();Local.setup(LabSkin.catalog());Fitting=nativeFitting();');
+    one(2706,get(2706)+'\nLabInput.bind();Local.setup(LabSkin.catalog());Fitting=nativeFitting();Transfer=layerTransfer();');
     one(1986,get(1986)+" if(Fitting?.active())return toast(Fitting.word('returnFirst'));");
     one(1036,get(1036)+" Fitting?.toolChanged(t);");
     change(1300,'uvFit();','uvFit(); Fitting?.highlight(i); Fitting?.sync();');
@@ -176,5 +185,5 @@ async function makePage(kind,source,language,library,reader){
   const meta='<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src blob: data:; connect-src blob: data:; worker-src blob:; form-action \'none\'; base-uri \'none\'; object-src \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1">';
   const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+legacyPacks.toString()+'\n'+legacyModels.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
   const cover=document.getElementById('localCover').innerHTML.replace('@@NAME@@',origins[kind].title);
-  return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+(kind==='skin'?tag(assemblyArchive.toString()+'\n'+workshopSamples.toString()+'\n'+fittingLanguage.toString()+'\n'+fittingPanel.toString()):'')+tag(app)+'\n</body></html>';
+  return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+(kind==='skin'?tag(assemblyArchive.toString()+'\n'+workshopSamples.toString()+'\n'+fittingLanguage.toString()+'\n'+fittingPanel.toString()+'\n'+transferWords.toString()+'\n'+transferPanel.toString()):tag(geometryResults.toString()+'\n'+geometryStyle.toString()+'\n'+mapWords.toString()+'\n'+mapPanel.toString()))+tag(app)+'\n</body></html>';
 }

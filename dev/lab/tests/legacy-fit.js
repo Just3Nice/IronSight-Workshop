@@ -55,3 +55,56 @@ async function testLegacyPairs(){
   }
   return summary;
 }
+
+// Apply a controlled design from one native v1 M4 copy to one manually chosen
+// material on a rifle, a bullpup, a handgun and a three-material model. Keep
+// every byte that belongs to these assets inside this test context.
+async function testLegacyTransfer(body,from){
+  const {LabSkin,Transfer:X,Local,S,slot,projectDoc,makeCanvas,composeTo,stillFrame,openDoc,exportAll}=Q;
+  const check=(v,k)=>{if(!v)throw Error(body+' / '+k);};
+  const clean=d=>{delete d.saved;return JSON.stringify(d);};
+  const diff=(a,b)=>a.reduce((n,x,i)=>n+Number(x!==b[i]),0);
+  const pixels=(s=slot())=>{
+    const c=makeCanvas(256).getContext('2d',{willReadFrequently:true});
+    stillFrame(()=>composeTo(s,c,256));return c.getImageData(0,0,256,256).data;
+  };
+  await LabSkin.replace('game','legacy-'+body);
+  const first=pixels(),others=S.slots.slice(1).map(pixels);
+  const fixture=from?window.sourceDesign:transferFixture(Q);
+  X.sourceFile(fixture);
+  const proposed=X.giveFile(fixture,0);
+  const a=await X.prepare(proposed,{selected:proposed.layers.map((_,i)=>i),withFinish:true});
+  const renders=X.preview(a,324,138);
+  const colors=renders.map(c=>{
+    const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+    const set=new Set();for(let i=0;i<d.length;i+=4)set.add(d[i]+256*d[i+1]+65536*d[i+2]);
+    return set.size;
+  });
+  check(colors.every(n=>n>25),'two sides');
+  X.apply(a);
+  const A=JSON.parse(LabSkin.saveText());
+  if(!from)window.sourceDesign=structuredClone(A);
+  const appearance=pixels();
+  check(diff(appearance,first)>1000,'no visible colour change');
+  const time=A.slots[0].layers[1].anim;
+  check(time.dir===0&&Math.abs(1/(.08*time.speed)-10)<1e-9,'motion');
+  await openDoc(A);
+  const B=JSON.parse(LabSkin.saveText());
+  const delta=diff(pixels(),appearance);
+  check(!delta&&clean(A)===clean(B),'A to B, differing channels '+delta);
+  check(others.every((values,i)=>!diff(values,pixels(S.slots[i+1]))),'unselected material');
+  let zip;
+  const write=Local.save;
+  Local.save=async(name,data)=>{zip=fflate.unzipSync(data);return true;};
+  try{await exportAll();}finally{Local.save=write;}
+  check(zip,'ZIP missing');
+  if(body==='acr'){
+    const bytes=zip[Object.keys(zip).find(k=>k.endsWith('.glb'))];check(bytes?.length>1024,'empty GLB');
+    const chunks=[];
+    for(let n=0;n<bytes.length;n+=8192)chunks.push(String.fromCharCode(...bytes.subarray(n,n+8192)));
+    window.privateModel=btoa(chunks.join(''));
+  }
+  const inner=JSON.parse(new TextDecoder().decode(zip[Object.keys(zip).find(k=>k.endsWith('.skin.json'))]));
+  check(clean(B)===clean(inner),'B to exported project');
+  return {body,materials:S.slots.length,colors,delta,layerCount:B.slots[0].layers.length,period:10};
+}

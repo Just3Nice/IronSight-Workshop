@@ -25,7 +25,7 @@ function skinTools(){
   }
   const channels=new WeakMap();
   const originals=new WeakMap();
-  const clonePaint=(canvas,size)=>{const copy=makeCanvas(size);copy.getContext('2d').drawImage(canvas,0,0,size,size);return copy;};
+  const clonePaint=(canvas,size)=>{const copy=makeCanvas(size);copy.getContext('2d',{willReadFrequently:true}).drawImage(canvas,0,0,size,size);return copy;};
   function deepLayer(layer,res){
     const result={...layer};
     for(const k of ['canvas','lmask'])if(layer[k])result[k]=clonePaint(layer[k],res||layer[k].width);
@@ -35,11 +35,12 @@ function skinTools(){
   function copy(){
     if(!slot())return;
     S.clip=slot().layers.filter(l=>l.type!=='base').map(l=>deepLayer(l));
-    toast('✓ '+S.clip.length);
+    Transfer?.remember();toast('✓ '+S.clip.length);
   }
   function paste(){
     const s=slot();
     if(!s||!S.clip?.length)return toast(t('bad'));
+    if(Transfer?.foreign())return Transfer.paste();
     const clones=S.clip.map(l=>({...deepLayer(l,S.res),id:'l'+S.seq++}));
     commitProps(()=>{s.layers.push(...clones);S.sel=clones.at(-1).id;});
     renderProps();toast('✓ '+clones.length);
@@ -356,7 +357,7 @@ function skinTools(){
         need(bytes<=512*1048576,'large');
         for(const [i,s] of S.slots.entries()){
           const image=makeCanvas(S.res);
-          stillFrame(()=>composeTo(s,image.getContext('2d'),S.res));
+          stillFrame(()=>composeTo(s,image.getContext('2d',{willReadFrequently:true}),S.res));
           const mat=s.mat.clone();gc.add(mat);
           mat.wireframe=false;
           mat.map=texture(s.tex,image);gc.add(mat.map);
@@ -445,7 +446,7 @@ function skinTools(){
   }
   // Read the frame into a separate canvas synchronously. No asynchronous work,
   // including a save picker, can observe a changed camera or renderer.
-  function capture(w,h,clean=false){
+  function capture(w,h,clean=false,preview=null,viewCam=null){
     const size=renderer.getSize(new THREE.Vector2()),ratio=renderer.getPixelRatio();
     const rect=renderer.getScissor(new THREE.Vector4()),view=renderer.getViewport(new THREE.Vector4());
     const aspect=cam.aspect,projection=cam.projectionMatrix.clone(),inv=cam.projectionMatrixInverse.clone();
@@ -463,7 +464,7 @@ function skinTools(){
         cam.aspect=w/h;cam.updateProjectionMatrix();
       }
       renderer.setViewport(0,0,w/renderer.getPixelRatio(),h/renderer.getPixelRatio());
-      renderer.render(scene,cam);
+      renderer.render(preview||scene,viewCam||cam);
       target.getContext('2d').drawImage(canvas,0,0,w,h);
       return target;
     }finally{
@@ -716,6 +717,6 @@ function skinTools(){
       }
     };
   }
-  return {stage,coverage,journal,adopt,saveText,confirmWritten,release,source:m=>sources.get(m),stamp:()=>revision,
+  return {stage,capture,texture,coverage,journal,adopt,saveText,confirmWritten,release,source:m=>sources.get(m),stamp:()=>revision,
     occupied:()=>loading||saving||writing,pictureOfScene,votingPicture,flatExport,checkGame,picture,packed,catalog,loading:()=>loading,mark,cancelModel,copy,paste,track,check,replace,attempt,saveNow,snapshot,positions,exportCurrent,compare,rebuildUV,islands,hitInfo,area};
 }

@@ -1,0 +1,135 @@
+{
+  "group": {
+    "proof": {
+      "format": "revival-geometry-check",
+      "version": 1,
+      "unit": "m",
+      "tolerance": 2e-05,
+      "reference": true,
+      "match": "id",
+      "objects": 10,
+      "hidden": 1,
+      "visible": 9,
+      "locked": 1,
+      "checked": 9,
+      "triangles": 1222,
+      "maxVertexError": 4.6552715791300295e-08,
+      "maxAreaError": 3.552713678800501e-15,
+      "colourChecks": 5,
+      "reordered": false,
+      "errors": [],
+      "unchecked": 0,
+      "status": "passed"
+    },
+    "sceneJPEG": "7bd4f1fd1a2ae1d72f738ab3aae69ab905df83a47b17da72f650d5678c90cf14",
+    "glbJPEG": "fd3f0d6cd8d5048530f020f343a71aba6d670bd59eac7d58c4450965c2f15607",
+    "distancesBeforeM": [
+      4.914397216343017,
+      3.76925722125726,
+      6.740289311298143,
+      4.611268805871113,
+      3.4057891890133187,
+      4.161081590163788
+    ],
+    "distancesAfterM": [
+      4.914397207605834,
+      3.769257216177625,
+      6.740289310064167,
+      4.611268792580175,
+      3.4057891943190737,
+      4.161081583419614
+    ]
+  },
+  "L": {
+    "proof": {
+      "format": "revival-geometry-check",
+      "version": 1,
+      "unit": "m",
+      "tolerance": 2e-05,
+      "reference": true,
+      "match": "id",
+      "objects": 1,
+      "hidden": 0,
+      "visible": 1,
+      "locked": 0,
+      "checked": 1,
+      "triangles": 20,
+      "maxVertexError": 0,
+      "maxAreaError": 0,
+      "colourChecks": 0,
+      "reordered": false,
+      "errors": [],
+      "unchecked": 0,
+      "status": "passed"
+    },
+    "sceneJPEG": "d0ba4cef988d20ca8c8883d898ca9658ac15beb5dd4420a24b9ca6541ea22f30",
+    "glbJPEG": "d0ba4cef988d20ca8c8883d898ca9658ac15beb5dd4420a24b9ca6541ea22f30",
+    "top": {
+      "kind": "L",
+      "ok": true,
+      "topTriangles": 4,
+      "topY": 0.20000000298023224,
+      "expected": [
+        4,
+        3
+      ],
+      "areas": [
+        4,
+        3
+      ],
+      "total": 7,
+      "overlap": 0,
+      "outside": 0,
+      "crossing": 0,
+      "seam": null,
+      "wrongWay": 0,
+      "areaTolerance": 0.0001
+    }
+  },
+  "cut": {
+    "proof": {
+      "format": "revival-geometry-check",
+      "version": 1,
+      "unit": "m",
+      "tolerance": 2e-05,
+      "reference": true,
+      "match": "id",
+      "objects": 2,
+      "hidden": 0,
+      "visible": 2,
+      "locked": 0,
+      "checked": 2,
+      "triangles": 24,
+      "maxVertexError": 0,
+      "maxAreaError": 0,
+      "colourChecks": 2,
+      "reordered": false,
+      "errors": [],
+      "unchecked": 0,
+      "status": "passed"
+    },
+    "sceneJPEG": "cfce390e84367aecb747a514db805facfdec1b33429ca48ad9f3b139ae5ee459",
+    "glbJPEG": "cfce390e84367aecb747a514db805facfdec1b33429ca48ad9f3b139ae5ee459",
+    "top": {
+      "kind": "cut",
+      "ok": true,
+      "topTriangles": 4,
+      "topY": 0.32,
+      "expected": [
+        2,
+        6
+      ],
+      "areas": [
+        2,
+        6
+      ],
+      "total": 8,
+      "overlap": 0,
+      "outside": 0,
+      "crossing": 0,
+      "seam": true,
+      "wrongWay": 0,
+      "areaTolerance": 0.0001
+    }
+  }
+}

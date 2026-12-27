@@ -704,6 +704,965 @@ function workshopSamples(T){
   return {spec,build};
 }
 </script>
+<script id="map-measure">
+// Map Maker v1. Scene geometry is measured *after* a GLB has been reopened.
+// This code never trusts pos_cm, rot_deg, mesh bounds or a preview image as
+// evidence of correct vertex placement. Input geometry remains read-only.
+function mapMeasure(T){
+  'use strict';
+  const metre=2e-5,areaTolerance=1e-4,limit=3000000;
+  const bruteLimit=1500000;
+  const rad=x=>x*Math.PI/180;
+  const number=v=>Number.isFinite(v);
+  const near=(x,y,t=metre)=>Math.abs(x-y)<=t;
+  function insist(ok,key){if(!ok)throw Object.assign(Error(key),{metric:key});}
+  const metric=(vertices=0)=>({vertices,triangles:0,area:0,min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]});
+  const equal=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+  const vector=(x,y,z)=>new T.Vector3(x,y,z);
+  const extent=b=>Math.max(1,...b.min.map(Math.abs),...b.max.map(Math.abs));
+  const epsilon=b=>Math.max(metre,extent(b)*.0000004);
+  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  // Independent of the editor's place(), Object3D and Euler setters. Apply
+  // scale then Z, X and Y rotations, with the bottom centre as the origin.
+  function position(d,p){
+    let [x,y,z]=p.map(v=>v*(d.scale??1));
+    const [rx,ry,rz]=(d.rot||[0,0,0]).map(rad),s=Math.sin,c=Math.cos;
+    [x,y]=[x*c(rz)-y*s(rz),x*s(rz)+y*c(rz)];
+    [y,z]=[y*c(rx)-z*s(rx),y*s(rx)+z*c(rx)];
+    [x,z]=[x*c(ry)+z*s(ry),-x*s(ry)+z*c(ry)];
+    return [x+d.pos[0]/100,y+d.pos[1]/100,z+d.pos[2]/100];
+  }
+  function expectedBrush(d,size){
+    const points=[];
+    const add=(...p)=>points.push(position(d,p.map((v,k)=>v*size[k])));
+    function box(x0,x1,y0,y1,z0,z1){
+      for(const x of [x0,x1])for(const y of [y0,y1])for(const z of [z0,z1])add(x,y,z);
+    }
+    if(d.ref==='stairs'){
+      for(let i=0;i<10;i++)box(-.5,.5,0,(i+1)/10,-.5+i/10,-.5+(i+1)/10);
+    }else if(d.ref==='ramp'){
+      for(const x of [-.5,.5]){add(x,0,-.5);add(x,0,.5);add(x,1,-.5);}
+    }else if(d.ref==='door'){
+      box(-.5,-.25,0,1,-.5,.5);box(.25,.5,0,1,-.5,.5);box(-.25,.25,.8,1,-.5,.5);
+    }else if(d.ref==='cyl'){
+      for(const y of [0,1]){
+        add(0,y,0);
+        for(let i=0;i<24;i++)add(Math.sin(Math.PI*i/12)/2,y,Math.cos(Math.PI*i/12)/2);
+      }
+    }else box(-.5,.5,0,1,-.5,.5);
+    return {points,triangles:({stairs:120,door:36,cyl:96,ramp:8})[d.ref]||12};
+  }
+  function dispose(root){
+    const owned=new Set();
+    root.traverse(o=>{
+      if(o.geometry)owned.add(o.geometry);
+      for(const mat of [].concat(o.material||[])){
+        owned.add(mat);
+        for(const x of Object.values(mat))if(x?.isTexture)owned.add(x);
+      }
+    });
+    for(const v of owned){v.dispose?.();if(v.isTexture)v.image?.close?.();}
+  }
+  async function load(raw){
+    const buf=raw instanceof ArrayBuffer?raw:raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);
+    const pack=await new Promise((resolve,reject)=>new T.GLTFLoader().parse(buf,'',resolve,reject));
+    insist(pack.scene,'scene');
+    pack.scene.updateMatrixWorld(true);
+    return pack.scene;
+  }
+  function traverse(root,visit,budget={left:limit}){
+    root.updateWorldMatrix(true,true);
+    const p=[vector(),vector(),vector()];
+    root.traverseVisible(o=>{
+      if(!o.isMesh)return;
+      insist(!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.morphTargetInfluences?.some(v=>v!==0),'dynamic');
+      const geo=o.geometry,index=geo.getIndex(),a=geo.getAttribute('position');
+      insist(a&&a.itemSize===3,'position');
+      const n=index?index.count:a.count;
+      insist(Number.isSafeInteger(n)&&n>0&&n%3===0,'indices');
+      budget.left-=n;insist(budget.left>=0,'budget');
+      for(let i=0;i<n;i+=3){
+        for(let j=0;j<3;j++){
+          const k=index?index.getX(i+j):i+j;
+          insist(k>=0&&k<a.count&&Number.isInteger(k),'indices');
+          const v=p[j].fromBufferAttribute(a,k).applyMatrix4(o.matrixWorld);
+          insist(number(v.x)&&number(v.y)&&number(v.z),'nonfinite');
+        }
+        visit(p[0],p[1],p[2],o);
+      }
+    });
+  }
+  function sample(root,budget){
+    const m=metric(),ab=vector(),ac=vector(),points=[];
+    const colours=new Set();
+    let previous=null;
+    traverse(root,(a,b,c,o)=>{
+      if(previous!==o){
+        previous=o;
+        for(const mat of [].concat(o.material||[]))if(mat.color)colours.add(mat.color.getHexString());
+      }
+      m.triangles++;
+      m.area+=.5*ab.subVectors(b,a).cross(ac.subVectors(c,a)).length();
+      for(const v of [a,b,c]){
+        points.push(v.toArray());
+        m.vertices++;
+        for(let k=0;k<3;k++){
+          const n=v.getComponent(k);m.min[k]=Math.min(m.min[k],n);m.max[k]=Math.max(m.max[k],n);
+        }
+      }
+    },budget);
+    insist(m.vertices>0,'empty');
+    return {m,points,colours:[...colours].sort()};
+  }
+  function idMap(scene,doc){
+    const allowed=new Set(doc.objects.map(x=>x.id));
+    const result=new Map();
+    let duplicate=false,unknown=false,loose=false;
+    function visit(o){
+      const data=o.userData||{};
+      let k=data.mapId;
+      // Older exports sometimes preserve the ID only at the end of the node name.
+      const name=String(data.name||o.name||'');
+      if(!k&&name.includes('#'))k=name.slice(name.lastIndexOf('#')+1);
+      if(k){
+        if(result.has(k))duplicate=true;
+        if(!allowed.has(k))unknown=true;
+        result.set(k,o);
+        return;
+      }
+      if(o.isMesh)loose=true;
+      o.children.forEach(visit);
+    }
+    visit(scene);
+    const visible=doc.objects.filter(d=>!d.hidden);
+    const isolated=!result.size&&visible.length===1&&loose;
+    if(isolated){result.set(visible[0].id,scene);loose=false;}
+    return {result,duplicate,unknown,loose,isolated};
+  }
+  function corners(a,b){
+    let max=0;
+    for(const v of a){
+      let best=Infinity;
+      for(const u of b)best=Math.min(best,distance(v,u));
+      max=Math.max(max,best);
+    }
+    return max;
+  }
+  function compare(doc,root,reference=null,defaults={}){
+    const actual=idMap(root,doc),expected=reference?idMap(reference,doc):null;
+    const budget={left:limit},refBudget={left:limit},order=[...actual.result.keys()];
+    const report={format:'revival-geometry-check',version:1,unit:'m',tolerance:metre,
+      reference:!!reference,match:actual.isolated?'isolated':'id',objects:doc.objects.length,hidden:0,visible:0,locked:0,checked:0,triangles:0,
+      maxVertexError:0,maxAreaError:0,colourChecks:0,reordered:false,errors:[],unchecked:0};
+    const issue=(kind,row=0,detail={})=>{if(report.errors.length<32)report.errors.push({kind,row,...detail});};
+    if(actual.duplicate)issue('duplicate');
+    if(actual.unknown)issue('unknown');
+    if(actual.loose)issue('unidentified');
+    let previous=-1;
+    const orderById=new Map(order.map((id,i)=>[id,i]));
+    for(const [i,d] of doc.objects.entries()){
+      const row=i+1;
+      if(d.locked)report.locked++;
+      const node=actual.result.get(d.id),original=expected?.result.get(d.id);
+      if(d.hidden){report.hidden++;if(node)issue('hidden',row);continue;}
+      report.visible++;
+      if(!node){issue('missing',row);continue;}
+      const index=orderById.get(d.id);
+      if(index<previous)report.reordered=true;
+      previous=index;
+      try{
+        const {m,points,colours}=sample(node,budget);
+        report.triangles+=m.triangles;
+        const tolerance=epsilon(m);
+        report.tolerance=Math.max(tolerance,report.tolerance);
+        let error=0,measured=false;
+        if(!actual.isolated){
+          const n=node.userData;
+          if(n.type!=null&&n.type!==d.type||n.ref!=null&&n.ref!==d.ref)issue('identity',row);
+          if(n.locked!=null&&n.locked!==!!d.locked||n.collision!=null&&n.collision!==(d.collision!==false))issue('flags',row);
+          if(n.mapId&&(!equal(n.surface??null,d.surface??null)||!equal(n.groupId??null,d.group??null)))issue('surfaceOrGroup',row);
+          const basis=[[0,0,0],[1,0,0],[0,1,0],[0,0,1]];
+          for(const p of basis)error=Math.max(error,distance(position(d,p),vector(...p).applyMatrix4(node.matrixWorld).toArray()));
+        }
+        if(d.type==='brush'){
+          const dims=d.size||defaults[d.ref]?.[2]||node.userData.size_m;
+          if(dims){
+            const e=expectedBrush(d,dims);
+            if(m.triangles!==e.triangles)issue('triangles',row,{expected:e.triangles,actual:m.triangles});
+            if(points.length<=5000){
+              error=Math.max(error,corners(points,e.points),corners(e.points,points));
+              measured=true;
+            }
+          }
+          const color=d.color||defaults[d.ref]?.[3];
+          if(color!=null){
+            report.colourChecks++;
+            if(!equal(colours,[new T.Color(color).getHexString()]))issue('colour',row);
+          }
+        }
+        if(original){
+          const ref=sample(original,refBudget);
+          if(!equal(colours,ref.colours))issue('material',row);
+          if(ref.m.vertices!==m.vertices)issue('topology',row,{expected:ref.m.vertices,actual:m.vertices});
+          else for(let j=0;j<points.length;j++)error=Math.max(error,distance(ref.points[j],points[j]));
+          const area=Math.abs(ref.m.area-m.area);
+          report.maxAreaError=Math.max(report.maxAreaError,area);
+          if(area>Math.max(areaTolerance,ref.m.area*2e-5))issue('area',row,{expected:ref.m.area,actual:m.area});
+          measured=true;
+        }
+        if(measured)report.checked++;else report.unchecked++;
+        report.maxVertexError=Math.max(report.maxVertexError,error);
+        if(error>tolerance)issue('world',row,{delta:error,tolerance});
+      }catch(e){
+        report.unchecked++;
+        if(!['dynamic','budget'].includes(e.metric))issue(e.metric||'geometry',row);
+      }
+    }
+    report.status=report.errors.length?'failed':report.unchecked?'partial':'passed';
+    return report;
+  }
+  const cross=(p,a,b)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+  const area=poly=>poly.reduce((s,p,i)=>{
+    const q=poly[(i+1)%poly.length];return s+p[0]*q[1]-q[0]*p[1];
+  },0)/2;
+  function clip(polygon,convex){
+    let out=polygon;
+    const sign=Math.sign(area(convex));
+    for(let k=0;k<convex.length&&out.length;k++){
+      const a=convex[k],b=convex[(k+1)%convex.length],input=out;out=[];
+      for(let j=0;j<input.length;j++){
+        const p=input[j],q=input[(j+1)%input.length],u=cross(p,a,b)*sign,v=cross(q,a,b)*sign;
+        if(u>=0)out.push(p);
+        if((u>=0)!==(v>=0)){
+          const t=u/(u-v);out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
+        }
+      }
+    }
+    return Math.abs(area(out));
+  }
+  function top(root,kind){
+    const isL=kind==='L';
+    insist(isL||kind==='cut','fixture');
+    const rect=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
+    const zones=isL?[rect(0,0,4,1),rect(0,1,1.5,3)]:[rect(0,0,1,2),rect(1,0,4,2)];
+    const target=isL?[4,3]:[2,6];
+    let y=-Infinity;
+    traverse(root,(a,b,c)=>{y=Math.max(y,a.y,b.y,c.y);});
+    insist(Number.isFinite(y),'top');
+    const projected=[0,0],list=[],seams=[[],[]];
+    let total=0,overlap=0,crossing=0,wrongWay=0,pairs=0;
+    traverse(root,(a,b,c)=>{
+      if(!near(a.y,y)||!near(b.y,y)||!near(c.y,y))return;
+      const tri=[a,b,c].map(p=>[p.x,p.z]);
+      const size=area(tri);
+      if(Math.abs(size)<1e-12)return;
+      if(size>0)wrongWay++;
+      total+=Math.abs(size);
+      zones.forEach((z,i)=>projected[i]+=clip(tri,z));
+      const xs=tri.map(p=>p[0]),zs=tri.map(p=>p[1]);
+      const lo=Math.min(...xs),hi=Math.max(...xs);
+      if(!isL){
+        if(lo<1-metre&&hi>1+metre)crossing++;
+        const edge=tri.filter(p=>near(p[0],1)).map(p=>p[1]);
+        if(edge.length===2)seams[hi<=1+metre?0:1].push([Math.min(...edge),Math.max(...edge)]);
+      }
+      list.push({tri,lo,hi,z0:Math.min(...zs),z1:Math.max(...zs)});
+    });
+    list.sort((a,b)=>a.lo-b.lo);
+    for(let i=0;i<list.length;i++){
+      const a=list[i];
+      for(let j=i+1;j<list.length&&list[j].lo<a.hi;j++){
+        const b=list[j];insist(++pairs<=bruteLimit,'budget');
+        if(a.z1>b.z0&&b.z1>a.z0)overlap+=clip(a.tri,b.tri);
+      }
+    }
+    function complete(intervals){
+      let end=0;
+      for(const [lo,hi] of intervals.sort((a,b)=>a[0]-b[0])){
+        if(!near(lo,end)||hi<lo)return false;
+        end=hi;
+      }
+      return near(end,2);
+    }
+    const seam=isL?null:seams.every(complete);
+    const outside=Math.max(0,total-projected[0]-projected[1]);
+    const ok=list.length>0&&!wrongWay&&!crossing&&overlap<=areaTolerance&&seam!==false&&outside<=areaTolerance&&
+      target.every((v,i)=>near(v,projected[i],areaTolerance));
+    return {kind,ok,topTriangles:list.length,topY:y,expected:target,areas:projected,total,overlap,outside,crossing,seam,wrongWay,areaTolerance};
+  }
+  return {load,compare,top,position,expectedBrush,sample,dispose,area,clip,metre,areaTolerance};
+}
+if(typeof module==='object'&&module.exports)module.exports=mapMeasure;
+</script>
+<script id="plan-shape">
+// Pure geometry for the optional XZ plan editor. Lengths are centimetres.
+// Nothing in a .map.json v1 brush needs a custom schema to be read back.
+function planShape(){
+  'use strict';
+  const L=[[0,0],[400,0],[400,100],[150,100],[150,300],[0,300]];
+  const triangle=[[0,0],[300,0],[0,220]];
+  const test=(condition,k='outline')=>{if(!condition)throw Object.assign(Error(k),{plan:k});};
+  const point=p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<=100000);
+  const area=points=>Math.abs(points.reduce((sum,[x,z],i)=>{
+    const [a,b]=points[(i+1)%points.length];return sum+x*b-z*a;
+  },0))/20000;
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const orient=(...args)=>{const v=cross(...args);return Math.abs(v)<1e-7?0:Math.sign(v);};
+  const on=(a,b,c)=>c.every((x,i)=>x<=Math.max(a[i],b[i])&&x>=Math.min(a[i],b[i]));
+  function intersect(a,b,c,d){
+    const p=orient(a,b,c),q=orient(a,b,d),s=orient(c,d,a),t=orient(c,d,b);
+    return (p*q<0&&s*t<0)||(!p&&on(a,b,c))||(!q&&on(a,b,d))||(!s&&on(c,d,a))||(!t&&on(c,d,b));
+  }
+  function regular(n,r=150){
+    test(Number.isInteger(n)&&n>=3&&n<=64,'sides');
+    test(Number.isFinite(r)&&r>=1&&r<=25000,'radius');
+    return Array.from({length:n},(_,i)=>{
+      const a=i*Math.PI*2/n-Math.PI*.5;
+      return [r*(1+Math.cos(a)),r*(1+Math.sin(a))].map(x=>+x.toFixed(7));
+    });
+  }
+  function check(a){
+    test(a&&a.v===1&&Array.isArray(a.points)&&a.points.length>=3&&a.points.length<=128&&a.points.every(point));
+    test(Number.isFinite(a.height)&&a.height>=1&&a.height<=100000,'height');
+    test(typeof a.color==='string'&&/^#[a-f0-9]{6}$/i.test(a.color));
+    const p=a.points,n=p.length;
+    for(let i=0;i<n;i++){
+      const b=p[(i+1)%n];
+      test(Math.hypot(b[0]-p[i][0],b[1]-p[i][1])>=.01);
+      test(orient(p[(i+n-1)%n],p[i],b)!==0);
+      for(let j=i+2;j<n;j++){
+        if(i===0&&j===n-1)continue;
+        test(!intersect(p[i],b,p[j],p[(j+1)%n]));
+      }
+    }
+    test(area(p)>1e-6);
+    return {v:1,points:p.map(pair=>pair.slice()),height:a.height,color:a.color};
+  }
+  function centre(p){
+    return [0,1].map(i=>(Math.max(...p.map(q=>q[i]))+Math.min(...p.map(q=>q[i])))*.5);
+  }
+  function preset(kind,n=8,r=150){
+    test(['L','triangle','round'].includes(kind));
+    return check({v:1,points:kind==='L'?L:kind==='triangle'?triangle:regular(n,r),
+      height:kind==='triangle'?14:20,color:kind==='L'?'#36ad9d':kind==='triangle'?'#f09b5d':'#678ddd'});
+  }
+  function build(T,profile){
+    const plan=check(profile),[x,z]=centre(plan.points);
+    const outline=new T.Shape(plan.points.map(([u,v])=>new T.Vector2((u-x)/100,(z-v)/100)));
+    const g=new T.ExtrudeGeometry(outline,{depth:plan.height/100,bevelEnabled:false,steps:1});
+    g.rotateX(-Math.PI*.5);g.computeBoundingBox();g.computeBoundingSphere();
+    const m=new T.Mesh(g,new T.MeshStandardMaterial({color:plan.color,metalness:.02,roughness:.85}));
+    m.name='Plan';m.userData.revivalPlan=plan;
+    return m;
+  }
+  // The cut is local to the selected cuboid. Both centres shift under the
+  // same rotation and scale. Preserve any source surface, appearance and group.
+  function cut(d,axis,cm,id,position,defaults){
+    test(d?.type==='brush'&&['box','wall','floor','cover'].includes(d.ref)&&!d.locked&&!d.hidden,'cuboid');
+    test((axis===0||axis===2)&&Number.isFinite(cm)&&typeof id==='string'&&id.length&&id!==d.id,'cutRange');
+    const size=d.size||defaults?.[d.ref]?.[2];
+    test(size?.length===3,'cuboid');
+    const width=size[axis]*100;
+    test(cm>=1&&cm<=width-1,'cutRange');
+    return [0,1].map(i=>{
+      const part=structuredClone(d),p=[0,0,0];
+      part.size=size.slice();part.size[axis]=(i?width-cm:cm)/100;
+      p[axis]=(i?cm:cm-width)/200;
+      part.pos=position(d,p).map(n=>+(n*100).toFixed(8));
+      if(i)part.id=id;
+      return part;
+    });
+  }
+  return {check,regular,preset,area,centre,build,cut};
+}
+if(typeof module==='object'&&module.exports)module.exports=planShape;
+</script>
+<script id="drawing">
+// Inserted next to mapTools inside the version-gated Map Maker. A contour is
+// stored as an ordinary embedded GLB plus editable points inside GLB extras.
+function mapDrawing(){
+  'use strict';
+  const T=THREE,geometry=planShape(),metrics=LabMap.metrics;
+  const t=mapWords(Local.locale());
+  const shapeOf=d=>{
+    if(d?.type!=='import')return null;
+    const item=S.imports.get(d.ref);
+    let profile=null;
+    item?.scene.traverse(m=>{if(m.isMesh&&m.userData.revivalPlan)profile=m.userData.revivalPlan;});
+    try{return geometry.check(profile);}catch{return null;}
+  };
+  function pack(name,objects,groups={},imports={}){
+    return {format:'ironsight-map',version:1,name,objects,groups,imports,pieces:[]};
+  }
+  const brush=(id,ref,pos,size,color,extra={})=>({id,type:'brush',name:id,ref,pos,size,rot:[0,0,0],scale:1,color,...extra});
+  const entity=(id,ref,pos)=>({id,name:id,type:'entity',ref,pos,scale:1,rot:[0,0,0]});
+  async function model(profile){
+    const mesh=geometry.build(T,profile);
+    const root=new T.Group();root.add(mesh);
+    try{return await Local.glbOf(root);}
+    finally{mesh.geometry.dispose();mesh.material.dispose();}
+  }
+  async function fixture(key){
+    if(key==='cut')return pack(t('cut'),[
+      brush('panel','box',[200,0,100],[4,.32,2],'#eb9954',{collision:true})
+    ]);
+    if(key==='L'){
+      const p=geometry.preset('L'),buf=await model(p);
+      return pack(t('outlineName'),[
+        {id:'outline',type:'import',ref:'plan',name:t('outlineName'),pos:[200,0,150],rot:[0,0,0],scale:1}
+      ],{},{plan:{name:t('outlineName'),glb:bufToB64(buf),cat:'Plan'}});
+    }
+    Local.need(key==='group');
+    const pair={group:'g1'};
+    const fixture=pack(t('group'),[
+      brush('block-A','box',[-314,214,-82],[1.2,1.45,1.8],'#4975c8',{...pair,rot:[5,18,0]}),
+      brush('block-B','box',[160,228,-211],[2.4,1.1,1.4],'#f19458',{...pair,rot:[8,-14,-17]}),
+      brush('steps','stairs',[-58,195,194],[1.4,1.5,2.5],'#cfc7af',pair),
+      brush('slope','ramp',[341,211,77],[1.75,1.25,2.9],'#46b39f',{...pair,rot:[0,12,0]}),
+      brush('ground','floor',[0,-25,0],[12,.25,9],'#343f52',{locked:true}),
+      brush('hidden','box',[-210,0,378],[.3,1.4,.3],'#ff0000',{hidden:true}),
+      entity('A','spawn_naf',[-488,0,334]),entity('B','spawn_eden',[490,0,-320]),
+      entity('flag','flag_naf',[-467,0,-298])
+    ],{g1:t('group')});
+    const own=new T.Group(),g=new T.Group();own.add(g);g.position.set(.1,.15,.2);g.rotation.y=.48;
+    const token=new T.Mesh(new T.OctahedronGeometry(.52),new T.MeshStandardMaterial({color:0x71dccc,roughness:.28}));
+    token.position.y=.45;g.add(token);
+    try{
+      fixture.imports.marker={name:'Marker',glb:bufToB64(await Local.glbOf(own)),cat:'Plan'};
+    }finally{token.geometry.dispose();token.material.dispose();}
+    fixture.objects.push({id:'marker',name:'Marker',type:'import',ref:'marker',pos:[408,0,308],rot:[7,-18,23],scale:1.17});
+    return fixture;
+  }
+  const selected=()=>S.sel.length===1?S.objs.get(S.sel[0])?.d:null;
+  function nextId(){
+    let n=S.seq;
+    while(S.objs.has('o'+n))n++;
+    return 'o'+n;
+  }
+  function cut(d,axis,cm){
+    Local.need(d&&S.objs.get(d.id)?.d===d&&LabMap.idle(),'change');
+    const parts=geometry.cut(d,axis,cm,nextId(),metrics.position,BR);
+    const rows=[...S.objs.values()].flatMap(o=>o.d===d?parts:[o.d]);
+    LabMap.publish(rows,S.imports,parts.map(v=>v.id));
+    return parts;
+  }
+  async function draw(profile,{edit=null,wall=false,origin=null}={}){
+    const p=geometry.check(profile),centre=geometry.centre(p.points);
+    const oldShape=shapeOf(edit);
+    Local.need(LabMap.idle()&&(!edit||oldShape&&S.objs.get(edit.id)?.d===edit&&!edit.locked),'busy');
+    const token=LabMap.location();
+    const assets=new Map(S.imports);
+    let ref='plan_'+crypto.randomUUID().replaceAll('-','');
+    if(edit&&![...S.objs.values()].some(o=>o.d!==edit&&o.d.type==='import'&&o.d.ref===edit.ref)&&
+      !LabMap.documentPieces().some(pc=>pc.objs.some(o=>o.type==='import'&&o.ref===edit.ref)))ref=edit.ref;
+    const buf=await model(p);
+    await addImport(ref,t('outlineName'),buf,'Plan',undefined,assets);
+    Local.need(LabMap.same(token),'change');
+    const d=edit?structuredClone(edit):{
+      type:'import',id:nextId(),name:t('outlineName'),scale:1,rot:[wall?-90:0,0,0],
+      pos:origin?origin.slice():[centre[0],0,wall?0:centre[1]]
+    };
+    if(edit){
+      const old=geometry.centre(oldShape.points);
+      const translated=metrics.position(edit,[(centre[0]-old[0])/100,0,(centre[1]-old[1])/100]);
+      d.pos=translated.map(x=>+(x*100).toFixed(8));
+    }
+    if(wall&&!edit&&!origin)d.pos[1]=-Math.min(...p.points.map(q=>q[1]))+centre[1];
+    d.ref=ref;
+    const rows=[...S.objs.values()].map(o=>o.d===edit?d:o.d);
+    if(!edit)rows.push(d);
+    LabMap.publish(rows,assets,[d.id]);return S.objs.get(d.id).d;
+  }
+  async function openFixture(key){
+    const token=LabMap.location();
+    const doc=await fixture(key);
+    Local.need(LabMap.same(token),'change');
+    const f=new File([JSON.stringify(doc)],'demo.map.json',{type:'application/json'});
+    if(!await LabMap.open(f))return false;
+    select(key==='group'?doc.objects.filter(d=>d.group==='g1').map(d=>d.id):[doc.objects[0].id]);
+    return true;
+  }
+  const actions={geometry,metrics,t,selected,shapeOf,cut,draw,fixture,openFixture,
+    size:d=>d?.size||BR[d?.ref]?.[2],ready:LabMap.idle,inspect:LabMap.proof,
+    viewPivot:()=>viewPivot().toArray().map(n=>Math.round(n*100)),count:()=>S.objs.size,
+    unchanged:LabMap.same,name:i=>[...S.objs.values()][i-1]?.d.name||'',notice:toast};
+  return actions;
+}
+</script>
+<script id="map-panel">
+// Keep this vocabulary separate from project data. Button names and diagnostics
+// use the user's launch language, while geometry keys and units stay stable.
+function mapWords(lang){
+  'use strict';
+  const strings=`group|Группа|Group|Groupe|Gruppe|그룹
+cut|Разрез|Cut|Découpe|Schnitt|자르기
+outlineName|Контур|Outline|Contour|Umriss|윤곽선
+proof|Точность|Precision|Précision|Genauigkeit|정밀도
+tools|Геометрия|Geometry|Géométrie|Geometrie|형상
+cancel|Отмена|Cancel|Annuler|Abbrechen|취소
+close|Закрыть|Close|Fermer|Schließen|닫기
+apply|Применить|Apply|Appliquer|Anwenden|적용
+newObject|Новый контур|New outline|Nouveau contour|Neuer Umriss|새 윤곽선
+edit|Изменить контур|Edit outline|Modifier le contour|Umriss bearbeiten|윤곽선 편집
+place|Добавить на карту|Add to map|Ajouter à la carte|Zur Karte hinzufügen|맵에 추가
+triangle|Треугольник|Triangle|Triangle|Dreieck|삼각형
+round|Многоугольник|Regular polygon|Polygone régulier|Regelmäßiges Vieleck|정다각형
+n|Стороны|Sides|Côtés|Seiten|변 개수
+radiusName|Радиус|Radius|Rayon|Radius|반지름
+wall|Поставить стеной|Stand upright|Placer à la verticale|Als Wand aufstellen|벽으로 세우기
+colour|Цвет|Colour|Couleur|Farbe|색상
+thickness|Толщина|Thickness|Épaisseur|Dicke|두께
+corner|Вершина|Corner|Sommet|Eckpunkt|꼭짓점
+remove|Удалить вершину|Delete corner|Supprimer le sommet|Eckpunkt löschen|꼭짓점 삭제
+clear|Нарисовать заново|Draw from scratch|Redessiner|Neu zeichnen|다시 그리기
+choose|Выберите вершину|Select a corner|Sélectionnez un sommet|Eckpunkt wählen|꼭짓점을 선택하세요
+zoom|По размеру окна|Fit view|Ajuster la vue|Ansicht einpassen|화면에 맞추기
+step|Шаг сетки|Grid step|Pas de la grille|Rasterweite|격자 간격
+area|Площадь|Area|Aire|Fläche|면적
+planHint|Перетаскивайте точки. Щёлкните по стороне для вставки вершины или по сетке для продолжения контура. Shift отключает привязку.|Drag the dots. Click an edge to insert a corner or the grid to extend the outline. Hold Shift for free movement.|Faites glisser les points. Cliquez sur un côté pour insérer un sommet ou sur la grille pour prolonger le contour. Maintenez Maj pour ignorer la grille.|Punkte ziehen. Auf eine Kante klicken, um eine Ecke einzufügen, oder ins Raster, um den Umriss zu verlängern. Umschalt setzt das Raster aus.|점을 드래그하세요. 변을 클릭하면 꼭짓점이 삽입되고 격자를 클릭하면 윤곽선이 연장됩니다. Shift를 누르면 격자에 맞추지 않습니다.
+local|Координаты контура в см. Фигура сохраняется в проект как встроенная модель GLB.|Outline coordinates in cm. The shape is saved as an embedded GLB in the project.|Coordonnées du contour en cm. Le projet conserve la forme dans un modèle GLB intégré.|Umrisskoordinaten in cm. Die Form wird als eingebettetes GLB-Modell im Projekt gespeichert.|윤곽선 좌표는 cm 단위입니다. 도형은 프로젝트에 GLB 모델로 포함됩니다.
+centre|Разместить в центре вида|Place at view centre|Placer au centre de la vue|In der Ansichtsmitte platzieren|뷰 중앙에 배치
+outline|Нужно от 3 до 128 вершин. Уберите пересечения, совпадающие точки и углы в 180°.|Use 3 to 128 corners. Remove crossings, duplicate points and 180° angles.|Utilisez de 3 à 128 sommets. Évitez les croisements, les doublons et les angles de 180°.|3 bis 128 Ecken verwenden. Überschneidungen, doppelte Punkte und Winkel von 180° entfernen.|꼭짓점 3~128개를 사용하세요. 교차점, 중복된 점, 180° 각도를 제거하세요.
+sides|Задайте целое число от 3 до 64.|Enter a whole number from 3 to 64.|Saisissez un entier de 3 à 64.|Eine ganze Zahl von 3 bis 64 eingeben.|3~64 사이의 정수를 입력하세요.
+radius|Допустимый радиус от 1 до 25 000 см.|Radius must be 1 to 25,000 cm.|Rayon entre 1 et 25 000 cm.|Radius von 1 bis 25.000 cm eingeben.|반지름은 1~25,000cm여야 합니다.
+height|Толщина от 1 до 100 000 см.|Thickness must be 1 to 100,000 cm.|Épaisseur entre 1 et 100 000 cm.|Dicke von 1 bis 100.000 cm eingeben.|두께는 1~100,000cm여야 합니다.
+cuboid|Выделите один видимый незаблокированный блок, стену, пол или укрытие.|Select one visible, unlocked block, wall, floor or cover.|Sélectionnez un bloc, mur, sol ou abri visible et déverrouillé.|Einen sichtbaren, nicht gesperrten Block, eine Wand, einen Boden oder eine Deckung wählen.|표시 중이며 잠기지 않은 블록, 벽, 바닥 또는 엄폐물 하나를 선택하세요.
+cutRange|Оставьте минимум 1 см с каждой стороны.|Leave at least 1 cm on each side.|Gardez au moins 1 cm de chaque côté.|Auf beiden Seiten mindestens 1 cm lassen.|양쪽에 각각 1cm 이상 남겨 주세요.
+axis|Локальная ось|Local axis|Axe local|Lokale Achse|로컬 축
+from|Отступ от края|Distance from edge|Distance au bord|Abstand vom Rand|가장자리에서의 거리
+cutHint|Перемещайте линию мышью или задайте отступ от отрицательного края. Размеры указаны до применения масштаба объекта.|Drag the line or enter a distance from the negative edge. Dimensions are shown before object scaling.|Déplacez la ligne ou entrez la distance au bord négatif. Les dimensions précèdent la mise à l’échelle de l’objet.|Linie ziehen oder Abstand von der negativen Kante eingeben. Die Maße gelten vor der Objektskalierung.|선을 드래그하거나 음의 방향 가장자리에서의 거리를 입력하세요. 치수는 오브젝트 배율 적용 전 기준입니다.
+split|Разделить|Split|Diviser|Teilen|분할
+examples|Контрольные сцены|Reference scenes|Scènes de référence|Testszenen|기준 장면
+exampleHint|Пример откроется как отдельная карта. Сохраните текущий проект перед переключением.|An example opens as a separate map. Save your current project before switching.|Chaque exemple s’ouvre comme une autre carte. Enregistrez votre projet avant de changer.|Ein Beispiel öffnet eine eigene Karte. Das aktuelle Projekt vorher speichern.|예제는 별도 맵으로 열립니다. 전환하기 전에 현재 프로젝트를 저장하세요.
+run|Сверить с GLB|Check against GLB|Comparer au GLB|Mit GLB abgleichen|GLB와 비교
+inspectHint|Проверка повторно читает GLB и сверяет видимые объекты с текущей сценой. Скрытые объекты остаются в JSON. Все расчёты выполняются локально.|Reopen the GLB and compare visible objects with the current scene. Hidden objects stay in JSON. Checks run locally.|Le GLB est relu pour comparer les objets visibles à la scène. Les objets masqués restent dans le JSON. Les calculs sont locaux.|Die GLB-Datei wird neu eingelesen und mit den sichtbaren Objekten der Szene verglichen. Verdeckte Objekte bleiben im JSON. Die Prüfung erfolgt lokal.|GLB를 다시 열어 표시된 오브젝트와 현재 장면을 비교합니다. 숨긴 오브젝트는 JSON에 남습니다. 모든 검사는 로컬에서 실행됩니다.
+testShape|Отдельная проверка верхней грани|Isolated top face check|Vérifier la face supérieure isolée|Oberseite einzeln prüfen|윗면만 검사
+none|Без шаблона|No template|Aucun modèle|Ohne Vorlage|템플릿 없음
+cutTest|После разреза|After cutting|Après découpe|Nach dem Schnitt|자른 후
+save|Сохранить замеры|Save measurements|Enregistrer les mesures|Messwerte speichern|측정값 저장
+working|Идёт проверка…|Checking…|Vérification…|Prüfung läuft…|검사 중…
+passed|Геометрия совпадает|Geometry matches|Géométrie identique|Geometrie stimmt überein|형상이 일치합니다
+failed|Найдено расхождение|Mismatch detected|Écart détecté|Abweichung erkannt|차이가 발견되었습니다
+partial|Проверена часть сцены|Partially verified|Vérification partielle|Teilweise geprüft|일부만 확인했습니다
+unchecked|Без сверки геометрии|Geometry not compared|Géométrie non comparée|Geometrie nicht verglichen|형상 비교 제외
+checked|Сверено объектов|Objects checked|Objets vérifiés|Geprüfte Objekte|검사한 오브젝트
+triangles|Треугольники|Triangles|Triangles|Dreiecke|삼각형 수
+hidden|Скрыто|Hidden|Masqués|Ausgeblendet|숨김
+locked|Заблокировано|Locked|Verrouillés|Gesperrt|잠김
+colours|Проверено цветов|Colours checked|Couleurs vérifiées|Geprüfte Farben|검사한 색상
+maxDelta|Макс. отклонение|Max deviation|Écart maximal|Max. Abweichung|최대 편차
+tolerance|Допуск|Tolerance|Tolérance|Toleranz|허용 오차
+maxArea|Погрешность площади|Area error|Écart de surface|Flächenabweichung|면적 오차
+reordered|Изменился порядок объектов. Сверка выполнена по ID.|Object order changed. IDs were used for matching.|Ordre modifié. Objets comparés par identifiant.|Reihenfolge geändert. Zuordnung per ID.|오브젝트 순서가 변경되어 ID로 비교했습니다.
+first|Первое отличие|First difference|Premier écart|Erster Unterschied|첫 번째 차이
+expected|Ожидалось|Expected|Valeur attendue|Soll|예상값
+actual|Получено|Measured|Mesure|Ist|측정값
+overlap|Перекрытие|Overlap|Chevauchement|Überlappung|겹침
+outside|Вне контура|Outside outline|Hors contour|Außerhalb|윤곽선 바깥
+seam|Стык|Seam|Joint|Naht|이음새
+top|Верхняя грань|Top face|Face supérieure|Oberseite|윗면
+world|Положение или размер|Position or size|Position ou taille|Position oder Größe|위치 또는 크기
+surfaceOrGroup|Поверхность или группа|Surface or group|Surface ou groupe|Oberfläche oder Gruppe|표면 또는 그룹
+identity|Тип или ресурс|Type or asset|Type ou ressource|Typ oder Ressource|유형 또는 리소스
+flags|Блокировка или столкновения|Lock or collision|Verrouillage ou collision|Sperre oder Kollision|잠금 또는 충돌
+duplicate|Повторяется ID|Duplicate ID|Identifiant en double|Doppelte ID|중복 ID
+missing|Нет узла в GLB|Missing GLB node|Nœud GLB manquant|GLB-Knoten fehlt|GLB 노드 없음
+unidentified|У геометрии нет ID|Geometry has no ID|Géométrie sans identifiant|Geometrie ohne ID|형상 ID 없음
+unknown|Неизвестный ID|Unknown ID|Identifiant inconnu|Unbekannte ID|알 수 없는 ID
+material|Материал|Material|Matériau|Material|재질
+geometry|Ошибка геометрии|Geometry error|Géométrie incorrecte|Geometriefehler|형상 오류
+topology|Число вершин|Vertex count|Nombre de sommets|Punktanzahl|꼭짓점 수
+empty|Нет треугольников|No triangles|Aucun triangle|Keine Dreiecke|삼각형 없음
+position|Координаты|Coordinates|Coordonnées|Koordinaten|좌표
+indices|Индексы вершин|Vertex indices|Indices des sommets|Punktindizes|꼭짓점 인덱스
+nonfinite|Некорректное число|Invalid number|Nombre incorrect|Ungültige Zahl|잘못된 숫자
+budget|Превышен объём проверки|Check limit exceeded|Limite de vérification dépassée|Prüflimit überschritten|검사 한도 초과
+noTop|Используйте изолированную фигуру в исходном положении.|Use one isolated shape at its original location.|Utilisez une seule forme à sa position initiale.|Eine einzelne Form an der ursprünglichen Stelle verwenden.|도형 하나만 원래 위치에 두세요.`;
+  const words=new Map(strings.split('\n').map(row=>{const [key,...values]=row.split('|');return [key,values[lang]];}));
+  return k=>words.get(k)||k;
+}
+
+// Shared by the Map Maker panel and the read-only ZIP comparator.
+function geometryResults(host,t,report,name=()=>'',top=null){
+  host.replaceChildren();
+  const add=(el,tag,c,text)=>{
+    const node=document.createElement(tag);node.className=c;node.textContent=text;el.append(node);return node;
+  };
+  const status=top&&!top.ok?'failed':report.status;
+  const root=add(host,'section','mm-summary','');root.dataset.status=status;
+  add(root,'strong','mm-status',t(status));
+  const val=n=>Number.isFinite(n)?String(+n.toPrecision(5)):'—';
+  const first=report.errors[0];
+  if(first){
+    const row=first.row?'#'+first.row+' · '+name(first.row):'';
+    const error=[t('first'),row,t(first.kind)].filter(Boolean);
+    if(first.expected!==undefined)error.push(t('expected')+' '+first.expected,t('actual')+' '+first.actual);
+    if(first.delta!==undefined)error.push('Δ '+val(first.delta)+' m',t('tolerance')+' '+val(first.tolerance)+' m');
+    add(root,'div','mm-problem',error.join(' · '));
+  }
+  if(report.reordered)add(root,'p','mm-hint',t('reordered'));
+  const cards=add(root,'dl','mm-values','');
+  const item=(key,value)=>{
+    const c=add(cards,'div','','');add(c,'dt','',t(key));add(c,'dd','',value);
+  };
+  item('checked',report.checked+' / '+report.visible);
+  item('maxDelta',val(report.maxVertexError*1000)+' mm');
+  item('tolerance',val(report.tolerance*1000)+' mm');
+  item('colours',report.colourChecks);
+  item('triangles',report.triangles);
+  if(report.reference!==false)item('maxArea',val(report.maxAreaError)+' m²');
+  item('hidden',report.hidden);item('locked',report.locked);
+  if(report.unchecked)item('unchecked',report.unchecked);
+  if(top){
+    item('top',val(top.total)+' m²');
+    item('expected',top.expected.join(' + ')+' m²');
+    item('actual',top.areas.map(val).join(' + ')+' m²');
+    item('overlap',val(top.overlap)+' m²');
+    item('outside',val(top.outside)+' m²');
+    if(top.seam!==null)item('seam',top.seam?'✓':'✕');
+    if(!top.ok)add(root,'p','mm-problem',t('noTop'));
+  }
+}
+function geometryStyle(){
+  return '.mm-summary{color:#dae8ef;font-size:14px;line-height:1.45;overflow-wrap:anywhere}.mm-status{color:#69e1c2;font-size:17px}.mm-summary[data-status="failed"] .mm-status,.mm-problem{color:#ffad95}.mm-summary[data-status="partial"] .mm-status{color:#f5cf85}.mm-values{margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:5px}.mm-values>div{background:#141e29;border-radius:6px;padding:9px 12px}.mm-values dt,.mm-hint{color:#b2c3d3;font-size:13px}.mm-values dd{margin:1px 0 0;font:600 15px/1.4 system-ui;font-variant-numeric:tabular-nums}';
+}
+function mapPanel(actions,Local){
+  'use strict';
+  const {t,geometry:G}=actions;
+  const D=document;
+  const E=(host,tag,c='',text='',id='')=>{
+    const el=D.createElement(tag);el.className=c;el.textContent=text;if(id)el.id='mm-'+id;
+    host.append(el);return el;
+  };
+  const div=(host,c='',text='',id='')=>E(host,'div',c,text,id);
+  const hint=(host,key)=>E(host,'p','mm-hint',t(key));
+  const button=(host,key,action,id='',c='')=>{
+    const b=E(host,'button',c,t(key),id);b.type='button';b.onclick=action;return b;
+  };
+  const input=(host,label,id,value,type='number')=>{
+    const block=E(host,'label','mm-label',label);
+    const el=E(block,'input','','',id);el.type=type;el.value=value;
+    if(type==='number')el.step='any';
+    return el;
+  };
+  const options=(host,label,id,rows)=>{
+    const wrap=E(host,'label','mm-label',label);
+    const el=E(wrap,'select','','',id);
+    for(const [val,text] of rows)el.add(new Option(text,val));return el;
+  };
+  const svg=(host,tag,attrs={},text='')=>{
+    const el=D.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+    el.textContent=text;host.append(el);return el;
+  };
+  const canvas=(host,label)=>svg(host,'svg',{class:'mm-plan',viewBox:'0 0 560 388','aria-label':label});
+  const pointer=(s,e)=>new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());
+  const fmt=v=>+v.toFixed(4);
+  const style=E(D.head,'style');
+  style.textContent=geometryStyle()+'\n'+[
+    '#placing[hidden],#tipbar[hidden],#toast[hidden]{display:none!important}',
+    '#tool .mm-bar{display:flex;gap:.24rem;flex-wrap:wrap;border-right:none;padding-right:0}',
+    '.mm-bar button{background:#192e36;border-color:#345361;color:#c5f6ed;font-size:.96rem;padding:.3rem .58rem}.mm-bar kbd{font:11px ui-monospace,monospace;color:#93c8d1}',
+    '.mm-bar svg{width:16px;height:16px;flex:none}',
+    '#mm-modal{width:min(950px,96vw);max-width:none;max-height:94dvh;overflow:auto;background:#18212c;border:1px solid #3c5063;color:#e9f2fa;border-radius:13px;padding:0;font:14px/1.45 system-ui,sans-serif}',
+    '#mm-modal::backdrop{background:#030912b8;backdrop-filter:blur(3px)}',
+    '#mm-modal [hidden]{display:none!important}#mm-modal button{font-size:13px;line-height:1.3;justify-content:center;min-height:34px;border-radius:6px;white-space:normal;background:#293846;border-color:#40546a}',
+    '#mm-modal button:hover:enabled{background:#36576c;border-color:#5992ae}#mm-modal button.mm-main{background:#6ce0bf;color:#092b2d;border-color:#6ce0bf;font-weight:650}#mm-modal button.mm-main:hover:enabled{background:#a2f3d6}',
+    '#mm-modal h2,#mm-modal h3,#mm-modal p{margin:0}#mm-modal h2{font-size:18px}#mm-modal h3{font-size:14px;color:#b6cde2}#mm-modal .mm-hint{line-height:1.45}',
+    '.mm-head,.mm-foot,.mm-row,.mm-spread{display:flex;align-items:center;flex-wrap:wrap;gap:7px}.mm-head,.mm-foot{position:sticky;z-index:1;padding:12px 19px;background:#18212c}.mm-head,.mm-spread{justify-content:space-between}.mm-head{top:0;border-bottom:1px solid #344452}.mm-foot{bottom:0;border-top:1px solid #344452;justify-content:flex-end}.mm-foot .mm-problem{flex:1 1 12rem}',
+    '.mm-body,.mm-stack,.mm-aside{display:grid;gap:13px;align-content:start}.mm-body{padding:17px 19px}.mm-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(246px,32%);align-items:start;gap:16px}.mm-aside{padding:14px;background:#202c39;border-radius:9px}',
+    '.mm-label{display:grid;gap:4px;font-size:13px;color:#c5d8e6;flex:1 1 65px}.mm-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mm-label input,.mm-label select{padding:6px 7px;width:100%;border:1px solid #3d536a;border-radius:6px;color:#ecf2fa;background:#111c29;font-size:14px;font-variant-numeric:tabular-nums;height:35px}.mm-label input[type=color]{padding:2px 4px;cursor:pointer}',
+    '.mm-check{display:flex;gap:7px;align-items:center}.mm-check input{width:16px;height:16px;accent-color:#63dab9}.mm-plan{width:100%;display:block;background:#0e1824;border:1px solid #33485b;border-radius:10px;touch-action:none;cursor:crosshair;user-select:none}.mm-plan text{pointer-events:none;font:600 13px system-ui;fill:#dcebf7;paint-order:stroke;stroke:#0e1824;stroke-width:4px;stroke-linejoin:round}.mm-plan [data-point]{cursor:grab}.mm-plan [data-point]:hover{stroke:#ffd985;stroke-width:4px}.mm-plan [data-edge]{cursor:copy}.mm-plan [data-edge]:hover{stroke:#c6fff37d}',
+    '.mm-size{font-size:17px;font-variant-numeric:tabular-nums;color:#8deace}.mm-rule{border-top:1px solid #364b5e;padding-top:13px}.mm-stretch{flex:1}.mm-axes{font:12px ui-monospace,monospace;color:#95b5c6}',
+    '@media(max-width:760px){.mm-split{grid-template-columns:1fr}.mm-body{padding:12px}.mm-head,.mm-foot{position:static;padding:9px 12px}}'
+  ].join('\n');
+  const bar=div(D.getElementById('tool'),'grp mm-bar');bar.setAttribute('role','group');bar.setAttribute('aria-label',t('tools'));
+  const checks=D.getElementById('tChecks');checks.parentElement.before(bar);
+  const dialog=E(D.body,'dialog','','','modal');dialog.setAttribute('aria-labelledby','mm-title');
+  let working=false,shortcut=null;
+  const close=()=>{if(!working)dialog.close();};
+  dialog.oncancel=e=>{if(working)e.preventDefault();};
+  function open(key,render){
+    if(dialog.open)return;
+    if(!actions.ready())return actions.notice(Local.t('busy'));
+    shortcut=null;dialog.replaceChildren();dialog.dataset.view=key;
+    const head=div(dialog,'mm-head'),body=div(dialog,'mm-body'),foot=div(dialog,'mm-foot');
+    const title=E(head,'h2','',t(key),'title');
+    const cross=button(head,'×',close,'x');cross.setAttribute('aria-label',t('close'));
+    const msg=div(foot,'mm-problem','','message');msg.setAttribute('role','status');
+    const warn=e=>{msg.textContent=typeof e==='string'?e:e.plan?t(e.plan):e.metric?t(e.metric):e.message||Local.t('failed');};
+    async function run(job){
+      if(working)return;
+      working=true;body.inert=true;foot.inert=true;cross.disabled=true;warn(t('working'));
+      try{const ok=await job();warn('');if(ok===true)dialog.close();}
+      catch(e){warn(e);}
+      finally{working=false;body.inert=foot.inert=cross.disabled=false;}
+    }
+    render({body,foot,warn,run,title});
+    dialog.showModal();dialog.scrollTop=0;
+  }
+  function proof({body,foot,warn,run}){
+    const list=div(body,'mm-stack');
+    E(list,'h3','',t('examples'));
+    const samples=div(list,'mm-row');
+    for(const [key,label] of [['group',t('group')+' · XYZ'],['L','L · 7 m²'],['cut',t('cut')+' · 4 × 2 m']]){
+      button(samples,label,()=>{
+        if(actions.count()&&!confirm(Local.t('replaceMap')))return;
+        run(async()=>{dialog.close();return actions.openFixture(key);});
+      },'demo-'+key);
+    }
+    hint(list,'exampleHint');
+    const tools=div(body,'mm-stack mm-rule');hint(tools,'inspectHint');
+    const row=div(tools,'mm-row');row.style.alignItems='end';
+    const kind=options(row,t('testShape'),'template',[['',t('none')],['L','L · 7 m²'],['cut',t('cutTest')+' · 2 + 6 m²']]);
+    const panel=div(body,'','','summary');panel.setAttribute('aria-live','polite');
+    let exportData=null;
+    const reset=()=>{panel.replaceChildren();download.hidden=true;exportData=null;};
+    kind.onchange=reset;
+    const inspect=button(row,'run',()=>run(async()=>{
+      reset();
+      if(!actions.ready())throw Error(Local.t('busy'));
+      const p=await actions.inspect();
+      let top=null;
+      if(kind.value){
+        const root=await actions.metrics.load(p.glb);
+        try{top=actions.metrics.top(root,kind.value);}finally{actions.metrics.dispose(root);}
+      }
+      if(!actions.unchanged(p.token))throw Error(Local.t('change'));
+      geometryResults(panel,t,p.audit,i=>actions.name(i),top);
+      exportData=JSON.stringify({...p.audit,...(top?{top,status:top.ok?p.audit.status:'failed'}:{})},null,2);
+      download.hidden=false;
+    }),'check','mm-main');
+    inspect.disabled=!actions.count();
+    const download=button(foot,'save',()=>{if(exportData)Local.save('geometry-check.json',exportData,warn);},'save-check');
+    download.hidden=true;button(foot,'close',close,'cancel');
+  }
+  function halves({body,foot,warn,run}){
+    const d=actions.selected(),size=actions.size(d);
+    button(foot,'cancel',close,'cancel');
+    if(!d||d.type!=='brush'||d.hidden||d.locked||!['box','wall','floor','cover'].includes(d.ref)){
+      hint(body,'cuboid');return;
+    }
+    const [w,h]=[size[0]*100,size[2]*100],k=Math.min(455/w,296/h),x=(560-w*k)/2,y=(388-h*k)/2;
+    const layout=div(body,'mm-split'),left=div(layout,'mm-stack'),right=div(layout,'mm-aside');
+    const s=canvas(left,t('cut'));hint(left,'cutHint');
+    E(right,'h3','',d.name||d.ref);div(right,'mm-axes',fmt(w)+' × '+fmt(h)+' cm  ·  ×'+(d.scale??1));
+    const axis=options(right,t('axis'),'axis',[[0,'X'],[2,'Z']]);
+    const offset=input(right,t('from')+' · cm','offset',Math.min(100,w/2));
+    const sizeLabel=div(right,'mm-size','','halves');
+    const apply=button(foot,'split',()=>run(()=>{actions.cut(d,+axis.value,offset.valueAsNumber);return true;}),'split','mm-main');
+    const length=()=>+axis.value===0?w:h;
+    function redraw(){
+      const cm=offset.valueAsNumber,along=+axis.value===0;
+      const valid=Number.isFinite(cm)&&cm>=1&&cm<=length()-1;
+      apply.disabled=!valid;warn(valid?'':t('cutRange'));
+      const v=valid?cm:length()/2;offset.min=1;offset.max=length()-1;
+      s.replaceChildren();
+      svg(s,'rect',{x,y,width:w*k,height:h*k,fill:'#b67b53'});
+      svg(s,'rect',{x,y,width:(along?v:w)*k,height:(along?h:v)*k,fill:'#237a73'});
+      const line=along?{x1:x+k*v,y1:y-10,x2:x+k*v,y2:y+h*k+10}:{x1:x-10,y1:y+k*v,x2:x+w*k+10,y2:y+k*v};
+      svg(s,'line',{...line,stroke:'#ffe28e','stroke-width':3});
+      svg(s,'circle',{cx:(line.x1+line.x2)/2,cy:(line.y1+line.y2)/2,r:9,fill:'#fff3be',stroke:'#122531','stroke-width':2});
+      const b=along?[x,y-15,x+w*k,y-15]:[x-16,y,x-16,y+h*k];
+      for(const i of [0,1])svg(s,'text',{x:b[2*i],y:b[2*i+1],'text-anchor':'middle'},(i?'+':'−')+(along?'X':'Z'));
+      const areas=[v,length()-v].map(n=>fmt(n*(along?h:w)/10000));
+      sizeLabel.textContent=valid?areas.join(' + ')+' = '+fmt(w*h/10000)+' m²':'—';
+      if(valid)for(const i of [0,1]){
+        const mid=i?(length()+v)/2:v/2;
+        if(k*(i?length()-v:v)>67)svg(s,'text',{x:x+(along?mid:w/2)*k,y:y+(along?h/2:mid)*k+5,'text-anchor':'middle'},areas[i]+' m²');
+      }
+    }
+    axis.onchange=()=>{offset.value=Math.min(100,length()/2);redraw();};offset.oninput=redraw;
+    function move(e){
+      const p=pointer(s,e);offset.value=Math.round(Math.min(length()-1,Math.max(1,(+axis.value===0?p.x-x:p.y-y)/k)));redraw();
+    }
+    s.onpointerdown=e=>{if(e.button!==0)return;s.setPointerCapture(e.pointerId);move(e);};
+    s.onpointermove=e=>{if(s.hasPointerCapture(e.pointerId))move(e);};
+    shortcut=e=>{if(e.code==='KeyX'&&!apply.disabled)apply.click();};redraw();
+  }
+  function outline({body,foot,warn,run,title}){
+    let edit=actions.selected();
+    const former=actions.shapeOf(edit);
+    if(!former||edit.locked||edit.hidden)edit=null;
+    let state={profile:edit?former:G.preset('L'),index:0,wall:false,centre:false};
+    let view=null,drag=null;
+    const undo=[],redo=[];
+    const layout=div(body,'mm-split'),left=div(layout,'mm-stack'),right=div(layout,'mm-aside');
+    const bar=div(left,'mm-row');
+    const back=button(bar,'↶',()=>history(undo,redo),'undo'),next=button(bar,'↷',()=>history(redo,undo),'redo');
+    back.title=Local.word('undo')+' · Ctrl Z';next.title=Local.word('redo')+' · Ctrl Y';
+    back.setAttribute('aria-label',back.title);next.setAttribute('aria-label',next.title);
+    button(bar,'clear',()=>change(()=>{state.profile.points=[];state.index=-1;},false),'clear');
+    button(bar,'zoom',()=>{view=null;redraw();},'zoom');
+    const diagram=canvas(left,t('outlineName'));
+    const status=div(left,'mm-spread'),area=div(status,'mm-size','','area');
+    const step=options(status,t('step'),'grid',[[1,'1 cm'],[5,'5 cm'],[10,'10 cm'],[25,'25 cm'],[50,'50 cm'],[100,'1 m']]);
+    step.parentElement.style.flex='0 1 115px';step.value='10';step.onchange=()=>redraw();
+    hint(left,'planHint');
+    const templates=div(right,'mm-row');
+    const reset=p=>change(()=>{state.profile=p;state.index=0;});
+    button(templates,'L',()=>reset(G.preset('L')),'L');
+    button(templates,'triangle',()=>reset(G.preset('triangle')),'triangle');
+    const polygon=div(right,'mm-pair');
+    const sides=input(polygon,t('n'),'sides',8),radius=input(polygon,t('radiusName')+' · cm','radius',150);
+    sides.min=3;sides.max=64;sides.step=1;radius.min=1;radius.max=25000;
+    button(right,'round',()=>{
+      try{reset(G.preset('round',sides.valueAsNumber,radius.valueAsNumber));}
+      catch(e){warn(e);}
+    },'round');
+    const selected=div(right,'mm-stack mm-rule'),pick=options(selected,t('corner'),'point',[]);
+    const fields=div(selected,'mm-pair'),x=input(fields,'X · cm','x',0),z=input(fields,'Z · cm','z',0);
+    const remove=button(selected,'remove',()=>change(()=>{
+      const p=state.profile.points;p.splice(state.index,1);state.index=Math.min(p.length-1,state.index);
+    }),'remove');
+    const look=div(right,'mm-pair mm-rule');
+    const height=input(look,t('thickness')+' · cm','height',20),color=input(look,t('colour'),'colour','#36ad9d','color');
+    height.min=1;height.max=100000;
+    const check=key=>{
+      const label=E(right,'label','mm-check');
+      const cb=E(label,'input','','',key);cb.type='checkbox';label.append(t(key));return cb;
+    };
+    const wall=check('wall'),centre=check('centre');
+    const fresh=button(right,'newObject',()=>{
+      edit=null;undo.length=redo.length=0;redraw();
+    },'new');
+    hint(right,'local');
+    button(foot,'cancel',close,'cancel');
+    const submit=button(foot,'place',()=>run(async()=>{
+      const origin=state.centre&&!edit?actions.viewPivot():null;
+      await actions.draw(state.profile,{edit,wall:state.wall&&!edit,origin});return true;
+    }),'place','mm-main');
+    const push=(stack,obj)=>{stack.push(obj);if(stack.length>100)stack.shift();};
+    function history(from,to){
+      if(!from.length||drag)return;
+      push(to,state);state=from.pop();view=null;redraw();
+    }
+    function change(op,fit=true){
+      if(drag)return;
+      const before=structuredClone(state);op();
+      if(JSON.stringify(before)!==JSON.stringify(state)){push(undo,before);redo.length=0;}
+      if(fit)view=null;redraw();
+    }
+    const at=p=>[280+(p[0]-view.x)*view.k,194+(p[1]-view.z)*view.k];
+    const local=e=>{
+      const p=pointer(diagram,e),n=e.shiftKey ? 0.1 : +step.value;
+      return [(p.x-280)/view.k+view.x,(p.y-194)/view.k+view.z].map(u=>fmt(Math.max(-100000,Math.min(100000,Math.round(u/n)*n))));
+    };
+    function redraw(){
+      const {points}=state.profile,num=points.length,v=points[state.index];
+      back.disabled=!undo.length;next.disabled=!redo.length;
+      let valid=true;
+      try{G.check(state.profile);warn('');}catch(e){valid=false;warn(e);}
+      submit.disabled=!valid;submit.textContent=t(edit?'apply':'place');title.textContent=t(edit?'edit':'outlineName');
+      centre.parentElement.hidden=wall.parentElement.hidden=!!edit;fresh.hidden=!edit;
+      wall.checked=state.wall;centre.checked=state.centre;
+      if(!drag&&pick.options.length!==num){
+        pick.replaceChildren();
+        for(let i=0;i<num;i++)pick.add(new Option((i+1)+' / '+num,i));
+      }
+      pick.selectedIndex=state.index;
+      pick.disabled=x.disabled=z.disabled=remove.disabled=!v;
+      x.value=v?.[0]??'';z.value=v?.[1]??'';height.value=state.profile.height;color.value=state.profile.color;
+      area.textContent=t('area')+'   '+(valid?fmt(G.area(points))+' m²':'—');
+      if(!view){
+        const base=num>=2?points:G.preset('L').points;
+        const [x,z]=G.centre(base),span=i=>Math.max(...base.map(p=>p[i]))-Math.min(...base.map(p=>p[i]));
+        view={x,z,k:Math.min(458/Math.max(span(0),1),292/Math.max(span(1),1))};
+      }
+      diagram.replaceChildren();
+      const [ox,oz]=at([0,0]);
+      let gap=view.k*(+step.value);
+      while(gap<10)gap*=2;
+      for(const i of [0,1]){
+        const zero=i?oz:ox;
+        for(let u=((zero%gap)+gap)%gap;u<=(i?388:560);u+=gap){
+          const axis=Math.abs(zero-u)<.01;
+          svg(diagram,'line',{x1:i?0:u,y1:i?u:0,x2:i?560:u,y2:i?u:388,stroke:axis?'#50748b':'#1e3243','stroke-width':axis?1.5:1});
+        }
+      }
+      svg(diagram,'text',{x:513,y:24},'X →');svg(diagram,'text',{x:14,y:373},'Z ↓');
+      const coords=points.map(at),fill=valid?state.profile.color:'#e17a6b';
+      if(num>=2)svg(diagram,'polygon',{points:coords.map(p=>p.join(',')).join(' '),fill,'fill-opacity':.38,stroke:fill,'stroke-width':2.6,'stroke-linejoin':'round'});
+      if(num>=2)coords.forEach(([x,y],i)=>{
+        const [u,v]=coords[(i+1)%num],length=Math.hypot(u-x,v-y);
+        svg(diagram,'line',{x1:x,x2:u,y1:y,y2:v,stroke:'transparent','stroke-width':13,'data-edge':i});
+        if(length>78&&num<=16)svg(diagram,'text',{x:(x+u)/2+(Math.abs(x-u)<30?10:0),y:(y+v)/2-8,'text-anchor':'middle'},fmt(length/view.k)+' cm');
+      });
+      coords.forEach(([x,y],i)=>{
+        const current=i===state.index;
+        svg(diagram,'circle',{cx:x,cy:y,r:current?8:num>32?4:6,'data-point':i,fill:current?'#ffd787':'#e3f4ff',stroke:'#123246','stroke-width':2});
+        if(num<15||current)svg(diagram,'text',{x:x+10,y:y+17},String(i+1));
+      });
+    }
+    pick.onchange=()=>{state.index=pick.selectedIndex;redraw();};
+    for(const [i,field] of [x,z].entries())field.onchange=()=>{
+      if(!Number.isFinite(field.valueAsNumber)||Math.abs(field.valueAsNumber)>100000){redraw();warn(t('outline'));return;}
+      change(()=>{state.profile.points[state.index][i]=field.valueAsNumber;});
+    };
+    height.onchange=()=>change(()=>{state.profile.height=height.valueAsNumber;},false);
+    color.onchange=()=>change(()=>{state.profile.color=color.value;},false);
+    wall.onchange=()=>change(()=>{state.wall=wall.checked;},false);
+    centre.onchange=()=>change(()=>{state.centre=centre.checked;},false);
+    diagram.onpointerdown=e=>{
+      if(e.button!==0||drag)return;
+      e.preventDefault();
+      const {point,edge}=e.target.dataset,points=state.profile.points;
+      if(point===undefined&&points.length>=128)return warn(t('outline'));
+      diagram.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,was:structuredClone(state),moved:false};
+      if(point!==undefined)state.index=+point;
+      else{
+        state.index=edge===undefined?points.length:+edge+1;
+        points.splice(state.index,0,local(e));drag.moved=true;
+      }
+      redraw();
+    };
+    diagram.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      state.profile.points[state.index]=local(e);drag.moved=true;redraw();
+    };
+    function endDrag(cancel){
+      if(!drag)return;
+      const prior=drag;drag=null;
+      if(diagram.hasPointerCapture(prior.id))diagram.releasePointerCapture(prior.id);
+      if(cancel)state=prior.was;
+      else if(prior.moved&&JSON.stringify(prior.was.profile)!==JSON.stringify(state.profile)){
+        push(undo,prior.was);redo.length=0;
+        if(state.profile.points.some(p=>{const [x,y]=at(p);return x<15||y<15||x>545||y>373;}))view=null;
+      }
+      redraw();
+    }
+    diagram.onpointerup=e=>{if(e.pointerId===drag?.id)endDrag(false);};
+    diagram.onpointercancel=diagram.onlostpointercapture=e=>{if(e.pointerId===drag?.id)endDrag(true);};
+    shortcut=e=>{
+      if(e.key==='Escape'&&drag){e.preventDefault();endDrag(true);}
+      else if((e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code)){
+        e.preventDefault();(e.code==='KeyY'||e.shiftKey?next:back).click();
+      }else if(e.key==='Delete')remove.click();
+    };
+    redraw();
+  }
+  const launchers=new Map();
+  for(const [key,fn,code,path] of [
+    ['outlineName',outline,'O','M4 16V5h14v6H11v6H4Z M4 4h2v2H4z M10 10h2v2h-2z'],
+    ['cut',halves,'X','M4 4h14v14H4z M14 1L8 21'],
+    ['proof',proof,'','M2 6h18v10H2z M6 6v5 M10 6v3 M14 6v5 M18 6v3']
+  ]){
+    const b=button(bar,key,()=>open(key,fn),key);
+    const icon=svg(b,'svg',{viewBox:'0 0 22 22','aria-hidden':true});
+    svg(icon,'path',{d:path,stroke:'currentColor',fill:'none','stroke-width':1.6,'stroke-linejoin':'round'});b.prepend(icon);
+    if(code){E(b,'kbd','',code);b.setAttribute('aria-keyshortcuts',code);launchers.set('Key'+code,b);}
+  }
+  D.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.isComposing||e.repeat||e.altKey)return;
+    if(e.target.closest('input,select,textarea,[contenteditable],[role=menu]'))return;
+    if(dialog.open){if(!working)shortcut?.(e);return;}
+    if(e.metaKey||e.ctrlKey||e.shiftKey||D.querySelector('dialog[open]'))return;
+    const b=launchers.get(e.code);
+    if(b){e.preventDefault();e.stopPropagation();b.click();}
+  },true);
+}
+</script>
 <script id="fitting-i18n">
 function fittingLanguage(locale){
   const lines=[
@@ -1643,6 +2602,369 @@ function nativeFitting(){
   return api;
 }
 </script>
+<script id="transfer">
+// A transfer is a proposed change to one existing native material. No automatic
+// correspondence across weapon meshes or UV indices. Never replace the base.
+function layerTransfer(){
+  'use strict';
+  const {need,t}=Local,T=THREE,word=transferWords(Local.locale());
+  const meta=new WeakMap();
+  const finish=['finish','rough','metal','nstr'];
+  const bound=l=>!!l.lmask||['sticker','paint','image'].includes(l.type);
+  const noTarget=(l,s)=>l.type==='wear'&&!s.edge||s.noUV&&l.type!=='fill';
+  const noMask=(l,s)=>['camo','nocamo'].includes(l.where)&&!s.mask;
+  const block=()=>LabInput.active()||LabSkin.occupied()||M.edit||!slot();
+  const foreign=()=>S.clip&&meta.get(S.clip)?.source!==slot()?.id;
+  function remember(){
+    const source=slot(),layers=S.clip;
+    const props=Object.fromEntries(finish.map(k=>[k,source[k]]));
+    const imgs=new Map();
+    for(const l of layers)if(l.img)imgs.set(l.img,S.imgs.get(l.img));
+    meta.set(layers,{source:source.id,model:S.model.name,slot:source.name,layers,imgs,...props});
+  }
+  function sourceFile(doc){
+    LabSkin.check(doc,true);
+    return doc.slots.map((s,i)=>({
+      name:s.name||'#'+(i+1),index:i,count:s.layers.filter(l=>l.type!=='base').length
+    }));
+  }
+  function giveFile(doc,i){
+    const s=doc?.slots?.[i];
+    need(s);
+    return {...s,model:doc.model.name,slot:s.name,layers:s.layers.filter(l=>l.type!=='base'),imgs:doc.imgs};
+  }
+  function describe(a,target){
+    return a.layers.map((l,i)=>({i,type:l.type,name:l.name||l.type,
+      uv:bound(l),unavailable:noTarget(l,target),missing:noMask(l,target),
+      moving:l.anim&&l.anim.type!=='none',where:l.where??'all'}));
+  }
+  function token(){
+    need(!block(),'busy');
+    return {model:S.model,slot:slot(),res:S.res,stamp:LabSkin.stamp()};
+  }
+  function live(id){
+    need(!block()&&id.model===S.model&&id.slot===slot()&&id.res===S.res&&id.stamp===LabSkin.stamp(),'change');
+  }
+  async function plane(value,size){
+    const im=typeof value==='string'?await LabSkin.picture(value):value;
+    need(im?.width&&im?.height,'asset');
+    const c=makeCanvas(size);
+    c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,size,size);
+    return c;
+  }
+  async function prepare(a,options,marker=token()){
+    live(marker);
+    const target=marker.slot;
+    const {selected,withFinish=false,unmask=false,factor=1}=options;
+    need(Array.isArray(selected)&&new Set(selected).size===selected.length&&selected.every(i=>Number.isInteger(i)&&!!a.layers[i]));
+    need((selected.length||withFinish)&&target.layers.length+selected.length<=1024);
+    need(Number.isFinite(factor)&&factor>=.05&&factor<=16);
+    const keys=new Set(selected);
+    const items=a.layers.filter((l,i)=>keys.has(i));
+    const planeCount=list=>list.reduce((n,l)=>n+Number(!!l.lmask)+Number(!!l.canvas),0);
+    const planes=S.slots.reduce((n,s)=>n+planeCount(s.layers)+2,planeCount(items));
+    need(planes*marker.res*marker.res*4<=512*1048576,'large');
+    const images=new Map(),mapping=new Map(),incoming=[];
+    let imageBytes=0;
+    for(const original of items){
+      need(original.type!=='base'&&!noTarget(original,target),'asset');
+      const l={...original,id:'lt'+crypto.randomUUID().replaceAll('-','')};
+      if(l.anim)l.anim={...l.anim};
+      if(noMask(l,target)){need(unmask,'missingMask');l.where='all';}
+      if(l.type==='camo'){
+        const scale=(l.scale??1)*factor;
+        if(factor!==1){
+          need(scale>=.1&&scale<=6);
+          l.scale=scale;
+        }
+      }
+      for(const k of ['lmask','canvas'])if(l[k])l[k]=await plane(l[k],marker.res);
+      if(l.img){
+        if(!mapping.has(l.img)){
+          const src=a.imgs instanceof Map?a.imgs.get(l.img):a.imgs?.[l.img];
+          need(src&&typeof src.src==='string'&&/^(?:camos\/|data:image\/)/i.test(src.src),'asset');
+          const same=[...S.imgs].find(([id,v])=>v.src===src.src&&v.name===src.name);
+          let key=same?.[0];
+          if(!key){
+            key='it'+crypto.randomUUID().replaceAll('-','');
+            const im=await LabSkin.picture(src.src);
+            imageBytes+=im.naturalWidth*im.naturalHeight*4+src.src.length;
+            need(imageBytes<=256*1048576,'large');
+            images.set(key,{img:im,src:src.src,name:src.name||'image'});
+          }
+          mapping.set(l.img,key);
+        }
+        l.img=mapping.get(l.img);
+      }
+      incoming.push(l);
+    }
+    const props={};
+    if(withFinish)for(const k of finish)if(a[k]!=null)props[k]=a[k];
+    live(marker);
+    const hypothetical={...target,...props,layers:target.layers.concat(incoming)};
+    return {marker,images,incoming,props,hypothetical};
+  }
+  function raster(plan,size=512,clock=0){
+    live(plan.marker);
+    const old=S.imgs,tick=ANIM.t;
+    const image=makeCanvas(size);
+    try{
+      S.imgs=new Map([...old,...plan.images]);ANIM.t=clock;
+      composeTo(plan.hypothetical,image.getContext('2d',{willReadFrequently:true}),size);
+      return image;
+    }finally{S.imgs=old;ANIM.t=tick;}
+  }
+  function preview(plan,w=480,h=192){
+    live(plan.marker);
+    const target=plan.marker.slot,s=plan.hypothetical;
+    const world=new T.Scene(),model=S.model.root;
+    world.background=new T.Color(0x232932);world.environment=scene.environment;
+    for(const light of scene.children)if(light.isLight)world.add(light.clone());
+    const img=raster(plan,Math.min(1024,S.res)),mat=target.mat.clone();
+    const tex=LabSkin.texture(target.tex,img);
+    mat.map=tex;mat.roughness=s.rough;mat.metalness=s.metal;
+    if(mat.normalScale)mat.normalScale.setScalar(s.nstr);
+    const temp=new Set();
+    try{
+      model.updateWorldMatrix(true,true);
+      const inv=model.matrixWorld.clone().invert(),bounds=new T.Box3();
+      const replace=m=>m===target.mat?mat:m;
+      model.traverseVisible(m=>{
+        if(!m.isMesh||m.userData.overlay)return;
+        let geo=m.geometry;
+        if(EX.t){
+          geo=geo.clone();temp.add(geo);
+          geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(LabSkin.positions(m)),3));
+          geo.computeBoundingBox();geo.computeBoundingSphere();
+        }
+        const a=new T.Mesh(geo,Array.isArray(m.material)?m.material.map(replace):replace(m.material));
+        a.matrix.copy(inv).multiply(m.matrixWorld);a.matrixAutoUpdate=false;world.add(a);bounds.expandByObject(a);
+      });
+      need(!bounds.isEmpty(),'geometry');
+      const mid=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
+      const horiz=Math.max(size.x,size.z),r=Math.max(.001,size.length());
+      const y=Math.max(horiz*h/w,size.y)*.56,x=y*w/h;
+      const camera=new T.OrthographicCamera(-x,x,y,-y,r*.001,r*8);
+      const images=[];
+      for(const d of [1,-1]){
+        const axis=size.x>=size.z?new T.Vector3(0,0,d):new T.Vector3(d,0,0);
+        camera.position.copy(mid).addScaledVector(axis,2*r);camera.lookAt(mid);
+        images.push(LabSkin.capture(w,h,false,world,camera));
+      }
+      return images;
+    }finally{
+      temp.forEach(g=>g.dispose());tex.dispose();mat.dispose();dirty();
+    }
+  }
+  function apply(plan){
+    live(plan.marker);
+    const s=plan.marker.slot;
+    // First check the aggregate budget (existing images, layers, embedded
+    // model and new paint). Never create a result we already know cannot save.
+    const d=projectDoc(true);
+    const dest=d.slots[S.cur];
+    for(const [k,im] of plan.images)d.imgs[k]={name:im.name,src:im.src};
+    for(const l of plan.incoming){
+      const q={...l};
+      for(const k of ['canvas','lmask'])if(q[k])q[k]=q[k].toDataURL();
+      dest.layers.push(q);
+    }
+    Object.assign(dest,plan.props);LabSkin.check(d);
+    need(new Blob([JSON.stringify(d)]).size<=300*1048576,'large');
+    commitProps(()=>{
+      for(const [id,img] of plan.images)S.imgs.set(id,img);
+      Object.assign(s,plan.props);applyFinish(s);s.layers.push(...plan.incoming);
+      if(plan.incoming.length)S.sel=plan.incoming.at(-1).id;
+      S.maskEdit=false;
+    });
+    renderAll();Fitting?.sync();toast('✓ '+word('added')+' '+plan.incoming.length);
+  }
+  const api={prepare,apply,preview,raster,describe,sourceFile,giveFile,remember,foreign,token,live};
+  const ui=transferPanel(api,word,()=>meta.get(S.clip),()=>slot(),S,Local,toast);
+  return {...api,open:ui.open,paste:ui.paste};
+}
+</script>
+<script id="transfer-panel">
+function transferWords(locale){
+  const rows=[
+    'title|Перенос слоёв|Transfer layers|Transférer des calques|Ebenen übertragen|레이어 가져오기',
+    'button|Перенести|Transfer|Transférer|Übertragen|가져오기',
+    'from|Из материала|Source material|Matériau source|Ausgangsmaterial|원본 재질',
+    'to|На материал|Target material|Matériau cible|Zielmaterial|대상 재질',
+    'pick|Выберите файл .skin.json или ZIP проекта. Материал назначения выбирается на модели перед переносом.|Choose a .skin.json or project ZIP. Select the target material on the model before transferring.|Choisissez un fichier .skin.json ou le ZIP du projet. Sélectionnez d’abord le matériau cible sur le modèle.|Eine .skin.json oder ein Projekt-ZIP wählen. Das Zielmaterial vorher am Modell auswählen.|.skin.json 파일이나 프로젝트 ZIP을 선택하세요. 가져오기 전에 모델에서 대상 재질을 선택하세요.',
+    'choose|Открыть скин|Open skin|Ouvrir un skin|Skin öffnen|스킨 열기',
+    'clip|Из буфера слоёв|From copied layers|Calques copiés|Kopierte Ebenen|복사한 레이어',
+    'add|Добавить к материалу|Add to material|Ajouter au matériau|Zum Material hinzufügen|재질에 추가',
+    'added|Добавлено слоёв|Layers added|Calques ajoutés|Hinzugefügte Ebenen|추가된 레이어',
+    'uv|Границы и швы зависят от UV модели. Проверьте рисунок с двух сторон. Базовая текстура и геометрия сохранятся.|Coverage and seams depend on the UV layout. Check both sides. The base texture and mesh stay intact.|Les raccords dépendent du dépliage UV. Vérifiez les deux côtés. La texture de base et le maillage restent intacts.|Die UV-Zuordnung bestimmt Verlauf und Nähte. Beide Seiten prüfen. Grundtextur und Geometrie bleiben erhalten.|UV 배치에 따라 무늬와 이음새가 달라집니다. 양쪽을 확인하세요. 기본 텍스처와 메시가 유지됩니다.',
+    'finish|Перенести покрытие материала|Copy material finish|Copier la finition du matériau|Oberfläche übernehmen|재질 마감 가져오기',
+    'masked|У цели нет маски камуфляжа. Разрешить нанесение отмеченных слоёв на весь материал|No camo mask on target. Allow the checked layers to cover this entire material|Pas de masque de camouflage sur la cible. Autoriser les calques cochés sur tout le matériau|Die Tarnmaske fehlt. Ausgewählte Ebenen auf dem gesamten Material zulassen|대상에 위장 마스크가 없습니다. 선택한 레이어를 재질 전체에 적용하도록 허용',
+    'blocked|Нет UV или карты износа|No UVs or wear map|Coordonnées UV ou carte d’usure absentes|UVs oder Abnutzungskarte fehlen|UV 또는 마모 맵 없음',
+    'mask|Нет маски|No mask|Masque absent|Maske fehlt|마스크 없음',
+    'scale|Масштаб узоров|Pattern scale|Échelle des motifs|Mustergröße|무늬 크기',
+    'show|Проверить обе стороны|Preview both sides|Aperçu des deux côtés|Beide Seiten prüfen|양쪽 미리 보기',
+    'range|Итоговый масштаб узора должен быть от 0,1 до 6.|Final pattern scale must be between 0.1 and 6.|L’échelle finale doit être comprise entre 0,1 et 6.|Die endgültige Mustergröße muss zwischen 0,1 und 6 liegen.|최종 무늬 크기는 0.1~6 범위여야 합니다.',
+    'zero|Выберите слои или покрытие.|Choose layers or finish.|Choisissez des calques ou une finition.|Ebenen oder Oberfläche auswählen.|레이어나 마감을 선택하세요.',
+    'cancel|Отмена|Cancel|Annuler|Abbrechen|취소',
+    'side|Сторона|Side|Côté|Seite|측면',
+    'motion|Движение|Motion|Animation|Bewegung|애니메이션',
+    'still|Начальный кадр. Движение сохранится.|First frame. Motion settings are kept.|Première image. Les réglages d’animation sont conservés.|Startbild. Die Bewegungseinstellungen bleiben erhalten.|첫 프레임입니다. 애니메이션 설정이 유지됩니다.',
+    'modified|Проверьте новые настройки перед переносом.|Preview the new settings before transferring.|Vérifiez les nouveaux réglages avant de transférer.|Neue Einstellungen vor dem Übertragen prüfen.|가져오기 전에 변경한 설정을 확인하세요.'
+  ];
+  const dict=new Map(rows.map(line=>{const [k,...v]=line.split('|');return [k,v[locale]];}));
+  return k=>dict.get(k)||k;
+}
+function transferPanel(api,t,clipboard,slot,S,Local,toast){
+  'use strict';
+  const add=(p,tag,id,text='')=>{
+    const n=document.createElement(tag);
+    if(id)n.id='tx-'+id;
+    n.textContent=text;p.append(n);return n;
+  };
+  const css=add(document.head,'style');
+  css.textContent=[
+    '#tx-open{margin-left:auto;background:#1d3336;border-color:#355a5a;color:#a7ebdf;font-size:.85rem;min-height:24px;padding:3px 7px}',
+    '#layersbox .ph #lsub{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}',
+    '#tx-dialog{width:min(900px,96vw);max-height:91vh;overflow:auto;padding:18px;background:#1c2127;border:1px solid #475564;color:#ecf0f4;border-radius:12px;line-height:1.46}',
+    '#tx-dialog::backdrop{background:#050a10c7}#tx-dialog [hidden]{display:none!important}#tx-dialog *{min-width:0}',
+    '#tx-dialog h2{font-size:1.3rem;margin:0 0 6px}#tx-dialog p,#tx-dialog small{color:#b0c0cf;margin:4px 0;font-size:.95rem}',
+    '#tx-dialog button,#tx-dialog select{min-height:32px;height:auto;max-width:100%;white-space:normal;padding:6px 9px;overflow-wrap:anywhere;justify-content:center}',
+    '#tx-controls,#tx-footer{display:flex;gap:8px;flex-wrap:wrap;margin:11px 0}#tx-footer{justify-content:flex-end;margin-bottom:0;border-top:1px solid #38444c;padding-top:12px}',
+    '#tx-dialog button:enabled#tx-apply{background:#83e4ce;color:#10231e;border-color:#83e4ce;font-weight:600}',
+    '#tx-grid{display:grid;grid-template-columns:minmax(224px,35%) minmax(0,1fr);gap:20px;margin:15px 0}#tx-dialog label{white-space:normal;display:flex;align-items:center;gap:8px;margin:8px 0;overflow-wrap:anywhere}',
+    '#tx-dialog input[type=checkbox]{accent-color:#7fe0ca;flex:0 0 auto}#tx-dialog #tx-source{display:block;width:100%;margin-top:5px}',
+    '#tx-dialog #tx-list{margin:10px 0;padding:0 10px;max-height:32vh;overflow-y:auto;background:#11161d;border-radius:6px}',
+    '#tx-dialog #tx-list small{color:#89d9ca;font-size:.84rem;margin-left:auto;text-align:right}#tx-list label{padding:5px 0;border-bottom:1px solid #282f36}',
+    '#tx-dialog #tx-allow,#tx-dialog #tx-alert{color:#ffce8c}#tx-dialog #tx-to{font-size:1.02rem;color:#92e3d0;overflow-wrap:anywhere}',
+    '#tx-dialog #tx-factor{width:75px}#tx-dialog #tx-views{display:grid;gap:10px}#tx-dialog figure{margin:0;position:relative;border:1px solid #37424c;border-radius:7px;overflow:hidden}',
+    '#tx-dialog figcaption{position:absolute;top:7px;left:10px;font-size:.86rem;color:#bcc9d4}#tx-dialog canvas{display:block;width:100%;height:auto}',
+    '#tx-dialog #tx-alert{white-space:pre-line;margin-right:auto;align-self:center;overflow-wrap:anywhere}',
+    '@media(max-width:660px){#tx-grid{display:block}#tx-views{margin-top:16px}}'
+  ].join('\n');
+  function button(p,id,key,fn){const b=add(p,'button',id,t(key));b.type='button';b.onclick=fn;return b;}
+  const head=document.querySelector('#layersbox .ph');
+  const entry=button(head,'open','button',()=>open());entry.title=t('title');
+  head.insertBefore(entry,head.querySelector('button.info'));
+  const dlg=add(document.body,'dialog','dialog');
+  const title=add(dlg,'h2','title',t('title'));dlg.setAttribute('aria-labelledby',title.id);
+  const dest=add(dlg,'div','to');
+  add(dlg,'p','intro',t('pick'));
+  const controls=add(dlg,'div','controls');
+  const picker=add(dlg,'input','file');picker.type='file';picker.hidden=true;picker.accept='.json,.zip';
+  const loadButton=button(controls,'pick','choose',()=>picker.click());
+  const copyButton=button(controls,'copy','clip',()=>load(null));
+  const grid=add(dlg,'div','grid'),box=add(grid,'div');
+  const label=add(box,'label','from',t('from'));label.htmlFor='tx-source';
+  const source=add(box,'select','source');
+  const list=add(box,'div','list');
+  function choice(parent,key,text){
+    const lbl=add(parent,'label',key);
+    const input=add(lbl,'input',key?key+'-check':null);input.type='checkbox';
+    add(lbl,'span',null,text);
+    return {lbl,input};
+  }
+  const finish=choice(box,'finish',t('finish')),allow=choice(box,'allow',t('masked'));
+  const factorLabel=add(box,'label','scale',t('scale')+' ×');
+  const factor=add(factorLabel,'input','factor');factor.type='number';factor.min=.05;factor.max=16;factor.step='any';
+  const note=add(box,'small','still',t('still'));
+  const right=add(grid,'div'),views=add(right,'div','views');add(right,'p','uv',t('uv'));
+  const footer=add(dlg,'div','footer'),alert=add(footer,'div','alert');alert.setAttribute('role','status');
+  button(footer,'cancel','cancel',()=>dlg.close());
+  const previewButton=button(footer,'preview','show',()=>update());
+  const apply=button(footer,'apply','add',()=>{
+    if(!plan||pending)return;
+    try{api.apply(plan);dlg.close();}
+    catch(e){alert.textContent=e.message||Local.t('bad');}
+  });
+  let marker,doc,proposal,selection=[],pending=false,plan=null,version=0;
+  function clear(){
+    version++;plan=null;apply.disabled=true;views.replaceChildren();
+    if(proposal)alert.textContent=t('modified');
+  }
+  function reset(){
+    clear();doc=proposal=marker=null;list.replaceChildren();source.replaceChildren();selection=[];
+    apply.hidden=grid.hidden=previewButton.hidden=true;alert.textContent='';busy(false);
+  }
+  function busy(value){
+    pending=value;
+    for(const b of [source,loadButton,previewButton])b.disabled=value;
+    copyButton.disabled=value||!clipboard();apply.disabled=value||!plan;
+  }
+  function readSelection(){
+    return selection.filter(c=>c.input.checked&&!c.input.disabled).map(c=>c.i);
+  }
+  function changed(){
+    clear();
+    const chosen=readSelection();
+    allow.lbl.hidden=!chosen.some(k=>selection[k].missing);
+    factorLabel.hidden=!chosen.some(k=>proposal.layers[k].type==='camo');
+    note.hidden=!chosen.some(k=>selection[k].moving);
+    if(!chosen.length&&!finish.input.checked)alert.textContent=t('zero');
+  }
+  function refresh(){
+    proposal=doc?api.giveFile(doc,source.selectedIndex):clipboard();
+    label.textContent=t('from')+' · '+(proposal.model||'');
+    factor.value='1';finish.input.checked=allow.input.checked=false;
+    list.replaceChildren();
+    selection=api.describe(proposal,slot()).map(row=>{
+      const x=choice(list,null,row.name);
+      x.input.checked=!row.unavailable&&!row.missing;
+      x.input.disabled=!!row.unavailable;
+      const hints=[row.unavailable?t('blocked'):row.missing?t('mask'):'',row.uv?'UV':'',row.moving?t('motion'):''].filter(Boolean);
+      if(hints.length)add(x.lbl,'small',null,hints.join(' · '));
+      return {...x,...row};
+    });
+    if(!selection.length)finish.input.checked=true;
+    apply.hidden=grid.hidden=previewButton.hidden=false;changed();
+  }
+  async function load(f){
+    if(pending)return;
+    clear();const own=version;busy(true);
+    grid.hidden=apply.hidden=previewButton.hidden=true;
+    try{
+      const input=f?await Local.project(f,'skin'):null;
+      if(version!==own)return;
+      const groups=f?api.sourceFile(input):[{name:clipboard().slot,count:clipboard().layers.length}];
+      api.live(marker);doc=input;source.replaceChildren();
+      for(const g of groups)add(source,'option',null,g.name+' · '+g.count);
+      source.selectedIndex=Math.max(0,groups.findIndex(g=>g.count>0));
+      refresh();
+    }catch(e){if(own===version)alert.textContent=e.message||Local.t('bad');}
+    finally{if(dlg.open)busy(false);}
+  }
+  async function update(){
+    if(pending||!proposal)return;
+    const selected=readSelection();
+    if(!selected.length&&!finish.input.checked){alert.textContent=t('zero');return;}
+    const k=factorLabel.hidden?1:factor.valueAsNumber;
+    if(!Number.isFinite(k)||k<.05||k>16||k!==1&&selected.some(i=>{
+      const l=proposal.layers[i];return l.type==='camo'&&!(l.scale*k>=.1&&l.scale*k<=6);
+    })){alert.textContent=t('range');return;}
+    clear();const own=version;busy(true);alert.textContent='…';
+    try{
+      const next=await api.prepare(proposal,{selected,withFinish:finish.input.checked,unmask:allow.input.checked,factor:k},marker);
+      if(version!==own)return;
+      const pictures=api.preview(next);
+      pictures.forEach((p,i)=>{const frame=add(views,'figure');add(frame,'figcaption',null,t('side')+' '+(i+1));frame.append(p);});
+      plan=next;alert.textContent='';
+    }catch(e){if(own===version)alert.textContent=e.message||Local.t('bad');}
+    finally{if(dlg.open)busy(false);}
+  }
+  dlg.addEventListener('keydown',e=>e.stopPropagation());
+  dlg.addEventListener('close',reset);
+  box.oninput=e=>{if(e.target!==source)changed();};source.onchange=refresh;
+  picker.onchange=()=>{const f=picker.files[0];picker.value='';if(f)load(f);};
+  function open(){
+    if(!slot()){toast(Local.word('pickFirst'));return;}
+    reset();
+    try{marker=api.token();}catch{toast(Local.t('busy'));return;}
+    dest.textContent=t('to')+' · '+S.model.name+'  /  '+slot().name;
+    dlg.showModal();
+  }
+  const paste=()=>{open();if(dlg.open&&clipboard())return load(null);};
+  return {open,paste};
+}
+</script>
 <script id="schema">
 // Map Maker v1 uses positions in cm, Euler angles in degrees (YXZ),
 // brush dimensions in m, and one scale factor per object.
@@ -2518,6 +3840,8 @@ function offlineShell(kind,language,launch){
     missingMask:'У слоя задана область камуфляжа, но в этой модели нет подходящей маски. Проверьте исходный каталог.|A layer requires a camo mask unavailable on this model. Check the source catalogue.|Un calque requiert un masque de camouflage absent de ce modèle. Vérifiez le catalogue d’origine.|Für eine Ebene fehlt die Tarnmaske des Modells. Prüfen Sie den ursprünglichen Katalog.|레이어에 필요한 위장 마스크가 이 모델에 없습니다. 원본 카탈로그를 확인하세요.',
     geometry:'Не удалось получить собранную геометрию. Верните разборку на 0%.|Cannot retrieve assembled geometry. Set Explode to 0%.|Géométrie assemblée indisponible. Réglez la vue éclatée sur 0 %.|Zusammengebaute Geometrie fehlt. Explosionsansicht auf 0 % setzen.|조립된 형상을 찾을 수 없습니다. 분해 보기를 0%로 설정하세요.',
     glb:'Не удалось подготовить GLB. Неполный ZIP не сохранён.|GLB failed. No incomplete ZIP was saved.|Échec GLB. Aucun ZIP incomplet n’a été enregistré.|GLB fehlgeschlagen. Kein unvollständiges ZIP gespeichert.|GLB를 만들 수 없어 불완전한 ZIP은 저장하지 않았습니다.',
+    worldMismatch:'В экспортированной сцене обнаружено расхождение. Сохраните проект в JSON.|Exported geometry differs. Save the project as JSON.|Un écart a été détecté dans la scène exportée. Enregistrez le projet en JSON.|Die exportierte Szene weicht ab. Speichern Sie das Projekt als JSON.|내보낸 장면에 차이가 있습니다. 프로젝트를 JSON으로 저장하세요.',
+    partialMap:'Часть объектов не удалось измерить. Всё равно сохранить ZIP? Объектов без проверки|Some objects could not be measured. Save the ZIP anyway? Unchecked objects|Certains objets n’ont pas pu être mesurés. Enregistrer le ZIP quand même ? Objets non vérifiés|Einige Objekte konnten nicht vermessen werden. ZIP trotzdem speichern? Ungeprüfte Objekte|일부 오브젝트를 측정할 수 없습니다. 그래도 ZIP을 저장하시겠습니까? 확인하지 못한 오브젝트',
     pin:'Фиксация при изменении размера|Keep fixed while resizing|Ancrage du redimensionnement|Beim Skalieren fixieren|크기 조절 시 고정할 위치',
     low:'Зафиксировать сторону со знаком минус|Keep the negative side fixed|Fixer le côté négatif|Negative Seite fixieren|음의 방향 면 고정',
     mid:'Зафиксировать центр|Keep the centre fixed|Fixer le centre|Mitte fixieren|중심 고정',
@@ -2730,7 +4054,7 @@ function offlineShell(kind,language,launch){
 // Inserted into the local Map Maker scope by the exact-page transformer.
 function mapTools(){
   const {need,t}=Local;
-  const status=new WeakMap();
+  const status=new WeakMap(),metrics=mapMeasure(THREE);
   const handle=new THREE.Group();
   handle.name='Local group pivot';
   scene.add(handle);
@@ -2768,7 +4092,10 @@ function mapTools(){
   function finish(tr){
     commit(()=>{
       for(const {g,d} of tr.items)if(S.objs.get(d.id)?.g===g){
-        readBack(d.id);
+        // Preserve sub-millimetre group placement through successive rotations.
+        d.pos=g.position.toArray().map(x=>+(x*100).toFixed(6));
+        d.rot=[g.rotation.x,g.rotation.y,g.rotation.z].map(x=>+(x*180/Math.PI).toFixed(7));
+        d.scale=+g.scale.x.toFixed(8);
         // Use exactly the cm/degree/scale precision written to disk.
         place(g,d);
       }
@@ -2834,10 +4161,10 @@ function mapTools(){
     if(!o||o.d!==d||d.locked||d.type!=='brush'||drag||!Number.isFinite(cm)||k<0||k>2)return;
     const size=(d.size||BR[d.ref][2]).slice(),metres=Math.max(1,cm)/100;
     if(size[k]===metres)return;
-    // Transform the anchor correction as a local vector before rounding to mm.
+    // Transform the anchor in the object's rotated and scaled coordinate system.
     const delta=new THREE.Vector3().setComponent(k,(size[k]-metres)*at(extents(o),k,fixed[k]));
     delta.multiply(o.g.scale).applyQuaternion(o.g.quaternion);
-    const next=d.pos.map((v,i)=>Math.round((v+100*delta.getComponent(i))*10)/10);
+    const next=d.pos.map((v,i)=>+(v+100*delta.getComponent(i)).toFixed(6));
     if(next.some(v=>!Number.isFinite(v)||Math.abs(v)>Number.MAX_SAFE_INTEGER))return toast(t('bad'));
     commit(()=>{d.pos=next;d.size=size;d.size[k]=metres;rebuild(d.id);});
   }
@@ -2927,6 +4254,29 @@ function mapTools(){
     if(d.type==='import')install(importMeshes(d.ref,assets));
     else modelMeshes(d.ref).then(install).catch(()=>{status.set(g,'missing');});
   }
+  // Pieces created by the player can be used across maps. An imported
+  // document can also contain a piece with the same ID but a different shape.
+  // Project snapshots keep that exact piece, never its browser namesake.
+  let pieces=[];
+  const documentPieces=()=>pieces;
+  function allPieces(){
+    const local=new Set(pieces.map(x=>x.id));
+    return pieces.concat(S.pieces.filter(x=>!local.has(x.id)));
+  }
+  function addPiece(pc){
+    const ids=new Set(allPieces().map(x=>x.id));
+    while(ids.has(pc.id))pc.id+='a';
+    S.pieces.push(pc);
+    commit(()=>{pieces=pieces.concat(pc);});
+  }
+  function dropPiece(pc){
+    S.pieces=S.pieces.filter(p=>p.id!==pc.id||JSON.stringify(p)!==JSON.stringify(pc));
+    if(pieces.includes(pc))commit(()=>{pieces=pieces.filter(p=>p!==pc);});
+  }
+  function startNew(){
+    push(S.hist,wrap());S.fut.length=0;S.imports=new Map();pieces=[];
+    renderPlace();renderTree();renderTiles();
+  }
   const wrap=()=>({json:last,imports:S.imports});
   function push(stack,item){
     stack.push(item);
@@ -2936,7 +4286,7 @@ function mapTools(){
     const json=typeof entry==='string'?entry:entry.json;
     const assets=typeof entry==='string'?S.imports:entry.imports;
     const data=JSON.parse(json);
-    const doc={format:'ironsight-map',version:1,objects:data.objs,groups:data.groups||{}};
+    const doc={format:'ironsight-map',version:1,objects:data.objs,groups:data.groups||{},pieces:data.pieces||[]};
     // The runtime stores glb64, whereas saved documents use glb.
     doc.imports=Object.fromEntries([...assets].map(([id,a])=>[id,{glb:a.glb64}]));
     mapProfile(doc,()=>{throw Error(t('bad'));});
@@ -2949,17 +4299,17 @@ function mapTools(){
       if(/^o\d{1,12}$/.test(d.id))next=Math.max(next,Number(d.id.slice(1))+1);
     }
     for(const id of Object.keys(doc.groups))if(/^g\d{1,12}$/.test(id))group=Math.max(group,Number(id.slice(1))+1);
-    const before={objects:S.objs,groups:S.groups,name:S.name,imports:S.imports,last,sel:S.sel,seq:S.seq,gseq:S.gseq};
+    const before={pieces,objects:S.objs,groups:S.groups,name:S.name,imports:S.imports,last,sel:S.sel,seq:S.seq,gseq:S.gseq};
     try{
       for(const o of before.objects.values())world.remove(o.g);
-      S.objs=rows;S.groups=doc.groups;S.name=data.name||'Untitled map';
+      pieces=doc.pieces;S.objs=rows;S.groups=doc.groups;S.name=data.name||'Untitled map';
       S.seq=next;S.gseq=group;S.imports=assets;
       for(const o of rows.values())world.add(o.g);
       last=snap();select(keep?before.sel:[]);$('#projName').textContent=S.name;
     }catch(err){
       for(const o of rows.values())world.remove(o.g);
       Object.assign(S,{objs:before.objects,name:before.name,groups:before.groups,imports:before.imports,seq:before.seq,gseq:before.gseq});
-      last=before.last;
+      pieces=before.pieces;last=before.last;
       for(const o of before.objects.values())world.add(o.g);
       select(before.sel);throw err;
     }
@@ -2971,8 +4321,17 @@ function mapTools(){
     const prior=wrap(),entry=from.at(-1);
     try{restoreMap(entry,true);}
     catch{return toast(t('history'));}
-    from.pop();push(to,prior);historyUI();renderTree();renderTiles();
+    from.pop();push(to,prior);historyUI();renderPlace();renderTree();renderTiles();
     say(back?'Undo':'Redo');
+  }
+  const idle=()=>!drag&&!loading&&!writing;
+  const location=()=>({last,objects:S.objs,assets:S.imports,size:S.imports.size});
+  const same=token=>idle()&&token.last===last&&token.objects===S.objs&&token.assets===S.imports&&token.size===S.imports.size;
+  function publish(rows,imports,ids){
+    need(idle(),'busy');
+    const prior=wrap();
+    restoreMap({json:JSON.stringify({name:S.name,objs:rows,groups:S.groups,pieces}),imports});
+    push(S.hist,prior);S.fut.length=0;historyUI();renderTree();renderTiles();select(ids);dirty();
   }
   async function open(f){
     if(!f)return;
@@ -2991,43 +4350,72 @@ function mapTools(){
       }
       need(!drag&&last===marker&&S.imports===assets&&assets.size===assetCount&&S.objs===collection,'change');
       const old=wrap();
-      const next={json:JSON.stringify({name:doc.name,objs:doc.objects,groups:doc.groups||{}}),imports:prepared};
+      const next={json:JSON.stringify({name:doc.name,objs:doc.objects,groups:doc.groups||{},pieces:doc.pieces||[]}),imports:prepared};
       restoreMap(next);
       push(S.hist,old);S.fut.length=0;done=true;
       const known=new Set(S.pieces.map(p=>p.id));
-      for(const pc of doc.pieces||[])if(!known.has(pc.id)){S.pieces.push(pc);known.add(pc.id);}
+      for(const pc of pieces)if(!known.has(pc.id)&&!pc.objs.some(o=>o.type==="import")){S.pieces.push(pc);known.add(pc.id);}
       savePieces();historyUI();renderPlace();renderTree();renderTiles();focusSel();
-      toast('✓ '+f.name,['Undo',undo]);
+      toast('✓ '+f.name,[Local.word('undo'),undo]);return true;
     }catch(e){info(done?t('failed'):t('bad'),[String(e.message||e)]);}
     finally{loading=false;}
   }
-  async function exportLevel(){
-    if(writing||drag||loading)return toast(t('busy'));
-    writing=true;
+  function frozenScene(){
+    const root=new THREE.Group();root.name='ironsight_map';
+    const materials=new Set();
+    const dispose=()=>materials.forEach(m=>m.dispose());
     try{
-      // Capture one state in full before the first await.
-      const nm=Local.safeName(S.name),enc=new TextEncoder();
-      const project=enc.encode(JSON.stringify(projectDoc()));
-      const root=new THREE.Group();root.name='ironsight_map';
       for(const {g,d} of S.objs.values()){
         if(d.hidden)continue;
         if(d.type==='model'||d.type==='import')need(status.get(g)==='ready','asset');
         const clone=g.clone(true);
         clone.name=d.type+':'+d.ref+'#'+d.id;
-        clone.userData={type:d.type,ref:d.ref,name:d.name,pos_cm:d.pos.slice(),rot_deg:d.rot.slice(),scale:d.scale,collision:d.collision!==false,note:d.note||''};
+        clone.userData={mapId:d.id,type:d.type,ref:d.ref,name:d.name,pos_cm:d.pos.slice(),rot_deg:d.rot.slice(),
+          scale:d.scale,collision:d.collision!==false,note:d.note||'',locked:!!d.locked,groupId:d.group??null};
+        if(d.type==='brush')clone.userData.size_m=(d.size||BR[d.ref][2]).slice();
+        if(d.surface!=null)clone.userData.surface=structuredClone(d.surface);
         clone.traverse(o=>{
           if(o.isLight||o.isSprite||o.isLineSegments)o.visible=false;
           if(o.material){
-            const mat=m=>{const x=m.clone();x.wireframe=false;return x;};
+            const mat=m=>{const x=m.clone();materials.add(x);x.wireframe=false;return x;};
             o.material=Array.isArray(o.material)?o.material.map(mat):mat(o.material);
           }
         });
         root.add(clone);
       }
       need(root.children.length,'visible');
+      root.updateMatrixWorld(true);
+      return {root,dispose};
+    }catch(e){dispose();throw e;}
+  }
+  async function proof(){
+    // Capture the same revision for scene and document before any asynchronous
+    // work. Loading the produced GLB checks actual vertices and vertex colours.
+    const token=location(),nm=Local.safeName(S.name);
+    const text=JSON.stringify(projectDoc()),doc=JSON.parse(text);
+    const {root,dispose}=frozenScene();
+    let actual=null;
+    try{
       const glb=await Local.glbOf(root);
-      const files={[nm+'.map.json']:project,[nm+'.glb']:[new Uint8Array(glb),{level:0}],
-        'README.txt':enc.encode('Map Maker\r\n'+nm+'.map.json · project\r\n'+nm+'.glb · visible objects\r\n')};
+      Local.validGlb(glb,true);actual=await metrics.load(glb);
+      const audit=metrics.compare(doc,actual,root,BR);
+      return {nm,text,doc,glb,audit,token};
+    }finally{dispose();if(actual)metrics.dispose(actual);}
+  }
+  async function exportLevel(){
+    if(writing||drag||loading)return toast(t('busy'));
+    writing=true;
+    try{
+      const {nm,text,glb,audit}=await proof();
+      const enc=new TextEncoder();
+      if(audit.status==='failed'){
+        const first=audit.errors[0];
+        return info(t('failed'),[t('worldMismatch')+' · '+first.kind+' · #'+first.row]);
+      }
+      if(audit.status==='partial'&&!confirm(t('partialMap')+' · '+audit.unchecked))return;
+      const files={[nm+'.map.json']:enc.encode(text),[nm+'.glb']:[new Uint8Array(glb),{level:0}],
+        'geometry-check.json':enc.encode(JSON.stringify(audit,null,2)),
+        'README.txt':enc.encode('Map Maker\\r\\n'+nm+'.map.json · project\\r\\n'+nm+'.glb · visible objects\\r\\ngeometry-check.json · local measurements (m)\\r\\n')};
       const zip=fflate.zipSync(files);
       if(await download(nm+'_export.zip',zip)){emit('saved');toast('✓ '+nm+'_export.zip');}
     }catch(error){info(t('failed'),[String(error.message||error)]);}
@@ -3036,7 +4424,7 @@ function mapTools(){
   function autosave(){
     try{
       // Never promise recovery for a map whose embedded GLBs are not in the autosave.
-      if([...S.objs.values()].some(o=>o.d.type==='import')){
+      if(S.imports.size||[...S.objs.values()].some(o=>o.d.type==='import')){
         S.savedAt=null;$('#saved').textContent='· '+t('saveFile');return;
       }
       localStorage.setItem('rvLab03_map_autosave',snap());S.savedAt=new Date();
@@ -3098,7 +4486,7 @@ function mapTools(){
       end:clear
     };
   }
-  return {catalog,anchorBar,clearGuide,resizeBrush,attach,startDrag,changed,rotate,rotationBar,fillNode,restoreMap,history,open,exportLevel,autosave};
+  return {metrics,proof,addPiece,dropPiece,startNew,documentPieces,allPieces,idle,location,same,publish,frozenScene,catalog,anchorBar,clearGuide,resizeBrush,attach,startDrag,changed,rotate,rotationBar,fillNode,restoreMap,history,open,exportLevel,autosave};
 }
 </script>
 <script id="skin">
@@ -3129,7 +4517,7 @@ function skinTools(){
   }
   const channels=new WeakMap();
   const originals=new WeakMap();
-  const clonePaint=(canvas,size)=>{const copy=makeCanvas(size);copy.getContext('2d').drawImage(canvas,0,0,size,size);return copy;};
+  const clonePaint=(canvas,size)=>{const copy=makeCanvas(size);copy.getContext('2d',{willReadFrequently:true}).drawImage(canvas,0,0,size,size);return copy;};
   function deepLayer(layer,res){
     const result={...layer};
     for(const k of ['canvas','lmask'])if(layer[k])result[k]=clonePaint(layer[k],res||layer[k].width);
@@ -3139,11 +4527,12 @@ function skinTools(){
   function copy(){
     if(!slot())return;
     S.clip=slot().layers.filter(l=>l.type!=='base').map(l=>deepLayer(l));
-    toast('✓ '+S.clip.length);
+    Transfer?.remember();toast('✓ '+S.clip.length);
   }
   function paste(){
     const s=slot();
     if(!s||!S.clip?.length)return toast(t('bad'));
+    if(Transfer?.foreign())return Transfer.paste();
     const clones=S.clip.map(l=>({...deepLayer(l,S.res),id:'l'+S.seq++}));
     commitProps(()=>{s.layers.push(...clones);S.sel=clones.at(-1).id;});
     renderProps();toast('✓ '+clones.length);
@@ -3460,7 +4849,7 @@ function skinTools(){
         need(bytes<=512*1048576,'large');
         for(const [i,s] of S.slots.entries()){
           const image=makeCanvas(S.res);
-          stillFrame(()=>composeTo(s,image.getContext('2d'),S.res));
+          stillFrame(()=>composeTo(s,image.getContext('2d',{willReadFrequently:true}),S.res));
           const mat=s.mat.clone();gc.add(mat);
           mat.wireframe=false;
           mat.map=texture(s.tex,image);gc.add(mat.map);
@@ -3549,7 +4938,7 @@ function skinTools(){
   }
   // Read the frame into a separate canvas synchronously. No asynchronous work,
   // including a save picker, can observe a changed camera or renderer.
-  function capture(w,h,clean=false){
+  function capture(w,h,clean=false,preview=null,viewCam=null){
     const size=renderer.getSize(new THREE.Vector2()),ratio=renderer.getPixelRatio();
     const rect=renderer.getScissor(new THREE.Vector4()),view=renderer.getViewport(new THREE.Vector4());
     const aspect=cam.aspect,projection=cam.projectionMatrix.clone(),inv=cam.projectionMatrixInverse.clone();
@@ -3567,7 +4956,7 @@ function skinTools(){
         cam.aspect=w/h;cam.updateProjectionMatrix();
       }
       renderer.setViewport(0,0,w/renderer.getPixelRatio(),h/renderer.getPixelRatio());
-      renderer.render(scene,cam);
+      renderer.render(preview||scene,viewCam||cam);
       target.getContext('2d').drawImage(canvas,0,0,w,h);
       return target;
     }finally{
@@ -3820,7 +5209,7 @@ function skinTools(){
       }
     };
   }
-  return {stage,coverage,journal,adopt,saveText,confirmWritten,release,source:m=>sources.get(m),stamp:()=>revision,
+  return {stage,capture,texture,coverage,journal,adopt,saveText,confirmWritten,release,source:m=>sources.get(m),stamp:()=>revision,
     occupied:()=>loading||saving||writing,pictureOfScene,votingPicture,flatExport,checkGame,picture,packed,catalog,loading:()=>loading,mark,cancelModel,copy,paste,track,check,replace,attempt,saveNow,snapshot,positions,exportCurrent,compare,rebuildUV,islands,hitInfo,area};
 }
 </script>
@@ -4037,9 +5426,9 @@ function transform(kind,source){
     one(line,s.replace(from,()=>to));
   };
   if(kind==='map'){
-    one(564,get(564)+'\n'+mapProfile.toString()+'\n'+mapTools.toString()+'\nconst LabMap=mapTools();');
+    one(564,get(564)+'\n'+mapProfile.toString()+'\n'+mapMeasure.toString()+'\n'+planShape.toString()+'\n'+mapDrawing.toString()+'\n'+mapTools.toString()+'\nconst LabMap=mapTools();let Drawing=null;');
     one(673,get(673)+' bmp.close?.();');
-    one(1701,get(1701)+'\nLocal.setup(LabMap.catalog());');
+    one(1701,get(1701)+'\nLocal.setup(LabMap.catalog());Drawing=mapDrawing();mapPanel(Drawing,Local);');
     one(758,"  if(CAT.failed)t.append(el('p','warn',Local.word('openLib')));");
     change(919,'null, legend','null, Local.printed(legend)');
     one(928,"    const e=el('div','emptydet');e.append(el('p',null,Local.word('emptySelection')));");
@@ -4053,10 +5442,18 @@ function transform(kind,source){
     change(630,'S.imports.get','assets.get');
     one(633,'    LabMap.fillNode(g,d,ph,assets);');
     one(746,"    d.style.backgroundImage='url('+Local.asset('models/thumbs/'+m.thumb[0])+')';d.style.backgroundSize='1000% auto';");
+    change(840,'scene.remove(h);','scene.remove(h);h.geometry.dispose();h.material.dispose();');
     one(843,'  LabMap.attach();');
     change(940,'gacts); return;', 'gacts); LabMap.rotationBar(det); return;');
     one(926,'LabMap.clearGuide();'+get(926));
     one(954,get(954).split('(k, v) =>')[0]+'(k,v)=>LabMap.resizeBrush(d,k,v))); LabMap.anchorBar(det,d);');
+    // Save only this project's pieces. The global browser list stays available
+    // for placement, but is never implicitly attached to someone else's map.
+    change(968,'groups: S.groups','groups: S.groups,pieces:LabMap.documentPieces()');
+    change(1244,'S.pieces.push(','LabMap.addPiece(');
+    change(1334,'of S.pieces','of LabMap.allPieces()');
+    change(1338,'S.pieces = S.pieces.filter(z => z !== pc);','LabMap.dropPiece(pc);');
+    change(1423,'pieces: S.pieces','pieces: LabMap.documentPieces()');
     range(975,983,[
       'function restore(json,keep){return LabMap.restoreMap(json,keep);}',
       'function undo(){LabMap.history(true);}',
@@ -4065,7 +5462,7 @@ function transform(kind,source){
     one(985,'function save(){LabMap.autosave();}');
     range(997,1007,"tc.addEventListener('dragging-changed',e=>LabMap.startDrag(e.value));\ntc.addEventListener('objectChange',LabMap.changed);");
     one(1135,'  LabMap.rotate(deg);');
-    change(1253,'S.hist.push(last);','S.hist.push(last);S.fut.length=0;');
+    change(1253,'S.hist.push(last);','LabMap.startNew();');
     range(1380,1420,saveCode);
     one(1425,'const fileName=()=>Local.safeName(S.name);');
     range(1427,1454,"$('#openFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';LabMap.open(f);});\nfunction exportGlb(){return LabMap.exportLevel();}");
@@ -4082,7 +5479,7 @@ function transform(kind,source){
       'const M={addSlot:null},slot=()=>S.slots[S.cur];',
       'function meshes(){const ms=[];holder.traverse(m=>{if(m.isMesh&&!m.userData.overlay)ms.push(m);});return ms;}',
       'function syncUvTris(){}',
-      get(684,695).replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
+      get(684,695).replace('const mat = new THREE.MeshStandardMaterial','comp.getContext("2d",{willReadFrequently:true});const mat = new THREE.MeshStandardMaterial').replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
       get(885),get(886).replace('if (!meta) return;',"Local.need(meta,'asset');"),
       get(889).replace('fetch(','Local.read('),
       "LabSkin.checkGame(g,S.res);",
@@ -4095,7 +5492,7 @@ function transform(kind,source){
       get(2676,2686),
       'return {loadGun,importModel,applyGeoDoc,added:()=>M.addSlot};}'
     ].join('\n');
-    one(638,get(638)+'\n'+scope+'\n'+skinTools.toString()+'\n'+skinGestures.toString()+'\nlet Fitting=null;const LabInput=skinGestures(),LabSkin=skinTools();\n'+nativeFitting.toString());
+    one(638,get(638)+'\n'+scope+'\n'+skinTools.toString()+'\n'+skinGestures.toString()+'\nlet Fitting=null,Transfer=null;const LabInput=skinGestures(),LabSkin=skinTools();\n'+nativeFitting.toString()+'\n'+layerTransfer.toString());
     change(1234,'null, d.name','null, Local.printed(d.name)');
     one(1281,"  if(!s){box.append(el('p','empty',Local.word('pickFirst')));return;}");
     one(1297,"  if(!S.slots.length){b.append(el('p','empty',Local.word('pickFirst')));return;}");
@@ -4109,6 +5506,7 @@ function transform(kind,source){
     one(1446,"  $('#libq').placeholder=Local.word('libq');");
     one(1452,"  if(!src.length){box.append(el('p','empty',Local.word('openLib')));return;}");
     one(1472,"  if(!GUNS.length){box.append(el('p','empty',Local.word('openLib')));return;}");
+    one(685,get(685)+' comp.getContext("2d",{willReadFrequently:true});');
     change(691,'o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)');
     one(657,'function loadImg(src){return LabSkin.picture(src);}');
     range(1433,1443,'async function modelDoc(meta){return LabSkin.packed(meta);}');
@@ -4144,7 +5542,7 @@ function transform(kind,source){
     change(1330,'S.imgs.get(c.img).src','Local.asset(S.imgs.get(c.img)?.src)');
     range(1412,1417,'function setRes(r){LabInput.setSize(r);}\nfunction resizeTargets(r){S.res=r;\n'+get(1414,1415)+'\n}');
     range(1853,1857,'function autosave(){LabInput.autosave();}');
-    one(2706,get(2706)+'\nLabInput.bind();Local.setup(LabSkin.catalog());Fitting=nativeFitting();');
+    one(2706,get(2706)+'\nLabInput.bind();Local.setup(LabSkin.catalog());Fitting=nativeFitting();Transfer=layerTransfer();');
     one(1986,get(1986)+" if(Fitting?.active())return toast(Fitting.word('returnFirst'));");
     one(1036,get(1036)+" Fitting?.toolChanged(t);");
     change(1300,'uvFit();','uvFit(); Fitting?.highlight(i); Fitting?.sync();');
@@ -4194,7 +5592,7 @@ async function makePage(kind,source,language,library,reader){
   const meta='<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src blob: data:; connect-src blob: data:; worker-src blob:; form-action \'none\'; base-uri \'none\'; object-src \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1">';
   const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+legacyPacks.toString()+'\n'+legacyModels.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
   const cover=document.getElementById('localCover').innerHTML.replace('@@NAME@@',origins[kind].title);
-  return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+(kind==='skin'?tag(assemblyArchive.toString()+'\n'+workshopSamples.toString()+'\n'+fittingLanguage.toString()+'\n'+fittingPanel.toString()):'')+tag(app)+'\n</body></html>';
+  return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+(kind==='skin'?tag(assemblyArchive.toString()+'\n'+workshopSamples.toString()+'\n'+fittingLanguage.toString()+'\n'+fittingPanel.toString()+'\n'+transferWords.toString()+'\n'+transferPanel.toString()):tag(geometryResults.toString()+'\n'+geometryStyle.toString()+'\n'+mapWords.toString()+'\n'+mapPanel.toString()))+tag(app)+'\n</body></html>';
 }
 </script>
 <script id="app">

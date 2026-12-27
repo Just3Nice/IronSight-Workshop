@@ -53,7 +53,12 @@ def check(b,k,late=False):
     const data=g.getImageData(0,0,1,1).data;
     if(data.join(',')!=='28,183,149,255'||slot().texIndex!==1)throw Error('texture order');
     const img=Q.paintTarget(true).L;img.lmask=Q.makeCanvas(S.res);
-    LabSkin.copy();S.cur=1;LabSkin.paste();
+    LabSkin.copy();S.cur=1;await LabSkin.paste();
+    if(!document.querySelector('#tx-dialog').open||slot().layers.length!==1)throw Error('cross-material paste needs review');
+    document.querySelector('#tx-preview').click();
+    for(let i=0;i<200&&document.querySelector('#tx-apply').disabled;i++)await new Promise(r=>setTimeout(r,10));
+    if(document.querySelectorAll('#tx-views canvas').length!==2)throw Error('missing preview '+document.querySelector('#tx-alert').textContent);
+    document.querySelector('#tx-apply').click();
     const second=slot().layers.at(-1);
     if(second.lmask===img.lmask||second.canvas===img.canvas)throw Error('shared mask');
     const doc=projectDoc(true);await openDoc(doc);

@@ -3,13 +3,43 @@ from smoke import *
 from probe import probe
 import argparse, json, time
 
-def check(b,path):
+def real_map(browser,model):
+    """Use only browser memory for the privately converted mesh and both project copies."""
+    page,errors=probe(browser,'map')
+    try:
+        summary=page.evaluate("""async glb=>{
+          const {Drawing:D,LabMap:M,S,projectDoc}=Q;
+          const doc=await D.fixture('group');
+          const row={id:'game',type:'import',name:'Conversion',ref:'legacy',scale:1.23,pos:[71,15,-254],rot:[5,89,32]};
+          doc.imports.legacy={name:'Conversion',glb};
+          doc.objects.push(row);
+          const file=x=>new File([JSON.stringify(x)],'fixture.map.json');
+          const verify=async original=>{
+            if(!await M.open(file(original)))throw Error('Map open failed');
+            const p=await M.proof();
+            if(p.audit.checked!==10||p.audit.status!=='passed'||p.doc.imports.legacy.glb!==glb)throw Error('Audit failed');
+            return p;
+          };
+          const first=await verify(doc);
+          await D.openFixture('cut');
+          const second=await verify(JSON.parse(first.text)),bad=JSON.parse(second.text);
+          bad.imports.legacy.glb='AAAA';
+          const snapshot=S.objs;
+          if(await M.open(file(bad))||S.objs!==snapshot)throw Error('Corrupt project replaced current map');
+          if(first.audit.triangles!==second.audit.triangles)throw Error('Geometry changed on reopening');
+          return {visible:first.audit.checked,triangles:second.audit.triangles,glbVerticesMaxDelta:second.audit.maxVertexError};
+        }""",model)
+        print('PASS ACR GLB from private Workshop export plus synthetic GLB in Map Maker, reopen and damaged copy',summary,flush=True)
+        assert not errors,errors
+    finally:page.context.close()
+
+def check(b,path,scan=True):
     name='Workshop.local.html'
     contents=(p/name).read_text(encoding='utf-8')
     end='\n}\n}\nfunction catalogueView'
     assert contents.count(end)==1
-    contents=contents.replace(end,'\nwindow.Q={S,LabSkin,Fitting,undo,redo,commitProps,slot,projectDoc,scene,cam,renderer,renderView,meshes,openDoc,angle,controls,makeCanvas,composeTo,setLayout};'+end)
-    contents=contents.replace('</body></html>','<script>'+ (HERE/'legacy-fit.js').read_text()+'</script></body></html>')
+    contents=contents.replace(end,'\nwindow.Q={S,LabSkin,Transfer,Fitting,Local,exportAll,stillFrame,undo,redo,commitProps,slot,projectDoc,scene,cam,renderer,renderView,meshes,openDoc,angle,controls,makeCanvas,composeTo,setLayout};'+end)
+    contents=contents.replace('</body></html>','<script>'+ (HERE/'transfer.js').read_text()+'\n'+(HERE/'legacy-fit.js').read_text()+'</script></body></html>')
     page,errors=prepare(b,contents,name,"localStorage.setItem('rvLab03_skin_seen','1');window.showSaveFilePicker=undefined;",(1376,824))
     page.set_default_timeout(300000)
     try:
@@ -20,7 +50,7 @@ def check(b,path):
         print('Archive connected',page.evaluate('Q.LabSkin.catalog().count()'),flush=True)
         page.click('#lab-assets')
         result=None
-        for i in [1,2]:
+        for i in ([1,2] if scan else []):
             start=time.monotonic()
             page.click('#lab-scan')
             page.locator('#lab-report').wait_for()
@@ -31,6 +61,7 @@ def check(b,path):
             assert not value['failed'],page.locator('#lab-library').inner_text()[:350]
             result=value
         page.click('#lab-exit')
+        page.evaluate("Q.S.res=512")
         proof=page.evaluate('''async()=>{
           const {LabSkin,S,projectDoc,openDoc,slot,renderer,renderView,angle,meshes}=Q;
           const chosen=['v-m4a1-turquois-m4acc-m','acr','sa80','aug-a3','glock'];
@@ -69,16 +100,21 @@ def check(b,path):
         print('PASS two sides, base only, JSON and decoded pixels after reload',proof,flush=True)
         fit=page.evaluate('()=>testLegacyPairs()')
         if fit:print('PASS manual placement of private pairs',fit,flush=True)
+        for i,key in enumerate(['v-m4a1-turquois-m4acc-m','acr','aug-a3','glock','sa80']):
+            result=page.evaluate('([k,i])=>testLegacyTransfer(k,i)',[key,i])
+            print('PASS transfer, both sides, A to B to exported project',result,flush=True)
+        real_map(b,page.evaluate('window.privateModel'))
         assert not errors,errors
     finally:page.context.close()
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--editors',type=Path,required=True)
     ap.add_argument('--catalog',type=Path,nargs='+',required=True)
+    ap.add_argument('--skip-scan',action='store_true')
     args=ap.parse_args()
     with sync_playwright() as pw:
         b=browser_from(pw)
         try:
             make(b,args.editors.resolve())
-            check(b,[i.resolve() for i in args.catalog])
+            check(b,[i.resolve() for i in args.catalog],not args.skip_scan)
         finally:b.close()

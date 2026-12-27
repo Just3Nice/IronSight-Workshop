@@ -1,7 +1,7 @@
 // Inserted into the local Map Maker scope by the exact-page transformer.
 function mapTools(){
   const {need,t}=Local;
-  const status=new WeakMap();
+  const status=new WeakMap(),metrics=mapMeasure(THREE);
   const handle=new THREE.Group();
   handle.name='Local group pivot';
   scene.add(handle);
@@ -39,7 +39,10 @@ function mapTools(){
   function finish(tr){
     commit(()=>{
       for(const {g,d} of tr.items)if(S.objs.get(d.id)?.g===g){
-        readBack(d.id);
+        // Preserve sub-millimetre group placement through successive rotations.
+        d.pos=g.position.toArray().map(x=>+(x*100).toFixed(6));
+        d.rot=[g.rotation.x,g.rotation.y,g.rotation.z].map(x=>+(x*180/Math.PI).toFixed(7));
+        d.scale=+g.scale.x.toFixed(8);
         // Use exactly the cm/degree/scale precision written to disk.
         place(g,d);
       }
@@ -105,10 +108,10 @@ function mapTools(){
     if(!o||o.d!==d||d.locked||d.type!=='brush'||drag||!Number.isFinite(cm)||k<0||k>2)return;
     const size=(d.size||BR[d.ref][2]).slice(),metres=Math.max(1,cm)/100;
     if(size[k]===metres)return;
-    // Transform the anchor correction as a local vector before rounding to mm.
+    // Transform the anchor in the object's rotated and scaled coordinate system.
     const delta=new THREE.Vector3().setComponent(k,(size[k]-metres)*at(extents(o),k,fixed[k]));
     delta.multiply(o.g.scale).applyQuaternion(o.g.quaternion);
-    const next=d.pos.map((v,i)=>Math.round((v+100*delta.getComponent(i))*10)/10);
+    const next=d.pos.map((v,i)=>+(v+100*delta.getComponent(i)).toFixed(6));
     if(next.some(v=>!Number.isFinite(v)||Math.abs(v)>Number.MAX_SAFE_INTEGER))return toast(t('bad'));
     commit(()=>{d.pos=next;d.size=size;d.size[k]=metres;rebuild(d.id);});
   }
@@ -198,6 +201,29 @@ function mapTools(){
     if(d.type==='import')install(importMeshes(d.ref,assets));
     else modelMeshes(d.ref).then(install).catch(()=>{status.set(g,'missing');});
   }
+  // Pieces created by the player can be used across maps. An imported
+  // document can also contain a piece with the same ID but a different shape.
+  // Project snapshots keep that exact piece, never its browser namesake.
+  let pieces=[];
+  const documentPieces=()=>pieces;
+  function allPieces(){
+    const local=new Set(pieces.map(x=>x.id));
+    return pieces.concat(S.pieces.filter(x=>!local.has(x.id)));
+  }
+  function addPiece(pc){
+    const ids=new Set(allPieces().map(x=>x.id));
+    while(ids.has(pc.id))pc.id+='a';
+    S.pieces.push(pc);
+    commit(()=>{pieces=pieces.concat(pc);});
+  }
+  function dropPiece(pc){
+    S.pieces=S.pieces.filter(p=>p.id!==pc.id||JSON.stringify(p)!==JSON.stringify(pc));
+    if(pieces.includes(pc))commit(()=>{pieces=pieces.filter(p=>p!==pc);});
+  }
+  function startNew(){
+    push(S.hist,wrap());S.fut.length=0;S.imports=new Map();pieces=[];
+    renderPlace();renderTree();renderTiles();
+  }
   const wrap=()=>({json:last,imports:S.imports});
   function push(stack,item){
     stack.push(item);
@@ -207,7 +233,7 @@ function mapTools(){
     const json=typeof entry==='string'?entry:entry.json;
     const assets=typeof entry==='string'?S.imports:entry.imports;
     const data=JSON.parse(json);
-    const doc={format:'ironsight-map',version:1,objects:data.objs,groups:data.groups||{}};
+    const doc={format:'ironsight-map',version:1,objects:data.objs,groups:data.groups||{},pieces:data.pieces||[]};
     // The runtime stores glb64, whereas saved documents use glb.
     doc.imports=Object.fromEntries([...assets].map(([id,a])=>[id,{glb:a.glb64}]));
     mapProfile(doc,()=>{throw Error(t('bad'));});
@@ -220,17 +246,17 @@ function mapTools(){
       if(/^o\d{1,12}$/.test(d.id))next=Math.max(next,Number(d.id.slice(1))+1);
     }
     for(const id of Object.keys(doc.groups))if(/^g\d{1,12}$/.test(id))group=Math.max(group,Number(id.slice(1))+1);
-    const before={objects:S.objs,groups:S.groups,name:S.name,imports:S.imports,last,sel:S.sel,seq:S.seq,gseq:S.gseq};
+    const before={pieces,objects:S.objs,groups:S.groups,name:S.name,imports:S.imports,last,sel:S.sel,seq:S.seq,gseq:S.gseq};
     try{
       for(const o of before.objects.values())world.remove(o.g);
-      S.objs=rows;S.groups=doc.groups;S.name=data.name||'Untitled map';
+      pieces=doc.pieces;S.objs=rows;S.groups=doc.groups;S.name=data.name||'Untitled map';
       S.seq=next;S.gseq=group;S.imports=assets;
       for(const o of rows.values())world.add(o.g);
       last=snap();select(keep?before.sel:[]);$('#projName').textContent=S.name;
     }catch(err){
       for(const o of rows.values())world.remove(o.g);
       Object.assign(S,{objs:before.objects,name:before.name,groups:before.groups,imports:before.imports,seq:before.seq,gseq:before.gseq});
-      last=before.last;
+      pieces=before.pieces;last=before.last;
       for(const o of before.objects.values())world.add(o.g);
       select(before.sel);throw err;
     }
@@ -242,8 +268,17 @@ function mapTools(){
     const prior=wrap(),entry=from.at(-1);
     try{restoreMap(entry,true);}
     catch{return toast(t('history'));}
-    from.pop();push(to,prior);historyUI();renderTree();renderTiles();
+    from.pop();push(to,prior);historyUI();renderPlace();renderTree();renderTiles();
     say(back?'Undo':'Redo');
+  }
+  const idle=()=>!drag&&!loading&&!writing;
+  const location=()=>({last,objects:S.objs,assets:S.imports,size:S.imports.size});
+  const same=token=>idle()&&token.last===last&&token.objects===S.objs&&token.assets===S.imports&&token.size===S.imports.size;
+  function publish(rows,imports,ids){
+    need(idle(),'busy');
+    const prior=wrap();
+    restoreMap({json:JSON.stringify({name:S.name,objs:rows,groups:S.groups,pieces}),imports});
+    push(S.hist,prior);S.fut.length=0;historyUI();renderTree();renderTiles();select(ids);dirty();
   }
   async function open(f){
     if(!f)return;
@@ -262,43 +297,72 @@ function mapTools(){
       }
       need(!drag&&last===marker&&S.imports===assets&&assets.size===assetCount&&S.objs===collection,'change');
       const old=wrap();
-      const next={json:JSON.stringify({name:doc.name,objs:doc.objects,groups:doc.groups||{}}),imports:prepared};
+      const next={json:JSON.stringify({name:doc.name,objs:doc.objects,groups:doc.groups||{},pieces:doc.pieces||[]}),imports:prepared};
       restoreMap(next);
       push(S.hist,old);S.fut.length=0;done=true;
       const known=new Set(S.pieces.map(p=>p.id));
-      for(const pc of doc.pieces||[])if(!known.has(pc.id)){S.pieces.push(pc);known.add(pc.id);}
+      for(const pc of pieces)if(!known.has(pc.id)&&!pc.objs.some(o=>o.type==="import")){S.pieces.push(pc);known.add(pc.id);}
       savePieces();historyUI();renderPlace();renderTree();renderTiles();focusSel();
-      toast('✓ '+f.name,['Undo',undo]);
+      toast('✓ '+f.name,[Local.word('undo'),undo]);return true;
     }catch(e){info(done?t('failed'):t('bad'),[String(e.message||e)]);}
     finally{loading=false;}
   }
-  async function exportLevel(){
-    if(writing||drag||loading)return toast(t('busy'));
-    writing=true;
+  function frozenScene(){
+    const root=new THREE.Group();root.name='ironsight_map';
+    const materials=new Set();
+    const dispose=()=>materials.forEach(m=>m.dispose());
     try{
-      // Capture one state in full before the first await.
-      const nm=Local.safeName(S.name),enc=new TextEncoder();
-      const project=enc.encode(JSON.stringify(projectDoc()));
-      const root=new THREE.Group();root.name='ironsight_map';
       for(const {g,d} of S.objs.values()){
         if(d.hidden)continue;
         if(d.type==='model'||d.type==='import')need(status.get(g)==='ready','asset');
         const clone=g.clone(true);
         clone.name=d.type+':'+d.ref+'#'+d.id;
-        clone.userData={type:d.type,ref:d.ref,name:d.name,pos_cm:d.pos.slice(),rot_deg:d.rot.slice(),scale:d.scale,collision:d.collision!==false,note:d.note||''};
+        clone.userData={mapId:d.id,type:d.type,ref:d.ref,name:d.name,pos_cm:d.pos.slice(),rot_deg:d.rot.slice(),
+          scale:d.scale,collision:d.collision!==false,note:d.note||'',locked:!!d.locked,groupId:d.group??null};
+        if(d.type==='brush')clone.userData.size_m=(d.size||BR[d.ref][2]).slice();
+        if(d.surface!=null)clone.userData.surface=structuredClone(d.surface);
         clone.traverse(o=>{
           if(o.isLight||o.isSprite||o.isLineSegments)o.visible=false;
           if(o.material){
-            const mat=m=>{const x=m.clone();x.wireframe=false;return x;};
+            const mat=m=>{const x=m.clone();materials.add(x);x.wireframe=false;return x;};
             o.material=Array.isArray(o.material)?o.material.map(mat):mat(o.material);
           }
         });
         root.add(clone);
       }
       need(root.children.length,'visible');
+      root.updateMatrixWorld(true);
+      return {root,dispose};
+    }catch(e){dispose();throw e;}
+  }
+  async function proof(){
+    // Capture the same revision for scene and document before any asynchronous
+    // work. Loading the produced GLB checks actual vertices and vertex colours.
+    const token=location(),nm=Local.safeName(S.name);
+    const text=JSON.stringify(projectDoc()),doc=JSON.parse(text);
+    const {root,dispose}=frozenScene();
+    let actual=null;
+    try{
       const glb=await Local.glbOf(root);
-      const files={[nm+'.map.json']:project,[nm+'.glb']:[new Uint8Array(glb),{level:0}],
-        'README.txt':enc.encode('Map Maker\r\n'+nm+'.map.json · project\r\n'+nm+'.glb · visible objects\r\n')};
+      Local.validGlb(glb,true);actual=await metrics.load(glb);
+      const audit=metrics.compare(doc,actual,root,BR);
+      return {nm,text,doc,glb,audit,token};
+    }finally{dispose();if(actual)metrics.dispose(actual);}
+  }
+  async function exportLevel(){
+    if(writing||drag||loading)return toast(t('busy'));
+    writing=true;
+    try{
+      const {nm,text,glb,audit}=await proof();
+      const enc=new TextEncoder();
+      if(audit.status==='failed'){
+        const first=audit.errors[0];
+        return info(t('failed'),[t('worldMismatch')+' · '+first.kind+' · #'+first.row]);
+      }
+      if(audit.status==='partial'&&!confirm(t('partialMap')+' · '+audit.unchecked))return;
+      const files={[nm+'.map.json']:enc.encode(text),[nm+'.glb']:[new Uint8Array(glb),{level:0}],
+        'geometry-check.json':enc.encode(JSON.stringify(audit,null,2)),
+        'README.txt':enc.encode('Map Maker\\r\\n'+nm+'.map.json · project\\r\\n'+nm+'.glb · visible objects\\r\\ngeometry-check.json · local measurements (m)\\r\\n')};
       const zip=fflate.zipSync(files);
       if(await download(nm+'_export.zip',zip)){emit('saved');toast('✓ '+nm+'_export.zip');}
     }catch(error){info(t('failed'),[String(error.message||error)]);}
@@ -307,7 +371,7 @@ function mapTools(){
   function autosave(){
     try{
       // Never promise recovery for a map whose embedded GLBs are not in the autosave.
-      if([...S.objs.values()].some(o=>o.d.type==='import')){
+      if(S.imports.size||[...S.objs.values()].some(o=>o.d.type==='import')){
         S.savedAt=null;$('#saved').textContent='· '+t('saveFile');return;
       }
       localStorage.setItem('rvLab03_map_autosave',snap());S.savedAt=new Date();
@@ -369,5 +433,5 @@ function mapTools(){
       end:clear
     };
   }
-  return {catalog,anchorBar,clearGuide,resizeBrush,attach,startDrag,changed,rotate,rotationBar,fillNode,restoreMap,history,open,exportLevel,autosave};
+  return {metrics,proof,addPiece,dropPiece,startNew,documentPieces,allPieces,idle,location,same,publish,frozenScene,catalog,anchorBar,clearGuide,resizeBrush,attach,startDrag,changed,rotate,rotationBar,fillNode,restoreMap,history,open,exportLevel,autosave};
 }
