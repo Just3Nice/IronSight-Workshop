@@ -95,6 +95,11 @@ function skinTools(){
     const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
     need(doc&&doc.format==='ironsight-skin'&&doc.version===1&&doc.model);
     need(Array.isArray(doc.slots)&&doc.slots.length>0&&doc.slots.length<=256);
+    Local.known(doc,'format version saved res geo fx model slots imgs');
+    Local.known(doc.model,doc.model.kind==='game'?'kind id name':'kind name glb','/model');
+    need(doc.model.name==null||typeof doc.model.name==='string');
+    if(doc.imgs!=null)need(typeof doc.imgs==='object'&&!Array.isArray(doc.imgs));
+    const used=new Set();
     const res=doc.res??S.res;
     need(Number.isInteger(res)&&res>0&&res<=4096,'large');
     if(doc.model.kind==='game'){
@@ -106,12 +111,15 @@ function skinTools(){
     let planes=doc.slots.length*2;
     const ids=new Set();
     for(const s of doc.slots){
+      Local.known(s,'name finish rough metal nstr layers','/slots/*');
+      if(s.name!=null)need(typeof s.name==='string','wrongSlot');
       need(s&&Array.isArray(s.layers)&&s.layers.length>0&&s.layers.length<=1024);
       need(s.layers.filter(l=>l?.type==='base').length===1);
       for(const k of ['rough','metal','nstr'])if(s[k]!=null)need(Number.isFinite(s[k]));
       for(const layer of s.layers){
         need(layer&&typeof layer.type==='string'&&has(KINDS,layer.type)&&typeof layer.id==='string'&&layer.id.length>0&&!ids.has(layer.id));
         if(layer.type==='paint')need(typeof layer.canvas==='string','asset');
+        for(const k of ['zone','zoneId','zones','zoneIds','targetZone'])if(has(layer,k))Local.unsupported('/slots/*/layers/*/'+k);
         need(['all','camo','nocamo'].includes(layer.where??'all'));
         if(layer.blend!=null)need(BLENDS.some(b=>b[0]===layer.blend));
         if(layer.type==='gradient'){
@@ -130,6 +138,8 @@ function skinTools(){
         ids.add(layer.id);
         if(layer.opacity!==undefined)need(Number.isFinite(layer.opacity)&&layer.opacity>=0&&layer.opacity<=1);
         if(layer.img||['image','sticker','camo'].includes(layer.type)){
+          used.add(layer.img);
+          need(!['__proto__','constructor','prototype'].includes(layer.img));
           need(typeof layer.img==='string'&&has(doc.imgs||{},layer.img)&&typeof doc.imgs[layer.img]?.src==='string','asset');
         }
         for(const key of ['canvas','lmask'])if(layer[key]!=null){
@@ -137,13 +147,29 @@ function skinTools(){
         }
       }
     }
+    for(const [id,im] of Object.entries(doc.imgs||{})){
+      if(!used.has(id))Local.unsupported('/imgs/*');
+      Local.known(im,'src name','/imgs/*');
+      if(im.name!=null)need(typeof im.name==='string');
+    }
     need(planes*res*res*4<=512*1048576,'large');
     if(doc.geo){
+      Local.known(doc.geo,'v parts added','/geo');
       need(doc.geo.v===1&&Array.isArray(doc.geo.parts)&&doc.geo.parts.length>0);
       need(doc.geo.added===-1||doc.geo.added==null||(Number.isInteger(doc.geo.added)&&doc.geo.added>=0&&doc.geo.added<doc.slots.length));
       for(const part of doc.geo.parts){
+        Local.known(part,'name slot visible matrix pos nrm uv idx','/geo/parts/*');
+        need(part.visible==null||typeof part.visible==='boolean');
         need(part&&Number.isInteger(part.slot)&&part.slot>=0&&part.slot<doc.slots.length);
         need(Array.isArray(part.matrix)&&part.matrix.length===16&&part.matrix.every(Number.isFinite));
+        const elements=part.matrix,world=new THREE.Matrix4().fromArray(elements),det=world.determinant();
+        need([3,7,11].every(k=>Math.abs(elements[k])<1e-10)&&Math.abs(elements[15]-1)<1e-10&&Number.isFinite(det)&&det!==0,'meshBad');
+        // Native editable parts decompose to position/quaternion/scale. A
+        // shear or perspective matrix cannot survive that operation.
+        const tr=new THREE.Vector3(),q=new THREE.Quaternion(),scale=tr.clone();
+        world.decompose(tr,q,scale);
+        const rebuilt=new THREE.Matrix4().compose(tr,q,scale).elements;
+        need(rebuilt.every((v,k)=>Math.abs(v-elements[k])<=1e-5*Math.max(1,Math.abs(elements[k]))),'meshBad');
         const pos=new Float32Array(b64(part.pos));
         need(pos.length>=9&&pos.length%3===0&&pos.every(Number.isFinite));
         const count=pos.length/3;
@@ -177,6 +203,7 @@ function skinTools(){
   }
   async function readLayers(doc,st,draft){
     const mapped=new Map();
+    let imageBytes=0;
     for(const d of doc.slots)for(const layer of d.layers){
       if(layer.img&&!mapped.has(layer.img)){
         const source=doc.imgs[layer.img];
@@ -184,9 +211,16 @@ function skinTools(){
         let key=layer.img;
         if(st.imgs.has(key)&&st.imgs.get(key).src!==source.src)key='im'+st.seq++;
         const img=await loadImg(source.src);
-        st.imgs.set(key,{img,src:source.src,name:source.name||'image'});mapped.set(layer.img,key);
+        imageBytes+=img.naturalWidth*img.naturalHeight*4+source.src.length;
+        need(imageBytes<=384*1048576,'large');
+        st.imgs.set(key,{img,src:source.src,name:source.name??'image'});mapped.set(layer.img,key);
       }
     }
+    // Match before applyGeoDoc: it can create an extra native material for
+    // appended parts, but must never silently invent missing model slots.
+    const n=st.slots.length;
+    need(doc.slots.length===n||(doc.geo?.added===n&&doc.slots.length===n+1),'wrongSlot');
+    for(let i=0;i<n;i++)need(doc.slots[i].name==null||doc.slots[i].name===st.slots[i].name,'wrongSlot');
     if(doc.geo)draft.applyGeoDoc(doc.geo,doc.slots);
     need(st.slots.length===doc.slots.length);
     for(const [i,d] of doc.slots.entries()){
@@ -196,6 +230,7 @@ function skinTools(){
       for(const layer of d.layers){
         if(['camo','nocamo'].includes(layer.where)&&!s.mask)need(false,'missingMask');
         const copy={...layer};
+        copy.where??='all';
         if(layer.anim)copy.anim={...layer.anim};
         if(copy.img)copy.img=mapped.get(copy.img);
         for(const k of ['canvas','lmask'])if(copy[k])copy[k]=clonePaint(await loadImg(copy[k]),st.res);
@@ -205,7 +240,7 @@ function skinTools(){
       s.layers=layers;
     }
     st.fx=doc.fx||null;
-    st.model.name=doc.model.name||st.model.name;
+    st.model.name=doc.model.name??st.model.name;
   }
   const sources=new WeakMap();
   async function stage(mode,arg,keep=null,size=null){

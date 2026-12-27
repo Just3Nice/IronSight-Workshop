@@ -115,7 +115,10 @@ async function testAssembly(){
   ok(optic().id!==u.id&&slot().layers.length===1&&slot().mat!==oldMat,'second copy reuses document');
   undo();eq(base(),painted,'replace undo');redo();ok(slot().layers.length===1,'replace redo');
   await F.open(hidden);ok(!F.stats().visible&&current()==='host','hidden flag not saved');F.toggle();
-  ok(!diff(tinted,pixels()),'hidden reactivation');
+  {
+    const reopened=pixels(),i=tinted.findIndex((v,i)=>reopened[i]!==v);
+    ok(!diff(tinted,reopened),'hidden reactivation '+JSON.stringify([slot().name,S.res,tinted[i],reopened[i],i,diff(tinted,reopened)]));
+  }
   await F.open(archive);eq(side(),stableSide,'placement lost');eq(base(),painted,'reload after close');
   near(checkMatrix(),matrix,'world matrix on reopening');
   ok(!diff(tinted,pixels())&&slot().mat.roughness===.318&&slot().mat.metalness===.77,'module finish lost');

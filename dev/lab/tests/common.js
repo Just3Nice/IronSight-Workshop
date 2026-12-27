@@ -19,7 +19,19 @@ async function commonChecks(){
     const data=find(files,'.glb');
     const buf=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
     Local.validGlb(buf,true);
-    return (await new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',res,rej))).scene;
+    const pack=await new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',res,rej));
+    const scene=await Local.mesh.order(pack);
+    // Check against the GLB's own node list, independent of the sort routine.
+    const chunk=new DataView(buf).getUint32(12,true);
+    const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,chunk)));
+    const check=(parent,list=[])=>{
+      if(!list.length)return;
+      const order=parent.children.filter(c=>Number.isInteger(pack.parser.associations.get(c)?.nodes));
+      eq(order.map(c=>pack.parser.associations.get(c).nodes),list,'declared GLB node order');
+      order.forEach((node,i)=>check(node,doc.nodes[list[i]].children));
+    };
+    check(scene,doc.scenes[doc.scene??0].nodes);
+    return scene;
   };
   const makeModel=async()=>{
     const root=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0x148e93});

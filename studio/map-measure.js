@@ -1,7 +1,7 @@
 // Map Maker v1. Scene geometry is measured *after* a GLB has been reopened.
 // This code never trusts pos_cm, rot_deg, mesh bounds or a preview image as
 // evidence of correct vertex placement. Input geometry remains read-only.
-function mapMeasure(T){
+function mapMeasure(T,restoreOrder){
   'use strict';
   const metre=2e-5,areaTolerance=1e-4,limit=3000000;
   const bruteLimit=1500000;
@@ -60,6 +60,7 @@ function mapMeasure(T){
     const buf=raw instanceof ArrayBuffer?raw:raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);
     const pack=await new Promise((resolve,reject)=>new T.GLTFLoader().parse(buf,'',resolve,reject));
     insist(pack.scene,'scene');
+    if(restoreOrder)await restoreOrder(pack);
     pack.scene.updateMatrixWorld(true);
     return pack.scene;
   }

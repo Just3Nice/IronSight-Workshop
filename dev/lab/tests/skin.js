@@ -56,6 +56,13 @@ async function testSkin(){
   const doc=projectDoc(true),modelRef=S.model,children=[...holder.children],prior=S.hist;
   commitProps(()=>{s.layers.at(-1).opacity=.22;});
   for(const [why,modify] of [
+    ['unknown root fields',d=>d.zones=[{parts:[1]}]],
+    ['unknown model fields',d=>d.model.pivot=[1,2,3]],
+    ['unknown slot fields',d=>d.slots[0].extraUV=[1,2]],
+    ['wrong material',d=>d.slots[0].name='other material'],
+    ['unsupported layer target',d=>d.slots[0].layers[0].zone='detail'],
+    ['orphan image',d=>d.imgs.orphan={name:'unused',src:d.slots[0].layers[1].canvas}],
+    ['image transform',d=>{d.imgs.extra={name:'unused',src:d.slots[0].layers[1].canvas,rotation:20};d.slots[0].layers[1].img='extra';}],
     ['future',d=>d.version=2],['bad GLB',d=>d.model.glb='AAAA'],['bad PNG',d=>d.slots[0].layers[1].lmask='data:image/png;base64,AAAA'],
     ['missing slot',d=>d.slots=[]],['duplicate layer',d=>d.slots[0].layers[2].id=d.slots[0].layers[1].id],
     ['missing game',d=>d.model={kind:'game',id:'not-there'}],['bad resolution',d=>d.res=9999999],
@@ -68,6 +75,8 @@ async function testSkin(){
     await expectReject(()=>openDoc(broken),'accepted '+why);
     ok(S.model===modelRef&&holder.children[0]===children[0]&&S.hist===prior&&S.dirty&&slot()===s,'lost old model on '+why);
   }
+  undo();ok(s.layers.at(-1).opacity===.43,'undo after refusal');redo();
+  ok(s.layers.at(-1).opacity===.22,'redo after refusal');
   const loader=Local.project;
   Local.project=async()=>{commitProps(()=>{s.layers.at(-1).opacity=0.39;});return doc;};
   try{await expectReject(()=>LabSkin.replace('file',file(doc,'skin')),'no load conflict');}
@@ -78,7 +87,7 @@ async function testSkin(){
   eq(pixel(slot().layers[1].canvas),[0,0,255,255],'restored paint');
   eq(slot().layers[2].opacity,0.43,'restored opacity');
   ok(!S.dirty&&!S.hist.length,'stale history on successful open');
-  done('11 bad projects, concurrent edit, editable project round trip');
+  done('18 invalid or unsupported projects, history, concurrent edit, editable project round trip');
   S.model.edited=true;
   const raw=()=>meshes().map(m=>Array.from(m.geometry.attributes.position.array));
   const rest=raw(),geo=geoDoc(true);
@@ -115,6 +124,17 @@ async function testSkin(){
   eq((await readBack(pack())).length,1,'hidden part exported');
   const hidden=json(pack(),'.skin.json');
   eq(hidden.geo.parts.length,2,'hidden part lost in project');
+  for(const edit of [
+    d=>d.geo.materialOverride=22,
+    d=>d.geo.parts[0].imageMask='optional',
+    d=>d.geo.parts[0].matrix[15]=2,
+    d=>d.geo.parts[0].matrix[0]=0,
+    d=>d.geo.parts[0].matrix[1]=.42
+  ]){
+    const copy=structuredClone(hidden),prev=S.model,history=S.hist;
+    edit(copy);await expectReject(()=>openDoc(copy),'accepted incompatible geometry');
+    ok(S.model===prev&&S.hist===history,'refused geo lost prior edits');
+  }
   await openDoc(hidden);eq(meshes().map(m=>m.visible),[true,false],'visibility round trip');
   done('snapshot during change, hidden part preserved in project');
   const m=meshes()[0],material=m.material;const mats=[material,material];
@@ -149,5 +169,34 @@ async function testSkin(){
   ok(hit(0).island!==LabSkin.hitInfo(meshes()[1],0,s2).island,'different meshes joined');
   m.geometry=geo0;syncUvTris();
   done('UV edge continuity, vertex-only contact, flat triangles, separate meshes');
+  // Two instances of one interleaved mesh, deliberately out of ID order.
+  const attrs=new Float32Array([0,0,0,.125,.25,1,0,0,.5,.375,0,1,0,.875,.875]);
+  const shared={asset:{version:'2.0'},scenes:[{nodes:[2]}],nodes:[
+      {name:'far',mesh:0,translation:[3,0,0]},{name:'near',mesh:0},{children:[1,0]}],
+    buffers:[{byteLength:attrs.byteLength}],bufferViews:[{buffer:0,byteLength:attrs.byteLength,byteStride:20,target:34962}],
+    accessors:[{bufferView:0,count:3,type:'VEC3',componentType:5126,min:[0,0,0],max:[1,1,0]},
+      {bufferView:0,byteOffset:12,count:3,type:'VEC2',componentType:5126}],
+    meshes:[{primitives:[{attributes:{POSITION:0,TEXCOORD_0:1}}]}]};
+  const text=new TextEncoder().encode(JSON.stringify(shared));
+  const len=(text.length+3)&~3;
+  const gl=new ArrayBuffer(28+len+attrs.byteLength);
+  new Uint32Array(gl,0,5).set([0x46546c67,2,gl.byteLength,len,0x4e4f534a]);
+  new Uint8Array(gl,20,len).fill(32).set(text);
+  new Uint32Array(gl,20+len,2).set([attrs.byteLength,0x004e4942]);
+  new Float32Array(gl,28+len).set(attrs);
+  await LabSkin.replace('import',{buf:gl});
+  const [near,far]=meshes();
+  ok(near.name==='near'&&far.name==='far'&&near.geometry!==far.geometry,'shared editable geometry');
+  S.model.edited=true;
+  const uvExpected=[.125,.25,.5,.375,.875,.875];
+  const ref=projectDoc(true);
+  setExplode(1);
+  eq([...near.geometry.attributes.uv.array],uvExpected,'interleaved UV changed during explode');
+  eq([...near.geometry.attributes.position.array],[0,0,0,1,0,0,0,1,0],'stationary mesh moved with instance');
+  ok(far.geometry.attributes.position.getX(0)>1,'second instance did not move');
+  eq(projectDoc(true).geo,ref.geo,'instance geometry changed when exploded');
+  await openDoc(ref);
+  eq([...meshes()[1].geometry.attributes.uv.array],uvExpected,'interleaved UV reload');
+  done('interleaved attributes and independent shared instances, nested declared order 1/0');
   return passed;
 }

@@ -2,6 +2,12 @@
 function offlineShell(kind,language,launch){
   'use strict';
   const strings={
+    notInVersion:'В этой версии не удастся сохранить поле. Откройте оригинал в родной версии редактора. Поле|This version cannot keep this field. Open the original in its own editor version. Field|Cette version ne peut pas conserver ce champ. Ouvrez l’original dans sa version d’origine. Champ|Diese Version kann das Feld nicht erhalten. Öffnen Sie das Original mit der zugehörigen Editorversion. Feld|이 버전에서는 다음 필드를 보존할 수 없습니다. 원본을 만든 편집기 버전에서 열어 주세요. 필드',
+    wrongSlot:'Материалы проекта и модели не совпадают. Проверьте версию модели и порядок материалов.|Project and model materials differ. Check the model version and material order.|Les matériaux du projet et du modèle diffèrent. Vérifiez la version du modèle et l’ordre des matériaux.|Projekt und Modell haben unterschiedliche Materialien. Modellversion und Reihenfolge der Materialien prüfen.|프로젝트와 모델의 재질이 일치하지 않습니다. 모델 버전과 재질 순서를 확인하세요.',
+    meshBad:'Проверьте вершины, индексы, UV и группы материалов. Подойдёт статическая треугольная сетка.|Check vertices, indices, UVs and material groups. Use a static triangle mesh.|Vérifiez les sommets, indices, UV et groupes de matériaux. Utilisez un maillage triangulaire statique.|Punkte, Indizes, UVs und Materialgruppen prüfen. Ein statisches Dreiecksnetz verwenden.|꼭짓점, 인덱스, UV 및 재질 그룹을 확인하세요. 정적 삼각형 메시를 사용하세요.',
+    dependent:'Модель ссылается на внешние файлы. Экспортируйте GLB со встроенными текстурами.|This model needs external files. Export a GLB with embedded textures.|La géométrie dépend de fichiers externes. Exportez un GLB avec textures intégrées.|Das Modell braucht externe Dateien. Als GLB mit eingebetteten Texturen exportieren.|모델이 외부 파일을 참조합니다. 텍스처를 포함한 GLB로 내보내세요.',
+    mtl:'OBJ ссылается на MTL. Цвета и текстуры из него не загрузятся. Открыть только форму с именами материалов?|This OBJ references an MTL. Its colours and textures will be missing. Open geometry and material names only?|Cet OBJ utilise un fichier MTL. Ses couleurs et textures seront absentes. Ouvrir la géométrie et les noms des matériaux uniquement ?|Diese OBJ-Datei verweist auf eine MTL-Datei. Deren Farben und Texturen fehlen. Nur Geometrie und Materialnamen öffnen?|OBJ가 MTL을 참조합니다. MTL의 색상과 텍스처는 불러올 수 없습니다. 형상과 재질 이름만 열까요?',
+    modelType:'Выберите GLB, автономный glTF, OBJ или FBX. В Blender используйте экспорт в GLB.|Choose GLB, self-contained glTF, OBJ or FBX. From Blender, export GLB.|Choisissez un GLB, glTF autonome, OBJ ou FBX. Dans Blender, exportez un GLB.|GLB, eigenständiges glTF, OBJ oder FBX wählen. In Blender als GLB exportieren.|GLB, 독립형 glTF, OBJ 또는 FBX를 선택하세요. Blender에서는 GLB로 내보내세요.',
     flatWarning:'В этом формате нет редактируемых слоёв, масок, геометрии и примерки модулей. В файл голосования войдёт только первая текстура. Сохраните проект и сборку отдельно. Продолжить?|Editable layers, masks, geometry and module placements are omitted. Voting uses only the first texture. Save the project and assembly separately. Continue?|Ce format ne conserve ni les calques modifiables, ni les masques, ni la géométrie, ni le montage. Le vote reprend seulement la première texture. Enregistrez le projet et le montage séparément. Continuer ?|Ebenen, Masken, Geometrie und Modulpositionen werden nicht übernommen. Für die Abstimmung wird nur die erste Textur verwendet. Projekt und Montage separat speichern. Fortfahren?|이 형식에는 편집 가능한 레이어, 마스크, 형상 및 모듈 배치 정보가 저장되지 않습니다. 투표에는 첫 번째 텍스처만 사용됩니다. 프로젝트와 조립 파일을 따로 저장하세요. 계속할까요?',
     mount:'Верхние модули и оптика|Top mounts and sights|Supports supérieurs et optiques|Obere Aufsätze und Optiken|상부 장착물 및 조준기',
     sound:'Глушители|Suppressors|Silencieux|Schalldämpfer|소음기',
@@ -125,6 +131,16 @@ function offlineShell(kind,language,launch){
     return false;
   }
   const need=(ok,k='bad')=>{if(!ok)throw Error(t(k));};
+  function unsupported(path){
+    throw Error(t('notInVersion')+' · '+String(path).slice(0,110).replace(/[^A-Za-z0-9._*/\[\]-]/g,'?'));
+  }
+  // Only guard records which are reconstructed field by field in v1.
+  // Other properties (e.g. custom map object metadata) round-trip intact.
+  function known(object,fields,path=''){
+    need(object&&typeof object==='object'&&!Array.isArray(object));
+    const keep=fields.split(' ');
+    for(const k of Object.keys(object))if(!keep.includes(k))unsupported(path+'/'+k);
+  }
   const safeName=s=>(String(s||'project').trim().replace(/[^a-zA-Z0-9_\u00c0-\u024f\u0400-\u04ff\uac00-\ud7af-]+/g,'_').slice(0,90)||'project');
   const text=new TextDecoder('utf-8',{fatal:true});
   async function project(file,kind){
@@ -155,7 +171,8 @@ function offlineShell(kind,language,launch){
         need(tag===0x4e4f534a&&len>=4,'glb');
         if(embedded){
           need(len<=16*1048576,'large');
-          const g=JSON.parse(text.decode(new Uint8Array(buf,p+8,len)));
+          const g=Revival.parseText(text.decode(new Uint8Array(buf,p+8,len)));
+          api.mesh.profile(g,false);
           need(g.asset?.version==='2.0','glb');
           for(const x of [...(g.buffers||[]),...(g.images||[])])if(x.uri!=null)need(/^data:/i.test(x.uri),'glb');
         }
@@ -199,7 +216,8 @@ function offlineShell(kind,language,launch){
       renderer.setScissor(rect);renderer.setScissorTest(clip);renderer.setViewport(view);
     }
   }
-  const api={t,original:x=>originals.get(x),locale:()=>language,read,asset,save,project,need,validGlb,glbOf,safeName,setup,preview};
+  const api={t,known,unsupported,original:x=>originals.get(x),locale:()=>language,read,asset,save,project,need,validGlb,glbOf,safeName,setup,preview};
+  api.mesh=localMeshIO(THREE,api);
   let started=false;
   function go(){
     if(started)return;

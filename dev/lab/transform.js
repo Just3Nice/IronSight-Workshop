@@ -60,7 +60,30 @@ function transform(kind,source){
     one(1425,'const fileName=()=>Local.safeName(S.name);');
     range(1427,1454,"$('#openFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';LabMap.open(f);});\nfunction exportGlb(){return LabMap.exportLevel();}");
     range(1458,1476,"function testInGame(){showHelp('howgame');}");
+    one(1499,'let labIncoming=0;'+get(1499)+' const revision=++labIncoming;$("#impAdd").disabled=true;');
+    range(1502,1507,[
+      "    Local.need(f.size>0&&f.size<=100*1048576,'large');",
+      "    const {scene:obj}=await Local.mesh.decode(await f.arrayBuffer(),ext);",
+      "    if(revision!==labIncoming)return;",
+      "    $('#impUnits').value=ext==='fbx'?'0.01':'1';"
+    ].join('\n'));
+    one(1509,get(1509).replace('catch (err) {','catch (err) { if(revision!==labIncoming)return;'));
+    range(1537,1545,[
+      "$('#impAdd').addEventListener('click',async()=>{",
+      "  if(!imp.obj||!LabMap.idle())return;",
+      "  const source=imp.obj,key=labIncoming,token=LabMap.location(),cache=new Map();$('#impAdd').disabled=true;",
+      "  try{",
+      get(1540),
+      "    const glb=await Local.glbOf(source);",
+      "    await addImport(id,name,glb,$('#impCat').value,$('#impCol').value,cache);",
+      "    Local.need(key===labIncoming&&source===imp.obj&&LabMap.same(token)&&$('#dImp').open,'change');",
+      "    S.imports.set(id,cache.get(id));impStep(3);",
+      get(1542,1543),
+      "  }catch(e){if(key===labIncoming){$('#impAdd').disabled=false;$('#impNotes').replaceChildren(el('p','err',e.message||Local.t('bad')));}}",
+      "});"
+    ].join('\n'));
     one(1548,'async function addImport(id,name,glb,cat,col,pool=S.imports){');
+    one(1549,"  const gl=await Local.mesh.decode(glb,'glb');");
     change(1551,'S.imports.set','pool.set');
     one(1553,get(1553).replace('async function','function').replace('importMeshes(id)','importMeshes(id,pool=S.imports)').replace('S.imports.get','pool.get'));
     for(const i of [669,732])change(i,'fetch(','Local.read(');
@@ -72,16 +95,16 @@ function transform(kind,source){
       'const M={addSlot:null},slot=()=>S.slots[S.cur];',
       'function meshes(){const ms=[];holder.traverse(m=>{if(m.isMesh&&!m.userData.overlay)ms.push(m);});return ms;}',
       'function syncUvTris(){}',
-      get(684,695).replace('const mat = new THREE.MeshStandardMaterial','comp.getContext("2d",{willReadFrequently:true});const mat = new THREE.MeshStandardMaterial').replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
+      get(684,695).replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
       get(885),get(886).replace('if (!meta) return;',"Local.need(meta,'asset');"),
       get(889).replace('fetch(','Local.read('),
       "LabSkin.checkGame(g,S.res);",
       "if(g.v===3){Local.need(Array.isArray(g.tex)&&g.tex.length>0&&g.tex.length*S.res*S.res*8<=536870912,'large');return buildV3(g,meta,id,keepLayers);}",
       get(891).replaceAll('.catch(() => null)',''),get(893,909),'}',
       get(927,930).replaceAll('.catch(() => null)',''),get(932,946),'}',
-      get(964),get(966).split(';')[0]+';',get(968),
-      "if(ext==='glb')Local.validGlb(buf,true);",get(969,976),
-      get(978,1000),'}',
+      get(964),get(966).split(';')[0]+';',
+      "    const {scene:obj,glb}=await Local.mesh.decode(glbBuf||await f.arrayBuffer(),ext,S.res),gltf=true;",
+      get(974,976),get(978,998),get(1000),'}',
       get(2676,2686),
       'return {loadGun,importModel,applyGeoDoc,added:()=>M.addSlot};}'
     ].join('\n');
@@ -99,14 +122,15 @@ function transform(kind,source){
     one(1446,"  $('#libq').placeholder=Local.word('libq');");
     one(1452,"  if(!src.length){box.append(el('p','empty',Local.word('openLib')));return;}");
     one(1472,"  if(!GUNS.length){box.append(el('p','empty',Local.word('openLib')));return;}");
-    one(685,get(685)+' comp.getContext("2d",{willReadFrequently:true});');
+    // All makeCanvas callers here hold 2D rasters. Mixing GPU and software
+    // scaling of the same alpha mask can change the colours after reopening.
+    change(683,'return c;', 'c.getContext("2d",{willReadFrequently:true});return c;');
     change(691,'o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)');
     one(657,'function loadImg(src){return LabSkin.picture(src);}');
     range(1433,1443,'async function modelDoc(meta){return LabSkin.packed(meta);}');
     change(1943,'"Loading the library…"',"Local.t('noLib')");
     for(const n of [673,829])change(n,'fetch(','Local.read(');
     // Keep temporary texture composition on one Canvas backend across resizes.
-    for(const i of [698,774])change(i,'getContext("2d")','getContext("2d",{willReadFrequently:true})');
     change(789,'S.slots.some(s => s.layers.some(animOf))','(S.slots.some(s=>s.layers.some(animOf))||Fitting?.backgroundMotion())');
     one(794,'  Fitting?.backgroundMotion(true);'+get(794));
     one(807,"const cloneLayers=s=>s.layers.map(l=>l.anim?{...l,anim:{...l.anim}}:{...l});");
@@ -183,7 +207,7 @@ async function makePage(kind,source,language,library,reader){
   const {ui,js}=transform(kind,new TextDecoder('utf-8',{fatal:true}).decode(source));
   const tag=code=>'<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</'+'script>';
   const meta='<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src blob: data:; connect-src blob: data:; worker-src blob:; form-action \'none\'; base-uri \'none\'; object-src \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1">';
-  const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+legacyPacks.toString()+'\n'+legacyModels.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
+  const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+legacyPacks.toString()+'\n'+legacyModels.toString()+'\n'+localMeshIO.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
   const cover=document.getElementById('localCover').innerHTML.replace('@@NAME@@',origins[kind].title);
   return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+(kind==='skin'?tag(assemblyArchive.toString()+'\n'+workshopSamples.toString()+'\n'+fittingLanguage.toString()+'\n'+fittingPanel.toString()+'\n'+transferWords.toString()+'\n'+transferPanel.toString()):tag(geometryResults.toString()+'\n'+geometryStyle.toString()+'\n'+mapWords.toString()+'\n'+mapPanel.toString()))+tag(app)+'\n</body></html>';
 }

@@ -18,6 +18,23 @@ async function testRender(){
   await LabSkin.replace('import',{file:new File([buf],'Pair.glb')});
   eq(S.slots.length,2,'materials');
   const s=slot();
+  // Model a slow first texture. Only the completion order changes. Slots and
+  // reconstructed nodes must retain the order and colours on disk.
+  const parse=THREE.GLTFLoader.prototype.parse;
+  let reversed=false;
+  try{
+    THREE.GLTFLoader.prototype.parse=function(data,path,onLoad,onError){
+      return parse.call(this,data,path,model=>{
+        model.scene.traverse(n=>{if(n.children.length>1){n.children.reverse();reversed=true;}});
+        onLoad(model);
+      },onError);
+    };
+    const draft=await LabSkin.stage('project',projectDoc(true));
+    eq(draft.st.slots.map(m=>[m.name,m.baseColor]),S.slots.map(m=>[m.name,m.baseColor]),'async slot order');
+    LabSkin.release(draft.root,draft.st.slots);
+    ok(reversed,'delayed decoder fixture');
+  }finally{THREE.GLTFLoader.prototype.parse=parse;}
+  passed.push('declared GLB nodes, materials and colours despite reversed asynchronous decode');
   ok(!Q.inTri(.95,.95,[.1,.1,.1,.1,.1,.1]),'A05 flat UV accepted');
   setTool('paint');const layer=paintTarget(true).L;
   S.maskEdit=true;
@@ -109,7 +126,17 @@ async function testRender(){
       const data=pack();
       eq(Object.keys(data).filter(k=>k.endsWith('.png')).length,2,'PNG collision');
       const result=assembled(await glb(data));
-      if(!first)first=result;else eq(result,first,'GLB groups UV matrices changed at '+n);
+      if(!first)first=result;
+      else {
+        eq(result.length,first.length,'mesh count at '+n);
+        for(const [index,row] of result.entries())for(const [j,column] of row.entries()){
+          const a=first[index][j],b=column;
+          if(JSON.stringify(a)!==JSON.stringify(b)){
+            const k=Array.isArray(a)?a.findIndex((v,i)=>JSON.stringify(v)!==JSON.stringify(b?.[i])):-1;
+            throw Error('GLB at '+n+' mesh #'+index+' property '+j+' offset '+k+' '+JSON.stringify([k<0?a:a[k],k<0?b:b?.[k],result.map(t=>[t[0][12],t[6]]),first.map(t=>[t[0][12],t[6]])]).slice(0,512));
+          }
+        }
+      }
       eq(Q.EX.t,n,'slider changed');eq(view(),original,'camera changed at '+n);
     }
   }

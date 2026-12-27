@@ -759,7 +759,7 @@ function workshopSamples(T){
 // Map Maker v1. Scene geometry is measured *after* a GLB has been reopened.
 // This code never trusts pos_cm, rot_deg, mesh bounds or a preview image as
 // evidence of correct vertex placement. Input geometry remains read-only.
-function mapMeasure(T){
+function mapMeasure(T,restoreOrder){
   'use strict';
   const metre=2e-5,areaTolerance=1e-4,limit=3000000;
   const bruteLimit=1500000;
@@ -818,6 +818,7 @@ function mapMeasure(T){
     const buf=raw instanceof ArrayBuffer?raw:raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);
     const pack=await new Promise((resolve,reject)=>new T.GLTFLoader().parse(buf,'',resolve,reject));
     insist(pack.scene,'scene');
+    if(restoreOrder)await restoreOrder(pack);
     pack.scene.updateMatrixWorld(true);
     return pack.scene;
   }
@@ -4177,11 +4178,246 @@ function projectShelf({kind,t,save,project,need,safeName},adapter){
   }
 }
 </script>
+<script id="mesh-io">
+// Keep the first editable state identical to a reloaded project. Convert a
+// temporary mesh *before* replacing its authored materials with painter canvases.
+// Never evaluate a file or resolve an external asset through the launcher.
+function localMeshIO(T,local){
+  'use strict';
+  const {need,t}=local;
+  const utf8=new TextDecoder('utf-8',{fatal:true});
+  const MiB=1048576;
+  function inspect(root,res=0){
+    const materials=new Set(),textures=new Set();
+    let vertices=0,indices=0,pixels=0;
+    root.updateMatrixWorld(true);
+    root.traverse(node=>{
+      if(!node.isMesh)return;
+      need(node.matrixWorld.elements.every(v=>Number.isFinite(v)),'meshBad');
+      const g=node.geometry,a=g?.attributes.position;
+      const count=g?.index?.count??a?.count;
+      need(a?.itemSize===3&&a.count>0&&count>0&&count%3===0,'meshBad');
+      vertices+=a.count;indices+=count;
+      need(vertices<=4000000&&indices<=12000000,'large');
+      for(const [key,attr] of Object.entries(g.attributes)){
+        need(attr.count===a.count&&attr.itemSize>0&&attr.itemSize<=4,'meshBad');
+        if(key==='uv')need(attr.itemSize===2,'meshBad');
+        if(key==='normal')need(attr.itemSize===3,'meshBad');
+        const values=attr.isInterleavedBufferAttribute?attr.data.array:attr.array;
+        if(values instanceof Float32Array||values instanceof Float64Array)need(values.every(Number.isFinite),'meshBad');
+      }
+      if(g.index)need(g.index.itemSize===1&&g.index.array.every(i=>i>=0&&Number.isInteger(i)&&i<a.count),'meshBad');
+      const list=[].concat(node.material);
+      if(list.length>1){
+        let offset=0;
+        for(const x of g.groups){
+          need(x.start===offset&&Number.isInteger(x.count)&&x.count>0&&x.count%3===0&&Number.isSafeInteger(x.materialIndex)&&list[x.materialIndex],'meshBad');
+          offset+=x.count;
+        }
+        need(offset===count,'meshBad');
+      }
+      for(const m of list){
+        need(!!m,'meshBad');materials.add(m);
+        for(const k of Object.values(m))if(k?.isTexture&&!textures.has(k)){
+          textures.add(k);const w=k.image?.width,h=k.image?.height;
+          need(w>0&&h>0,'asset');pixels+=w*h;
+          need(w<=8192&&h<=8192&&w*h<=16777216&&pixels*4<=384*MiB,'large');
+        }
+      }
+    });
+    need(vertices>0,'meshBad');
+    if(res){
+      const canvasBytes=materials.size*res*res*8+[...materials].filter(m=>m.map).length*4*MiB;
+      need(materials.size<=256&&canvasBytes<=512*MiB,'large');
+    }
+    return {materials,vertices,indices};
+  }
+  function profile(doc,standalone){
+    need(doc?.asset?.version==='2.0','glb');
+    for(const item of [...(doc.buffers||[]),...(doc.images||[])]){
+      if(item.uri!=null)need(typeof item.uri==='string'&&/^data:/i.test(item.uri),'dependent');
+    }
+    if(standalone)for(const buffer of doc.buffers||[])need(buffer.uri,'dependent');
+    // Check declared allocations *before* invoking the decoder. Its sparse
+    // accessors can be much larger than the file that stores the changes.
+    let cost=0;
+    const sizes={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT2:4,MAT3:9,MAT4:16};
+    for(const a of doc.accessors||[]){
+      const n=sizes[a.type];
+      need(Number.isInteger(n)&&Number.isSafeInteger(a.count)&&a.count>0,'meshBad');
+      cost+=n*a.count*4;need(cost<=512*MiB,'large');
+    }
+    for(const item of doc.buffers||[])need(Number.isSafeInteger(item.byteLength)&&item.byteLength>0&&item.byteLength<=192*MiB,'large');
+    const seen=new Set(),stack=new Set();
+    function walk(k,depth){
+      need(depth<=96&&!stack.has(k)&&Number.isSafeInteger(k)&&k>=0&&doc.nodes?.[k],'meshBad');
+      if(seen.has(k))return;
+      stack.add(k);for(const child of doc.nodes[k].children||[])walk(child,depth+1);
+      stack.delete(k);seen.add(k);
+    }
+    for(const scene of doc.scenes||[])for(const k of scene.nodes||[])walk(k,0);
+  }
+  function tracker(){
+    const manager=new T.LoadingManager();
+    let failed=false,active=false,resolve;
+    const done=new Promise(ok=>{resolve=ok;});
+    manager.onStart=()=>{active=true;};
+    manager.onLoad=()=>{active=false;resolve();};
+    manager.onError=()=>{failed=true;};
+    manager.setURLModifier(url=>{
+      if(!/^(?:data:|blob:)/i.test(url)){failed=true;throw Error(t('dependent'));}
+      return url;
+    });
+    async function finish(){
+      let timer;
+      try{
+        if(active)await Promise.race([done,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(t('asset'))),45000);})]);
+        need(!failed,'asset');
+      }finally{clearTimeout(timer);}
+    }
+    return {manager,finish};
+  }
+  // r147 adds siblings as promises resolve, e.g. whichever PNG decoded first.
+  // Slot indices, history, selected components and snapshots all depend on
+  // traversal order. Reconstruct the declared hierarchy using the loader's
+  // cached node handles, including repeated mesh instances and unnamed nodes.
+  async function order(model){
+    const {parser,scene}=model,doc=parser.json;
+    const sceneDef=doc.scenes?.[doc.scene??0];
+    need(scene&&sceneDef,'meshBad');
+    async function arrange(parent,ids=[]){
+      if(!ids.length)return;
+      const list=await Promise.all(ids.map(id=>parser.getDependency('node',id)));
+      const inList=new Set(list);
+      need(inList.size===ids.length&&list.every(n=>n.parent===parent),'meshBad');
+      let k=0;
+      for(let i=0;i<parent.children.length;i++)
+        if(inList.has(parent.children[i]))parent.children[i]=list[k++];
+      need(k===list.length,'meshBad');
+      await Promise.all(list.map((n,i)=>arrange(n,doc.nodes[ids[i]].children)));
+    }
+    await arrange(scene,sceneDef.nodes);
+    return scene;
+  }
+  function editable(scene){
+    const shared=new Set();
+    scene.traverse(node=>{
+      if(!node.isMesh)return;
+      // Editing or exploding one instance must not deform another. Native
+      // position, normal and UV tools use contiguous floating point arrays.
+      let g=node.geometry;
+      if(shared.has(g))node.geometry=g=g.clone();
+      shared.add(g);
+      for(const key of ['position','normal','uv']){
+        const a=g.attributes[key];
+        if(!a||!a.isInterleavedBufferAttribute&&a.array instanceof Float32Array&&!a.normalized)continue;
+        const v=new Float32Array(a.itemSize*a.count);
+        for(let i=0;i<a.count;i++){
+          const p=i*a.itemSize;
+          v[p]=a.getX(i);v[p+1]=a.getY(i);
+          if(a.itemSize===3)v[p+2]=a.getZ(i);
+        }
+        need(v.every(Number.isFinite),'meshBad');
+        g.setAttribute(key,new T.BufferAttribute(v,a.itemSize));
+      }
+    });
+  }
+  async function gltf(bytes,res){
+    const {manager,finish}=tracker();
+    const model=await new Promise((resolve,reject)=>new T.GLTFLoader(manager).parse(bytes,'',resolve,reject));
+    await finish();
+    await order(model);
+    inspect(model.scene,res);
+    if(res)editable(model.scene);
+    return model.scene;
+  }
+  async function decode(buf,ext,res=0){
+    need(buf?.byteLength>0&&buf.byteLength<=192*MiB,'large');
+    if(ext==='glb'){
+      local.validGlb(buf,true);
+      return {scene:await gltf(buf,res),glb:buf};
+    }
+    let object;
+    if(ext==='gltf'){
+      profile(Revival.parseText(utf8.decode(buf)),true);
+      object=await gltf(buf,res);
+    }else if(ext==='fbx'){
+      const {manager,finish}=tracker();
+      object=new T.FBXLoader(manager).parse(buf,'');
+      await finish();
+    }else if(ext==='obj'){
+      const text=utf8.decode(buf);
+      if(/^\s*mtllib\s+\S/im.test(text)&&!confirm(t('mtl')))throw Error(t('dependent'));
+      object=new T.OBJLoader().parse(text);
+    }else throw Error(t('modelType'));
+    const source=inspect(object,res);
+    const visited=new Set(),maps=new Set(),converted=new Map();
+    function asStandard(mat){
+      if(mat.isMeshStandardMaterial||mat.isMeshBasicMaterial)return mat;
+      if(converted.has(mat))return converted.get(mat);
+      // OBJ and FBX use Phong/Lambert. The r147 exporter otherwise silently
+      // substitutes a different material model. Preserve authored channels
+      // and approximate specular width once, before any editing.
+      const out=new T.MeshStandardMaterial();
+      for(const k of ['name','side','opacity','transparent','alphaTest','vertexColors',
+        'map','normalMap','aoMap','emissiveMap','emissiveIntensity','flatShading'])
+        if(mat[k]!==undefined)out[k]=mat[k];
+      for(const k of ['color','normalScale','emissive'])if(mat[k])out[k].copy(mat[k]);
+      out.metalness=0;
+      out.roughness=Number.isFinite(mat.shininess)?Math.max(.04,Math.pow(2/(Math.max(0,mat.shininess)+2),.25)):1;
+      converted.set(mat,out);
+      return out;
+    }
+    object.traverse(m=>{
+      if(!m.isMesh)return;
+      if(ext!=='gltf'){
+        m.material=Array.isArray(m.material)?m.material.map(asStandard):asStandard(m.material);
+        for(const mat of [].concat(m.material))for(const x of Object.values(mat))if(x?.isTexture&&!maps.has(x)){
+          x.flipY=false;maps.add(x);
+        }
+      }
+      if(visited.has(m.geometry))return;
+      const g=m.geometry;
+      visited.add(g);
+      // r147 emits one whole non-indexed mesh per material group unless it
+      // has an explicit index. Preserve the original draw ranges exactly.
+      if(!g.index&&g.groups.length>1){
+        const idx=new Uint32Array(g.attributes.position.count);
+        for(let i=0;i<idx.length;i++)idx[i]=i;
+        g.setIndex(new T.BufferAttribute(idx,1));
+      }
+      if(ext!=='gltf'){
+        for(const [key,attr] of Object.entries(g.attributes))if(/^uv\d*$/.test(key)){
+          const uv=new Float32Array(2*attr.count);
+          for(let i=0;i<attr.count;i++){
+            uv[2*i]=attr.getX(i);uv[2*i+1]=1-attr.getY(i);
+          }
+          g.setAttribute(key,new T.BufferAttribute(uv,2));
+        }
+      }
+    });
+    // Keep the source material parameters, names and embedded image data.
+    // Parse this exact canonical GLB on initial import and every subsequent open.
+    const glb=await local.glbOf(object);
+    const scene=await gltf(glb,res);
+    const restored=inspect(scene,res);
+    need(restored.indices===source.indices&&restored.materials.size===source.materials.size,'meshBad');
+    return {scene,glb};
+  }
+  return {inspect,decode,profile,order};
+}
+</script>
 <script id="runtime">
 // Runs in the user's separate, generated local HTML. No launcher API needed.
 function offlineShell(kind,language,launch){
   'use strict';
   const strings={
+    notInVersion:'В этой версии не удастся сохранить поле. Откройте оригинал в родной версии редактора. Поле|This version cannot keep this field. Open the original in its own editor version. Field|Cette version ne peut pas conserver ce champ. Ouvrez l’original dans sa version d’origine. Champ|Diese Version kann das Feld nicht erhalten. Öffnen Sie das Original mit der zugehörigen Editorversion. Feld|이 버전에서는 다음 필드를 보존할 수 없습니다. 원본을 만든 편집기 버전에서 열어 주세요. 필드',
+    wrongSlot:'Материалы проекта и модели не совпадают. Проверьте версию модели и порядок материалов.|Project and model materials differ. Check the model version and material order.|Les matériaux du projet et du modèle diffèrent. Vérifiez la version du modèle et l’ordre des matériaux.|Projekt und Modell haben unterschiedliche Materialien. Modellversion und Reihenfolge der Materialien prüfen.|프로젝트와 모델의 재질이 일치하지 않습니다. 모델 버전과 재질 순서를 확인하세요.',
+    meshBad:'Проверьте вершины, индексы, UV и группы материалов. Подойдёт статическая треугольная сетка.|Check vertices, indices, UVs and material groups. Use a static triangle mesh.|Vérifiez les sommets, indices, UV et groupes de matériaux. Utilisez un maillage triangulaire statique.|Punkte, Indizes, UVs und Materialgruppen prüfen. Ein statisches Dreiecksnetz verwenden.|꼭짓점, 인덱스, UV 및 재질 그룹을 확인하세요. 정적 삼각형 메시를 사용하세요.',
+    dependent:'Модель ссылается на внешние файлы. Экспортируйте GLB со встроенными текстурами.|This model needs external files. Export a GLB with embedded textures.|La géométrie dépend de fichiers externes. Exportez un GLB avec textures intégrées.|Das Modell braucht externe Dateien. Als GLB mit eingebetteten Texturen exportieren.|모델이 외부 파일을 참조합니다. 텍스처를 포함한 GLB로 내보내세요.',
+    mtl:'OBJ ссылается на MTL. Цвета и текстуры из него не загрузятся. Открыть только форму с именами материалов?|This OBJ references an MTL. Its colours and textures will be missing. Open geometry and material names only?|Cet OBJ utilise un fichier MTL. Ses couleurs et textures seront absentes. Ouvrir la géométrie et les noms des matériaux uniquement ?|Diese OBJ-Datei verweist auf eine MTL-Datei. Deren Farben und Texturen fehlen. Nur Geometrie und Materialnamen öffnen?|OBJ가 MTL을 참조합니다. MTL의 색상과 텍스처는 불러올 수 없습니다. 형상과 재질 이름만 열까요?',
+    modelType:'Выберите GLB, автономный glTF, OBJ или FBX. В Blender используйте экспорт в GLB.|Choose GLB, self-contained glTF, OBJ or FBX. From Blender, export GLB.|Choisissez un GLB, glTF autonome, OBJ ou FBX. Dans Blender, exportez un GLB.|GLB, eigenständiges glTF, OBJ oder FBX wählen. In Blender als GLB exportieren.|GLB, 독립형 glTF, OBJ 또는 FBX를 선택하세요. Blender에서는 GLB로 내보내세요.',
     flatWarning:'В этом формате нет редактируемых слоёв, масок, геометрии и примерки модулей. В файл голосования войдёт только первая текстура. Сохраните проект и сборку отдельно. Продолжить?|Editable layers, masks, geometry and module placements are omitted. Voting uses only the first texture. Save the project and assembly separately. Continue?|Ce format ne conserve ni les calques modifiables, ni les masques, ni la géométrie, ni le montage. Le vote reprend seulement la première texture. Enregistrez le projet et le montage séparément. Continuer ?|Ebenen, Masken, Geometrie und Modulpositionen werden nicht übernommen. Für die Abstimmung wird nur die erste Textur verwendet. Projekt und Montage separat speichern. Fortfahren?|이 형식에는 편집 가능한 레이어, 마스크, 형상 및 모듈 배치 정보가 저장되지 않습니다. 투표에는 첫 번째 텍스처만 사용됩니다. 프로젝트와 조립 파일을 따로 저장하세요. 계속할까요?',
     mount:'Верхние модули и оптика|Top mounts and sights|Supports supérieurs et optiques|Obere Aufsätze und Optiken|상부 장착물 및 조준기',
     sound:'Глушители|Suppressors|Silencieux|Schalldämpfer|소음기',
@@ -4305,6 +4541,16 @@ function offlineShell(kind,language,launch){
     return false;
   }
   const need=(ok,k='bad')=>{if(!ok)throw Error(t(k));};
+  function unsupported(path){
+    throw Error(t('notInVersion')+' · '+String(path).slice(0,110).replace(/[^A-Za-z0-9._*/\[\]-]/g,'?'));
+  }
+  // Only guard records which are reconstructed field by field in v1.
+  // Other properties (e.g. custom map object metadata) round-trip intact.
+  function known(object,fields,path=''){
+    need(object&&typeof object==='object'&&!Array.isArray(object));
+    const keep=fields.split(' ');
+    for(const k of Object.keys(object))if(!keep.includes(k))unsupported(path+'/'+k);
+  }
   const safeName=s=>(String(s||'project').trim().replace(/[^a-zA-Z0-9_\u00c0-\u024f\u0400-\u04ff\uac00-\ud7af-]+/g,'_').slice(0,90)||'project');
   const text=new TextDecoder('utf-8',{fatal:true});
   async function project(file,kind){
@@ -4335,7 +4581,8 @@ function offlineShell(kind,language,launch){
         need(tag===0x4e4f534a&&len>=4,'glb');
         if(embedded){
           need(len<=16*1048576,'large');
-          const g=JSON.parse(text.decode(new Uint8Array(buf,p+8,len)));
+          const g=Revival.parseText(text.decode(new Uint8Array(buf,p+8,len)));
+          api.mesh.profile(g,false);
           need(g.asset?.version==='2.0','glb');
           for(const x of [...(g.buffers||[]),...(g.images||[])])if(x.uri!=null)need(/^data:/i.test(x.uri),'glb');
         }
@@ -4379,7 +4626,8 @@ function offlineShell(kind,language,launch){
       renderer.setScissor(rect);renderer.setScissorTest(clip);renderer.setViewport(view);
     }
   }
-  const api={t,original:x=>originals.get(x),locale:()=>language,read,asset,save,project,need,validGlb,glbOf,safeName,setup,preview};
+  const api={t,known,unsupported,original:x=>originals.get(x),locale:()=>language,read,asset,save,project,need,validGlb,glbOf,safeName,setup,preview};
+  api.mesh=localMeshIO(THREE,api);
   let started=false;
   function go(){
     if(started)return;
@@ -4463,7 +4711,7 @@ function offlineShell(kind,language,launch){
 // Inserted into the local Map Maker scope by the exact-page transformer.
 function mapTools(){
   const {need,t}=Local;
-  const status=new WeakMap(),metrics=mapMeasure(THREE);
+  const status=new WeakMap(),metrics=mapMeasure(THREE,Local.mesh.order);
   const handle=new THREE.Group();
   handle.name='Local group pivot';
   scene.add(handle);
@@ -4711,7 +4959,7 @@ function mapTools(){
     const before={pieces,objects:S.objs,groups:S.groups,name:S.name,imports:S.imports,last,sel:S.sel,seq:S.seq,gseq:S.gseq};
     try{
       for(const o of before.objects.values())world.remove(o.g);
-      pieces=doc.pieces;S.objs=rows;S.groups=doc.groups;S.name=data.name||'Untitled map';
+      pieces=doc.pieces;S.objs=rows;S.groups=doc.groups;S.name=data.name??'Untitled map';
       S.seq=next;S.gseq=group;S.imports=assets;
       for(const o of rows.values())world.add(o.g);
       last=snap();select(keep?before.sel:[]);$('#projName').textContent=S.name;
@@ -4750,6 +4998,9 @@ function mapTools(){
     let done=false;
     try{
       const doc=await Local.project(f,'map');
+      Local.known(doc,'format version name saved objects imports groups pieces');
+      if(doc.name!=null)need(typeof doc.name==='string');
+      for(const im of Object.values(doc.imports||{}))Local.known(im,'name size glb cat col','/imports/*');
       mapProfile(doc,(path,code)=>{throw Error(t('bad')+' · '+path+' ('+code+')');});
       const prepared=new Map();
       for(const [id,im] of Object.entries(doc.imports||{})){
@@ -4996,6 +5247,11 @@ function skinTools(){
     const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
     need(doc&&doc.format==='ironsight-skin'&&doc.version===1&&doc.model);
     need(Array.isArray(doc.slots)&&doc.slots.length>0&&doc.slots.length<=256);
+    Local.known(doc,'format version saved res geo fx model slots imgs');
+    Local.known(doc.model,doc.model.kind==='game'?'kind id name':'kind name glb','/model');
+    need(doc.model.name==null||typeof doc.model.name==='string');
+    if(doc.imgs!=null)need(typeof doc.imgs==='object'&&!Array.isArray(doc.imgs));
+    const used=new Set();
     const res=doc.res??S.res;
     need(Number.isInteger(res)&&res>0&&res<=4096,'large');
     if(doc.model.kind==='game'){
@@ -5007,12 +5263,15 @@ function skinTools(){
     let planes=doc.slots.length*2;
     const ids=new Set();
     for(const s of doc.slots){
+      Local.known(s,'name finish rough metal nstr layers','/slots/*');
+      if(s.name!=null)need(typeof s.name==='string','wrongSlot');
       need(s&&Array.isArray(s.layers)&&s.layers.length>0&&s.layers.length<=1024);
       need(s.layers.filter(l=>l?.type==='base').length===1);
       for(const k of ['rough','metal','nstr'])if(s[k]!=null)need(Number.isFinite(s[k]));
       for(const layer of s.layers){
         need(layer&&typeof layer.type==='string'&&has(KINDS,layer.type)&&typeof layer.id==='string'&&layer.id.length>0&&!ids.has(layer.id));
         if(layer.type==='paint')need(typeof layer.canvas==='string','asset');
+        for(const k of ['zone','zoneId','zones','zoneIds','targetZone'])if(has(layer,k))Local.unsupported('/slots/*/layers/*/'+k);
         need(['all','camo','nocamo'].includes(layer.where??'all'));
         if(layer.blend!=null)need(BLENDS.some(b=>b[0]===layer.blend));
         if(layer.type==='gradient'){
@@ -5031,6 +5290,8 @@ function skinTools(){
         ids.add(layer.id);
         if(layer.opacity!==undefined)need(Number.isFinite(layer.opacity)&&layer.opacity>=0&&layer.opacity<=1);
         if(layer.img||['image','sticker','camo'].includes(layer.type)){
+          used.add(layer.img);
+          need(!['__proto__','constructor','prototype'].includes(layer.img));
           need(typeof layer.img==='string'&&has(doc.imgs||{},layer.img)&&typeof doc.imgs[layer.img]?.src==='string','asset');
         }
         for(const key of ['canvas','lmask'])if(layer[key]!=null){
@@ -5038,13 +5299,29 @@ function skinTools(){
         }
       }
     }
+    for(const [id,im] of Object.entries(doc.imgs||{})){
+      if(!used.has(id))Local.unsupported('/imgs/*');
+      Local.known(im,'src name','/imgs/*');
+      if(im.name!=null)need(typeof im.name==='string');
+    }
     need(planes*res*res*4<=512*1048576,'large');
     if(doc.geo){
+      Local.known(doc.geo,'v parts added','/geo');
       need(doc.geo.v===1&&Array.isArray(doc.geo.parts)&&doc.geo.parts.length>0);
       need(doc.geo.added===-1||doc.geo.added==null||(Number.isInteger(doc.geo.added)&&doc.geo.added>=0&&doc.geo.added<doc.slots.length));
       for(const part of doc.geo.parts){
+        Local.known(part,'name slot visible matrix pos nrm uv idx','/geo/parts/*');
+        need(part.visible==null||typeof part.visible==='boolean');
         need(part&&Number.isInteger(part.slot)&&part.slot>=0&&part.slot<doc.slots.length);
         need(Array.isArray(part.matrix)&&part.matrix.length===16&&part.matrix.every(Number.isFinite));
+        const elements=part.matrix,world=new THREE.Matrix4().fromArray(elements),det=world.determinant();
+        need([3,7,11].every(k=>Math.abs(elements[k])<1e-10)&&Math.abs(elements[15]-1)<1e-10&&Number.isFinite(det)&&det!==0,'meshBad');
+        // Native editable parts decompose to position/quaternion/scale. A
+        // shear or perspective matrix cannot survive that operation.
+        const tr=new THREE.Vector3(),q=new THREE.Quaternion(),scale=tr.clone();
+        world.decompose(tr,q,scale);
+        const rebuilt=new THREE.Matrix4().compose(tr,q,scale).elements;
+        need(rebuilt.every((v,k)=>Math.abs(v-elements[k])<=1e-5*Math.max(1,Math.abs(elements[k]))),'meshBad');
         const pos=new Float32Array(b64(part.pos));
         need(pos.length>=9&&pos.length%3===0&&pos.every(Number.isFinite));
         const count=pos.length/3;
@@ -5078,6 +5355,7 @@ function skinTools(){
   }
   async function readLayers(doc,st,draft){
     const mapped=new Map();
+    let imageBytes=0;
     for(const d of doc.slots)for(const layer of d.layers){
       if(layer.img&&!mapped.has(layer.img)){
         const source=doc.imgs[layer.img];
@@ -5085,9 +5363,16 @@ function skinTools(){
         let key=layer.img;
         if(st.imgs.has(key)&&st.imgs.get(key).src!==source.src)key='im'+st.seq++;
         const img=await loadImg(source.src);
-        st.imgs.set(key,{img,src:source.src,name:source.name||'image'});mapped.set(layer.img,key);
+        imageBytes+=img.naturalWidth*img.naturalHeight*4+source.src.length;
+        need(imageBytes<=384*1048576,'large');
+        st.imgs.set(key,{img,src:source.src,name:source.name??'image'});mapped.set(layer.img,key);
       }
     }
+    // Match before applyGeoDoc: it can create an extra native material for
+    // appended parts, but must never silently invent missing model slots.
+    const n=st.slots.length;
+    need(doc.slots.length===n||(doc.geo?.added===n&&doc.slots.length===n+1),'wrongSlot');
+    for(let i=0;i<n;i++)need(doc.slots[i].name==null||doc.slots[i].name===st.slots[i].name,'wrongSlot');
     if(doc.geo)draft.applyGeoDoc(doc.geo,doc.slots);
     need(st.slots.length===doc.slots.length);
     for(const [i,d] of doc.slots.entries()){
@@ -5097,6 +5382,7 @@ function skinTools(){
       for(const layer of d.layers){
         if(['camo','nocamo'].includes(layer.where)&&!s.mask)need(false,'missingMask');
         const copy={...layer};
+        copy.where??='all';
         if(layer.anim)copy.anim={...layer.anim};
         if(copy.img)copy.img=mapped.get(copy.img);
         for(const k of ['canvas','lmask'])if(copy[k])copy[k]=clonePaint(await loadImg(copy[k]),st.res);
@@ -5106,7 +5392,7 @@ function skinTools(){
       s.layers=layers;
     }
     st.fx=doc.fx||null;
-    st.model.name=doc.model.name||st.model.name;
+    st.model.name=doc.model.name??st.model.name;
   }
   const sources=new WeakMap();
   async function stage(mode,arg,keep=null,size=null){
@@ -5876,7 +6162,30 @@ function transform(kind,source){
     one(1425,'const fileName=()=>Local.safeName(S.name);');
     range(1427,1454,"$('#openFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';LabMap.open(f);});\nfunction exportGlb(){return LabMap.exportLevel();}");
     range(1458,1476,"function testInGame(){showHelp('howgame');}");
+    one(1499,'let labIncoming=0;'+get(1499)+' const revision=++labIncoming;$("#impAdd").disabled=true;');
+    range(1502,1507,[
+      "    Local.need(f.size>0&&f.size<=100*1048576,'large');",
+      "    const {scene:obj}=await Local.mesh.decode(await f.arrayBuffer(),ext);",
+      "    if(revision!==labIncoming)return;",
+      "    $('#impUnits').value=ext==='fbx'?'0.01':'1';"
+    ].join('\n'));
+    one(1509,get(1509).replace('catch (err) {','catch (err) { if(revision!==labIncoming)return;'));
+    range(1537,1545,[
+      "$('#impAdd').addEventListener('click',async()=>{",
+      "  if(!imp.obj||!LabMap.idle())return;",
+      "  const source=imp.obj,key=labIncoming,token=LabMap.location(),cache=new Map();$('#impAdd').disabled=true;",
+      "  try{",
+      get(1540),
+      "    const glb=await Local.glbOf(source);",
+      "    await addImport(id,name,glb,$('#impCat').value,$('#impCol').value,cache);",
+      "    Local.need(key===labIncoming&&source===imp.obj&&LabMap.same(token)&&$('#dImp').open,'change');",
+      "    S.imports.set(id,cache.get(id));impStep(3);",
+      get(1542,1543),
+      "  }catch(e){if(key===labIncoming){$('#impAdd').disabled=false;$('#impNotes').replaceChildren(el('p','err',e.message||Local.t('bad')));}}",
+      "});"
+    ].join('\n'));
     one(1548,'async function addImport(id,name,glb,cat,col,pool=S.imports){');
+    one(1549,"  const gl=await Local.mesh.decode(glb,'glb');");
     change(1551,'S.imports.set','pool.set');
     one(1553,get(1553).replace('async function','function').replace('importMeshes(id)','importMeshes(id,pool=S.imports)').replace('S.imports.get','pool.get'));
     for(const i of [669,732])change(i,'fetch(','Local.read(');
@@ -5888,16 +6197,16 @@ function transform(kind,source){
       'const M={addSlot:null},slot=()=>S.slots[S.cur];',
       'function meshes(){const ms=[];holder.traverse(m=>{if(m.isMesh&&!m.userData.overlay)ms.push(m);});return ms;}',
       'function syncUvTris(){}',
-      get(684,695).replace('const mat = new THREE.MeshStandardMaterial','comp.getContext("2d",{willReadFrequently:true});const mat = new THREE.MeshStandardMaterial').replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
+      get(684,695).replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
       get(885),get(886).replace('if (!meta) return;',"Local.need(meta,'asset');"),
       get(889).replace('fetch(','Local.read('),
       "LabSkin.checkGame(g,S.res);",
       "if(g.v===3){Local.need(Array.isArray(g.tex)&&g.tex.length>0&&g.tex.length*S.res*S.res*8<=536870912,'large');return buildV3(g,meta,id,keepLayers);}",
       get(891).replaceAll('.catch(() => null)',''),get(893,909),'}',
       get(927,930).replaceAll('.catch(() => null)',''),get(932,946),'}',
-      get(964),get(966).split(';')[0]+';',get(968),
-      "if(ext==='glb')Local.validGlb(buf,true);",get(969,976),
-      get(978,1000),'}',
+      get(964),get(966).split(';')[0]+';',
+      "    const {scene:obj,glb}=await Local.mesh.decode(glbBuf||await f.arrayBuffer(),ext,S.res),gltf=true;",
+      get(974,976),get(978,998),get(1000),'}',
       get(2676,2686),
       'return {loadGun,importModel,applyGeoDoc,added:()=>M.addSlot};}'
     ].join('\n');
@@ -5915,14 +6224,15 @@ function transform(kind,source){
     one(1446,"  $('#libq').placeholder=Local.word('libq');");
     one(1452,"  if(!src.length){box.append(el('p','empty',Local.word('openLib')));return;}");
     one(1472,"  if(!GUNS.length){box.append(el('p','empty',Local.word('openLib')));return;}");
-    one(685,get(685)+' comp.getContext("2d",{willReadFrequently:true});');
+    // All makeCanvas callers here hold 2D rasters. Mixing GPU and software
+    // scaling of the same alpha mask can change the colours after reopening.
+    change(683,'return c;', 'c.getContext("2d",{willReadFrequently:true});return c;');
     change(691,'o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)');
     one(657,'function loadImg(src){return LabSkin.picture(src);}');
     range(1433,1443,'async function modelDoc(meta){return LabSkin.packed(meta);}');
     change(1943,'"Loading the library…"',"Local.t('noLib')");
     for(const n of [673,829])change(n,'fetch(','Local.read(');
     // Keep temporary texture composition on one Canvas backend across resizes.
-    for(const i of [698,774])change(i,'getContext("2d")','getContext("2d",{willReadFrequently:true})');
     change(789,'S.slots.some(s => s.layers.some(animOf))','(S.slots.some(s=>s.layers.some(animOf))||Fitting?.backgroundMotion())');
     one(794,'  Fitting?.backgroundMotion(true);'+get(794));
     one(807,"const cloneLayers=s=>s.layers.map(l=>l.anim?{...l,anim:{...l.anim}}:{...l});");
@@ -5999,7 +6309,7 @@ async function makePage(kind,source,language,library,reader){
   const {ui,js}=transform(kind,new TextDecoder('utf-8',{fatal:true}).decode(source));
   const tag=code=>'<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</'+'script>';
   const meta='<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src blob: data:; connect-src blob: data:; worker-src blob:; form-action \'none\'; base-uri \'none\'; object-src \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1">';
-  const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+legacyPacks.toString()+'\n'+legacyModels.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
+  const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+legacyPacks.toString()+'\n'+legacyModels.toString()+'\n'+localMeshIO.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
   const cover=document.getElementById('localCover').innerHTML.replace('@@NAME@@',origins[kind].title);
   return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+(kind==='skin'?tag(assemblyArchive.toString()+'\n'+workshopSamples.toString()+'\n'+fittingLanguage.toString()+'\n'+fittingPanel.toString()+'\n'+transferWords.toString()+'\n'+transferPanel.toString()):tag(geometryResults.toString()+'\n'+geometryStyle.toString()+'\n'+mapWords.toString()+'\n'+mapPanel.toString()))+tag(app)+'\n</body></html>';
 }

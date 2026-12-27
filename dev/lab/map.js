@@ -1,7 +1,7 @@
 // Inserted into the local Map Maker scope by the exact-page transformer.
 function mapTools(){
   const {need,t}=Local;
-  const status=new WeakMap(),metrics=mapMeasure(THREE);
+  const status=new WeakMap(),metrics=mapMeasure(THREE,Local.mesh.order);
   const handle=new THREE.Group();
   handle.name='Local group pivot';
   scene.add(handle);
@@ -249,7 +249,7 @@ function mapTools(){
     const before={pieces,objects:S.objs,groups:S.groups,name:S.name,imports:S.imports,last,sel:S.sel,seq:S.seq,gseq:S.gseq};
     try{
       for(const o of before.objects.values())world.remove(o.g);
-      pieces=doc.pieces;S.objs=rows;S.groups=doc.groups;S.name=data.name||'Untitled map';
+      pieces=doc.pieces;S.objs=rows;S.groups=doc.groups;S.name=data.name??'Untitled map';
       S.seq=next;S.gseq=group;S.imports=assets;
       for(const o of rows.values())world.add(o.g);
       last=snap();select(keep?before.sel:[]);$('#projName').textContent=S.name;
@@ -288,6 +288,9 @@ function mapTools(){
     let done=false;
     try{
       const doc=await Local.project(f,'map');
+      Local.known(doc,'format version name saved objects imports groups pieces');
+      if(doc.name!=null)need(typeof doc.name==='string');
+      for(const im of Object.values(doc.imports||{}))Local.known(im,'name size glb cat col','/imports/*');
       mapProfile(doc,(path,code)=>{throw Error(t('bad')+' · '+path+' ('+code+')');});
       const prepared=new Map();
       for(const [id,im] of Object.entries(doc.imports||{})){

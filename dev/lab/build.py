@@ -60,7 +60,7 @@ def bundle():
         if hashlib.sha256(raw).hexdigest()!=expected:
             raise RuntimeError('Unexpected demo ZIP '+key)
         items.append('<script type="application/octet-stream" id="qa-data-'+key+'">'+base64.b64encode(raw).decode()+'</script>')
-    for name in ('../archive','../../studio/attachments','../../studio/assembly','../../studio/samples','../../studio/map-measure','../../studio/plan-shape','../../studio/read-map-glb','map-audit','drawing','map-panel','fitting-i18n','fitting-panel','fitting','transfer','transfer-panel','schema','legacy','catalog','labels','shelf','runtime','map','skin','gestures','transform','app'):
+    for name in ('../archive','../../studio/attachments','../../studio/assembly','../../studio/samples','../../studio/map-measure','../../studio/plan-shape','../../studio/read-map-glb','map-audit','drawing','map-panel','fitting-i18n','fitting-panel','fitting','transfer','transfer-panel','schema','legacy','catalog','labels','shelf','mesh-io','runtime','map','skin','gestures','transform','app'):
         text=load(name+'.js')
         if '</script' in text.lower():
             raise ValueError(name)

@@ -66,6 +66,8 @@ async function testMap(){
     ['broken group',d=>d.objects[1].group='unknown'],
     ['bad position',d=>d.objects[0].pos=[1,null,3]],
     ['zero size',d=>d.objects[0].size=[0,1,1]],
+    ['unknown top level',d=>d.rules={new:1}],
+    ['unknown asset settings',d=>d.imports.i1.lod=2],
     ['future version',d=>d.version=2]
   ]){
     const wrong=structuredClone(withAsset);mutate(wrong);
@@ -73,7 +75,7 @@ async function testMap(){
     ok(bad(),'accepted '+id);close();
     ok(S.objs===rows&&S.imports.get('i1')===saved&&S.hist.length===past,'state lost '+id);
   }
-  done('rejected 7 invalid maps without dropping assets or history');
+  done('rejected 9 invalid or unsupported maps without dropping assets or history');
   await checkOpen(testDoc('Next'));
   undo();ok(S.imports.get('i1')===saved&&S.name==='Embedded','undo across open');
   redo();ok(!S.imports.size&&S.name==='Next','redo across open');
