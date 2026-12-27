@@ -86,18 +86,37 @@ function mapMeasure(T){
     });
   }
   function sample(root,budget){
-    const m=metric(),ab=vector(),ac=vector(),points=[];
-    const colours=new Set();
+    // Store triples in chunks instead of millions of tiny JS arrays. The
+    // reference and exported positions together take at most 144 MB.
+    const m=metric(),ab=vector(),ac=vector(),chunks=[];
+    let data=null,offset=0;
+    const colours=new Set(),sequence=[];
+    let orderedColour=null;
+    const getPoint=(index,tmp)=>{
+      const b=chunks[Math.floor(index/4096)],at=3*(index%4096);
+      tmp[0]=b[at];tmp[1]=b[at+1];tmp[2]=b[at+2];return tmp;
+    };
     let previous=null;
     traverse(root,(a,b,c,o)=>{
       if(previous!==o){
         previous=o;
-        for(const mat of [].concat(o.material||[]))if(mat.color)colours.add(mat.color.getHexString());
+        for(const mat of [].concat(o.material||[]))if(mat.color){
+          const col=mat.color.getHexString();
+          colours.add(col);if(orderedColour!==col)sequence.push(col);
+          orderedColour=col;
+        }
       }
       m.triangles++;
       m.area+=.5*ab.subVectors(b,a).cross(ac.subVectors(c,a)).length();
       for(const v of [a,b,c]){
-        points.push(v.toArray());
+        if(!data||offset===data.length){
+          if(!data){data=new Float64Array(3*64);chunks.push(data);}
+          else if(data.length<3*4096){
+            const larger=new Float64Array(data.length*4);
+            larger.set(data);chunks[chunks.length-1]=data=larger;
+          }else{data=new Float64Array(3*4096);chunks.push(data);offset=0;}
+        }
+        data[offset++]=v.x;data[offset++]=v.y;data[offset++]=v.z;
         m.vertices++;
         for(let k=0;k<3;k++){
           const n=v.getComponent(k);m.min[k]=Math.min(m.min[k],n);m.max[k]=Math.max(m.max[k],n);
@@ -105,7 +124,7 @@ function mapMeasure(T){
       }
     },budget);
     insist(m.vertices>0,'empty');
-    return {m,points,colours:[...colours].sort()};
+    return {m,chunks,getPoint,colours:[...colours].sort(),sequence};
   }
   function idMap(scene,doc){
     const allowed=new Set(doc.objects.map(x=>x.id));
@@ -115,7 +134,7 @@ function mapMeasure(T){
       const data=o.userData||{};
       let k=data.mapId;
       // Older exports sometimes preserve the ID only at the end of the node name.
-      const name=String(data.name||o.name||'');
+      const name=String(o.name?.includes('#')?o.name:data.name||o.name||'');
       if(!k&&name.includes('#'))k=name.slice(name.lastIndexOf('#')+1);
       if(k){
         if(result.has(k))duplicate=true;
@@ -164,7 +183,7 @@ function mapMeasure(T){
       if(index<previous)report.reordered=true;
       previous=index;
       try{
-        const {m,points,colours}=sample(node,budget);
+        const {m,chunks,getPoint,colours,sequence}=sample(node,budget);
         report.triangles+=m.triangles;
         const tolerance=epsilon(m);
         report.tolerance=Math.max(tolerance,report.tolerance);
@@ -178,11 +197,12 @@ function mapMeasure(T){
           for(const p of basis)error=Math.max(error,distance(position(d,p),vector(...p).applyMatrix4(node.matrixWorld).toArray()));
         }
         if(d.type==='brush'){
-          const dims=d.size||defaults[d.ref]?.[2]||node.userData.size_m;
+          const dims=d.size||defaults[d.ref]?.[2];
           if(dims){
             const e=expectedBrush(d,dims);
             if(m.triangles!==e.triangles)issue('triangles',row,{expected:e.triangles,actual:m.triangles});
-            if(points.length<=5000){
+            if(m.vertices<=5000){
+              const points=Array.from({length:m.vertices},(_,i)=>getPoint(i,[]));
               error=Math.max(error,corners(points,e.points),corners(e.points,points));
               measured=true;
             }
@@ -195,9 +215,12 @@ function mapMeasure(T){
         }
         if(original){
           const ref=sample(original,refBudget);
-          if(!equal(colours,ref.colours))issue('material',row);
+          if(!equal(colours,ref.colours)||!equal(sequence,ref.sequence))issue('material',row);
           if(ref.m.vertices!==m.vertices)issue('topology',row,{expected:ref.m.vertices,actual:m.vertices});
-          else for(let j=0;j<points.length;j++)error=Math.max(error,distance(ref.points[j],points[j]));
+          else for(let j=0;j<chunks.length;j++){
+            const a=chunks[j],b=ref.chunks[j];
+            for(let k=0;k<a.length;k+=3)error=Math.max(error,Math.hypot(a[k]-b[k],a[k+1]-b[k+1],a[k+2]-b[k+2]));
+          }
           const area=Math.abs(ref.m.area-m.area);
           report.maxAreaError=Math.max(report.maxAreaError,area);
           if(area>Math.max(areaTolerance,ref.m.area*2e-5))issue('area',row,{expected:ref.m.area,actual:m.area});

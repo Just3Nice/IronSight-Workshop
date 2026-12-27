@@ -24,10 +24,23 @@ article{display:flex;flex-direction:column;background:#172230;border:1px solid v
 #both{background:var(--bright);color:#0d2824;font-weight:650;border-color:transparent}#both[hidden]{display:none}.warn{color:var(--gold)}
 section{border-top:1px solid var(--line);margin-top:28px;padding-top:16px}footer{font-size:13px;color:var(--dim);overflow-wrap:anywhere}#status{overflow-wrap:anywhere;min-height:23px}
 @media(max-width:670px){body{padding:20px 16px 42px}#grid{grid-template-columns:1fr}article,#target{padding:16px}nav{justify-content:space-between;width:100%}.pick,button{padding:10px 13px}}
+#open-audit{font-size:14px;color:#abf5df;border-color:#377463;background:#193732}
+#qa-dialog{max-height:95dvh;max-width:none;width:min(1090px,96vw);padding:20px 24px 21px;overflow:auto;border-radius:18px;border:1px solid var(--line);background:#101c29;color:var(--light);font-size:14px}
+#qa-dialog::backdrop{background:#060d16bb;backdrop-filter:blur(4px)}#qa-dialog [hidden]{display:none!important}
+#qa-dialog h2{margin:0}#qa-dialog .row{justify-content:start;gap:9px}#qa-dialog button,#qa-dialog .pick{padding:7px 12px;font-size:14px}
+#qa-dialog #qa-exit{margin-left:auto}#qa-dialog p{margin:9px 0 15px;max-width:96ch}#qa-dialog fieldset{border:0;margin:10px 0 4px;padding:0;min-width:0;display:grid;gap:12px}
+#qa-dialog fieldset .row+div{padding-top:10px;border-top:1px solid var(--line)}
+#qa-alert{color:var(--gold);margin-top:12px}#qa-result{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:16px;margin:12px 0}
+#qa-view{display:block;width:100%;height:clamp(220px,39vh,420px);border:1px solid var(--line);border-radius:10px;touch-action:none}
+#qa-dialog #qa-viewbar{margin-top:8px}#qa-dialog #qa-viewbar button{font-size:13px}
+#qa-result>div{min-width:0}#qa-dialog .mm-summary{border:none;margin:0;padding:0}#qa-dialog .mm-values>div{background:#1c2e40}
+#qa-template{max-width:100%}#qa-dialog label input[type=checkbox]{accent-color:var(--bright);vertical-align:middle}
+#qa-dialog #qa-hint,#qa-dialog #qa-limits{font-size:13px;color:var(--dim)}#qa-dialog #qa-limits{margin-bottom:8px}
+@media(max-width:770px){#qa-result{grid-template-columns:minmax(0,1fr)}#qa-dialog{padding:14px}#qa-dialog .row{gap:6px}}
 </style>
 </head>
 <body>
-<header><b>REVIVAL &nbsp; / &nbsp; EDITOR LAB &nbsp; 03</b><nav><a href="Start.html" data-i="scan"></a><select id="language" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></nav></header>
+<header><b>REVIVAL &nbsp; / &nbsp; EDITOR LAB &nbsp; 03</b><nav><button id="open-audit" data-i="verify"></button><a href="Start.html" data-i="scan"></a><select id="language" aria-label="Language"><option>Русский</option><option>English</option><option>Français</option><option>Deutsch</option><option>한국어</option></select></nav></header>
 <h1 data-i="title"></h1><p data-i="intro"></p>
 <div id="target">
 <div class="row"><label class="pick"><span aria-hidden="true">＋</span><span data-i="add"></span><input id="pick" type="file" accept=".zip,.html,.htm" multiple></label><button id="clear" data-i="clear"></button></div>
@@ -40,6 +53,41 @@ section{border-top:1px solid var(--line);margin-top:28px;padding-top:16px}footer
 <p data-i="use"></p>
 <p data-i="privacy"></p></section>
 <footer>Three.js r147 · fflate · MIT &nbsp; / &nbsp; <a href="LAB_RU.md" data-i="manual"></a></footer>
+<dialog id="qa-dialog" aria-labelledby="qa-title">
+  <div class="row"><h2 id="qa-title" data-qa="title"></h2><button id="qa-exit" data-qa="close"></button></div>
+  <p data-qa="local"></p>
+  <fieldset id="qa-actions">
+    <div class="row"><label class="pick"><span data-qa="open"></span><input id="qa-files" type="file" accept=".zip,.glb,.map.json,.json" multiple></label>
+      <span>.map.json + .glb</span><span class="tag" data-qa="size"></span>
+    </div>
+    <div class="row">
+      <strong data-qa="examples"></strong>
+      <button id="qa-demo-group"><span data-qa="group"></span> · XYZ</button>
+      <button id="qa-demo-L">L · 7 m²</button>
+      <button id="qa-demo-cut"><span data-qa="cut"></span> · 2 + 6 m²</button>
+    </div>
+    <div class="row">
+      <label for="qa-template" data-qa="testShape"></label>
+      <select id="qa-template"><option value="" data-qa="none"></option><option value="L">L · 7 m²</option><option value="cut" data-qa="cutTest"></option></select>
+    </div>
+  </fieldset>
+  <output id="qa-alert" role="status"></output>
+  <div id="qa-result" hidden>
+    <div>
+      <div id="qa-stage">
+        <canvas id="qa-view" aria-label="GLB"></canvas>
+        <div id="qa-viewbar" class="row">
+          <button id="qa-reset" data-qa="reset"></button><button id="qa-focus" data-qa="focus" hidden></button>
+          <label><input id="qa-edges" type="checkbox" checked> <span data-qa="edges"></span></label>
+        </div>
+      </div>
+      <p id="qa-hint"></p>
+    </div>
+    <div id="qa-metrics" aria-live="polite"></div>
+  </div>
+  <div class="row"><button id="qa-save" data-qa="save" hidden></button><button id="qa-example" data-qa="download" hidden></button></div>
+  <p id="qa-limits" data-qa="limits"></p>
+</dialog>
 <template id="localCover">
 <style>
 #projName[data-lab-unsaved]::before{content:'● ';color:#f4bd6e}

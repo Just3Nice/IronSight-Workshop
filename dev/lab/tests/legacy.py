@@ -33,7 +33,7 @@ def real_map(browser,model):
         assert not errors,errors
     finally:page.context.close()
 
-def check(b,path,scan=True):
+def check(b,path,scan=True,map_only=False):
     name='Workshop.local.html'
     contents=(p/name).read_text(encoding='utf-8')
     end='\n}\n}\nfunction catalogueView'
@@ -48,6 +48,14 @@ def check(b,path,scan=True):
         assert page.evaluate('!!window.Q'),page.locator('#lab-why').inner_text()
         page.locator('#projName:not(:empty)').wait_for(state='attached')
         print('Archive connected',page.evaluate('Q.LabSkin.catalog().count()'),flush=True)
+        if map_only:
+            page.evaluate("Q.S.res=512")
+            page.evaluate("()=>testLegacyTransfer('acr',0)")
+            model=page.evaluate('window.privateModel')
+            assert not errors,errors
+            page.context.close()
+            real_map(b,model)
+            return
         page.click('#lab-assets')
         result=None
         for i in ([1,2] if scan else []):
@@ -103,18 +111,21 @@ def check(b,path,scan=True):
         for i,key in enumerate(['v-m4a1-turquois-m4acc-m','acr','aug-a3','glock','sa80']):
             result=page.evaluate('([k,i])=>testLegacyTransfer(k,i)',[key,i])
             print('PASS transfer, both sides, A to B to exported project',result,flush=True)
-        real_map(b,page.evaluate('window.privateModel'))
+        model=page.evaluate('window.privateModel')
         assert not errors,errors
-    finally:page.context.close()
+    finally:
+        if not page.is_closed():page.context.close()
+    real_map(b,model)
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--editors',type=Path,required=True)
     ap.add_argument('--catalog',type=Path,nargs='+',required=True)
     ap.add_argument('--skip-scan',action='store_true')
+    ap.add_argument('--map-only',action='store_true')
     args=ap.parse_args()
     with sync_playwright() as pw:
         b=browser_from(pw)
         try:
             make(b,args.editors.resolve())
-            check(b,[i.resolve() for i in args.catalog],not args.skip_scan)
+            check(b,[i.resolve() for i in args.catalog],not args.skip_scan,args.map_only)
         finally:b.close()

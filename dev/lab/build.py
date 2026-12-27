@@ -50,7 +50,17 @@ def bundle():
     if hashlib.sha256(actual).hexdigest()!=checksum or load('NOTICES.txt').strip().encode() not in actual:
         raise RuntimeError('Corrupt vendor package')
     items=['<script type="application/octet-stream" id="engine" data-hash="'+checksum+'">'+pack+'</script>']
-    for name in ('../archive','../../studio/attachments','../../studio/assembly','../../studio/samples','../../studio/map-measure','../../studio/plan-shape','drawing','map-panel','fitting-i18n','fitting-panel','fitting','transfer','transfer-panel','schema','legacy','catalog','labels','shelf','runtime','map','skin','gestures','transform','app'):
+    # Only the three known synthetic ZIPs are embedded as audit demos.
+    for key,expected in {
+        'group':'c5661268bc0f9e416a9ac84b74cd2d8ebf7dd4636a87c7943b6ae2fd5c211e47',
+        'L':'847ede88963666a74627ce01cfe67d803ad053c2aa678cf5fa27f7a726d128c9',
+        'cut':'84c11fdb886d19331ef24c6e5bcd933dd3d8012829794abeabf1746b73042238',
+    }.items():
+        raw=(OUTPUT.parent/'examples'/'map'/(key+'-export.zip')).read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=expected:
+            raise RuntimeError('Unexpected demo ZIP '+key)
+        items.append('<script type="application/octet-stream" id="qa-data-'+key+'">'+base64.b64encode(raw).decode()+'</script>')
+    for name in ('../archive','../../studio/attachments','../../studio/assembly','../../studio/samples','../../studio/map-measure','../../studio/plan-shape','../../studio/read-map-glb','map-audit','drawing','map-panel','fitting-i18n','fitting-panel','fitting','transfer','transfer-panel','schema','legacy','catalog','labels','shelf','runtime','map','skin','gestures','transform','app'):
         text=load(name+'.js')
         if '</script' in text.lower():
             raise ValueError(name)

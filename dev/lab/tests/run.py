@@ -19,7 +19,7 @@ def main():
         try:
             print('Chromium',browser.version,flush=True)
             smoke.make(browser,args.editors.resolve())
-            for name in args.only or ['original','smoke','skin','gestures','render','transfer','assembly','fitting_ui','catalog','shelf','map','geometry','map_ui']:
+            for name in args.only or ['original','smoke','skin','gestures','render','transfer','assembly','fitting_ui','catalog','shelf','map','geometry','map_ui','map_audit']:
                 if name=='smoke':smoke.run(browser)
                 elif name=='original':
                     import before
@@ -28,6 +28,9 @@ def main():
                 elif name=='fitting_ui':
                     import fitting_ui
                     fitting_ui.run(browser)
+                elif name=='map_audit':
+                    import map_audit
+                    map_audit.run(browser)
                 elif name=='map_ui':
                     import map_ui
                     map_ui.run(browser)

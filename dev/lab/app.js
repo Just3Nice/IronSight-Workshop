@@ -1,5 +1,6 @@
 'use strict';
 const ui={
+ verify:'Проверить карту|Check map|Vérifier une carte|Karte prüfen|맵 검사',
  scan:'Поиск и проверка|Find and check files|Recherche et vérification|Dateien prüfen|검색 및 확인',
  title:'Тестовые копии редакторов|Local editor builds|Copies locales des éditeurs|Lokale Editorkopien|편집기 테스트 사본',
  intro:'Выберите Editors.zip с исходными страницами. Сборка выполняется здесь, в браузере. Установка игры и файлы лаунчера останутся без изменений.|Select Editors.zip containing the original pages. Builds run in this browser. Your game and launcher files stay unchanged.|Sélectionnez Editors.zip avec les pages d’origine. Les copies sont créées dans le navigateur. Les fichiers du jeu et du lanceur sont préservés.|Editors.zip mit den Originalseiten auswählen. Die Kopien entstehen im Browser. Spiel und Launcher bleiben unverändert.|원본 페이지가 들어 있는 Editors.zip을 선택하세요. 브라우저에서 사본을 만들며 게임과 런처 파일은 그대로 유지됩니다.',
@@ -11,8 +12,8 @@ const ui={
  privacy:'Копии работают локально и содержат исходный код ваших страниц. Не публикуйте их без разрешения. Отправка и тест в игре остаются в официальном лаунчере. Основной интерфейс редакторов сохранён на английском.|Local copies include your original editor code. Do not publish them without permission. Use the official launcher for submission and in-game tests. Editor controls remain in English.|Les copies locales contiennent le code de vos pages. Ne les publiez pas sans autorisation. Utilisez le lanceur officiel pour les envois et tests en jeu. Les éditeurs restent en anglais.|Die Kopien enthalten den Code Ihrer Seiten. Nur mit Erlaubnis veröffentlichen. Spieltests und Einreichungen erfolgen im offiziellen Launcher. Die Editoren bleiben auf Englisch.|로컬 사본에는 원본 페이지 코드가 포함됩니다. 허가 없이 공개하지 마세요. 제출 및 게임 테스트는 공식 런처에서 진행하세요. 편집기는 기존 영어 UI를 유지합니다.',
  launch:'Как открыть копию|How to open a copy|Ouvrir une copie|Kopie öffnen|사본 열기',
  manual:'Инструкция на русском|Russian guide|Guide en russe|Russische Anleitung|러시아어 안내',
- map:'Поворот группы по трём осям, единый масштаб, проверка перед открытием, согласованный экспорт GLB и проекта.|Rotate groups on three axes, scale uniformly, validate before opening and export matching GLB and project files.|Rotation groupée sur trois axes, échelle uniforme, validation à l’ouverture et export cohérent du GLB et du projet.|Gruppendrehung um drei Achsen, einheitlicher Maßstab, Prüfung vor dem Öffnen und konsistenter GLB- und Projektexport.|그룹 3축 회전, 균일한 배율, 열기 전 검사, GLB와 프로젝트의 일관된 내보내기를 지원합니다.',
- skin:'Экспорт собранной модели, защита истории и масок, точная заливка деталей и сравнение материалов.|Export assembled models, preserve history and masks, fill UV islands and compare materials.|Export du modèle assemblé, historique et masques préservés, remplissage des îlots UV et comparaison des matériaux.|Zusammengebaute Modelle exportieren, Verlauf und Masken schützen, UV-Inseln füllen und Materialien vergleichen.|조립된 모델 내보내기, 기록 및 마스크 보호, UV 아일랜드 채우기, 재질 비교를 지원합니다.',
+ map:'Контур по точкам, разрез блока, поворот группы и измерение реальной геометрии GLB.|Editable outlines, block cuts, group rotation and measurements in the exported GLB.|Contours modifiables, découpe de blocs, rotation de groupe et mesure du GLB exporté.|Bearbeitbare Umrisse, Blockschnitte, Gruppendrehung und Messungen in der GLB-Datei.|윤곽선 편집, 블록 자르기, 그룹 회전 및 GLB 형상 측정',
+ skin:'Примерка прицела, раздельная окраска, перенос слоёв с просмотром обеих сторон и сохранение сборки.|Fit a sight, paint it separately, preview transferred layers on both sides and save the assembly.|Installer une lunette, la peindre séparément, voir les calques transférés sur les deux faces et enregistrer l’ensemble.|Visier anpassen, getrennt bemalen, übertragene Ebenen beidseitig prüfen und die Baugruppe speichern.|조준경 장착 및 개별 도색, 양면 레이어 미리 보기, 조립 상태 저장',
  missing:'Ожидает HTML|Waiting for HTML|En attente du HTML|HTML fehlt|HTML 대기 중',
  matched:'Совпадение SHA-256|SHA-256 match|SHA-256 identique|SHA-256 stimmt überein|SHA-256 일치',
  download:'Скачать|Save|Télécharger|Speichern|저장',
@@ -126,3 +127,5 @@ $('target').ondragover=()=>$('target').classList.add('over');
 $('target').ondragleave=()=>$('target').classList.remove('over');
 $('target').ondrop=e=>{$('target').classList.remove('over');ingest(Array.from(e.dataTransfer.files));};
 render();
+
+launchMapAudit({trigger:$('open-audit'),lang,deps});
