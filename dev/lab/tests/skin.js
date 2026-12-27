@@ -3,6 +3,22 @@ async function testSkin(){
   const {ok,eq,bad,close,files,pack,find,json,glb,makeModel,failExport,race,file,expectReject}=await commonChecks();
   const passed=[];
   const done=label=>{if(bad())throw Error(close());passed.push(label);};
+  {
+    const coverage=makeCanvas(64),gx=coverage.getContext('2d');
+    gx.fillStyle='#000';gx.fillRect(0,0,32,64);gx.fillStyle='#fff';gx.fillRect(32,0,32,64);
+    const probe=Q.newSlot({mask:coverage,baseColor:'#000000'});
+    const fill={type:'fill',visible:true,color:'#ffffff',opacity:1,where:'camo'};
+    probe.layers.push(fill);
+    const cx=makeCanvas(64).getContext('2d',{willReadFrequently:true});
+    const read=()=>{Q.composeTo(probe,cx,64);return [1,62].map(x=>cx.getImageData(x,1,1,1).data[0]);};
+    eq(read(),[0,255],'opaque coverage');
+    fill.where='nocamo';eq(read(),[255,0],'complement');
+    gx.clearRect(32,0,32,64);
+    ok(LabSkin.coverage(coverage)===coverage,'authored alpha was changed');
+    gx.fillStyle='#000';gx.fillRect(0,0,64,64);ok(!LabSkin.coverage(coverage),'empty mask');
+    probe.mat.dispose();probe.tex.dispose();
+    done('opaque grayscale coverage and complement, existing alpha, empty mask');
+  }
   const model=await makeModel();
   S.res=128;
   await LabSkin.replace('import',{file:new File([model],'Metal-Facet.glb')});

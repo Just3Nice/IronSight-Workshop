@@ -19,11 +19,14 @@ def main():
         try:
             print('Chromium',browser.version,flush=True)
             smoke.make(browser,args.editors.resolve())
-            for name in args.only or ['original','smoke','skin','gestures','render','catalog','shelf','map']:
+            for name in args.only or ['original','smoke','skin','gestures','render','assembly','fitting_ui','catalog','shelf','map']:
                 if name=='smoke':smoke.run(browser)
                 elif name=='original':
                     import before
                     before.check(browser,args.editors)
+                elif name=='fitting_ui':
+                    import fitting_ui
+                    fitting_ui.run(browser)
                 elif name=='shelf':
                     for kind in ['skin','map']:shelftest.run(browser,kind)
                 elif name=='catalog':

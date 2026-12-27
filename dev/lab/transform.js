@@ -64,7 +64,7 @@ function transform(kind,source){
       'const M={addSlot:null},slot=()=>S.slots[S.cur];',
       'function meshes(){const ms=[];holder.traverse(m=>{if(m.isMesh&&!m.userData.overlay)ms.push(m);});return ms;}',
       'function syncUvTris(){}',
-      get(684,695),
+      get(684,695).replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
       get(885),get(886).replace('if (!meta) return;',"Local.need(meta,'asset');"),
       get(889).replace('fetch(','Local.read('),
       "LabSkin.checkGame(g,S.res);",
@@ -77,7 +77,7 @@ function transform(kind,source){
       get(2676,2686),
       'return {loadGun,importModel,applyGeoDoc,added:()=>M.addSlot};}'
     ].join('\n');
-    one(638,get(638)+'\n'+scope+'\n'+skinTools.toString()+'\n'+skinGestures.toString()+'\nconst LabInput=skinGestures(),LabSkin=skinTools();');
+    one(638,get(638)+'\n'+scope+'\n'+skinTools.toString()+'\n'+skinGestures.toString()+'\nlet Fitting=null;const LabInput=skinGestures(),LabSkin=skinTools();\n'+nativeFitting.toString());
     change(1234,'null, d.name','null, Local.printed(d.name)');
     one(1281,"  if(!s){box.append(el('p','empty',Local.word('pickFirst')));return;}");
     one(1297,"  if(!S.slots.length){b.append(el('p','empty',Local.word('pickFirst')));return;}");
@@ -91,10 +91,15 @@ function transform(kind,source){
     one(1446,"  $('#libq').placeholder=Local.word('libq');");
     one(1452,"  if(!src.length){box.append(el('p','empty',Local.word('openLib')));return;}");
     one(1472,"  if(!GUNS.length){box.append(el('p','empty',Local.word('openLib')));return;}");
+    change(691,'o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)');
     one(657,'function loadImg(src){return LabSkin.picture(src);}');
     range(1433,1443,'async function modelDoc(meta){return LabSkin.packed(meta);}');
     change(1943,'"Loading the library…"',"Local.t('noLib')");
     for(const n of [673,829])change(n,'fetch(','Local.read(');
+    // Keep temporary texture composition on one Canvas backend across resizes.
+    for(const i of [698,774])change(i,'getContext("2d")','getContext("2d",{willReadFrequently:true})');
+    change(789,'S.slots.some(s => s.layers.some(animOf))','(S.slots.some(s=>s.layers.some(animOf))||Fitting?.backgroundMotion())');
+    one(794,'  Fitting?.backgroundMotion(true);'+get(794));
     one(807,"const cloneLayers=s=>s.layers.map(l=>l.anim?{...l,anim:{...l.anim}}:{...l});");
     one(808,'function pushHist(e){LabInput.record(e);}');
     change(809,'kind: "props"','fx:S.fx,kind:"props"');
@@ -121,7 +126,10 @@ function transform(kind,source){
     change(1330,'S.imgs.get(c.img).src','Local.asset(S.imgs.get(c.img)?.src)');
     range(1412,1417,'function setRes(r){LabInput.setSize(r);}\nfunction resizeTargets(r){S.res=r;\n'+get(1414,1415)+'\n}');
     range(1853,1857,'function autosave(){LabInput.autosave();}');
-    one(2706,get(2706)+'\nLabInput.bind();Local.setup(LabSkin.catalog());');
+    one(2706,get(2706)+'\nLabInput.bind();Local.setup(LabSkin.catalog());Fitting=nativeFitting();');
+    one(1986,get(1986)+" if(Fitting?.active())return toast(Fitting.word('returnFirst'));");
+    one(1036,get(1036)+" Fitting?.toolChanged(t);");
+    change(1300,'uvFit();','uvFit(); Fitting?.highlight(i); Fitting?.sync();');
     one(1485,'function hasWork(){return Boolean(S.model&&(S.dirty||S.model.edited||S.slots.some(s=>s.layers.length>1)));}');
     range(1492,1494,'  copyskin: LabSkin.copy,pasteskin: LabSkin.paste,');
     range(1553,1562,'function studioShot(){return LabSkin.pictureOfScene(true);}');
@@ -166,7 +174,7 @@ async function makePage(kind,source,language,library,reader){
   const {ui,js}=transform(kind,new TextDecoder('utf-8',{fatal:true}).decode(source));
   const tag=code=>'<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</'+'script>';
   const meta='<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src blob: data:; connect-src blob: data:; worker-src blob:; form-action \'none\'; base-uri \'none\'; object-src \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1">';
-  const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
+  const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+legacyPacks.toString()+'\n'+legacyModels.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
   const cover=document.getElementById('localCover').innerHTML.replace('@@NAME@@',origins[kind].title);
-  return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+tag(app)+'\n</body></html>';
+  return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+(kind==='skin'?tag(assemblyArchive.toString()+'\n'+workshopSamples.toString()+'\n'+fittingLanguage.toString()+'\n'+fittingPanel.toString()):'')+tag(app)+'\n</body></html>';
 }

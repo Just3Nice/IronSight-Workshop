@@ -15,7 +15,7 @@ function skinTools(){
   }
   function arrive(prev){
     cursor=prev?.cursor??revision;
-    if(S.model&&prev)S.model.edited=prev.edited;
+    if(S.model&&prev&&!Fitting?.active())S.model.edited=prev.edited;
     displayDirty();
   }
   function cancelModel(entry){
@@ -46,34 +46,59 @@ function skinTools(){
   }
   function mark(entry){
     provisional=entry?.kind==='model'?{entry,hist:S.hist.slice(),fut:S.fut.slice()}:null;
-    if(entry)destinations.set(entry,point());
+    if(entry){destinations.set(entry,point());Fitting?.identify(entry);}
     cursor=++revision;displayDirty();
   }
   function track(back){
     const from=back?S.hist:S.fut,to=back?S.fut:S.hist;
     if(!from.length||LabInput.active()||loading)return;
     const entry=from.at(-1);
-    if(!S.slots.some(s=>s.id===entry.slot))return toast(t('history'));
+    if(Fitting&&!Fitting.address(entry))return toast(t('history'));
+    if(entry.kind!=='assembly'&&!S.slots.some(s=>s.id===entry.slot))return toast(t('history'));
     const exploded=EX.t;
     if(entry.kind==='model')exReset();
     const before=point();
     let now;
-    try{now=applyState(entry);}
+    try{now=entry.kind==='assembly'?Fitting.restore(entry):applyState(entry);}
     catch{toast(t('history'));}
     finally{if(entry.kind==='model'&&exploded&&!M.on)setExplode(exploded);}
     if(!now)return toast(t('history'));
-    from.pop();to.push(now);LabInput.trim(back);
+    Fitting?.identify(now,entry);from.pop();to.push(now);LabInput.trim(back);
     provisional=null;destinations.set(now,before);
-    revision++;arrive(destinations.get(entry));afterHist(entry);say(back?'Undo':'Redo');
+    revision++;arrive(destinations.get(entry));afterHist(entry);Fitting?.sync();say(back?'Undo':'Redo');
   }
-  function check(doc){
+  // Grayscale masks (notably legacy JPEGs) are opaque. destination-in uses
+  // alpha only. Preserve existing alpha, translate *only* a monochrome map
+  // and refuse to advertise flat or ambiguous maps as selective coverage.
+  function coverage(src){
+    if(!src)return null;
+    const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;
+    need(w>0&&h>0&&w*h<=16777216,'large');
+    const cv=makeCanvas(w,h),x=cv.getContext('2d',{willReadFrequently:true});
+    x.drawImage(src,0,0);
+    const im=x.getImageData(0,0,w,h),p=im.data;
+    let alpha=false,gray=true,min=255,max=0;
+    for(let i=0;i<p.length;i+=4){
+      if(p[i+3]!==255)alpha=true;
+      if(Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])>2)gray=false;
+      min=Math.min(min,p[i]);max=Math.max(max,p[i]);
+    }
+    if(alpha)return src;
+    if(!gray||min===max)return null;
+    for(let i=0;i<p.length;i+=4){
+      p[i+3]=p[i];p[i]=p[i+1]=p[i+2]=255;
+    }
+    x.putImageData(im,0,0);return cv;
+  }
+  function check(doc,layersOnly=false){
     const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
     need(doc&&doc.format==='ironsight-skin'&&doc.version===1&&doc.model);
     need(Array.isArray(doc.slots)&&doc.slots.length>0&&doc.slots.length<=256);
     const res=doc.res??S.res;
     need(Number.isInteger(res)&&res>0&&res<=4096,'large');
     if(doc.model.kind==='game'){
-      need([...GUNS,...ALT,...ATT].some(g=>g.id===doc.model.id),'asset');
+      need(typeof doc.model.id==='string'&&doc.model.id.length&&doc.model.id.length<=512);
+      if(!layersOnly)need([...GUNS,...ALT,...ATT].some(g=>g.id===doc.model.id),'asset');
     }else{
       need(doc.model.kind==='import'&&typeof doc.model.glb==='string'&&doc.model.glb.length<=140*1048576,'glb');
     }
@@ -86,6 +111,21 @@ function skinTools(){
       for(const layer of s.layers){
         need(layer&&typeof layer.type==='string'&&has(KINDS,layer.type)&&typeof layer.id==='string'&&layer.id.length>0&&!ids.has(layer.id));
         if(layer.type==='paint')need(typeof layer.canvas==='string','asset');
+        need(['all','camo','nocamo'].includes(layer.where??'all'));
+        if(layer.blend!=null)need(BLENDS.some(b=>b[0]===layer.blend));
+        if(layer.type==='gradient'){
+          const validator=tmpx.createLinearGradient(0,0,1,0);
+          for(const c of [layer.c1,layer.c2]){
+            need(typeof c==='string'&&c.length<=512);
+            try{validator.addColorStop(0,c);}catch{need(false);}
+          }
+        }
+        for(const k of ['bright','tintAmt','ox','oy','x','y','size','angle','scale','rot','amount'])
+          if(layer[k]!=null)need(Number.isFinite(layer[k]));
+        if(layer.anim){
+          need(ANIMS.some(a=>a[0]===layer.anim.type));
+          for(const k of ['dir','speed','amount'])if(layer.anim[k]!=null)need(Number.isFinite(layer.anim[k]));
+        }
         ids.add(layer.id);
         if(layer.opacity!==undefined)need(Number.isFinite(layer.opacity)&&layer.opacity>=0&&layer.opacity<=1);
         if(layer.img||['image','sticker','camo'].includes(layer.type)){
@@ -140,7 +180,8 @@ function skinTools(){
       if(layer.img&&!mapped.has(layer.img)){
         const source=doc.imgs[layer.img];
         need(typeof source.src==='string'&&/^(?:camos\/|data:image\/)/i.test(source.src),'asset');
-        const key='im'+st.seq++;
+        let key=layer.img;
+        if(st.imgs.has(key)&&st.imgs.get(key).src!==source.src)key='im'+st.seq++;
         const img=await loadImg(source.src);
         st.imgs.set(key,{img,src:source.src,name:source.name||'image'});mapped.set(layer.img,key);
       }
@@ -152,6 +193,7 @@ function skinTools(){
       for(const k of ['finish','rough','metal','nstr'])if(d[k]!=null)s[k]=d[k];
       const layers=[];
       for(const layer of d.layers){
+        if(['camo','nocamo'].includes(layer.where)&&!s.mask)need(false,'missingMask');
         const copy={...layer};
         if(layer.anim)copy.anim={...layer.anim};
         if(copy.img)copy.img=mapped.get(copy.img);
@@ -164,18 +206,16 @@ function skinTools(){
     st.fx=doc.fx||null;
     st.model.name=doc.model.name||st.model.name;
   }
-  async function replace(mode,arg,keep=null){
-    need(!loading&&!LabInput.active()&&!M.edit,'busy');
-    const current=S.model,stamp=revision;
-    loading=true;
+  const sources=new WeakMap();
+  async function stage(mode,arg,keep=null,size=null){
     const root=new THREE.Group();
-    let committed=false,st=null;
-    busy('…');
+    let st=null;
     try{
       if(camoReady)await camoReady;
       const doc=mode==='file'?await Local.project(arg,'skin'):mode==='project'?arg:null;
-      const res=doc?check(doc):S.res;
+      const res=doc?check(doc):size??S.res;
       let seq=S.seq;
+      if(doc)for(const id of Object.keys(doc.imgs||{}))if(/^im\d{1,12}$/.test(id))seq=Math.max(seq,Number(id.slice(2))+1);
       if(doc)for(const slot of doc.slots)for(const layer of slot.layers)if(/^l\d{1,12}$/.test(layer.id))seq=Math.max(seq,Number(layer.id.slice(1))+1);
       const images=new Map();
       for(const e of CAMOS)if(S.imgs.has(e.img))images.set(e.img,S.imgs.get(e.img));
@@ -190,6 +230,32 @@ function skinTools(){
       need(st.model&&st.slots.length&&root.children.length,'asset');
       if(doc)await readLayers(doc,st,draft);
       cleanDraft(st);
+      if(doc&&Local.original(doc))sources.set(st.model,Local.original(doc));
+      return {root,st,added:draft.added()};
+    }catch(err){
+      if(st)release(root,st.slots);
+      throw err;
+    }
+  }
+  function journal(){return {cursor,checkpoint};}
+  function adopt(ids){
+    provisional=null;revision++;
+    cursor=ids?.cursor??revision;checkpoint=ids?.checkpoint??cursor;
+    displayDirty();
+  }
+  function confirmWritten(at){
+    checkpoint=at;displayDirty();
+  }
+  async function replace(mode,arg,keep=null){
+    if(Fitting?.active())throw Error(Fitting.word('returnFirst'));
+    need(!loading&&!LabInput.active()&&!M.edit,'busy');
+    const current=S.model,stamp=revision;
+    loading=true;
+    let committed=false;busy('…');
+    let ready;
+    try{
+      ready=await stage(mode,arg,keep);
+      const {root,st,added}=ready;
       need(S.model===current&&revision===stamp&&!LabInput.active()&&!M.edit,'change');
       // All asynchronous preparation finished. Only now touch the live model.
       const before={...S},children=[...holder.children],offset=holder.position.clone();
@@ -199,7 +265,7 @@ function skinTools(){
       try{
         for(const c of children)priorRoot.add(c);
         for(const c of [...root.children])holder.add(c);
-        M.addSlot=draft.added();
+        M.addSlot=added;
         Object.assign(S,st,{light:before.light,hist:[],fut:[],dirty:false});
         syncUvTris();frame();recomposeAll();renderAll();historyUI();
         $('#projName').textContent=S.model.name;
@@ -222,7 +288,7 @@ function skinTools(){
       if(mode!=='project')toast('✓ '+S.model.name);
       return true;
     }finally{
-      if(st&&!committed)release(root,st.slots);
+      if(ready&&!committed)release(ready.root,ready.st.slots);
       loading=false;busy(false);
     }
   }
@@ -238,6 +304,7 @@ function skinTools(){
     return text;
   }
   async function saveNow(){
+    if(Fitting?.active())return Fitting.save();
     if(!S.model||!S.slots.length)return toast(t('bad'));
     if(saving||loading||LabInput.active())return toast(t('busy'));
     saving=true;
@@ -306,6 +373,9 @@ function skinTools(){
         }
       }
       holder.updateMatrixWorld(true);
+      // A single-object export must never bake the fit, including non-uniform
+      // scale, into the detached optic. Keep its native model coordinates.
+      const native=Fitting?.active()?S.model.root.parent.matrixWorld.clone().invert():null;
       for(const [i,m] of visible.entries()){
         need(!m.isSkinnedMesh&&!m.isInstancedMesh,'geometry');
         const g=m.geometry.clone();gc.add(g);
@@ -315,7 +385,7 @@ function skinTools(){
         function add(geo,mat,part){
           const mesh=new THREE.Mesh(geo,mat);
           mesh.name=(m.name||'part_'+(i+1))+part;mesh.matrixAutoUpdate=false;
-          mesh.matrix.copy(m.matrixWorld);mesh.matrixWorld.copy(m.matrixWorld);
+          mesh.matrix.copy(m.matrixWorld);if(native)mesh.matrix.premultiply(native);mesh.matrixWorld.copy(mesh.matrix);
           mesh.matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);
           root.add(mesh);
         }
@@ -346,6 +416,7 @@ function skinTools(){
     return new Uint8Array(await p.arrayBuffer());
   }
   async function exportCurrent(zip){
+    if(Fitting?.active()&&!confirm(Fitting.word('single')))return;
     if(writing||loading||LabInput.active())return toast(t('busy'));
     if(!S.model||!S.slots.length)return toast(t('bad'));
     writing=true;let frozen;
@@ -430,7 +501,9 @@ function skinTools(){
     }
   }
   async function flatExport(f,label){
+    if(Fitting?.active())return info(label,[Fitting.word('single'),t('flatWarning')]);
     if(loading||saving||writing||LabInput.active())return toast(t('busy'));
+    if(S.model?.id?.startsWith('legacy-'))return info(t('legacy'),[t('localOnly')]);
     if(!confirm(label+'\n'+t('flatWarning')))return;
     writing=true;
     try{await f();}
@@ -438,6 +511,7 @@ function skinTools(){
     finally{writing=false;}
   }
   function compare(){
+    if(Fitting?.active())Fitting.updateMatrix();
     if(!CMP.on||!S.slots.length)return renderer.render(scene,cam);
     const ms=meshes(),old=ms.map(m=>m.material),byMat=new Map();
     const prevRect=renderer.getScissor(new THREE.Vector4()).clone();
@@ -610,11 +684,11 @@ function skinTools(){
   function catalog(){
     const all=()=>[...GUNS,...ALT,...ATT];
     return {
-      ready:()=>!!(S.model&&S.slots.length&&!loading&&!LabInput.active()),
+      ready:()=>!!(!Fitting?.active()&&S.model&&S.slots.length&&!loading&&!LabInput.active()),
       name:()=>S.model?.name||'',
       snapshot:()=>saveText(),
       thumbnail(){try{return Local.preview(renderer,scene,cam,canvas,[mg,tc]);}finally{dirty();}},
-      proceed:()=>!S.dirty||confirm(t('current')),
+      proceed:()=>!Fitting?.active()&&(!S.dirty||confirm(t('current'))),
       open:f=>attempt('file',f),
       count:()=>GUNS.length+ALT.length+ATT.length,
       list(){
@@ -642,5 +716,6 @@ function skinTools(){
       }
     };
   }
-  return {pictureOfScene,votingPicture,flatExport,checkGame,picture,packed,catalog,loading:()=>loading,mark,cancelModel,copy,paste,track,check,replace,attempt,saveNow,snapshot,positions,exportCurrent,compare,rebuildUV,islands,hitInfo,area};
+  return {stage,coverage,journal,adopt,saveText,confirmWritten,release,source:m=>sources.get(m),stamp:()=>revision,
+    occupied:()=>loading||saving||writing,pictureOfScene,votingPicture,flatExport,checkGame,picture,packed,catalog,loading:()=>loading,mark,cancelModel,copy,paste,track,check,replace,attempt,saveNow,snapshot,positions,exportCurrent,compare,rebuildUV,islands,hitInfo,area};
 }

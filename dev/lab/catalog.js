@@ -38,6 +38,7 @@ function catalogueView(spec){
   });
   call.title=t('library');byId('tSave').before(call);
   const add=button(row,t('folder'),'lab-add',connect);
+  const legacy=spec.legacyButton(row,'lab-legacy');
   const scan=button(row,t('scan'),'lab-scan',start);
   const cancel=button(row,t('stop'),'lab-stop',()=>{stop=true;cancel.disabled=true;});
   const report=button(row,t('report'),'lab-report',async()=>{
@@ -50,7 +51,7 @@ function catalogueView(spec){
   function draw(){
     const n=adapter.count();
     explanation.textContent=n?t(kind==='skin'?'inspectSkin':'inspectMap'):t('catalog')+' · '+source.indicator;
-    add.hidden=running||source.connected();
+    add.hidden=running||source.connected();if(legacy)legacy.hidden=add.hidden;
     exit.hidden=cancel.hidden=false;cancel.hidden=!running;cancel.disabled=stop;
     scan.hidden=running||!n;report.hidden=running||!result;
     exit.hidden=running;

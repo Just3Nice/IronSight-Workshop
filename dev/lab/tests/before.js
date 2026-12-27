@@ -13,6 +13,15 @@ window.before=async()=>{
   const buf=await exportGlbBuf(root);
   const load=async()=>{await importModel(new File([buf],'Metal-Facet.glb'));S.dirty=false;};
   await load();
+  // The old bundles use opaque, grayscale coverage images. Compositing
+  // destination-in directly ignores black and white whenever both are opaque.
+  const coverage=makeCanvas(64),gx=coverage.getContext('2d');
+  gx.fillStyle='#000';gx.fillRect(0,0,32,64);gx.fillStyle='#fff';gx.fillRect(32,0,32,64);
+  const probe=newSlot({mask:coverage,baseColor:'#000000'});
+  probe.layers.push({type:'fill',visible:true,color:'#ffffff',opacity:1,where:'camo'});
+  const cx=makeCanvas(64).getContext('2d');composeTo(probe,cx,64);
+  assert(cx.getImageData(1,1,1,1).data[0]===255&&cx.getImageData(62,1,1,1).data[0]===255,'opaque mask paints both halves');
+  probe.tex.dispose();probe.mat.dispose();
   const original=S.model;
   assert(inTri(.95,.95,[.1,.1,.1,.1,.1,.1]),'A05 flat UV counted');
   setTool('paint');

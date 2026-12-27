@@ -3,6 +3,14 @@ function offlineShell(kind,language,launch){
   'use strict';
   const strings={
     flatWarning:'В этом формате нет редактируемых слоёв, масок, геометрии и примерки модулей. В файл голосования войдёт только первая текстура. Сохраните проект и сборку отдельно. Продолжить?|Editable layers, masks, geometry and module placements are omitted. Voting uses only the first texture. Save the project and assembly separately. Continue?|Ce format ne conserve ni les calques modifiables, ni les masques, ni la géométrie, ni le montage. Le vote reprend seulement la première texture. Enregistrez le projet et le montage séparément. Continuer ?|Ebenen, Masken, Geometrie und Modulpositionen werden nicht übernommen. Für die Abstimmung wird nur die erste Textur verwendet. Projekt und Montage separat speichern. Fortfahren?|이 형식에는 편집 가능한 레이어, 마스크, 형상 및 모듈 배치 정보가 저장되지 않습니다. 투표에는 첫 번째 텍스처만 사용됩니다. 프로젝트와 조립 파일을 따로 저장하세요. 계속할까요?',
+    mount:'Верхние модули и оптика|Top mounts and sights|Supports supérieurs et optiques|Obere Aufsätze und Optiken|상부 장착물 및 조준기',
+    sound:'Глушители|Suppressors|Silencieux|Schalldämpfer|소음기',
+    lower:'Нижние модули|Underbarrel items|Accessoires inférieurs|Untere Aufsätze|하부 장착물',
+    misc:'Другие детали|Other parts|Autres pièces|Weitere Teile|기타 부품',
+    charm:'Брелоки|Charms|Porte-bonheur|Anhänger|장식',
+    drone:'Дроны|Drones|Drones|Drohnen|드론',
+    legacy:'Старый каталог|Legacy catalogue|Ancien catalogue|Früherer Katalog|이전 카탈로그',
+    localOnly:'Эта копия подходит для примерки и локального экспорта. У неё нет подтверждённой привязки к игровой модели.|This copy supports fitting and local export. No in-game model link has been verified.|Utilisez cette copie pour les essais et les exports locaux. Le lien au modèle du jeu reste à vérifier.|Diese Kopie eignet sich zur Anprobe und zum lokalen Export. Eine Zuordnung zum Spielmodell ist nicht bestätigt.|이 사본은 장착 미리 보기와 로컬 내보내기에 사용할 수 있습니다. 게임 모델과의 연결은 확인되지 않았습니다.',
     shelf:'Мои проекты|My projects|Mes projets|Meine Projekte|내 프로젝트',
     storeNote:'Копии хранятся в этом браузере. Для переноса на другой ПК или перед очисткой данных сохраните ZIP. Для игровых моделей нужна соответствующая папка ресурсов.|Copies are kept in this browser. Back them up as a ZIP before clearing browser data or moving to another PC. Game models need their matching asset folder.|Les copies restent dans ce navigateur. Enregistrez un ZIP avant d’effacer les données ou de changer de PC. Les modèles du jeu nécessitent le dossier de ressources correspondant.|Kopien liegen in diesem Browser. Vor einem PC-Wechsel oder dem Löschen der Browserdaten als ZIP sichern. Spielmodelle brauchen den passenden Ressourcenordner.|사본은 이 브라우저에 저장됩니다. 브라우저 데이터를 지우거나 PC를 옮기기 전에 ZIP으로 백업하세요. 게임 모델에는 해당 리소스 폴더가 필요합니다.',
     newCopy:'Сохранить копию|Save a copy|Enregistrer une copie|Kopie speichern|사본 저장',
@@ -58,6 +66,7 @@ function offlineShell(kind,language,launch){
     saveFile:'Сохраните проект в файл|Save the project to a file|Enregistrez le projet dans un fichier|Projekt in Datei speichern|프로젝트를 파일에 저장하세요',
     history:'Этот шаг недоступен. История сохранена.|This step is unavailable. The history is intact.|Cette étape est indisponible. L’historique est conservé.|Dieser Schritt ist nicht verfügbar. Der Verlauf bleibt erhalten.|이 단계를 적용할 수 없습니다. 기록은 유지됩니다.',
     large:'Слишком большой объём данных для операции|Too much data for this operation|Trop de données pour cette opération|Zu viele Daten für diesen Vorgang|작업할 데이터가 너무 많습니다',
+    missingMask:'У слоя задана область камуфляжа, но в этой модели нет подходящей маски. Проверьте исходный каталог.|A layer requires a camo mask unavailable on this model. Check the source catalogue.|Un calque requiert un masque de camouflage absent de ce modèle. Vérifiez le catalogue d’origine.|Für eine Ebene fehlt die Tarnmaske des Modells. Prüfen Sie den ursprünglichen Katalog.|레이어에 필요한 위장 마스크가 이 모델에 없습니다. 원본 카탈로그를 확인하세요.',
     geometry:'Не удалось получить собранную геометрию. Верните разборку на 0%.|Cannot retrieve assembled geometry. Set Explode to 0%.|Géométrie assemblée indisponible. Réglez la vue éclatée sur 0 %.|Zusammengebaute Geometrie fehlt. Explosionsansicht auf 0 % setzen.|조립된 형상을 찾을 수 없습니다. 분해 보기를 0%로 설정하세요.',
     glb:'Не удалось подготовить GLB. Неполный ZIP не сохранён.|GLB failed. No incomplete ZIP was saved.|Échec GLB. Aucun ZIP incomplet n’a été enregistré.|GLB fehlgeschlagen. Kein unvollständiges ZIP gespeichert.|GLB를 만들 수 없어 불완전한 ZIP은 저장하지 않았습니다.',
     pin:'Фиксация при изменении размера|Keep fixed while resizing|Ancrage du redimensionnement|Beim Skalieren fixieren|크기 조절 시 고정할 위치',
@@ -71,6 +80,7 @@ function offlineShell(kind,language,launch){
   };
   const t=k=>(strings[k]||strings.bad).split('|')[language];
   const el=k=>document.getElementById('lab-'+k);
+  const originals=new WeakMap();
   const index=new Map(),urls=new Map();
   const indicator=kind==='map'?'models/catalog.json':'data/catalog.json';
   const name=x=>String(x).replace(/^\.?\//,'').toLowerCase();
@@ -88,6 +98,7 @@ function offlineShell(kind,language,launch){
   }
   async function read(path){
     const f=index.get(name(path));
+    if(typeof f==='function')return f();
     return f?new Response(f,{status:200}):new Response('{}',{status:404});
   }
   async function save(filename,data,notify){
@@ -128,7 +139,7 @@ function offlineShell(kind,language,launch){
       need(file.size>0&&file.size<=cap,'large');
       bytes=await file.arrayBuffer();
     }
-    try{return Revival.parseText(text.decode(bytes));}catch{throw Error(t('bad'));}
+    try{const raw=text.decode(bytes),doc=Revival.parseText(raw);if(kind==='skin')originals.set(doc,raw);return doc;}catch{throw Error(t('bad'));}
   }
   function validGlb(buf,embedded=false){
     need(buf instanceof ArrayBuffer&&buf.byteLength>=24,'glb');
@@ -164,7 +175,7 @@ function offlineShell(kind,language,launch){
   function setup(controller){
     adapter=controller;
     projectShelf({kind,t,save,project,need,safeName},adapter);
-    page=catalogueView({t,kind,adapter,save,source:{indicator,connected:()=>index.size>0},connect:()=>el('files').click()});
+    page=catalogueView({t,kind,adapter,save,legacyButton,source:{indicator,connected:()=>index.size>0},connect:()=>el('files').click()});
   }
   function preview(renderer,scene,cam,canvas,ignore){
     const thumb=document.createElement('canvas');thumb.width=256;thumb.height=144;
@@ -186,7 +197,7 @@ function offlineShell(kind,language,launch){
       renderer.setScissor(rect);renderer.setScissorTest(clip);renderer.setViewport(view);
     }
   }
-  const api={t,read,asset,save,project,need,validGlb,glbOf,safeName,setup,preview};
+  const api={t,original:x=>originals.get(x),locale:()=>language,read,asset,save,project,need,validGlb,glbOf,safeName,setup,preview};
   let started=false;
   function go(){
     if(started)return;
@@ -205,13 +216,40 @@ function offlineShell(kind,language,launch){
     for(const k of ['folder','start','local','hint'])el(k).textContent=t(k);
     el('note').textContent=t(kind);el('cover').setAttribute('aria-label',t('local'));
     el('why').textContent='';
+    if(launcher)launcher.textContent=t('legacy')+' · ZIP / JS';
   }
+  let importing=false;
+  const legacy=document.createElement('input');
+  legacy.type='file';legacy.accept='.zip,.js';legacy.multiple=true;legacy.hidden=true;legacy.id='lab-guns-file';
+  document.body.append(legacy);
+  function legacyButton(host,id){
+    if(kind!=='skin')return;
+    const button=document.createElement('button');button.type='button';button.id=id;
+    button.textContent=t('legacy')+' · ZIP / JS';button.title='guns.zip + opt90.js + gallery90.js';button.onclick=()=>legacy.click();host.append(button);
+    return button;
+  }
+  const launcher=legacyButton(el('actions'),'lab-guns');
+  legacy.onchange=async()=>{
+    const files=Array.from(legacy.files);legacy.value='';
+    if(!files.length||importing||index.size)return;
+    importing=true;
+    const progress=message=>started?page?.update(message):el('why').textContent=message;
+    el('start').disabled=legacy.disabled=el('files').disabled=launcher.disabled=true;
+    try{
+      const list=await legacyPacks(files,(n,j)=>progress(t('legacy')+' · '+n+' / '+j),api);
+      for(const [path,data] of list)index.set(path,data);
+      if(started){await adapter.refresh();page?.update(t('localOnly'));}
+      else go();
+    }catch{progress(t('catalog')+' · guns.zip / opt90.js / gallery90.js');}
+    finally{importing=el('start').disabled=legacy.disabled=el('files').disabled=launcher.disabled=false;}
+  };
   const selector=el('locale');
   selector.selectedIndex=language;
   selector.onchange=()=>{language=selector.selectedIndex;title();};
   title();
   el('start').onclick=go;
   el('files').onchange=async e=>{
+    if(importing)return;
     const files=Array.from(e.target.files);e.target.value='';
     const full=f=>f.webkitRelativePath.toLowerCase().replaceAll('\\','/');
     const catalogs=files.filter(f=>full(f).endsWith('/'+indicator)&&!/(?:^|\/)(?:profiles?|cache|webview2|accounts?|cookies?|user data|logs?|\.git|node_modules)(?:\/|$)/i.test(full(f)));

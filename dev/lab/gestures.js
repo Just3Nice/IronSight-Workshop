@@ -3,7 +3,7 @@
 function skinGestures(){
   const TILE=64,HISTORY=128*1048576;
   let pending=null,pointer=null,deferred=false;
-  const active=()=>!!(stroke||armed||uvDrag||M.modal||tc.dragging||gz);
+  const active=()=>!!(Fitting?.locked()||stroke||armed||uvDrag||M.modal||tc.dragging||gz);
   function target(create){
     const state={before:null};
     pending=state;
@@ -43,7 +43,7 @@ function skinGestures(){
   function record(entry){
     if(pending){pending.before=entry;return;}
     LabSkin.mark(entry);S.hist.push(entry);S.fut.length=0;
-    trim();historyUI();scheduleSave();
+    trim();Fitting?.prune();historyUI();scheduleSave();
   }
   function start(T,s){
     stroke={s,L:T.L,c:T.c,field:T.field,created:T.created,tiles:new Map(),last:null,lastM:null,n:0};
@@ -171,6 +171,7 @@ function skinGestures(){
     return current;
   }
   function autosave(){
+    if(Fitting?.active()){$('#saved').textContent='· '+Fitting.word('session');return;}
     if(active()||LabSkin.loading()){deferred=true;scheduleSave();return;}
     deferred=false;
     const status=$('#saved');

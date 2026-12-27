@@ -50,7 +50,7 @@ def bundle():
     if hashlib.sha256(actual).hexdigest()!=checksum or load('NOTICES.txt').strip().encode() not in actual:
         raise RuntimeError('Corrupt vendor package')
     items=['<script type="application/octet-stream" id="engine" data-hash="'+checksum+'">'+pack+'</script>']
-    for name in ('../archive','../../studio/attachments','schema','catalog','labels','shelf','runtime','map','skin','gestures','transform','app'):
+    for name in ('../archive','../../studio/attachments','../../studio/assembly','../../studio/samples','fitting-i18n','fitting-panel','fitting','schema','legacy','catalog','labels','shelf','runtime','map','skin','gestures','transform','app'):
         text=load(name+'.js')
         if '</script' in text.lower():
             raise ValueError(name)

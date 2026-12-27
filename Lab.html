@@ -424,6 +424,1225 @@ if(typeof module==='object'&&module.exports)module.exports=api;
 else Object.assign(root.Revival??={},{A:api,parseText});
 })(globalThis);
 </script>
+<script id="assembly">
+// Versioned local package. Placement v1 stays strict. Asset association, UI state
+// and native editable skins live in separate members with exact content hashes.
+function assemblyArchive(Revival,Archive,zipSync){
+  'use strict';
+  const {A,parseText}=Revival,enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
+  const MiB=1048576,cap=320*MiB;
+  const fail=code=>{throw Object.assign(Error(code),{code});};
+  const check=(ok,code='invalid')=>{if(!ok)fail(code);};
+  const record=(x,keys)=>check(!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k)));
+  const id=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(s);
+  const hash=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
+  const triple=v=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e7);
+  async function sha(bytes){
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  }
+  const makeId=()=>crypto.randomUUID().replaceAll('-','');
+  async function assetId(doc){
+    check(doc.format==='ironsight-skin'&&doc.version===1&&doc.model);
+    const kind=doc.model.kind;
+    check(['import','game'].includes(kind));
+    const key=kind==='import'?doc.model.glb:doc.model.id;
+    check(typeof key==='string'&&key.length);
+    return (kind==='import'?'glb-':'catalog-')+(await sha(enc.encode(key))).slice(0,40);
+  }
+  function validate(manifest,side){
+    record(manifest,['format','version','hostDocumentId','activeDocumentId','documents','mount','placementHash']);
+    const m=manifest;
+    check(m.format==='revival-local-assembly'&&m.version===1,'version');
+    check(m.hostDocumentId===side.hostDocumentId&&hash(m.placementHash));
+    check(Array.isArray(m.documents)&&m.documents.length===1+side.placements.length&&m.documents.length<=2);
+    const ids=new Set();
+    for(const doc of m.documents){
+      record(doc,['id','assetId','kind','sample','checksum','sourceHash','slot','layerId']);
+      check(id(doc.id)&&!ids.has(doc.id)&&id(doc.assetId)&&hash(doc.checksum));
+      check(doc.sourceHash===null||hash(doc.sourceHash));
+      check(doc.kind==='game'||doc.kind==='import');
+      check(doc.sample===null||['arc','nova','halo','pulse'].includes(doc.sample));
+      check(Number.isSafeInteger(doc.slot)&&doc.slot>=0&&typeof doc.layerId==='string'&&doc.layerId.length<=512);
+      ids.add(doc.id);
+    }
+    const body=m.documents[0],optic=m.documents[1];
+    check(body.id===side.hostDocumentId&&body.assetId===side.hostAssetId&&ids.has(m.activeDocumentId));
+    check(body.sample===null||['arc','nova'].includes(body.sample));
+    if(optic){
+      const p=side.placements[0],x=m.mount;
+      check(p.moduleDocumentId===optic.id&&p.moduleAssetId===optic.assetId&&p.mountType==='scope');
+      check(optic.sample===null||['halo','pulse'].includes(optic.sample));
+      record(x,['anchor','pivot','visible','initial']);
+      check(triple(x.anchor)&&triple(x.pivot)&&typeof x.visible==='boolean');
+      check(x.visible||m.activeDocumentId===body.id);
+      check(side.compatibility.length===1,'link');
+      const initial=A.reposition(side,p.id,x.initial).placements[0].transform;
+      for(const tr of [initial,p.transform]){
+        check(triple(tr.position)&&tr.scale.every(s=>s>=.00001&&s<=1e5));
+      }
+      // A file is never evidence of a real in-game socket.
+      if(p.source.kind==='socket'){
+        check(body.sample&&optic.sample&&p.source.socketId==='demo_top'&&p.source.evidence==='Local sample v1','link');
+        check(!(body.sample==='nova'&&optic.sample==='pulse'),'link');
+      }
+    }else check(m.mount===null&&m.activeDocumentId===body.id&&side.compatibility.length===0);
+    return m;
+  }
+  const path=(id,original)=>'documents/'+id+(original?'/original.skin.json':'/project.skin.json');
+  async function prepare({side,documents,activeDocumentId,mount}){
+    const attachments=A.serialize(side);
+    const files=Object.create(null);
+    const placements=enc.encode(attachments);
+    files['placements.json']=placements;
+    let total=placements.length;
+    const docs=[];
+    for(const d of documents){
+      const {id,slot,layerId,sample=null,text,original=null}=d;
+      const bytes=enc.encode(text);
+      const parsed=parseText(text);
+      const asset=await assetId(parsed);
+      check(parsed.slots?.[slot]?.layers?.some(l=>l.id===layerId),'link');
+      total+=bytes.length;
+      check(bytes.length<=300*MiB&&total<=cap,'large');
+      files[path(id,false)]=[bytes,{level:1}];
+      let sourceHash=null;
+      if(original!=null){
+        const originalDoc=parseText(original);
+        check(await assetId(originalDoc)===asset,'link');
+        const src=enc.encode(original);sourceHash=await sha(src);
+        total+=src.length;check(src.length<=300*MiB&&total<=cap,'large');
+        files[path(id,true)]=[src,{level:1}];
+      }
+      docs.push({id,assetId:asset,kind:parsed.model.kind,checksum:await sha(bytes),sourceHash,sample,slot,layerId});
+    }
+    const manifest=validate({format:'revival-local-assembly',version:1,hostDocumentId:side.hostDocumentId,activeDocumentId,
+      documents:docs,mount,placementHash:await sha(placements)},A.parse(attachments));
+    files['assembly.json']=enc.encode(JSON.stringify(manifest,null,2));
+    check(total+files['assembly.json'].length<=cap,'large');
+    return {manifest,files};
+  }
+  async function pack(config){
+    const {manifest,files}=await prepare(config);
+    return {manifest,bytes:zipSync(files,{level:1})};
+  }
+  async function open(file,repair=null){
+    const entries=new Map();let total=0;
+    await Archive.zip(file,item=>{
+      check(Archive.safe(item.name)&&!entries.has(item.name));
+      total+=item.size;check(total<=cap&&entries.size<6,'large');
+      entries.set(item.name,item);
+    });
+    const read=async(name,limit)=>{
+      const it=entries.get(name);check(it,'link');entries.delete(name);
+      return Archive.readZip(file,it,limit);
+    };
+    const meta=parseText(dec.decode(await read('assembly.json',65536)));
+    const placements=await read('placements.json',1048576);
+    check(await sha(placements)===meta.placementHash,'hash');
+    const side=A.parse(dec.decode(placements));
+    validate(meta,side);
+    const docs=[];
+    for(const [i,d] of meta.documents.entries()){
+      async function load(original,checksum){
+        const name=path(d.id,original);
+        let bytes;
+        if(!entries.has(name)&&!original&&i===1){
+          if(!repair)fail('missingModule');
+          check(repair.size+total<=cap&&repair.size<=300*MiB,'large');
+          bytes=new Uint8Array(await repair.arrayBuffer());
+        }else bytes=await read(name,300*MiB);
+        check(await sha(bytes)===checksum,'hash');
+        const text=dec.decode(bytes),obj=parseText(text);
+        check(await assetId(obj)===d.assetId&&obj.model.kind===d.kind,'link');
+        return {text,obj};
+      }
+      const {text,obj}=await load(false,d.checksum);
+      const original=d.sourceHash?(await load(true,d.sourceHash)).text:null;
+      check(obj.slots?.[d.slot]?.layers?.some(l=>l.id===d.layerId),'link');
+      docs.push({...d,text,original,obj});
+    }
+    check(!entries.size);
+    return {side,documents:docs,activeDocumentId:meta.activeDocumentId,mount:meta.mount};
+  }
+  return {open,pack,prepare,validate,sha,assetId,makeId};
+}
+if(typeof module==='object'&&module.exports)module.exports=assemblyArchive;
+</script>
+<script id="samples">
+// Four original, decorative meshes. Coordinates are arbitrary scene units.
+// Only these examples declare their own preview anchor and pivot convention.
+function workshopSamples(T){
+  const spec={
+    arc:{name:'ARC  •  07',anchor:[-.48,.612,0],family:'body'},
+    nova:{name:'NOVA  •  02',anchor:[-.17,.642,0],family:'body'},
+    halo:{name:'HALO',pivot:[0,0,0],family:'scope'},
+    pulse:{name:'PULSE',pivot:[0,0,0],family:'scope'}
+  };
+  function build(key){
+    if(!spec[key])throw Error('sample');
+    const root=new T.Group();root.name=spec[key].name;
+    const mat=(name,color,metalness=.72,roughness=.38)=>{
+      const m=new T.MeshStandardMaterial({color,metalness,roughness});m.name=name;return m;
+    };
+    const body=mat('Titan','#505f71'),dark=mat('Carbon','#202934',.2,.66),
+      light=mat('Quartz','#c6d5da'),ink=mat('Onyx','#121c29',.52,.45),
+      accent=mat('Ember','#f6833e',.34,.34),aqua=mat('Ion','#56e6d2',.5,.24);
+    let count=0;
+    function mesh(g,m,x,y,z,r=0){
+      const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.z=r;
+      o.name=m.name+'_'+String(++count).padStart(3,'0');root.add(o);
+      const p=g.getAttribute('uv');
+      if(p){
+        const box=new T.Box2();
+        for(let i=0;i<p.count;i++)box.expandByPoint(new T.Vector2(p.getX(i),p.getY(i)));
+        const v=box.getSize(new T.Vector2());
+        for(let i=0;i<p.count;i++)p.setXY(i,.01+.98*(p.getX(i)-box.min.x)/(v.x||1),.01+.98*(p.getY(i)-box.min.y)/(v.y||1));
+      }
+      return o;
+    }
+    const block=(m,x,y,z,w,h,d,r=0)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,r);
+    function plate(m,points,depth,z=0,bevel=.016){
+      const path=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
+      const geo=new T.ExtrudeGeometry(path,{depth,bevelEnabled:!!bevel,bevelSegments:2,bevelSize:bevel,bevelThickness:bevel,steps:1});
+      geo.translate(0,0,-depth/2);return mesh(geo,m,0,0,z);
+    }
+    function barrel(m,x,y,z,length,r,dir='x',sides=28){
+      const g=new T.CylinderGeometry(r,r,length,sides);
+      if(dir==='x')g.rotateZ(Math.PI/2);
+      else if(dir==='z')g.rotateX(Math.PI/2);
+      return mesh(g,m,x,y,z);
+    }
+    const ring=(x,y,r,gauge,m)=>{const g=new T.TorusGeometry(r,gauge,8,40);g.rotateY(Math.PI/2);return mesh(g,m,x,y,0);};
+    function both(fn){for(const h of [-1,1])fn(h);}
+    const pins=(xy,z)=>both(h=>xy.forEach(([x,y])=>{
+      barrel(ink,x,y,h*z,.028,.045,'z',12);barrel(body,x,y,h*(z+.016),.018,.024,'z',6);
+    }));
+    if(spec[key].family==='body'){
+      const short=key==='nova',offset=short?-.88:.27,end=short?1.64:2.28;
+      // Chamfered plates and narrow gaps separate the different paint targets.
+      plate(body,[[-1.4,.37],[-1.18,.52],[.32,.52],[.65,.36],[.62,-.14],[.2,-.28],[-1.3,-.2]],.53);
+      plate(ink,[[-1.39,.38],[-1.22,.46],[1.52,.42],[1.6,.1],[-1.38,.02]],.46);
+      plate(dark,[[-1.15,-.07],[.54,-.02],[.38,-.4],[-.98,-.38]],.48);
+      if(short){
+        plate(light,[[-2.12,.3],[-1.75,.47],[-1.03,.4],[-1.02,-.31],[-1.83,-.43],[-2.12,-.34]],.48);
+        block(ink,-2.13,-.035,0,.12,.79,.52);
+      }else{
+        plate(body,[[-3,.25],[-2.65,.38],[-1.24,.35],[-1.2,-.02],[-2.38,-.08],[-2.93,-.48]],.32);
+        plate(light,[[-3,.26],[-2.77,.44],[-1.84,.44],[-1.67,.26],[-1.92,.08],[-2.99,.06]],.405);
+        plate(dark,[[-3.13,.32],[-2.99,.29],[-2.9,-.43],[-3.04,-.53]],.46);
+        both(h=>{for(let i=0;i<4;i++)block(ink,-2.74+i*.14,.22,.214*h,.053,.145,.02,-.43);});
+        block(accent,-1.65,.15,0,.09,.44,.44);
+      }
+      const grip=short?-.03:-.73;
+      plate(dark,[[grip-.15,-.23],[grip+.2,-.24],[grip-.07,-1.12],[grip-.42,-1.04]],.38);
+      both(h=>{for(let i=0;i<5;i++)block(body,grip-.058-i*.028,-.49-i*.103,h*.203,.23,.02,.018,-.16);});
+      block(body,grip+.31,-.57,0,.54,.054,.19);
+      block(ink,grip+.56,-.42,0,.05,.32,.19);
+      plate(body,[[offset-.24,-.18],[offset+.21,-.13],[offset+.38,-.89],[offset+.54,-1.18],[offset+.03,-1.34],[offset-.12,-.91]],.37);
+      plate(ink,[[offset+.02,-1.3],[offset+.53,-1.14],[offset+.58,-1.25],[offset+.04,-1.425]],.413);
+      both(h=>{for(let i=0;i<3;i++)block(dark,offset+.012+i*.115,-.81,h*.2,.055,.62,.018,.244);});
+      plate(light,[[.47,.47],[end-.12,.46],[end,.34],[end,-.045],[end-.17,-.19],[.45,-.14]],.49);
+      both(h=>{
+        const z=h*.266;
+        plate(light,[[-1.31,.335],[-1.1,.455],[.22,.449],[.37,.331],[.21,.014],[-1.28,.045]],.021,h*.292,.007);
+        plate(body,[[-1.215,.219],[-1.05,.356],[-.32,.343],[-.486,.108],[-1.21,.115]],.025,h*.318,.006);
+        block(accent,-.11,.235,h*.326,.21,.264,.019,-.44);
+        block(dark,.084,.234,h*.323,.075,.265,.015,-.44);
+        block(aqua,-.99,.226,h*.343,.28,.039,.022);
+        plate(dark,[[.51,.034],[end-.06,.035],[end-.14,-.092],[.55,-.09]],.025,z,.006);
+        const slots=short?5:8;
+        for(let i=0;i<slots;i++)block(ink,.637+i*.193,.25,z,.087,.189,.03,-.51);
+        for(let i=0;i<3;i++)block(accent,end-.218-i*.093,-.026,h*.292,.044,.068,.029,-.5);
+        block(ink,-.79,-.086,h*.284,.75,.052,.032);
+      });
+      pins([[-1.18,-.11],[.21,-.067],[.49,.33],[end-.106,.189]],.29);
+      barrel(ink,end+.29,.119,0,.71,.097);
+      barrel(body,end+.633,.119,0,.49,.15);
+      for(let i=0;i<4;i++)barrel(dark,end+.47+i*.102,.119,0,.039,.163);
+      barrel(ink,end+.88,.119,0,.028,.104);
+      barrel(accent,end+.17,.119,0,.09,.124);
+      const y=spec[key].anchor[1];
+      block(ink,0,y-.084,0,2.85,.1,.373);
+      for(let i=0;i<20;i++)block(body,-1.34+i*.141,y-.035,0,.105,.07,.359);
+      block(dark,1.115,y+.056,0,.12,.154,.21);
+      block(accent,1.115,y+.125,0,.127,.038,.218);
+      block(dark,-1.25,y+.028,0,.155,.112,.34);
+    }else{
+      const tube=key==='pulse';
+      const w=tube?1.02:.62;
+      block(dark,0,.061,0,w,.122,.409);
+      block(body,0,.144,0,w-.056,.062,.453);
+      for(const x of [-w*.34,w*.34])barrel(ink,x,.069,0,.488,.048,'z',10);
+      if(!tube){
+        block(body,0,.199,0,.549,.07,.427);
+        both(h=>{
+          plate(light,[[-.19,.213],[-.048,.229],[.083,.6],[-.065,.6]],.073,.182*h,.009);
+          block(accent,.148,.217,.224*h,.112,.044,.018);
+        });
+        block(light,.015,.607,0,.149,.064,.425);
+        block(aqua,.034,.421,0,.029,.297,.29,-.26);
+        block(ink,-.234,.217,0,.132,.072,.243);
+        barrel(accent,.188,.285,0,.1,.091,'y');
+      }else{
+        barrel(body,0,.409,0,1.208,.224);
+        for(const x of [-.552,.552]){
+          barrel(dark,x,.409,0,.198,.27);
+          for(let i=0;i<4;i++)ring(x-.063+.04*i,.409,.269,.009,body);
+          barrel(aqua,Math.sign(x)*.655,.409,0,.025,.207);
+          ring(Math.sign(x)*.664,.409,.227,.035,ink);
+        }
+        for(const x of [-.312,.31])ring(x,.409,.22,.026,accent);
+        barrel(dark,0,.665,0,.153,.109,'y',16);
+        barrel(light,0,.739,0,.034,.112,'y',16);
+        barrel(ink,0,.397,0,.624,.13,'z',24);
+        for(const z of [-.32,.32])barrel(accent,0,.397,z,.018,.08,'z',14);
+      }
+    }
+    return root;
+  }
+  return {spec,build};
+}
+</script>
+<script id="fitting-i18n">
+function fittingLanguage(locale){
+  const lines=[
+    'modules|Модули|Modules|Modules|Module|모듈',
+    'session|Локальная сборка|Local assembly|Montage local|Lokale Montage|로컬 조립',
+    'preview|Примерка|Fitting|Aperçu|Vorschau|장착 미리 보기',
+    'start|Примерить на копии скина|Fit on a copy of this skin|Essayer sur une copie du skin|An einer Skin-Kopie testen|스킨 사본에 장착',
+    'intro|Слои и история исходного скина останутся на месте. На выходе вы вернётесь к ним.|The original skin and its history stay here. Leaving the fitting restores them.|Le skin d’origine et son historique seront restaurés à la sortie.|Beim Verlassen kehren Sie zum ursprünglichen Skin mit seinem Verlauf zurück.|종료하면 원래 스킨과 편집 기록으로 돌아갑니다.',
+    'test|Учебные модели|Practice models|Modèles d’essai|Beispielmodelle|연습용 모델',
+    'try|Выберите модель или откройте сборку.|Choose a model or open an assembly.|Choisissez un modèle ou ouvrez un montage.|Modell wählen oder Montage öffnen.|모델을 선택하거나 조립 파일을 여세요.',
+    'body|Корпус|Body|Corps|Gehäuse|본체',
+    'optic|Модуль|Module|Module|Modul|모듈',
+    'choose|Добавить модуль|Add module|Ajouter un module|Modul hinzufügen|모듈 추가',
+    'replace|Заменить модуль|Replace module|Remplacer le module|Modul ersetzen|모듈 교체',
+    'pick|Выбрать из каталога|Choose from catalogue|Choisir dans le catalogue|Aus Katalog wählen|카탈로그에서 선택',
+    'local|Свой GLB или скин|Your GLB or skin|Votre GLB ou skin|Eigene GLB oder Skin|내 GLB 또는 스킨',
+    'mount|Установить|Mount|Installer|Anbringen|장착',
+    'unmount|Снять|Remove|Retirer|Abnehmen|분리',
+    'show|Показать|Show|Afficher|Einblenden|표시',
+    'hide|Скрыть|Hide|Masquer|Ausblenden|숨기기',
+    'move|Сдвиг|Move|Déplacer|Verschieben|이동',
+    'rotate|Поворот|Rotate|Rotation|Drehen|회전',
+    'scale|Размер|Scale|Échelle|Skalieren|크기',
+    'clear|Сбросить|Reset|Réinitialiser|Zurücksetzen|초기화',
+    'apply|Готово|Done|Terminer|Fertig|완료',
+    'surface|Указать место на модели|Pick point on model|Placer sur le modèle|Punkt am Modell wählen|모델에서 위치 선택',
+    'pointHint|Нажмите на поверхность корпуса. Esc отменяет выбор.|Click a surface on the body. Esc cancels.|Cliquez sur le corps. Échap annule la sélection.|Auf die Oberfläche des Gehäuses klicken. Esc bricht ab.|본체 표면을 클릭하세요. Esc로 취소합니다.',
+    'target|Сейчас редактируется|Editing|En cours de modification|In Bearbeitung|편집 대상',
+    'turnHint|Тяните оси или кольца в 3D. Esc отменяет перетаскивание.|Drag the axes or rings in 3D. Esc cancels a drag.|Faites glisser les axes ou les anneaux en 3D. Échap annule le geste.|Achsen oder Ringe in 3D ziehen. Esc bricht die Bewegung ab.|3D 축이나 고리를 드래그하세요. Esc로 드래그를 취소합니다.',
+    'clickHint|В режиме обзора нажмите на деталь, чтобы выбрать её материал.|In Orbit, click a part to select its material.|En mode Orbite, cliquez sur une pièce pour sélectionner son matériau.|Im Ansichtsmodus ein Teil anklicken, um sein Material zu wählen.|둘러보기 모드에서 부품을 클릭해 재질을 선택하세요.',
+    'paint|Нанести цвет|Apply colour|Appliquer la couleur|Farbe auftragen|색상 적용',
+    'coat|Цветной слой|Colour layer|Calque de couleur|Farbschicht|색상 레이어',
+    'opacity|Непрозрачность|Opacity|Opacité|Deckkraft|불투명도',
+    'edit|Слои и маски|Layers and masks|Calques et masques|Ebenen und Masken|레이어 및 마스크',
+    'manual|Ручная примерка. Совместимость в игре неизвестна. Штатные детали остаются на месте.|Manual preview. In-game fit is unverified. Original parts stay visible.|Aperçu manuel. Compatibilité en jeu non vérifiée. Les pièces d’origine restent visibles.|Manuelle Vorschau. Kompatibilität im Spiel ungeprüft. Originalteile bleiben sichtbar.|수동 장착 미리 보기입니다. 게임 내 호환성은 확인되지 않았으며 기존 부품은 그대로 표시됩니다.',
+    'sample|Учебное крепление. Только для предпросмотра.|Practice mount. Preview only.|Montage d’essai réservé à l’aperçu.|Beispielhalterung nur für die Vorschau.|연습용 장착 위치이며 미리 보기에만 사용됩니다.',
+    'blocked|У NOVA короткое учебное крепление. Выберите HALO.|NOVA has a short practice mount. Choose HALO.|Le support d’essai de NOVA est court. Choisissez HALO.|Die Beispielhalterung von NOVA ist kurz. HALO wählen.|NOVA의 연습용 장착부는 짧습니다. HALO를 선택하세요.',
+    'open|Открыть сборку|Open assembly|Ouvrir un montage|Montage öffnen|조립 파일 열기',
+    'save|Сохранить сборку|Save assembly|Enregistrer le montage|Montage speichern|조립 파일 저장',
+    'alone|Активный скин|Active skin|Skin actif|Aktiver Skin|활성 스킨',
+    'single|В этот файл попадёт только активный объект без крепления. Оба скина и их положение сохраняются через «Сохранить сборку». Продолжить?|This file contains only the active object without its mount. Save assembly keeps both skins and placement. Continue?|Ce fichier contient uniquement l’objet actif sans fixation. Enregistrez le montage pour conserver les deux skins et leur position. Continuer ?|Diese Datei enthält nur das aktive Objekt ohne Halterung. „Montage speichern“ erhält beide Skins samt Position. Fortfahren?|이 파일에는 장착 정보 없이 활성 개체만 포함됩니다. 두 스킨과 배치를 유지하려면 조립 파일을 저장하세요. 계속할까요?',
+    'exit|Вернуться к скину|Back to skin|Retour au skin|Zurück zum Skin|스킨으로 돌아가기',
+    'leave|В сборке есть несохранённые изменения. Закрыть её и вернуться к исходному проекту?|Assembly changes are unsaved. Close it and return to the original project?|Des modifications du montage ne sont pas enregistrées. Fermer et revenir au projet d’origine ?|Ungespeicherte Änderungen der Montage verwerfen und zum Ausgangsprojekt zurückkehren?|조립 파일에 저장하지 않은 변경 사항이 있습니다. 닫고 원래 프로젝트로 돌아갈까요?',
+    'returnFirst|Сначала сохраните сборку и вернитесь к скину.|Save your assembly first, then return to the skin.|Enregistrez le montage, puis revenez au skin.|Zuerst die Montage speichern, dann zum Skin zurückkehren.|먼저 조립 파일을 저장하고 스킨으로 돌아가세요.',
+    'filter|Поиск модулей|Find a module|Rechercher un module|Module suchen|모듈 검색',
+    'nothing|Подходящих записей нет.|No matching entries.|Aucun résultat.|Keine Treffer.|일치하는 항목이 없습니다.',
+    'invalid|Проверьте формат, ссылки и значения. Текущая работа сохранена в памяти.|Check format, links and values. Your current work is still in memory.|Vérifiez le format, les liens et les valeurs. Le travail en cours reste en mémoire.|Format, Verweise und Werte prüfen. Die aktuelle Arbeit bleibt im Speicher.|형식, 참조 및 값을 확인하세요. 현재 작업은 메모리에 유지됩니다.',
+    'missingModule|Нет файла модуля. Выберите его исходный project.skin.json для восстановления.|Module file missing. Select its original project.skin.json to repair.|Fichier du module absent. Sélectionnez le fichier project.skin.json d’origine.|Moduldatei fehlt. Zur Wiederherstellung die zugehörige project.skin.json wählen.|모듈 파일이 없습니다. 복구하려면 해당 원본 project.skin.json을 선택하세요.',
+    'repair|Найти недостающий скин|Locate missing skin|Retrouver le skin manquant|Fehlenden Skin suchen|누락된 스킨 찾기',
+    'hash|Контрольная сумма файла не совпадает.|File checksum mismatch.|Somme de contrôle incorrecte.|Prüfsumme stimmt nicht überein.|파일 체크섬이 일치하지 않습니다.',
+    'link|Не совпадают ссылки на документы сборки.|Assembly document references do not match.|Les références du montage ne correspondent pas.|Die Dokumentverweise der Montage stimmen nicht überein.|조립 문서 참조가 일치하지 않습니다.',
+    'version|Эта версия сборки не поддерживается.|Unsupported assembly version.|Version du montage non prise en charge.|Nicht unterstützte Montageversion.|지원하지 않는 조립 파일 버전입니다.',
+    'asset|Для этой модели нужно подключить её исходный каталог.|Connect the original catalogue for this model.|Chargez le catalogue d’origine de ce modèle.|Den ursprünglichen Katalog dieses Modells laden.|이 모델의 원본 카탈로그를 연결하세요.',
+    'limit|Значение выходит за пределы выбранной примерки.|Value outside the current fitting range.|Valeur hors de la plage de réglage.|Wert außerhalb des Einstellbereichs.|현재 조정 범위를 벗어났습니다.',
+    'lost|При замене или снятии скин модуля останется в истории до закрытия. Сохраните его отдельно, если он нужен.|On replacement or removal the previous skin remains in history until close. Save it separately to keep it.|Après retrait ou remplacement, le skin reste dans l’historique jusqu’à la fermeture. Enregistrez-le séparément pour le conserver.|Nach dem Entfernen oder Ersetzen bleibt der Skin bis zum Schließen im Verlauf. Bei Bedarf separat speichern.|교체하거나 분리한 모듈의 스킨은 창을 닫을 때까지 기록에 남습니다. 보관하려면 따로 저장하세요.',
+    'unit|Единицы модели|Model units|Unités du modèle|Modelleinheiten|모델 단위',
+    'back|Назад|Back|Retour|Zurück|뒤로'
+  ];
+  const dict=new Map(lines.map(line=>{const [key,...v]=line.split('|');return [key,v[locale]];}));
+  return key=>dict.get(key)||key;
+}
+</script>
+<script id="fitting-panel">
+// The painter remains the native Workshop painter. This panel replaces the
+// library only during fitting. Its material list, layers and masks stay usable.
+function fittingPanel(t,api){
+  const $=s=>document.querySelector(s);
+  const css=document.createElement('style');
+  css.textContent=[
+    '@media(min-width:901px){#app.fit-open{grid-template-columns:clamp(255px,20vw,312px) minmax(0,1fr) minmax(253px,21.5rem)}}',
+    '#fit-toggle{gap:6px;color:#7ae7d1} #fit-toggle[aria-pressed=true]{color:#c4fff4;background:#21423e;border-color:#42baa1}',
+    '#fit-toggle svg{width:16px;height:16px}',
+    '#app.fit-open #left>:not(#fit-pane):not(#slots){display:none}#app.fit-open #left{background:#191d22}',
+    '#app.fit-open #slots{flex:0 1 24%;min-height:91px;border-top:1px solid #3b464e;background:#20252b}',
+    '#app.fit-open #mid .vlabel{flex-wrap:wrap}#app.fit-open #viewwrap{position:relative}',
+    '#fit-pane{flex:1;min-height:92px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:13px 10px 14px;line-height:1.38}',
+    '#fit-pane [hidden],#fit-pane[hidden],#fit-badge[hidden]{display:none!important}',
+    '#fit-pane button,#fit-panel button,#fit-library button{justify-content:center;height:auto;min-width:0;padding:6px 7px;white-space:normal;overflow-wrap:anywhere;line-height:1.22;font-size:.93rem}',
+    '#fit-pane button{min-height:30px}#fit-pane .fit-primary{background:#83e4ce;color:#10251f;border-color:#83e4ce;font-weight:650}',
+    '#fit-pane .fit-primary:hover{background:#acffea}#fit-pane button[aria-pressed=true]{background:#16423e;color:#b0ffed;border-color:#46beac}',
+    '#fit-pane .fit-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:6px}',
+    '#fit-pane .fit-stack{display:grid;gap:7px;min-width:0}#fit-pane .fit-title{font-size:1.07rem;font-weight:650;display:flex;align-items:center;gap:6px;margin-bottom:10px}',
+    '#fit-pane .fit-title button{margin-left:auto;padding:3px 7px;min-height:26px;font-size:.85rem}',
+    '#fit-pane .fit-sub{color:#a9bdc7;letter-spacing:.05em;font-size:.81rem;font-weight:600;text-transform:uppercase;margin-top:5px;padding-top:10px;border-top:1px solid #374049}',
+    '#fit-pane .fit-targets{grid-template-columns:repeat(2,minmax(0,1fr))}#fit-pane .fit-targets:has(#fit-optic[hidden]){grid-template-columns:1fr}',
+    '#fit-pane summary{cursor:pointer;font-size:.91rem;font-weight:550;padding:4px 0;color:#aed5de}#fit-pane summary:hover{color:#fff}',
+    '#fit-pane details[open] summary{margin-bottom:6px}#fit-pane details{border-bottom:1px solid #374049;padding-bottom:4px}',
+    '#fit-pane .fit-target{display:grid;justify-content:stretch;text-align:left;gap:1px;justify-items:start;padding:7px 10px}',
+    '#fit-pane .fit-target span{font:500 .81rem system-ui;color:#a7b9c7}#fit-pane .fit-target b{font-size:1rem;text-align:left;overflow-wrap:anywhere;max-width:100%}',
+    '#fit-pane .fit-target[aria-pressed=true] span{color:#85e6d2}#fit-pane small{font-size:.87rem;color:#abbac5;line-height:1.46;white-space:normal}',
+    '#fit-pane .fit-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}',
+    '#fit-pane .fit-nums label{font-size:.83rem;display:grid;gap:4px;font-weight:bold}#fit-pane .fit-nums input{padding:5px;min-width:0;width:100%;background:#11171d;font:500 .91rem monospace;color:#edf6fb}',
+    '#fit-pane .fit-nums input::-webkit-inner-spin-button{display:none}',
+    '#fit-pane .fit-cbar{display:flex;gap:7px;align-items:center}#fit-pane input[type=color]{width:40px;height:29px;flex-shrink:0;cursor:pointer}',
+    '#fit-pane .fit-cbar input[type=range]{min-width:35px;flex:1;width:100%;accent-color:#79dcca}#fit-pane output{font:500 .9rem monospace;min-width:36px;text-align:right}',
+    '#fit-pane #fit-warning{margin:6px 0 0;color:#f6c782;font-size:.87rem;overflow-wrap:anywhere}#fit-pane #fit-warning:empty{display:none}',
+    '#fit-library{padding:18px;width:min(690px,92vw);max-height:85vh;background:#191f26;color:#ecf7ff;border:1px solid #465969;border-radius:12px}',
+    '#fit-library::backdrop{background:#060a0fc9}#fit-library .fit-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}',
+    '#fit-library h2{margin:0 auto 0 0;font-size:1.28rem}#fit-library input{width:100%;padding:10px 12px}',
+    '#fit-library .fit-grid{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-height:49vh;overflow:auto}',
+    '#fit-library .fit-grid button{text-align:left;display:flex;align-items:center;justify-content:flex-start;gap:8px;overflow-wrap:anywhere}',
+    '#fit-library img{width:46px;height:46px;object-fit:contain;flex-shrink:0}#fit-library small{display:block;color:#a9bac6;margin-top:4px;font-size:.85rem}',
+    '#fit-library p{color:#ffce8c;line-height:1.45}#fit-badge{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);padding:7px 11px;background:#111b21dd;color:#99e9d7;border:1px solid #427063;border-radius:6px;text-align:center;font-size:.88rem;pointer-events:none;max-width:56%;overflow-wrap:anywhere;z-index:3}',
+    '#app.fit-open #tipbar{display:none}#fit-pane .fit-muted{background:transparent;border-style:dashed;color:#bfd0da}',
+    '@media(max-width:900px){#app.fit-open #left.show{min-height:31vh} #app.fit-open #slots{max-height:110px}#fit-badge{max-width:45%}}'
+  ].join('\n');
+  document.head.append(css);
+  function add(host,tag,id,label='',cl=''){
+    const n=document.createElement(tag);if(id)n.id='fit-'+id;if(cl)n.className=cl;
+    n.textContent=label;host.append(n);return n;
+  }
+  const stack=(host,id)=>add(host,'div',id,'','fit-stack');
+  const row=(host,id)=>add(host,'div',id,'','fit-row');
+  const label=(host,key)=>add(host,'div','',t(key),'fit-sub');
+  let visible=false,reading=false,repairFor=null,repaint=false;
+  const shell=$('#app'),left=$('#left'),native=$('#modeGrp');
+  const area=add(left,'div','pane');area.hidden=true;
+  left.prepend(area);
+  const badge=add($('#viewwrap'),'div','badge');badge.hidden=true;
+  function message(text){warning.textContent=text;if(text)warning.scrollIntoView({block:'nearest'});}
+  async function act(fn){
+    if(reading)return;
+    message('');reading=true;
+    try{await fn();}
+    catch(e){message(api.errorText(e));}
+    finally{reading=false;sync();}
+  }
+  function btn(host,id,key,fn,cl=''){
+    const n=add(host,'button',id,t(key),cl);n.type='button';
+    n.onclick=()=>act(fn);return n;
+  }
+  function picker(host,id,accept,cb){
+    const n=add(host,'input',id);n.type='file';n.hidden=true;n.accept=accept;
+    n.onchange=()=>{const f=n.files[0];n.value='';if(f)act(()=>cb(f));};
+    return n;
+  }
+  const open=()=>{
+    visible=true;area.hidden=false;shell.classList.add('fit-open');
+    if(matchMedia('(max-width:900px)').matches){left.classList.add('show');$('#right').classList.remove('show');}
+    area.scrollTop=0;sync();
+  };
+  const close=()=>{
+    visible=false;area.hidden=true;shell.classList.remove('fit-open');
+    toggle.setAttribute('aria-pressed','false');badge.hidden=true;repairFor=null;
+    area.querySelectorAll('button').forEach(b=>b.disabled=false);
+    if(matchMedia('(max-width:900px)').matches)left.classList.remove('show');
+  };
+  const toggle=btn(native,'toggle','modules',()=>{
+    if(!visible||!left.getClientRects().length)open();
+    else if(!api.active())close();
+    else if(matchMedia('(max-width:900px)').matches)left.classList.remove('show');
+    else api.resetCamera();
+  });
+  toggle.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 0v8m0 8v8M0 12h8m8 0h8"/><circle cx="12" cy="12" r="1"/></svg>');
+  const title=add(area,'div','title',t('preview'),'fit-title');
+  const leave=btn(title,'leave','back',()=>api.active()?api.close():close());
+  const outer=stack(area,'outer');
+  const opener=picker(outer,'bundle','.zip',async f=>{
+    repairFor=null;
+    try{await api.open(f);}
+    catch(e){if(e.code==='missingModule')repairFor=f;throw e;}
+  });
+  const upload=picker(outer,'file','.glb,.skin.json,.json,.zip',f=>api.install({file:f}));
+  const repair=picker(outer,'repair-file','.json',async f=>{await api.open(repairFor,f);repairFor=null;});
+  const files=row(outer,'actions');
+  const save=btn(files,'save','save',()=>api.save(),'fit-primary');
+  btn(files,'open','open',()=>opener.click());
+  const fix=btn(outer,'repair','repair',()=>repair.click());
+  const warning=add(outer,'div','warning');warning.setAttribute('role','status');
+  const idle=stack(outer,'idle');
+  const current=btn(idle,'current','start',()=>api.start('current'),'fit-primary');
+  const intro=add(idle,'small','intro');
+  label(idle,'test');
+  const demos=row(idle,'bodies');
+  btn(demos,'arc','ARC 07',()=>api.start('arc'));
+  btn(demos,'nova','NOVA 02',()=>api.start('nova'));
+  const edit=stack(outer,'edit');
+  const targets=row(edit,'targets');targets.classList.add('fit-targets');targets.setAttribute('aria-label',t('target'));
+  const target=(id,key)=>{
+    const b=btn(targets,id,'',()=>api.choose(id),'fit-target');
+    add(b,'span','',t(key));return {b,name:add(b,'b')};
+  };
+  const host=target('host','body'),optic=target('optic','optic');
+  const switches=row(edit,'switches');
+  const hide=btn(switches,'hide','hide',()=>api.toggle());
+  const detach=btn(switches,'detach','unmount',()=>api.detach());
+  const pickerGroup=add(edit,'details','choices');
+  const change=add(pickerGroup,'summary','change',t('choose'));
+  const chooser=stack(pickerGroup,'picker');
+  let previouslyMounted;
+  const sampleRow=row(chooser,'modules');
+  btn(sampleRow,'halo','HALO',()=>api.install({sample:'halo'}));
+  const pulse=btn(sampleRow,'pulse','PULSE',()=>api.install({sample:'pulse'}));
+  const blocked=add(chooser,'small','blocked',t('blocked'));
+  const pickButtons=row(chooser,'load');
+  const chooseFrom=btn(pickButtons,'pick','pick',()=>libraryOpen());
+  btn(pickButtons,'upload','local',()=>upload.click());
+  const note=add(edit,'small','note');
+  const place=stack(edit,'place');
+  const moves=add(place,'div','modes','','fit-nums');
+  const tools={};
+  for(const k of ['move','rotate','scale'])tools[k]=btn(moves,k,k,()=>api.tool(api.stats().mode===k?'':k));
+  const axes=add(place,'div','axes','','fit-nums');
+  const values=[];
+  for(let i=0;i<3;i++){
+    const axis='XYZ'[i],lbl=add(axes,'label','',axis);lbl.style.color=['#ff9a8a','#adeda0','#94bbff'][i];
+    const input=add(lbl,'input',axis);input.type='number';input.step='any';
+    input.onchange=()=>act(()=>api.edit(api.stats().mode,i,input.valueAsNumber));
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}};
+    values.push(input);
+  }
+  const placeRow=row(place,'quick');
+  const pin=btn(placeRow,'pin','surface',()=>api.tool(api.stats().mode==='pin'?'':'pin'));
+  btn(placeRow,'reset','clear',()=>api.reset());
+  const tip=add(place,'small','tip');
+  const quick=stack(edit,'paint-panel');
+  label(quick,'coat');
+  const bar=add(quick,'div','palette','','fit-cbar');
+  const color=add(bar,'input','color');color.type='color';color.value='#ff633e';color.setAttribute('aria-label',t('coat'));
+  const strength=add(bar,'input','opacity');strength.type='range';strength.min=0;strength.max=100;strength.value=100;strength.setAttribute('aria-label',t('opacity'));
+  const amount=add(bar,'output','percent','100%');strength.oninput=()=>amount.textContent=strength.value+'%';
+  btn(quick,'paint','paint',()=>api.paint(color.value,+strength.value/100),'fit-primary');
+  btn(quick,'single','alone',()=>api.single(),'fit-muted').textContent=t('alone')+' · .skin.json';
+  const lost=add(quick,'small','loss',t('lost'));
+  const library=add(document.body,'dialog','library');
+  const top=add(library,'div','head','','fit-head');
+  add(top,'h2','',t('pick'));btn(top,'lib-close','back',()=>library.close());
+  const search=add(library,'input','search');search.type='search';search.placeholder=t('filter');search.setAttribute('aria-label',t('filter'));
+  const grid=add(library,'div','list','','fit-grid');
+  add(library,'p','',t('manual'));
+  const list=()=>{
+    const q=search.value.trim().toLocaleLowerCase();
+    grid.replaceChildren();
+    for(const a of api.list().filter(v=>[v.name,v.kind,v.group,v.id].join(' ').toLocaleLowerCase().includes(q))){
+      const action=btn(grid,'','',()=>{library.close();return api.install({game:a.id});});
+      action.dataset.key=String(a.id);
+      if(/^data:image\/(webp|png|jpeg);base64,/i.test(a.preview)){
+        const img=add(action,'img');img.alt='';img.loading='lazy';img.src=a.preview;
+      }
+      const name=add(action,'span','',a.name);
+      add(name,'small','',a.kind||a.group||'');
+    }
+    if(!grid.childElementCount)add(grid,'small','',t('nothing'));
+  };
+  search.oninput=list;
+  library.onkeydown=e=>e.stopPropagation();
+  function libraryOpen(){search.value='';list();library.showModal();search.focus();}
+  function numbers(data){
+    const k=api.stats().mode;
+    if(!data?.[k])return;
+    for(const [i,input] of values.entries()){
+      input.value=String(+data[k][i].toFixed(6));
+      input.title=t(k)+' · '+'XYZ'[i]+' · '+(k==='rotate'?'°':k==='scale'?'×':t('unit'));
+      input.setAttribute('aria-label',input.title);
+    }
+  }
+  function sync(){
+    if(!visible||repaint)return;
+    repaint=true;
+    try{
+      const s=api.stats();
+      toggle.setAttribute('aria-pressed','true');
+      area.querySelectorAll('button').forEach(b=>b.disabled=reading||s.saving);
+      leave.textContent=t(s.active?'exit':'back');
+      save.hidden=edit.hidden=!s.active;idle.hidden=s.active;
+      files.style.gridTemplateColumns=s.active?'':'1fr';
+      current.hidden=!s.ready;
+      intro.textContent=t(s.ready?'intro':'try');
+      fix.hidden=!repairFor;badge.hidden=!s.active;
+      if(!s.active){previouslyMounted=null;return;}
+      if(previouslyMounted!==s.attached){
+        previouslyMounted=s.attached;pickerGroup.open=!s.attached;area.scrollTop=0;
+      }
+      host.name.textContent=s.name;host.b.setAttribute('aria-pressed',String(s.current==='host'));
+      optic.name.textContent=s.module;optic.b.setAttribute('aria-pressed',String(s.current==='optic'));
+      optic.b.hidden=switches.hidden=!s.attached;optic.b.disabled=!s.visible||reading;
+      hide.textContent=t(s.visible?'hide':'show');
+      change.textContent=t(s.attached?'replace':'choose');blocked.hidden=s.hostSample!=='nova';
+      pulse.disabled=!blocked.hidden||reading;pulse.title=blocked.hidden?'':t('blocked');
+      chooseFrom.disabled=!api.list().length||reading;
+      note.textContent=t(s.attached&&!s.manual?'sample':s.hostSample&&!s.attached?'test':'manual');
+      note.hidden=!!(s.hostSample&&!s.attached);
+      place.hidden=!s.visible;lost.hidden=!s.attached;
+      for(const [k,b] of Object.entries(tools))b.setAttribute('aria-pressed',String(k===s.mode));
+      pin.setAttribute('aria-pressed',String(s.mode==='pin'));
+      axes.hidden=!tools[s.mode];
+      if(s.transform)numbers(api.values(s.transform));
+      tip.textContent=t(s.mode==='pin'?'pointHint':s.mode?'turnHint':'clickHint');
+      badge.textContent=t(s.current==='host'?'body':'optic')+'  /  '+(s.current==='host'?s.name:s.module)+(s.slot?'  ·  '+s.slot:'');
+    }finally{repaint=false;}
+  }
+  return {open,close,sync,message,numbers};
+}
+</script>
+<script id="fitting">
+// Lives in the lexical scope of the verified original. Only the active object's
+// slots are ever exposed to its painter. The other model is a render-only sibling.
+function nativeFitting(){
+  'use strict';
+  const T=THREE,{A}=Revival,{need}=Local;
+  const io=assemblyArchive(Revival,Archive,fflate.zipSync),samples=workshopSamples(T);
+  const word=fittingLanguage(Local.locale());
+  const park=new T.Group(),anchor=new T.Group(),socket=new T.Group(),offset=new T.Group();
+  scene.add(park);anchor.add(socket);socket.add(offset);
+  const gizmo=new T.TransformControls(cam,canvas);
+  gizmo.setSpace('local');gizmo.setSize(.76);gizmo.enabled=false;gizmo.visible=false;
+  gizmo.userData.overlay=true;scene.add(gizmo);
+  const fields=['model','slots','imgs','cur','sel','seq','res','fx','maskEdit','clip'];
+  const targets=new WeakMap();let retained=new Set();
+  let session=null,stash=null,panel,loading=false,writing=false,mode='',savedTool='',drag=null,pick=null,focusMark=null;
+  const active=()=>!!session;
+  const locked=()=>!!(loading||drag);
+  const ready=()=>!LabSkin.occupied()&&!LabInput.active()&&!M.edit&&!writing;
+  const signal=code=>{throw Object.assign(Error(code),{code});};
+  const protect=()=>{if(!ready())throw Error(Local.t('busy'));};
+  const xyz=(a,b,c)=>new T.Vector3(a,b,c);
+  const tri=x=>[x,x,x];
+  const cop=x=>structuredClone(x);
+  function identify(entry,previous){
+    if(session&&entry.kind!=='assembly')targets.set(entry,previous?targets.get(previous):session.current);
+  }
+  function address(entry){
+    if(!session)return entry.kind!=='assembly';
+    if(entry.kind==='assembly')return true;
+    const target=targets.get(entry);
+    if(!target||![session.host,session.mod].includes(target))return false;
+    if(target!==session.current)choose(target===session.host?'host':'optic',false);
+    return true;
+  }
+  function stats(){
+    const s=session;
+    return {active:!!s,current:s?(s.current===s.mod?'optic':'host'):'',attached:!!s?.mod,
+      name:s?.host.st.model.name||S.model?.name||'',module:s?.mod?.st.model.name||'',
+      hostSample:s?.host.sample,manual:s?.side.placements[0]?.source.kind==='manual',
+      visible:!!s?.mount?.visible,mode,transform:s?.side.placements[0]?.transform,
+      ready:!!S.model,dirty:S.dirty,preview:s?.mod?.sample||'',slot:slot()?.name||'',saving:writing};
+  }
+  function hideMark(){
+    if(!focusMark)return;
+    clearTimeout(focusMark.timer);
+    focusMark.box.removeFromParent();focusMark.box.geometry.dispose();focusMark.box.material.dispose();
+    focusMark.tint.removeFromParent();focusMark.mat.dispose();
+    focusMark=null;dirty();
+  }
+  function highlight(index,item){
+    if(!session||index<0)return;
+    hideMark();
+    const a=S.slots[index],box=new T.Box3(),selected=[];
+    for(const m of meshes()){
+      if(!m.visible||item&&item!==m)continue;
+      if((Array.isArray(m.material)?m.material:[m.material]).includes(a.mat)){
+        box.expandByObject(m);
+        if(!Array.isArray(m.material))selected.push(m);
+      }
+    }
+    if(box.isEmpty())return;
+    const edge=new T.Box3Helper(box,0x69efd0);
+    edge.userData.overlay=true;edge.material.depthTest=false;edge.renderOrder=101;
+    // Display the exact selected mesh on the front surface only. Overlays are
+    // siblings, never paint targets or export geometry. Their buffers are shared.
+    const tint=new T.Group(),mat=new T.MeshBasicMaterial({color:0x48ffcb,side:T.DoubleSide,
+      transparent:true,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
+    tint.userData.overlay=true;
+    for(const m of selected){
+      const layer=new T.Mesh(m.geometry,mat);layer.matrixAutoUpdate=false;
+      layer.matrix.copy(m.matrixWorld);layer.renderOrder=100;tint.add(layer);
+    }
+    scene.add(edge,tint);
+    const mark=focusMark={box:edge,tint,mat,timer:null};
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(focusMark===mark)mark.timer=setTimeout(hideMark,1600);
+    }));
+    dirty();
+  }
+  function updateMatrix(){
+    if(!session)return;
+    park.position.copy(holder.position);park.scale.copy(holder.scale);park.quaternion.copy(holder.quaternion);
+    park.updateMatrixWorld(true);holder.updateMatrixWorld(true);
+  }
+  function toObject(t){
+    socket.position.fromArray(t.position);socket.quaternion.fromArray(t.rotation).normalize();socket.scale.fromArray(t.scale);
+    socket.updateMatrixWorld(true);dirty();
+  }
+  function fromObject(){
+    return {position:socket.position.toArray(),rotation:socket.quaternion.clone().normalize().toArray(),scale:socket.scale.toArray()};
+  }
+  function sync(){
+    if(session){
+      updateMatrix();
+      $('#projName').textContent=S.model.name;
+      $('#saved').textContent='· '+word('session');
+    }
+    panel?.sync();
+  }
+  function unload(obj){
+    if(!obj)return;
+    obj.st.model.root.removeFromParent();
+    LabSkin.release(obj.st.model.root,obj.st.slots);retained.delete(obj);
+  }
+  function prune(){
+    if(!session)return;
+    const live=new Set([session.mod,session.host,session.current]);
+    for(const e of [...S.hist,...S.fut]){
+      if(e.kind==='assembly')live.add(e.before.mod);
+      if(targets.has(e))live.add(targets.get(e));
+    }
+    for(const unit of retained)if(!live.has(unit))unload(unit);
+  }
+  // The normal painter stores document scalars in S. Copy them back before
+  // parking that object. Freeze its native JSON while it is still active.
+  // Finish queued rasterisation before exposing another document's image
+  // table to the native requestAnimationFrame callback. Never freeze the red
+  // edit overlay into the parked object's texture.
+  function flush(u,animate=false){
+    const old=S.imgs;
+    S.imgs=u.st.imgs;
+    try{
+      for(const s of u.st.slots){
+        if(animate&&!s.layers.some(animOf))continue;
+        if(!animate&&!pend.has(s)&&!S.maskEdit&&!S.checker&&!S.showmask)continue;
+        composeTo(s,s.comp.getContext('2d'),s.comp.width);
+        s.tex.needsUpdate=true;pend.delete(s);
+      }
+    }finally{S.imgs=old;}
+  }
+  const parked=()=>session&&(session.current===session.host?session.mount?.visible&&session.mod:session.host);
+  function backgroundMotion(tick=false){
+    const u=parked();
+    if(!u)return false;
+    if(tick)flush(u,true);
+    else return u.st.slots.some(s=>s.layers.some(animOf));
+  }
+  function keep(parked=false){
+    if(!session?.current)return;
+    const u=session.current;
+    if(S.model!==u.st.model)signal('link');
+    u.text=LabSkin.saveText();
+    for(const k of fields)u.st[k]=S[k];
+    u.added=M.addSlot;if(parked)flush(u);
+  }
+  function show(current,spread=0){
+    hideMark();
+    const s=session;
+    s.current=current;
+    for(const k of fields)S[k]=current.st[k]??(k==='clip'?null:current.st[k]);
+    M.addSlot=current.added;
+    const host=s.host.st.model.root;
+    (current===s.host?holder:park).add(host);
+    anchor.removeFromParent();offset.clear();
+    if(s.mod){
+      const mount=s.mount;
+      (current===s.mod?holder:park).add(anchor);
+      host.updateMatrix();
+      anchor.matrixAutoUpdate=false;
+      anchor.matrix.copy(host.matrix).multiply(new T.Matrix4().makeTranslation(...mount.anchor));
+      anchor.matrixWorldNeedsUpdate=true;anchor.visible=mount.visible;
+      offset.add(s.mod.st.model.root);offset.position.fromArray(mount.pivot).negate();
+      toObject(s.side.placements[0].transform);
+    }
+    if(!s.mod||!s.mount.visible||current!==s.mod)tool('');
+    updateMatrix();syncUvTris();recomposeAll();renderAll();historyUI();uvFit();
+    if(spread)setExplode(spread);
+    sync();dirty();
+  }
+  function choose(which,mark=true){
+    const u=which==='host'?session.host:session.mod;
+    if(!u||u===session.mod&&!session.mount.visible||drag)return;
+    if(u!==session.current){
+      keep(true);const spread=EX.t;exReset();show(u,spread);
+    }
+    if(mark)highlight(S.cur);
+  }
+  function state(){
+    const s=session;
+    return {mod:s.mod,side:s.side,mount:s.mount,focus:s.current===s.mod?'optic':'host'};
+  }
+  function apply(value){
+    const spread=EX.t,old=session.mod;
+    if(old!==value.mod&&old)old.st.model.root.removeFromParent();
+    exReset();
+    const {mod,side,mount}=value;
+    Object.assign(session,{mod,side,mount});
+    show(value.focus==='optic'&&mod&&mount.visible?mod:session.host,spread);
+  }
+  function restore(entry){
+    keep(true);tool('');
+    const before=state();apply(entry.before);return {kind:'assembly',before};
+  }
+  function commit(next){
+    if(!session)signal('invalid');
+    keep(next.focus!==state().focus);
+    const before=state();
+    try{apply(next);}
+    catch(e){apply(before);throw e;}
+    LabInput.record({kind:'assembly',before});
+    sync();prune();
+  }
+  function empty(host){
+    return A.validated({format:'workshop-attachments',version:1,hostDocumentId:host.id,
+      hostAssetId:host.assetId,compatibility:[],placements:[]});
+  }
+  function bbox(record){
+    const r=record.st.model.root;
+    r.updateWorldMatrix(true,true);
+    const inv=r.matrixWorld.clone().invert(),result=new T.Box3();
+    r.traverseVisible(o=>{
+      if(!o.isMesh||o.userData.overlay)return;
+      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+      result.union(o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)));
+    });
+    need(!result.isEmpty()&&result.getSize(xyz()).length()>1e-8,'geometry');
+    return result;
+  }
+  function pairing(host,mod){
+    if(host.assetId===mod.assetId)signal('link');
+    if(host.sample==='nova'&&mod.sample==='pulse')signal('blocked');
+    const example=host.sample&&mod.sample;
+    const b=bbox(host),m=bbox(mod),bs=b.getSize(xyz()),ms=m.getSize(xyz());
+    const center=b.getCenter(xyz()),mc=m.getCenter(xyz());
+    const width=Math.max(bs.x,bs.y,bs.z);
+    const ratio=example?1:Math.max(.0001,Math.min(10000,width*.21/Math.max(ms.x,ms.y,ms.z)));
+    const source=example?{kind:'socket',socketId:'demo_top',evidence:'Local sample v1'}:{kind:'manual'};
+    const initial={position:[0,0,0],rotation:[0,0,0,1],scale:tri(ratio)};
+    const mount={anchor:example?[...samples.spec[host.sample].anchor]:[center.x,b.max.y,center.z],
+      pivot:example?[...samples.spec[mod.sample].pivot]:[mc.x,m.min.y,mc.z],visible:true,initial};
+    const base=empty(host);
+    const span=Math.min(1e6,Math.max(.5,width*(example?.25:3)));
+    base.compatibility.push({hostAssetId:host.assetId,moduleAssetId:mod.assetId,mountType:'scope',source,
+      limits:{positionMin:tri(-span),positionMax:tri(span),scaleMin:tri(ratio*(example?.6:.1)),scaleMax:tri(ratio*(example?1.5:10)),allowRotation:true}});
+    const side=A.add(base,{id:io.makeId(),moduleDocumentId:mod.id,moduleAssetId:mod.assetId,mountType:'scope',source,transform:initial});
+    return {mod,side,mount,focus:'optic'};
+  }
+  function canvasBytes(st){
+    return st.slots.reduce((sum,s)=>{
+      let cost=0;
+      for(const c of [s.comp,s.base,s.edge,s.mask,s.mat?.normalMap?.image,...s.layers.flatMap(l=>[l.canvas,l.lmask])]){
+        if(c?.width&&c?.height)cost+=c.width*c.height*4;
+      }
+      return sum+cost;
+    },0);
+  }
+  async function unit(input,meta=null){
+    let ready,original=null;
+    const sample=input.sample||meta?.sample||null;
+    if(input.sample){
+      const root=samples.build(sample);
+      let buf;
+      try{buf=await Local.glbOf(root);}
+      finally{root.traverse(x=>{if(x.isMesh){x.geometry.dispose();x.material.dispose();}});}
+      ready=await LabSkin.stage('import',{buf},null,512);
+      ready.st.model.name=samples.spec[sample].name;
+    }else if(input.doc){
+      ready=await LabSkin.stage('project',input.doc);original=input.original??meta?.original??null;
+    }else if(input.game){
+      ready=await LabSkin.stage('game',input.game,null,Math.min(S.res,1024));
+    }else if(input.file){
+      const f=input.file;
+      if(/\.glb$/i.test(f.name))ready=await LabSkin.stage('import',{file:f},null,Math.min(S.res,1024));
+      else{
+        ready=await LabSkin.stage('file',f);
+        original=LabSkin.source(ready.st.model)||null;
+      }
+    }else signal('invalid');
+    const u={id:meta?.id||io.makeId(),st:ready.st,added:ready.added,original,text:meta?.text||'',sample};
+    try{
+      const {model,slots}=u.st;
+      const m=model.kind==='game'?{kind:'game',id:model.id}:{kind:'import',glb:bufToB64(model.glb)};
+      u.assetId=await io.assetId({format:'ironsight-skin',version:1,model:m});
+      if(meta){
+        if(u.assetId!==meta.assetId||!slots[meta.slot]?.layers.some(l=>l.id===meta.layerId))signal('link');
+        u.st.cur=meta.slot;u.st.sel=meta.layerId;
+      }
+      if(input.sample&&samples.spec[sample].family==='body'){
+        const slot=slots.find(s=>s.name==='Quartz')||slots[0];
+        const L={id:'l'+u.st.seq++,type:'gradient',name:'Polar',visible:true,opacity:.91,blend:'source-over',where:'all',
+          locked:false,c1:'#c7e9f1',c2:sample==='arc'?'#7089a5':'#9360bb',angle:32};
+        slot.layers.push(L);
+        u.st.cur=slots.indexOf(slot);u.st.sel=L.id;
+      }
+      if(input.sample&&samples.spec[sample].family==='scope'){
+        const slot=slots.find(s=>s.name===(sample==='halo'?'Quartz':'Titan'))||slots[0];
+        u.st.cur=slots.indexOf(slot);u.st.sel=slot.layers.at(-1).id;
+      }
+      bbox(u);
+      return u;
+    }catch(e){unload(u);throw e;}
+  }
+  function checkpoint(){
+    return {state:{...S},journal:LabSkin.journal(),add:M.addSlot,children:[...holder.children],position:holder.position.clone(),
+      camera:cam.position.clone(),target:controls.target.clone(),home:HOMEV,near:cam.near,far:cam.far,min:controls.minDistance,max:controls.maxDistance,
+      compare:CMP.on,spread:EX.t,title:$('#projName').textContent,status:$('#saved').textContent};
+  }
+  function stashScene(previous){
+    if(M.on)exitModel();
+    if(pend.size)flush({st:S});
+    if(!previous)stash=checkpoint();
+    exReset();setCompare(false);holder.clear();park.clear();anchor.removeFromParent();offset.clear();pend.clear();
+    S.hist=[];S.fut=[];M.objs.clear();M.active=null;
+    setLayout('3d');setTool('orbit');
+    for(const id of ['shelf-toggle','tImport','mModel'])if($('#'+id))$('#'+id).disabled=true;
+  }
+  function close(force=false){
+    if(!session)return;
+    if(!force&&(!ready()||S.dirty&&!confirm(word('leave'))))return;
+    tool('');hideMark();exReset();pend.clear();anchor.removeFromParent();
+    for(const obj of [...retained])unload(obj);
+    park.clear();offset.clear();holder.clear();
+    const old=stash;stash=null;session=null;
+    restoreScene(old);
+    for(const id of ['shelf-toggle','tImport','mModel'])if($('#'+id))$('#'+id).disabled=false;
+    panel?.close();dirty();
+  }
+  function restoreScene(old){
+    Object.assign(S,old.state);
+    M.addSlot=old.add;
+    for(const obj of old.children)holder.add(obj);
+    holder.position.copy(old.position);holder.updateMatrixWorld(true);HOMEV=old.home;
+    controls.minDistance=old.min;controls.maxDistance=old.max;
+    cam.position.copy(old.camera);controls.target.copy(old.target);cam.near=old.near;cam.far=old.far;cam.updateProjectionMatrix();controls.update();
+    setLayout(S.layout);setTool(S.tool);setCompare(old.compare);
+    LabSkin.adopt(old.journal);
+    $('#projName').textContent=old.title;$('#saved').textContent=old.status;
+    if(session)show(session.current,old.spread);
+    else{syncUvTris();recomposeAll();renderAll();historyUI();if(old.spread)setExplode(old.spread);}
+    dirty();
+  }
+  function begin(body,mod=null,bundle=null){
+    // Keep the previous scene alive until both documents have rendered and
+    // serialized. A late canvas/material failure must be reversible too.
+    let previous=null;
+    if(session){
+      const toolMode=mode;
+      tool('');hideMark();keep(true);
+      previous={session,retained,snapshot:checkpoint(),toolMode};retained=new Set();
+    }
+    stashScene(previous);
+    session={host:body,mod,side:bundle?.side||empty(body),current:null,mount:bundle?.mount||null};
+    retained.add(body);if(mod)retained.add(mod);
+    try{
+      LabSkin.adopt();
+      show(body);
+      panel?.open();resize();holder.position.set(0,0,0);frame();updateMatrix();
+      resetCamera();
+      keep(!!mod);
+      if(mod){
+        show(mod);keep(bundle.activeDocumentId===body.id);
+        if(bundle.activeDocumentId===body.id)show(body);
+      }
+      sync();
+    }catch(e){
+      if(previous){
+        exReset();pend.clear();holder.clear();park.clear();offset.clear();anchor.removeFromParent();
+        retained=previous.retained;session=previous.session;
+        restoreScene(previous.snapshot);tool(previous.toolMode);
+      }else close(true);
+      throw e;
+    }
+    if(previous)for(const u of previous.retained)unload(u);
+  }
+  function resetCamera(){
+    if(!session)return;
+    const box=bbox(session.host),size=box.getSize(xyz());
+    const r=Math.max(.02,size.length()*.5);
+    // Fit the longest horizontal span, with space above for the optic.
+    // The editor can switch from split view in this same frame.
+    const half=Math.max(Math.max(size.x,size.z)*.5/Math.max(.2,cam.aspect),size.y*.66,r*.42);
+    const dist=half/Math.tan(cam.fov*Math.PI/360)*1.23+r*.19;
+    const center=box.getCenter(xyz()).applyMatrix4(session.host.st.model.root.matrixWorld);
+    center.y+=r*.095;
+    const view=(size.z>size.x?xyz(1,.175,.25):xyz(.245,.185,1)).normalize().multiplyScalar(dist);
+    controls.target.copy(center);cam.position.copy(center).add(view);
+    HOMEV={pos:cam.position.clone(),target:center};controls.update();dirty();
+  }
+  async function run(build){
+    protect();
+    const before=LabSkin.stamp(),model=S.model;
+    const allocated=[];
+    loading=true;busy('…');
+    try{
+      const take=async(input,meta)=>{
+        const u=await unit(input,meta);allocated.push(u);
+        const bytes=[...retained,...allocated].reduce((n,r)=>n+canvasBytes(r.st),stash?canvasBytes(stash.state):0);
+        need(bytes<=640*1048576,'large');
+        return u;
+      };
+      const finish=await build(take);
+      need(!M.edit&&!stroke&&!armed&&!uvDrag&&model===S.model&&before===LabSkin.stamp(),'change');
+      finish();
+    }finally{
+      for(const u of allocated)if(!retained.has(u))unload(u);
+      loading=false;busy(false);sync();
+    }
+  }
+  async function start(key){
+    if(session)signal('returnFirst');
+    return run(async take=>{
+      const input=key==='current'?{doc:Revival.parseText(LabSkin.saveText()),original:LabSkin.source(S.model)}:{sample:key};
+      const host=await take(input);
+      return ()=>begin(host);
+    });
+  }
+  async function install(input){
+    if(!session)signal('invalid');
+    if(input.sample==='pulse'&&session.host.sample==='nova')signal('blocked');
+    return run(async take=>{
+      const mod=await take(input);
+      const next=pairing(session.host,mod);
+      return ()=>{
+        retained.add(mod);
+        try{tool('');commit(next);}
+        catch(e){retained.delete(mod);throw e;}
+      };
+    });
+  }
+  function detach(){
+    protect();if(!session?.mod)return;
+    tool('');commit({mod:null,side:empty(session.host),mount:null,focus:'host'});
+  }
+  function toggle(){
+    protect();if(!session?.mod)return;
+    const visible=!session.mount.visible;
+    commit({...state(),mount:{...session.mount,visible},focus:visible?'optic':'host'});
+  }
+  function reposition(t){
+    if(!session?.mod||!session.mount.visible||drag)return;
+    let side;
+    try{side=A.reposition(session.side,session.side.placements[0].id,t);}
+    catch{signal('limit');}
+    commit({...state(),side,focus:'optic'});
+  }
+  const degrees=x=>x*180/Math.PI;
+  function values(t){
+    const e=new T.Euler().setFromQuaternion(new T.Quaternion().fromArray(t.rotation),'YXZ');
+    return {move:t.position,rotate:[e.x,e.y,e.z].map(degrees),scale:t.scale};
+  }
+  function edit(field,j,value){
+    protect();
+    if(!Number.isFinite(value)||Math.abs(value)>1e6)signal('limit');
+    const t=cop(session.side.placements[0].transform);
+    if(field==='rotate'){
+      const v=values(t).rotate;v[j]=value;
+      t.rotation=new T.Quaternion().setFromEuler(new T.Euler(...v.map(x=>x*Math.PI/180),'YXZ')).normalize().toArray();
+    }else t[field==='move'?'position':'scale'][j]=value;
+    reposition(t);
+  }
+  function reset(){
+    protect();if(!session?.mod)return;
+    reposition(session.mount.initial);
+  }
+  function paint(color,opacity){
+    protect();
+    if(!session||!/^#[0-9a-f]{6}$/i.test(color)||!Number.isFinite(opacity)||opacity<0||opacity>1)return;
+    tool('');const current=slot();
+    commitProps(()=>{
+      const L={id:'l'+S.seq++,name:word('coat'),type:'fill',color,opacity,blend:'source-over',where:'all',visible:true,locked:false};
+      current.layers.push(L);S.sel=L.id;S.maskEdit=false;
+    });
+    renderProps();sync();hideMark();
+  }
+  function files(){
+    keep();
+    const {host,mod,side,mount,current}=session;
+    return {documents:[host,mod].filter(Boolean).map(x=>({id:x.id,sample:x.sample,slot:x.st.cur,layerId:x.st.sel,text:x.text,original:x.original})),
+      side:cop(side),mount:cop(mount),activeDocumentId:current.id};
+  }
+  async function save(){
+    if(!session||!ready())return toast(Local.t('busy'));
+    writing=true;
+    try{
+      const old=session,j=LabSkin.journal();
+      const bundle=await io.pack(files());
+      const name=Local.safeName(old.host.st.model.name)+'.assembly.zip';
+      if(await Local.save(name,bundle.bytes,toast)&&old===session){
+        LabSkin.confirmWritten(j.cursor);toast('✓ '+name);
+      }
+      return bundle;
+    }catch(e){panel.message(errorText(e));}
+    finally{writing=false;sync();}
+  }
+  async function open(file,repair){
+    if(session&&S.dirty&&!confirm(word('leave')))return;
+    await run(async take=>{
+      const bundle=await io.open(file,repair);
+      const records=[];
+      for(const d of bundle.documents){
+        LabSkin.check(d.obj);
+        records.push(await take({doc:d.obj},d));
+      }
+      return ()=>begin(records[0],records[1],bundle);
+    });
+  }
+  async function single(){
+    protect();if(!session||!confirm(word('single')))return;
+    const title=Local.safeName(S.model.name)+'.skin.json';
+    if(await Local.save(title,LabSkin.saveText(),toast))toast('✓ '+title);
+  }
+  function errorText(e){
+    if(['invalid','missingModule','hash','version','link','limit','blocked','returnFirst'].includes(e.code))return word(e.code);
+    if(e?.message===Local.t('asset'))return word('asset');
+    for(const k of ['large','busy','change','geometry','glb','missingMask'])if(e?.message===Local.t(k))return Local.t(k);
+    return word('invalid');
+  }
+  // Use the r147 TransformControls math, but explicitly own each pointer.
+  // A handle drag and the painter/orbit controller must never receive the same event.
+  const modes={move:'translate',rotate:'rotate',scale:'scale'};
+  const pickRay=new T.Raycaster(),pointer=new T.Vector2();
+  const localPointer=e=>{
+    const r=canvas.getBoundingClientRect();
+    return {x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height,button:e.button};
+  };
+  function hit(e,hostOnly){
+    const v=localPointer(e);
+    updateMatrix();cam.updateMatrixWorld(true);pointer.set(v.x,v.y);
+    pickRay.setFromCamera(pointer,cam);
+    const units=[session.host];
+    if(!hostOnly&&session.mod&&session.mount.visible)units.push(session.mod);
+    const nodes=[],map=new Map();
+    for(const u of units)u.st.model.root.traverseVisible(o=>{
+      if(o.isMesh&&!o.userData.overlay){nodes.push(o);map.set(o,u);}
+    });
+    const h=pickRay.intersectObjects(nodes,false)[0];
+    if(h)h.unit=map.get(h.object);
+    return h;
+  }
+  function tool(next){
+    if(drag)endDrag(false);
+    if(next&&(!session?.mod||!session.mount.visible))return;
+    if(next){
+      choose('optic',false);
+      if(!mode)savedTool=S.tool;
+      if(S.tool!=='orbit')setTool('orbit');
+      hideMark();
+    }
+    mode=next;
+    if(!next&&savedTool){
+      const old=savedTool;savedTool='';
+      if(S.tool==='orbit'&&old!==S.tool)setTool(old);
+    }
+    if(modes[mode]){
+      gizmo.setMode(modes[mode]);gizmo.attach(socket);gizmo.visible=true;
+      // The built-in DOM handlers stay off. Call the public pointer methods
+      // from capture listeners so Escape, capture loss and blur are atomic.
+      gizmo.enabled=false;gizmo.updateMatrixWorld(true);
+    }else{gizmo.detach();gizmo.visible=false;gizmo.axis=null;}
+    if(session)canvas.style.cursor=mode==='pin'?'crosshair':S.tool==='orbit'?'grab':'crosshair';
+    panel?.sync();dirty();
+  }
+  function toolChanged(t){if(t!=='orbit')hideMark();if(mode&&t!=='orbit'){savedTool='';tool('');}}
+  const stop=e=>{e.preventDefault();e.stopImmediatePropagation();};
+  function beginDrag(e){
+    if(!session||e.button!==0||!e.isPrimary)return;
+    if(loading||drag){stop(e);return;}
+    if(mode==='pin'){
+      const h=hit(e,true);stop(e);
+      if(!h)return;
+      const p=anchor.worldToLocal(h.point.clone());
+      const v=cop(session.side.placements[0].transform);
+      v.position=p.toArray();tool('');
+      try{reposition(v);}catch(err){panel.message(errorText(err));}
+      return;
+    }
+    if(modes[mode]){
+      cam.updateMatrixWorld(true);updateMatrix();gizmo.updateMatrixWorld(true);
+      const data=localPointer(e);gizmo.pointerHover(data);
+      if(gizmo.axis){
+        stop(e);
+        const {enabled,autoRotate}=controls;
+        controls.enabled=false;controls.autoRotate=false;
+        drag={id:e.pointerId,enabled,autoRotate,initial:cop(session.side.placements[0].transform)};
+        canvas.setPointerCapture(e.pointerId);
+        gizmo.pointerDown(data);
+        if(!gizmo.dragging)endDrag(false);
+        return;
+      }
+    }
+    if(S.tool==='orbit')pick={x:e.clientX,y:e.clientY,id:e.pointerId};
+  }
+  function moveDrag(e){
+    if(!session)return;
+    if(drag){
+      stop(e);if(drag.id!==e.pointerId)return;
+      gizmo.pointerMove({...localPointer(e),button:-1});
+      panel?.numbers(values(fromObject()));dirty();return;
+    }
+    if(!modes[mode]||e.buttons)return;
+    gizmo.pointerHover(localPointer(e));dirty();
+  }
+  function endDrag(ok){
+    const d=drag;if(!d)return;
+    drag=null;const t=fromObject();
+    gizmo.pointerUp({button:0});controls.enabled=d.enabled;controls.autoRotate=d.autoRotate;
+    if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id);
+    toObject(d.initial);
+    if(ok&&JSON.stringify(t)!==JSON.stringify(d.initial)){
+      try{reposition(t);}catch(e){panel.message(errorText(e));}
+    }
+    sync();dirty();
+  }
+  function click(e){
+    if(!session)return;
+    if(drag){stop(e);if(e.pointerId===drag.id)endDrag(true);return;}
+    const p=pick;pick=null;
+    if(!p||p.id!==e.pointerId||Math.hypot(p.x-e.clientX,p.y-e.clientY)>4||S.tool!=='orbit'||!ready())return;
+    const h=hit(e,false);if(!h)return;
+    const mat=Array.isArray(h.object.material)?h.object.material[h.face?.materialIndex??0]:h.object.material;
+    const target=h.unit===session.host?'host':'optic';
+    choose(target,false);
+    const i=S.slots.findIndex(s=>s.mat===mat);
+    if(i>=0){
+      S.cur=i;S.sel=slot().layers.at(-1).id;S.maskEdit=false;
+      renderAll();uvFit();highlight(i,h.object);sync();
+    }
+  }
+  canvas.addEventListener('pointerdown',beginDrag,true);
+  canvas.addEventListener('pointermove',moveDrag,true);
+  canvas.addEventListener('pointerup',click,true);
+  for(const event of ['pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
+    if(drag?.id===e.pointerId)endDrag(false);
+    if(pick?.id===e.pointerId)pick=null;
+  },true);
+  addEventListener('blur',()=>{pick=null;endDrag(false);});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)endDrag(false);});
+  addEventListener('keydown',e=>{
+    if(!session)return;
+    if(drag||e.key==='Escape'&&mode){
+      stop(e);
+      if(e.key==='Escape'){if(drag)endDrag(false);else tool('');}
+    }
+  },true);
+  addEventListener('beforeunload',e=>{
+    if(stash?.state.dirty){e.preventDefault();e.returnValue='';}
+  });
+  const api={word,identify,address,restore,active,locked,toolChanged,highlight,sync,start,install,choose,
+    paint,reset,reposition,edit,tool,toggle,detach,save,open,close,single,stats,files,values,errorText,
+    resetCamera,updateMatrix,backgroundMotion,prune,canvasBytes,list:()=>ATT.slice(),io,inspect:()=>({session,gizmo,anchor,offset,socket,park,retained:retained.size,dragging:!!drag})};
+  panel=fittingPanel(word,api);
+  return api;
+}
+</script>
 <script id="schema">
 // Map Maker v1 uses positions in cm, Euler angles in degrees (YXZ),
 // brush dimensions in m, and one scale factor per object.
@@ -486,6 +1705,151 @@ function mapProfile(doc,problem) {
   return {totals,unique:unique&&Array.isArray(doc.objects)};
 }
 </script>
+<script id="legacy">
+// Read data from a local legacy catalogue. No JavaScript execution, HTML,
+// dynamic imports or file-system extraction. Data are fetched lazily per entry.
+async function legacyModels(file,progress,Local){
+  const {t,need}=Local;
+  const CAP=8*1048576,entries=[],stems=new Set(),decoder=new TextDecoder('utf-8',{fatal:true});
+  let total=0;
+  await Archive.zip(file,item=>{
+    const m=/(?:^|\/)guns\/([A-Za-z0-9_-]{1,100})\.js$/i.exec(item.name);
+    if(!m)return;
+    const key=m[1].toLowerCase();
+    need(Archive.safe(item.name)&&!stems.has(key),'catalog');
+    stems.add(key);
+    total+=item.size;
+    need(total<=768*1048576&&entries.length<1500&&item.size<=CAP,'large');
+    entries.push({key,item});
+  });
+  need(entries.length,'catalog');
+  const models=[],readers=new Map();
+  async function extract({key,item}){
+    const bytes=await Archive.readZip(file,item,CAP);
+    const raw=decoder.decode(bytes).trim();
+    const prefix='window.workshopCatalogModel(';
+    let text;
+    if(raw.startsWith(prefix)&&raw.endsWith(');'))text=raw.slice(prefix.length,-2);
+    else{
+      // The supplementary entry contains unrelated statements. Only accept the
+      // known file, read its one JSON literal and discard all other bytes.
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+      need(hash==='dcc09953055b7338a932ec1c45d5ba7352e98e481f796b1d86defb650ad960e4','catalog');
+      const start=raw.indexOf(' = {',raw.indexOf('\n')),end=raw.indexOf(';\nwindow.WS_DATA.');
+      need(start>0&&end>start,'catalog');text=raw.slice(start+3,end);
+    }
+    const x=Revival.parseText(text);
+    need(!x.v&&(!x.id||x.id===key)&&Array.isArray(x.parts)&&x.parts.length&&typeof x.name==='string'&&x.name.trim(),'catalog');
+    need(typeof x.d==='string'&&x.d.startsWith('data:image/'),'asset');
+    // Some older single-model records carry only a 4px placeholder in d.
+    // Use the explicit 1:1 section order. Distinct UV sets may intentionally
+    // reuse the same bitmap. Never infer slot identity from name or colour.
+    if(x.sectionImages?.length){
+      need(x.sectionImages.length===x.parts.length&&x.parts.length<=256,'asset');
+      const tex=x.sectionImages.map((d,i)=>{
+        need(typeof d==='string'&&/^data:image\/(jpeg|png|webp);base64,/i.test(d),'asset');
+        return {d,name:'Section '+(i+1),main:i===0};
+      });
+      const parts=x.parts.map((p,tex)=>({...p,name:'Section '+(tex+1),tex}));
+      text=JSON.stringify({v:3,tex,parts});
+    }
+    return {x,text};
+  }
+  for(const [i,entry] of entries.entries()){
+    const {x}=await extract(entry),id='legacy-'+entry.key;
+    const tris=x.parts.reduce((sum,p)=>sum+atob(p.idx).length/6,0);
+    need(Number.isSafeInteger(tris)&&tris>0,'geometry');
+    const variant=typeof x.base==='string'&&x.base;
+    const kind_of=variant?'alt':'gun';
+    const fallback=t('legacy');
+    models.push({id,name:x.name.slice(0,140),kind_of,tris,cat:typeof x.cat==='string'?x.cat.slice(0,100):fallback,
+      base:variant?x.base.slice(0,100):'',variant:String(x.variant||x.name).slice(0,128),legacy:true});
+    readers.set('guns/'+id+'.json',async()=>new Response((await extract(entry)).text,{status:200}));
+    if(i%6===0||i+1===entries.length){
+      progress(i+1,entries.length);await new Promise(resolve=>setTimeout(resolve,0));
+    }
+  }
+  readers.set('data/catalog.json',new Blob([JSON.stringify({models})],{type:'application/json'}));
+  return readers;
+}
+
+// Older option/collection packs are assignments of one JSON array. Validate
+// every integer link. Ignore no suffix: extra statements reject the whole pack.
+async function legacyPacks(files,progress,Local){
+  const {need,t}=Local;
+  const packs=[],models=[],out=new Map(),used=new Set();
+  const names=['charm','charm','charm','drone','mount','sound','lower','misc'];
+  async function unpack(encoded){
+    need(typeof encoded==='string'&&encoded.length<8*1048576,'large');
+    const buf=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+    const r=new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    const parts=[];let n=0;
+    for(;;){
+      const item=await r.read();if(item.done)break;
+      n+=item.value.length;
+      if(n>16*1048576){await r.cancel();throw Error(t('large'));}
+      parts.push(item.value);
+    }
+    const doc=Revival.parseText(new TextDecoder('utf-8',{fatal:true}).decode(await new Blob(parts).arrayBuffer()));
+    need(doc.parts?.length&&doc.parts.length<=128,'geometry');
+    return doc;
+  }
+  async function addPack(f){
+    need(f.size<=48*1048576,'large');
+    const raw=(await f.text()).trim(),head=raw.match(/^window\.(opt|pack80)\s*=\s*/);
+    need(head&&raw.endsWith(';')&&!used.has(head[1]),'catalog');used.add(head[1]);
+    const list=Revival.parseText('{"pack":'+raw.slice(head[0].length,-1)+'}').pack;
+    need(Array.isArray(list)&&list.length===4,'catalog');
+    const [catalog,geo,images]=list;
+    need([catalog,geo,images].every(x=>Array.isArray(x)&&x.length&&x.length<=4096),'catalog');
+    const counts=new Map();
+    for(const [i,row] of catalog.entries()){
+      need(Array.isArray(row)&&row.length===5,'catalog');
+      const [stem,kind,g,j,thumb]=row;
+      need(typeof stem==='string'&&/^[a-z0-9_ -]{1,90}$/i.test(stem),'catalog');
+      need(Number.isInteger(kind)&&kind>=0&&kind<8&&((kind>=4)===(head[1]==='opt')),'catalog');
+      need(Number.isInteger(g)&&g>=0&&g<geo.length&&Number.isInteger(j)&&j>=0&&j<images.length,'catalog');
+      need([images[j],thumb].every(x=>typeof x==='string'&&/^data:image\/(webp|png|jpeg);base64,/i.test(x)),'asset');
+      const id='legacy-'+head[1]+'-'+stem.toLowerCase().replaceAll(' ','-'),path='guns/'+id+'.json';
+      need(!out.has(path),'repeated');
+      if(!counts.has(g)){
+        const x=await unpack(geo[g]);
+        const triangles=x.parts.reduce((n,p)=>n+atob(p.idx).length/6,0);
+        need(Number.isSafeInteger(triangles)&&triangles>0,'geometry');
+        counts.set(g,triangles);
+      }
+      out.set(path,async()=>new Response(JSON.stringify({...await unpack(geo[g]),d:images[j]}),{status:200}));
+      models.push({id,name:stem.replaceAll('_',' '),kind_of:'att',kind:t(names[kind]),group:t(names[kind]),family:names[kind],
+        tris:counts.get(g),legacy:true,preview:thumb});
+      if(i%24===0)progress(i+1,catalog.length);
+    }
+  }
+  need(files.length&&files.length<=6,'catalog');
+  let gunFile;
+  for(const f of files){
+    if(/\.js$/i.test(f.name))packs.push(f);
+    else if(/\.zip$/i.test(f.name)){
+      const embedded=[];let guns=false;
+      await Archive.zip(f,entry=>{
+        if(/(^|\/)guns\/[^/]+\.js$/i.test(entry.name))guns=true;
+        if(/(^|\/)(?:opt90|pack8090|gallery90)\.js$/i.test(entry.name))embedded.push(entry);
+      });
+      need(embedded.length<=3&&(guns||embedded.length),'catalog');
+      for(const it of embedded)packs.push(new Blob([await Archive.readZip(f,it,48*1048576)]));
+      if(guns){need(!gunFile,'catalog');gunFile=f;}
+    }else throw Error(t('catalog'));
+  }
+  if(gunFile){
+    const readers=await legacyModels(gunFile,progress,Local);
+    models.push(...JSON.parse(await readers.get('data/catalog.json').text()).models);
+    for(const [path,data] of readers)out.set(path,data);
+  }
+  for(const f of packs)await addPack(f);
+  need(models.length>0,'catalog');
+  out.set('data/catalog.json',new Blob([JSON.stringify({models})],{type:'application/json'}));
+  return out;
+}
+</script>
 <script id="catalog">
 // Shared catalogue inspector for the two locally generated pages.
 // Runs on demand, yields to the browser, never adds objects to the scene.
@@ -527,6 +1891,7 @@ function catalogueView(spec){
   });
   call.title=t('library');byId('tSave').before(call);
   const add=button(row,t('folder'),'lab-add',connect);
+  const legacy=spec.legacyButton(row,'lab-legacy');
   const scan=button(row,t('scan'),'lab-scan',start);
   const cancel=button(row,t('stop'),'lab-stop',()=>{stop=true;cancel.disabled=true;});
   const report=button(row,t('report'),'lab-report',async()=>{
@@ -539,7 +1904,7 @@ function catalogueView(spec){
   function draw(){
     const n=adapter.count();
     explanation.textContent=n?t(kind==='skin'?'inspectSkin':'inspectMap'):t('catalog')+' · '+source.indicator;
-    add.hidden=running||source.connected();
+    add.hidden=running||source.connected();if(legacy)legacy.hidden=add.hidden;
     exit.hidden=cancel.hidden=false;cancel.hidden=!running;cancel.disabled=stop;
     scan.hidden=running||!n;report.hidden=running||!result;
     exit.hidden=running;
@@ -1087,6 +2452,14 @@ function offlineShell(kind,language,launch){
   'use strict';
   const strings={
     flatWarning:'В этом формате нет редактируемых слоёв, масок, геометрии и примерки модулей. В файл голосования войдёт только первая текстура. Сохраните проект и сборку отдельно. Продолжить?|Editable layers, masks, geometry and module placements are omitted. Voting uses only the first texture. Save the project and assembly separately. Continue?|Ce format ne conserve ni les calques modifiables, ni les masques, ni la géométrie, ni le montage. Le vote reprend seulement la première texture. Enregistrez le projet et le montage séparément. Continuer ?|Ebenen, Masken, Geometrie und Modulpositionen werden nicht übernommen. Für die Abstimmung wird nur die erste Textur verwendet. Projekt und Montage separat speichern. Fortfahren?|이 형식에는 편집 가능한 레이어, 마스크, 형상 및 모듈 배치 정보가 저장되지 않습니다. 투표에는 첫 번째 텍스처만 사용됩니다. 프로젝트와 조립 파일을 따로 저장하세요. 계속할까요?',
+    mount:'Верхние модули и оптика|Top mounts and sights|Supports supérieurs et optiques|Obere Aufsätze und Optiken|상부 장착물 및 조준기',
+    sound:'Глушители|Suppressors|Silencieux|Schalldämpfer|소음기',
+    lower:'Нижние модули|Underbarrel items|Accessoires inférieurs|Untere Aufsätze|하부 장착물',
+    misc:'Другие детали|Other parts|Autres pièces|Weitere Teile|기타 부품',
+    charm:'Брелоки|Charms|Porte-bonheur|Anhänger|장식',
+    drone:'Дроны|Drones|Drones|Drohnen|드론',
+    legacy:'Старый каталог|Legacy catalogue|Ancien catalogue|Früherer Katalog|이전 카탈로그',
+    localOnly:'Эта копия подходит для примерки и локального экспорта. У неё нет подтверждённой привязки к игровой модели.|This copy supports fitting and local export. No in-game model link has been verified.|Utilisez cette copie pour les essais et les exports locaux. Le lien au modèle du jeu reste à vérifier.|Diese Kopie eignet sich zur Anprobe und zum lokalen Export. Eine Zuordnung zum Spielmodell ist nicht bestätigt.|이 사본은 장착 미리 보기와 로컬 내보내기에 사용할 수 있습니다. 게임 모델과의 연결은 확인되지 않았습니다.',
     shelf:'Мои проекты|My projects|Mes projets|Meine Projekte|내 프로젝트',
     storeNote:'Копии хранятся в этом браузере. Для переноса на другой ПК или перед очисткой данных сохраните ZIP. Для игровых моделей нужна соответствующая папка ресурсов.|Copies are kept in this browser. Back them up as a ZIP before clearing browser data or moving to another PC. Game models need their matching asset folder.|Les copies restent dans ce navigateur. Enregistrez un ZIP avant d’effacer les données ou de changer de PC. Les modèles du jeu nécessitent le dossier de ressources correspondant.|Kopien liegen in diesem Browser. Vor einem PC-Wechsel oder dem Löschen der Browserdaten als ZIP sichern. Spielmodelle brauchen den passenden Ressourcenordner.|사본은 이 브라우저에 저장됩니다. 브라우저 데이터를 지우거나 PC를 옮기기 전에 ZIP으로 백업하세요. 게임 모델에는 해당 리소스 폴더가 필요합니다.',
     newCopy:'Сохранить копию|Save a copy|Enregistrer une copie|Kopie speichern|사본 저장',
@@ -1142,6 +2515,7 @@ function offlineShell(kind,language,launch){
     saveFile:'Сохраните проект в файл|Save the project to a file|Enregistrez le projet dans un fichier|Projekt in Datei speichern|프로젝트를 파일에 저장하세요',
     history:'Этот шаг недоступен. История сохранена.|This step is unavailable. The history is intact.|Cette étape est indisponible. L’historique est conservé.|Dieser Schritt ist nicht verfügbar. Der Verlauf bleibt erhalten.|이 단계를 적용할 수 없습니다. 기록은 유지됩니다.',
     large:'Слишком большой объём данных для операции|Too much data for this operation|Trop de données pour cette opération|Zu viele Daten für diesen Vorgang|작업할 데이터가 너무 많습니다',
+    missingMask:'У слоя задана область камуфляжа, но в этой модели нет подходящей маски. Проверьте исходный каталог.|A layer requires a camo mask unavailable on this model. Check the source catalogue.|Un calque requiert un masque de camouflage absent de ce modèle. Vérifiez le catalogue d’origine.|Für eine Ebene fehlt die Tarnmaske des Modells. Prüfen Sie den ursprünglichen Katalog.|레이어에 필요한 위장 마스크가 이 모델에 없습니다. 원본 카탈로그를 확인하세요.',
     geometry:'Не удалось получить собранную геометрию. Верните разборку на 0%.|Cannot retrieve assembled geometry. Set Explode to 0%.|Géométrie assemblée indisponible. Réglez la vue éclatée sur 0 %.|Zusammengebaute Geometrie fehlt. Explosionsansicht auf 0 % setzen.|조립된 형상을 찾을 수 없습니다. 분해 보기를 0%로 설정하세요.',
     glb:'Не удалось подготовить GLB. Неполный ZIP не сохранён.|GLB failed. No incomplete ZIP was saved.|Échec GLB. Aucun ZIP incomplet n’a été enregistré.|GLB fehlgeschlagen. Kein unvollständiges ZIP gespeichert.|GLB를 만들 수 없어 불완전한 ZIP은 저장하지 않았습니다.',
     pin:'Фиксация при изменении размера|Keep fixed while resizing|Ancrage du redimensionnement|Beim Skalieren fixieren|크기 조절 시 고정할 위치',
@@ -1155,6 +2529,7 @@ function offlineShell(kind,language,launch){
   };
   const t=k=>(strings[k]||strings.bad).split('|')[language];
   const el=k=>document.getElementById('lab-'+k);
+  const originals=new WeakMap();
   const index=new Map(),urls=new Map();
   const indicator=kind==='map'?'models/catalog.json':'data/catalog.json';
   const name=x=>String(x).replace(/^\.?\//,'').toLowerCase();
@@ -1172,6 +2547,7 @@ function offlineShell(kind,language,launch){
   }
   async function read(path){
     const f=index.get(name(path));
+    if(typeof f==='function')return f();
     return f?new Response(f,{status:200}):new Response('{}',{status:404});
   }
   async function save(filename,data,notify){
@@ -1212,7 +2588,7 @@ function offlineShell(kind,language,launch){
       need(file.size>0&&file.size<=cap,'large');
       bytes=await file.arrayBuffer();
     }
-    try{return Revival.parseText(text.decode(bytes));}catch{throw Error(t('bad'));}
+    try{const raw=text.decode(bytes),doc=Revival.parseText(raw);if(kind==='skin')originals.set(doc,raw);return doc;}catch{throw Error(t('bad'));}
   }
   function validGlb(buf,embedded=false){
     need(buf instanceof ArrayBuffer&&buf.byteLength>=24,'glb');
@@ -1248,7 +2624,7 @@ function offlineShell(kind,language,launch){
   function setup(controller){
     adapter=controller;
     projectShelf({kind,t,save,project,need,safeName},adapter);
-    page=catalogueView({t,kind,adapter,save,source:{indicator,connected:()=>index.size>0},connect:()=>el('files').click()});
+    page=catalogueView({t,kind,adapter,save,legacyButton,source:{indicator,connected:()=>index.size>0},connect:()=>el('files').click()});
   }
   function preview(renderer,scene,cam,canvas,ignore){
     const thumb=document.createElement('canvas');thumb.width=256;thumb.height=144;
@@ -1270,7 +2646,7 @@ function offlineShell(kind,language,launch){
       renderer.setScissor(rect);renderer.setScissorTest(clip);renderer.setViewport(view);
     }
   }
-  const api={t,read,asset,save,project,need,validGlb,glbOf,safeName,setup,preview};
+  const api={t,original:x=>originals.get(x),locale:()=>language,read,asset,save,project,need,validGlb,glbOf,safeName,setup,preview};
   let started=false;
   function go(){
     if(started)return;
@@ -1289,13 +2665,40 @@ function offlineShell(kind,language,launch){
     for(const k of ['folder','start','local','hint'])el(k).textContent=t(k);
     el('note').textContent=t(kind);el('cover').setAttribute('aria-label',t('local'));
     el('why').textContent='';
+    if(launcher)launcher.textContent=t('legacy')+' · ZIP / JS';
   }
+  let importing=false;
+  const legacy=document.createElement('input');
+  legacy.type='file';legacy.accept='.zip,.js';legacy.multiple=true;legacy.hidden=true;legacy.id='lab-guns-file';
+  document.body.append(legacy);
+  function legacyButton(host,id){
+    if(kind!=='skin')return;
+    const button=document.createElement('button');button.type='button';button.id=id;
+    button.textContent=t('legacy')+' · ZIP / JS';button.title='guns.zip + opt90.js + gallery90.js';button.onclick=()=>legacy.click();host.append(button);
+    return button;
+  }
+  const launcher=legacyButton(el('actions'),'lab-guns');
+  legacy.onchange=async()=>{
+    const files=Array.from(legacy.files);legacy.value='';
+    if(!files.length||importing||index.size)return;
+    importing=true;
+    const progress=message=>started?page?.update(message):el('why').textContent=message;
+    el('start').disabled=legacy.disabled=el('files').disabled=launcher.disabled=true;
+    try{
+      const list=await legacyPacks(files,(n,j)=>progress(t('legacy')+' · '+n+' / '+j),api);
+      for(const [path,data] of list)index.set(path,data);
+      if(started){await adapter.refresh();page?.update(t('localOnly'));}
+      else go();
+    }catch{progress(t('catalog')+' · guns.zip / opt90.js / gallery90.js');}
+    finally{importing=el('start').disabled=legacy.disabled=el('files').disabled=launcher.disabled=false;}
+  };
   const selector=el('locale');
   selector.selectedIndex=language;
   selector.onchange=()=>{language=selector.selectedIndex;title();};
   title();
   el('start').onclick=go;
   el('files').onchange=async e=>{
+    if(importing)return;
     const files=Array.from(e.target.files);e.target.value='';
     const full=f=>f.webkitRelativePath.toLowerCase().replaceAll('\\','/');
     const catalogs=files.filter(f=>full(f).endsWith('/'+indicator)&&!/(?:^|\/)(?:profiles?|cache|webview2|accounts?|cookies?|user data|logs?|\.git|node_modules)(?:\/|$)/i.test(full(f)));
@@ -1716,7 +3119,7 @@ function skinTools(){
   }
   function arrive(prev){
     cursor=prev?.cursor??revision;
-    if(S.model&&prev)S.model.edited=prev.edited;
+    if(S.model&&prev&&!Fitting?.active())S.model.edited=prev.edited;
     displayDirty();
   }
   function cancelModel(entry){
@@ -1747,34 +3150,59 @@ function skinTools(){
   }
   function mark(entry){
     provisional=entry?.kind==='model'?{entry,hist:S.hist.slice(),fut:S.fut.slice()}:null;
-    if(entry)destinations.set(entry,point());
+    if(entry){destinations.set(entry,point());Fitting?.identify(entry);}
     cursor=++revision;displayDirty();
   }
   function track(back){
     const from=back?S.hist:S.fut,to=back?S.fut:S.hist;
     if(!from.length||LabInput.active()||loading)return;
     const entry=from.at(-1);
-    if(!S.slots.some(s=>s.id===entry.slot))return toast(t('history'));
+    if(Fitting&&!Fitting.address(entry))return toast(t('history'));
+    if(entry.kind!=='assembly'&&!S.slots.some(s=>s.id===entry.slot))return toast(t('history'));
     const exploded=EX.t;
     if(entry.kind==='model')exReset();
     const before=point();
     let now;
-    try{now=applyState(entry);}
+    try{now=entry.kind==='assembly'?Fitting.restore(entry):applyState(entry);}
     catch{toast(t('history'));}
     finally{if(entry.kind==='model'&&exploded&&!M.on)setExplode(exploded);}
     if(!now)return toast(t('history'));
-    from.pop();to.push(now);LabInput.trim(back);
+    Fitting?.identify(now,entry);from.pop();to.push(now);LabInput.trim(back);
     provisional=null;destinations.set(now,before);
-    revision++;arrive(destinations.get(entry));afterHist(entry);say(back?'Undo':'Redo');
+    revision++;arrive(destinations.get(entry));afterHist(entry);Fitting?.sync();say(back?'Undo':'Redo');
   }
-  function check(doc){
+  // Grayscale masks (notably legacy JPEGs) are opaque. destination-in uses
+  // alpha only. Preserve existing alpha, translate *only* a monochrome map
+  // and refuse to advertise flat or ambiguous maps as selective coverage.
+  function coverage(src){
+    if(!src)return null;
+    const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;
+    need(w>0&&h>0&&w*h<=16777216,'large');
+    const cv=makeCanvas(w,h),x=cv.getContext('2d',{willReadFrequently:true});
+    x.drawImage(src,0,0);
+    const im=x.getImageData(0,0,w,h),p=im.data;
+    let alpha=false,gray=true,min=255,max=0;
+    for(let i=0;i<p.length;i+=4){
+      if(p[i+3]!==255)alpha=true;
+      if(Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])>2)gray=false;
+      min=Math.min(min,p[i]);max=Math.max(max,p[i]);
+    }
+    if(alpha)return src;
+    if(!gray||min===max)return null;
+    for(let i=0;i<p.length;i+=4){
+      p[i+3]=p[i];p[i]=p[i+1]=p[i+2]=255;
+    }
+    x.putImageData(im,0,0);return cv;
+  }
+  function check(doc,layersOnly=false){
     const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
     need(doc&&doc.format==='ironsight-skin'&&doc.version===1&&doc.model);
     need(Array.isArray(doc.slots)&&doc.slots.length>0&&doc.slots.length<=256);
     const res=doc.res??S.res;
     need(Number.isInteger(res)&&res>0&&res<=4096,'large');
     if(doc.model.kind==='game'){
-      need([...GUNS,...ALT,...ATT].some(g=>g.id===doc.model.id),'asset');
+      need(typeof doc.model.id==='string'&&doc.model.id.length&&doc.model.id.length<=512);
+      if(!layersOnly)need([...GUNS,...ALT,...ATT].some(g=>g.id===doc.model.id),'asset');
     }else{
       need(doc.model.kind==='import'&&typeof doc.model.glb==='string'&&doc.model.glb.length<=140*1048576,'glb');
     }
@@ -1787,6 +3215,21 @@ function skinTools(){
       for(const layer of s.layers){
         need(layer&&typeof layer.type==='string'&&has(KINDS,layer.type)&&typeof layer.id==='string'&&layer.id.length>0&&!ids.has(layer.id));
         if(layer.type==='paint')need(typeof layer.canvas==='string','asset');
+        need(['all','camo','nocamo'].includes(layer.where??'all'));
+        if(layer.blend!=null)need(BLENDS.some(b=>b[0]===layer.blend));
+        if(layer.type==='gradient'){
+          const validator=tmpx.createLinearGradient(0,0,1,0);
+          for(const c of [layer.c1,layer.c2]){
+            need(typeof c==='string'&&c.length<=512);
+            try{validator.addColorStop(0,c);}catch{need(false);}
+          }
+        }
+        for(const k of ['bright','tintAmt','ox','oy','x','y','size','angle','scale','rot','amount'])
+          if(layer[k]!=null)need(Number.isFinite(layer[k]));
+        if(layer.anim){
+          need(ANIMS.some(a=>a[0]===layer.anim.type));
+          for(const k of ['dir','speed','amount'])if(layer.anim[k]!=null)need(Number.isFinite(layer.anim[k]));
+        }
         ids.add(layer.id);
         if(layer.opacity!==undefined)need(Number.isFinite(layer.opacity)&&layer.opacity>=0&&layer.opacity<=1);
         if(layer.img||['image','sticker','camo'].includes(layer.type)){
@@ -1841,7 +3284,8 @@ function skinTools(){
       if(layer.img&&!mapped.has(layer.img)){
         const source=doc.imgs[layer.img];
         need(typeof source.src==='string'&&/^(?:camos\/|data:image\/)/i.test(source.src),'asset');
-        const key='im'+st.seq++;
+        let key=layer.img;
+        if(st.imgs.has(key)&&st.imgs.get(key).src!==source.src)key='im'+st.seq++;
         const img=await loadImg(source.src);
         st.imgs.set(key,{img,src:source.src,name:source.name||'image'});mapped.set(layer.img,key);
       }
@@ -1853,6 +3297,7 @@ function skinTools(){
       for(const k of ['finish','rough','metal','nstr'])if(d[k]!=null)s[k]=d[k];
       const layers=[];
       for(const layer of d.layers){
+        if(['camo','nocamo'].includes(layer.where)&&!s.mask)need(false,'missingMask');
         const copy={...layer};
         if(layer.anim)copy.anim={...layer.anim};
         if(copy.img)copy.img=mapped.get(copy.img);
@@ -1865,18 +3310,16 @@ function skinTools(){
     st.fx=doc.fx||null;
     st.model.name=doc.model.name||st.model.name;
   }
-  async function replace(mode,arg,keep=null){
-    need(!loading&&!LabInput.active()&&!M.edit,'busy');
-    const current=S.model,stamp=revision;
-    loading=true;
+  const sources=new WeakMap();
+  async function stage(mode,arg,keep=null,size=null){
     const root=new THREE.Group();
-    let committed=false,st=null;
-    busy('…');
+    let st=null;
     try{
       if(camoReady)await camoReady;
       const doc=mode==='file'?await Local.project(arg,'skin'):mode==='project'?arg:null;
-      const res=doc?check(doc):S.res;
+      const res=doc?check(doc):size??S.res;
       let seq=S.seq;
+      if(doc)for(const id of Object.keys(doc.imgs||{}))if(/^im\d{1,12}$/.test(id))seq=Math.max(seq,Number(id.slice(2))+1);
       if(doc)for(const slot of doc.slots)for(const layer of slot.layers)if(/^l\d{1,12}$/.test(layer.id))seq=Math.max(seq,Number(layer.id.slice(1))+1);
       const images=new Map();
       for(const e of CAMOS)if(S.imgs.has(e.img))images.set(e.img,S.imgs.get(e.img));
@@ -1891,6 +3334,32 @@ function skinTools(){
       need(st.model&&st.slots.length&&root.children.length,'asset');
       if(doc)await readLayers(doc,st,draft);
       cleanDraft(st);
+      if(doc&&Local.original(doc))sources.set(st.model,Local.original(doc));
+      return {root,st,added:draft.added()};
+    }catch(err){
+      if(st)release(root,st.slots);
+      throw err;
+    }
+  }
+  function journal(){return {cursor,checkpoint};}
+  function adopt(ids){
+    provisional=null;revision++;
+    cursor=ids?.cursor??revision;checkpoint=ids?.checkpoint??cursor;
+    displayDirty();
+  }
+  function confirmWritten(at){
+    checkpoint=at;displayDirty();
+  }
+  async function replace(mode,arg,keep=null){
+    if(Fitting?.active())throw Error(Fitting.word('returnFirst'));
+    need(!loading&&!LabInput.active()&&!M.edit,'busy');
+    const current=S.model,stamp=revision;
+    loading=true;
+    let committed=false;busy('…');
+    let ready;
+    try{
+      ready=await stage(mode,arg,keep);
+      const {root,st,added}=ready;
       need(S.model===current&&revision===stamp&&!LabInput.active()&&!M.edit,'change');
       // All asynchronous preparation finished. Only now touch the live model.
       const before={...S},children=[...holder.children],offset=holder.position.clone();
@@ -1900,7 +3369,7 @@ function skinTools(){
       try{
         for(const c of children)priorRoot.add(c);
         for(const c of [...root.children])holder.add(c);
-        M.addSlot=draft.added();
+        M.addSlot=added;
         Object.assign(S,st,{light:before.light,hist:[],fut:[],dirty:false});
         syncUvTris();frame();recomposeAll();renderAll();historyUI();
         $('#projName').textContent=S.model.name;
@@ -1923,7 +3392,7 @@ function skinTools(){
       if(mode!=='project')toast('✓ '+S.model.name);
       return true;
     }finally{
-      if(st&&!committed)release(root,st.slots);
+      if(ready&&!committed)release(ready.root,ready.st.slots);
       loading=false;busy(false);
     }
   }
@@ -1939,6 +3408,7 @@ function skinTools(){
     return text;
   }
   async function saveNow(){
+    if(Fitting?.active())return Fitting.save();
     if(!S.model||!S.slots.length)return toast(t('bad'));
     if(saving||loading||LabInput.active())return toast(t('busy'));
     saving=true;
@@ -2007,6 +3477,9 @@ function skinTools(){
         }
       }
       holder.updateMatrixWorld(true);
+      // A single-object export must never bake the fit, including non-uniform
+      // scale, into the detached optic. Keep its native model coordinates.
+      const native=Fitting?.active()?S.model.root.parent.matrixWorld.clone().invert():null;
       for(const [i,m] of visible.entries()){
         need(!m.isSkinnedMesh&&!m.isInstancedMesh,'geometry');
         const g=m.geometry.clone();gc.add(g);
@@ -2016,7 +3489,7 @@ function skinTools(){
         function add(geo,mat,part){
           const mesh=new THREE.Mesh(geo,mat);
           mesh.name=(m.name||'part_'+(i+1))+part;mesh.matrixAutoUpdate=false;
-          mesh.matrix.copy(m.matrixWorld);mesh.matrixWorld.copy(m.matrixWorld);
+          mesh.matrix.copy(m.matrixWorld);if(native)mesh.matrix.premultiply(native);mesh.matrixWorld.copy(mesh.matrix);
           mesh.matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);
           root.add(mesh);
         }
@@ -2047,6 +3520,7 @@ function skinTools(){
     return new Uint8Array(await p.arrayBuffer());
   }
   async function exportCurrent(zip){
+    if(Fitting?.active()&&!confirm(Fitting.word('single')))return;
     if(writing||loading||LabInput.active())return toast(t('busy'));
     if(!S.model||!S.slots.length)return toast(t('bad'));
     writing=true;let frozen;
@@ -2131,7 +3605,9 @@ function skinTools(){
     }
   }
   async function flatExport(f,label){
+    if(Fitting?.active())return info(label,[Fitting.word('single'),t('flatWarning')]);
     if(loading||saving||writing||LabInput.active())return toast(t('busy'));
+    if(S.model?.id?.startsWith('legacy-'))return info(t('legacy'),[t('localOnly')]);
     if(!confirm(label+'\n'+t('flatWarning')))return;
     writing=true;
     try{await f();}
@@ -2139,6 +3615,7 @@ function skinTools(){
     finally{writing=false;}
   }
   function compare(){
+    if(Fitting?.active())Fitting.updateMatrix();
     if(!CMP.on||!S.slots.length)return renderer.render(scene,cam);
     const ms=meshes(),old=ms.map(m=>m.material),byMat=new Map();
     const prevRect=renderer.getScissor(new THREE.Vector4()).clone();
@@ -2311,11 +3788,11 @@ function skinTools(){
   function catalog(){
     const all=()=>[...GUNS,...ALT,...ATT];
     return {
-      ready:()=>!!(S.model&&S.slots.length&&!loading&&!LabInput.active()),
+      ready:()=>!!(!Fitting?.active()&&S.model&&S.slots.length&&!loading&&!LabInput.active()),
       name:()=>S.model?.name||'',
       snapshot:()=>saveText(),
       thumbnail(){try{return Local.preview(renderer,scene,cam,canvas,[mg,tc]);}finally{dirty();}},
-      proceed:()=>!S.dirty||confirm(t('current')),
+      proceed:()=>!Fitting?.active()&&(!S.dirty||confirm(t('current'))),
       open:f=>attempt('file',f),
       count:()=>GUNS.length+ALT.length+ATT.length,
       list(){
@@ -2343,7 +3820,8 @@ function skinTools(){
       }
     };
   }
-  return {pictureOfScene,votingPicture,flatExport,checkGame,picture,packed,catalog,loading:()=>loading,mark,cancelModel,copy,paste,track,check,replace,attempt,saveNow,snapshot,positions,exportCurrent,compare,rebuildUV,islands,hitInfo,area};
+  return {stage,coverage,journal,adopt,saveText,confirmWritten,release,source:m=>sources.get(m),stamp:()=>revision,
+    occupied:()=>loading||saving||writing,pictureOfScene,votingPicture,flatExport,checkGame,picture,packed,catalog,loading:()=>loading,mark,cancelModel,copy,paste,track,check,replace,attempt,saveNow,snapshot,positions,exportCurrent,compare,rebuildUV,islands,hitInfo,area};
 }
 </script>
 <script id="gestures">
@@ -2352,7 +3830,7 @@ function skinTools(){
 function skinGestures(){
   const TILE=64,HISTORY=128*1048576;
   let pending=null,pointer=null,deferred=false;
-  const active=()=>!!(stroke||armed||uvDrag||M.modal||tc.dragging||gz);
+  const active=()=>!!(Fitting?.locked()||stroke||armed||uvDrag||M.modal||tc.dragging||gz);
   function target(create){
     const state={before:null};
     pending=state;
@@ -2392,7 +3870,7 @@ function skinGestures(){
   function record(entry){
     if(pending){pending.before=entry;return;}
     LabSkin.mark(entry);S.hist.push(entry);S.fut.length=0;
-    trim();historyUI();scheduleSave();
+    trim();Fitting?.prune();historyUI();scheduleSave();
   }
   function start(T,s){
     stroke={s,L:T.L,c:T.c,field:T.field,created:T.created,tiles:new Map(),last:null,lastM:null,n:0};
@@ -2520,6 +3998,7 @@ function skinGestures(){
     return current;
   }
   function autosave(){
+    if(Fitting?.active()){$('#saved').textContent='· '+Fitting.word('session');return;}
     if(active()||LabSkin.loading()){deferred=true;scheduleSave();return;}
     deferred=false;
     const status=$('#saved');
@@ -2603,7 +4082,7 @@ function transform(kind,source){
       'const M={addSlot:null},slot=()=>S.slots[S.cur];',
       'function meshes(){const ms=[];holder.traverse(m=>{if(m.isMesh&&!m.userData.overlay)ms.push(m);});return ms;}',
       'function syncUvTris(){}',
-      get(684,695),
+      get(684,695).replace('o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)'),
       get(885),get(886).replace('if (!meta) return;',"Local.need(meta,'asset');"),
       get(889).replace('fetch(','Local.read('),
       "LabSkin.checkGame(g,S.res);",
@@ -2616,7 +4095,7 @@ function transform(kind,source){
       get(2676,2686),
       'return {loadGun,importModel,applyGeoDoc,added:()=>M.addSlot};}'
     ].join('\n');
-    one(638,get(638)+'\n'+scope+'\n'+skinTools.toString()+'\n'+skinGestures.toString()+'\nconst LabInput=skinGestures(),LabSkin=skinTools();');
+    one(638,get(638)+'\n'+scope+'\n'+skinTools.toString()+'\n'+skinGestures.toString()+'\nlet Fitting=null;const LabInput=skinGestures(),LabSkin=skinTools();\n'+nativeFitting.toString());
     change(1234,'null, d.name','null, Local.printed(d.name)');
     one(1281,"  if(!s){box.append(el('p','empty',Local.word('pickFirst')));return;}");
     one(1297,"  if(!S.slots.length){b.append(el('p','empty',Local.word('pickFirst')));return;}");
@@ -2630,10 +4109,15 @@ function transform(kind,source){
     one(1446,"  $('#libq').placeholder=Local.word('libq');");
     one(1452,"  if(!src.length){box.append(el('p','empty',Local.word('openLib')));return;}");
     one(1472,"  if(!GUNS.length){box.append(el('p','empty',Local.word('openLib')));return;}");
+    change(691,'o.mask || null, edge: o.edge || null','LabSkin.coverage(o.mask),edge:LabSkin.coverage(o.edge)');
     one(657,'function loadImg(src){return LabSkin.picture(src);}');
     range(1433,1443,'async function modelDoc(meta){return LabSkin.packed(meta);}');
     change(1943,'"Loading the library…"',"Local.t('noLib')");
     for(const n of [673,829])change(n,'fetch(','Local.read(');
+    // Keep temporary texture composition on one Canvas backend across resizes.
+    for(const i of [698,774])change(i,'getContext("2d")','getContext("2d",{willReadFrequently:true})');
+    change(789,'S.slots.some(s => s.layers.some(animOf))','(S.slots.some(s=>s.layers.some(animOf))||Fitting?.backgroundMotion())');
+    one(794,'  Fitting?.backgroundMotion(true);'+get(794));
     one(807,"const cloneLayers=s=>s.layers.map(l=>l.anim?{...l,anim:{...l.anim}}:{...l});");
     one(808,'function pushHist(e){LabInput.record(e);}');
     change(809,'kind: "props"','fx:S.fx,kind:"props"');
@@ -2660,7 +4144,10 @@ function transform(kind,source){
     change(1330,'S.imgs.get(c.img).src','Local.asset(S.imgs.get(c.img)?.src)');
     range(1412,1417,'function setRes(r){LabInput.setSize(r);}\nfunction resizeTargets(r){S.res=r;\n'+get(1414,1415)+'\n}');
     range(1853,1857,'function autosave(){LabInput.autosave();}');
-    one(2706,get(2706)+'\nLabInput.bind();Local.setup(LabSkin.catalog());');
+    one(2706,get(2706)+'\nLabInput.bind();Local.setup(LabSkin.catalog());Fitting=nativeFitting();');
+    one(1986,get(1986)+" if(Fitting?.active())return toast(Fitting.word('returnFirst'));");
+    one(1036,get(1036)+" Fitting?.toolChanged(t);");
+    change(1300,'uvFit();','uvFit(); Fitting?.highlight(i); Fitting?.sync();');
     one(1485,'function hasWork(){return Boolean(S.model&&(S.dirty||S.model.edited||S.slots.some(s=>s.layers.length>1)));}');
     range(1492,1494,'  copyskin: LabSkin.copy,pasteskin: LabSkin.paste,');
     range(1553,1562,'function studioShot(){return LabSkin.pictureOfScene(true);}');
@@ -2705,9 +4192,9 @@ async function makePage(kind,source,language,library,reader){
   const {ui,js}=transform(kind,new TextDecoder('utf-8',{fatal:true}).decode(source));
   const tag=code=>'<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</'+'script>';
   const meta='<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src blob: data:; connect-src blob: data:; worker-src blob:; form-action \'none\'; base-uri \'none\'; object-src \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1">';
-  const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
+  const app='function labLaunch(Local){\n'+js+'\n}\n'+catalogueView.toString()+'\n'+editorLabels.toString()+'\n'+projectShelf.toString()+'\n'+legacyPacks.toString()+'\n'+legacyModels.toString()+'\n'+offlineShell.toString()+'\nofflineShell('+JSON.stringify(kind)+','+language+',labLaunch);';
   const cover=document.getElementById('localCover').innerHTML.replace('@@NAME@@',origins[kind].title);
-  return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+tag(app)+'\n</body></html>';
+  return '<!doctype html>\n<html lang="en" data-tool="revival-local">\n'+meta+'\n'+ui.replace(/<title>/,'<title>[Local] ')+'\n'+cover+'\n'+tag(library)+tag(reader)+tag(document.getElementById('attachments').textContent)+(kind==='skin'?tag(assemblyArchive.toString()+'\n'+workshopSamples.toString()+'\n'+fittingLanguage.toString()+'\n'+fittingPanel.toString()):'')+tag(app)+'\n</body></html>';
 }
 </script>
 <script id="app">
